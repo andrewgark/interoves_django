@@ -11798,6 +11798,7 @@ tr.new-proportions-matrix__meta-row.is-solved-hidden {
   margin-inline: 0;
   min-width: 0;
   container-type: inline-size;
+  container-name: ws-panel;
   border: 1px solid var(--border);
   border-radius: var(--card-radius);
   background: var(--surface);
@@ -12028,10 +12029,19 @@ html.new-ui-dark .new-word-salad__links line {
   display: none;
 }
 
-/* Phones: one row of four instead of 2×2, so the answers list starts higher. */
+/* Phones: one row of four instead of 2×2, so the answers list starts higher.
+   Columns are sized by the buttons (2.75rem on touch screens); fractional
+   columns of half the panel came out narrower and the buttons overlapped. */
 @media (max-width: 919px) {
   .new-word-salad__orientation {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, auto);
+  }
+}
+
+/* A panel too narrow for reset + four touch buttons in a row goes back to 2×2. */
+@container ws-panel (max-width: 19rem) {
+  .new-word-salad__orientation {
+    grid-template-columns: repeat(2, auto);
   }
 }
 
@@ -12072,7 +12082,7 @@ html.new-ui-dark .new-word-salad__links line {
 .new-word-salad__selection {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     "word word"
     "reset orientation";
