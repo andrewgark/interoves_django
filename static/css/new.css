@@ -11744,13 +11744,18 @@ tr.new-proportions-matrix__meta-row.is-solved-hidden {
 }
 
 .new-word-salad__author {
-  margin: -0.35rem 0 0;
+  margin: 0;
   padding: 0 1rem;
   color: var(--muted);
   font-size: 0.85rem;
   font-weight: 600;
   line-height: 1.3;
   text-align: center;
+}
+
+/* Hug the theme line; without a theme the bar above has no slack to pull into. */
+.new-word-salad__intro + .new-word-salad__author {
+  margin-top: -0.35rem;
 }
 
 .new-word-salad__task-intro {
