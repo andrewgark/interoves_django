@@ -606,3 +606,7 @@ family	pattern	sense	note
 кос³	.*	sense:hair_braid	
 плоск|площ¹	площад.*	sense:review_square	Площадь / площадка (an area, a square, a site) is no longer felt as «плоский»; flatness (плоский, плоскость) stays on the family.
 плоск|площ¹	.*	-	
+ясн	(?:не)?(?:объясн|поясн|разъясн|изъясн).*	sense:review_explain	Explaining something to someone (объяснить, пояснение, разъяснить, неизъяснимый) no longer reads as «ясный»; finding out (выяснить, уяснить) is split off too, clearness (ясный, ясно, прояснить) stays on the family.
+ясн	(?:не)?(?:выясн|уясн).*	sense:review_find_out	
+ясн	яснотк.*	sense:review_deadnettle	Яснотка is a plant (deadnettle), not clearness.
+ясн	.*	-	

@@ -735,6 +735,24 @@ class SemanticsTests(SimpleTestCase):
         self.assertTrue(opens('исключать', 'исключение'))
         self.assertTrue(opens('исключительный', 'исключительно'))
 
+    def test_clear_explain_and_find_out_are_separate_senses(self):
+        # Complaint #370: ясно opened «Объясняется».
+        for guess, target in (
+            ('ясно', 'объясняется'), ('ясный', 'объяснение'), ('ясно', 'пояснил'),
+            ('ясно', 'выяснилось'), ('выяснить', 'объяснить'), ('ясно', 'необъяснимое'),
+            ('ясный', 'яснотка'),
+        ):
+            with self.subTest(expected='CLOSED', guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        for guess, target in (
+            ('ясно', 'ясность'), ('неясно', 'ясный'), ('ясно', 'прояснилось'),
+            ('объяснение', 'пояснить'), ('разъяснил', 'объяснение'),
+            ('необъяснимый', 'объяснить'), ('выяснить', 'уяснить'),
+            ('выясняет', 'невыясненных'), ('яснотковые', 'яснотка'),
+        ):
+            with self.subTest(expected='OPEN', guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+
     def test_reported_ver_tir_sred_false_positives(self):
         for guess, target in (
             ('вера', 'неуверенности'),
