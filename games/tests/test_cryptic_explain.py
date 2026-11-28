@@ -61,6 +61,22 @@ class LanguageTests(SimpleTestCase):
                 res = analyze(clue=clue, answer=answer, markup=markup, formula=formula)
                 self.assertEqual(res.errors, [])
 
+    def test_whole_clue_definition_is_lit_or_semi_lit(self):
+        lit = analyze(clue='Головы сладко отдыхают ночью!', answer='СОН',
+                      markup='{*Головы* (сладко отдыхают ночью)}!', formula='нач[Головы](СЛАДКО ОТДЫХАЮТ НОЧЬЮ)')
+        self.assertEqual((lit.errors, lit.lit, lit.exclaims), ([], 'lit', True))
+        semi = analyze(clue='Регион без входа в океан к западу от Чада!', answer='НИГЕР',
+                       markup='{(Регион) *без* *входа в* (океан) *к западу* от Чада}!',
+                       formula='обр[к западу](убрать[без](РЕГИОН, нач[входа в](ОКЕАН)))')
+        self.assertEqual((semi.errors, semi.lit, semi.definition_only), ([], 'semi', ['от Чада']))
+        html = explanation_html(clue='Регион без входа в океан к западу от Чада!', answer='НИГЕР',
+                                markup='{(Регион) *без* *входа в* (океан) *к западу* от Чада}!',
+                                formula='обр[к западу](убрать[без](РЕГИОН, нач[входа в](ОКЕАН)))')
+        self.assertIn('semi-&amp;lit', html)
+        self.assertIn('«от\u00a0Чада» работают только на смысл', html)
+        plain = analyze(clue=GOOD[0][0], answer=GOOD[0][1], markup=GOOD[0][2], formula=GOOD[0][3])
+        self.assertEqual(plain.lit, '')
+
     def test_steps_follow_the_tree(self):
         res = analyze(clue=GOOD[3][0], answer='ХОМЯЧОК', markup=GOOD[3][2], formula=GOOD[3][3])
         self.assertEqual(
@@ -92,7 +108,8 @@ class LanguageTests(SimpleTestCase):
 
     def test_markup_rules(self):
         self.assertEqual(_errors('анаг[Пьяный](МУЖЧИНА ЖЕ)', markup='*Пьяный* (мужчина же) {сокровище}'),
-                         ['Нет черты |, делящей подсказку на две части'])
+                         ['Нет черты |, делящей подсказку на две части. '
+                          'Если вся подсказка — определение (&lit), возьмите её целиком в {…}'])
         self.assertEqual(_errors('анаг[Пьяный](МУЖЧИНА ЖЕ)', markup='*Пьяный* (мужчина же) | сокровище'),
                          ['Нет смысловой части {…}'])
         self.assertIn('Текст без служебных знаков не совпадает с подсказкой',

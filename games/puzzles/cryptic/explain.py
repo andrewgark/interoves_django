@@ -8,6 +8,13 @@
 (хотя бы одно; внутри можно размечать блоки и индикаторы), ``*…*`` —
 индикатор, ``(…)`` — буквенный блок, остальное — связки.
 
+&lit — вся подсказка в одной ``{…}``, черты нет: фраза целиком и определение,
+и игра с буквами. Если внутри остались слова без разметки, это semi-&lit:
+определение — вся фраза, а буквы даёт её часть::
+
+    {*Головы* (сладко отдыхают ночью)}!
+    {Прайд (вёл) *назад*}!
+
 Формула — как из слов блоков получается ответ::
 
     анаг[Пьяный](МУЖЧИНА ЖЕ)
@@ -196,9 +203,33 @@ def parse_markup(src: str) -> SNode:
     flush()
     if len(stack) > 1:
         raise ExplainError('Не закрыта смысловая часть {…}')
-    if splits != 1:
-        raise ExplainError('Черта | должна быть одна' if splits else 'Нет черты |, делящей подсказку на две части')
+    if splits > 1:
+        raise ExplainError('Черта | должна быть одна')
+    if not splits and not whole_definition(root):
+        raise ExplainError(
+            'Нет черты |, делящей подсказку на две части. '
+            'Если вся подсказка — определение (&lit), возьмите её целиком в {…}'
+        )
     return root
+
+
+def whole_definition(root: SNode) -> bool:
+    """Вне ``{…}`` нет ни одной буквы: вся подсказка — определение (&lit)."""
+    if not any(child.kind == 'def' for child in root.children):
+        return False
+    return not any(child.kind not in ('def', 'split') and letters(child.plain()) for child in root.children)
+
+
+def definition_only_words(root: SNode) -> list[str]:
+    """Куски внутри ``{…}`` без разметки: у semi-&lit они работают только на смысл."""
+    out = []
+    for node in root.children:
+        if node.kind != 'def':
+            continue
+        for child in node.children:
+            if child.kind == 'text' and letters(child.text):
+                out.append(re.sub(r'^[\s,.;:!?—–-]+|[\s,.;:!?—–-]+$', '', child.text))
+    return out
 
 
 # --- формула -------------------------------------------------------------
@@ -699,6 +730,11 @@ class Explanation:
     fod_colors: dict[int, int] = field(default_factory=dict)
     fod_ids: dict[int, set] = field(default_factory=dict)
     double_definition: bool = False
+    # '' | 'lit' (&lit: вся фраза — и определение, и игра) | 'semi' (semi-&lit:
+    # вся фраза — определение, буквы даёт её часть).
+    lit: str = ''
+    definition_only: list[str] = field(default_factory=list)
+    exclaims: bool = False
     answer: str = ''
     # Не мешают сохранить, но скорее всего это недосмотр автора.
     warnings: list[str] = field(default_factory=list)
@@ -737,6 +773,10 @@ def _analyze(*, clue: str, answer: str, markup: str, formula: str) -> Explanatio
     fods = [n for n in nodes if n.kind == 'fod']
     if not defs:
         res.errors.append('Нет смысловой части {…}')
+    if whole_definition(surface) and (fods or inds):
+        res.definition_only = definition_only_words(surface)
+        res.lit = 'semi' if res.definition_only else 'lit'
+        res.exclaims = _squash(surface.plain()).endswith('!')
 
     try:
         tree = parse_formula(formula)
@@ -909,7 +949,34 @@ def _render_surface(res: Explanation, hint_level: int = 0) -> str:
         return _glue(node.children, render)
 
     pieces.append(render(res.surface))
-    return '<p class="cx-line">{}</p>'.format(''.join(pieces))
+    return _lit_note(res, hint_level) + '<p class="cx-line">{}</p>'.format(''.join(pieces))
+
+
+def _quoted(words: list[str]) -> str:
+    return ', '.join('«{}»'.format(escape(w).replace(' ', '\u00a0')) for w in words)
+
+
+def _lit_note(res: Explanation, hint_level: int = 0) -> str:
+    """Серая строка над &lit и semi-&lit: почему вся фраза — определение.
+
+    В подсказках — без слов, которые работают только на смысл: их выдаёт
+    уже вторая подсказка своей разметкой, а первая показывает одно определение.
+    """
+    if not res.lit:
+        return ''
+    if res.lit == 'lit':
+        text = 'Вся фраза — определение и вся она же — игра с буквами (&amp;lit).'
+    else:
+        text = 'Вся фраза — определение, а игра с буквами — её часть (semi-&amp;lit).'
+        if not hint_level:
+            words = res.definition_only
+            one = len(words) == 1 and ' ' not in words[0]
+            text += ' {} {} {} только на смысл.'.format(
+                'Слово' if one else 'Слова', _quoted(words), 'работает' if one else 'работают',
+            )
+    if res.exclaims and not hint_level:
+        text += ' Восклицательный знак в конце часто отмечает такие подсказки.'
+    return '<p class="cx-note cx-note--lit">{}</p>'.format(text)
 
 
 def _glue(children: list[SNode], render) -> str:

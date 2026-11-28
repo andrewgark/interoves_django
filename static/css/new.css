@@ -14737,6 +14737,7 @@ html.new-ui-dark {
   background: color-mix(in srgb, var(--cx-c) 22%, transparent);
 }
 .cx-note { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.9rem; }
+.cx-note--lit { margin: 0 0 0.5rem; }
 
 @container (max-width: 30rem) {
   /* Длинная часть переносится на несколько строк: по центру строки «плывут»,
