@@ -7,7 +7,7 @@ Parameters:
     Default: interoves-workers
   KeepTaggedImages:
     Type: Number
-    Default: 20
+    Default: 10
     MinValue: 1
 
 Resources:
@@ -42,7 +42,7 @@ Resources:
                 "description": "Keep only recent tagged worker images",
                 "selection": {
                   "tagStatus": "tagged",
-                  "tagPrefixList": ["worker-"],
+                  "tagPatternList": ["*"],
                   "countType": "imageCountMoreThan",
                   "countNumber": ${KeepTaggedImages}
                 },

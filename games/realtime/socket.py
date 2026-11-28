@@ -135,15 +135,18 @@ class TrackWsLifecycleMixin:
                 for namespace, current in versions.items()
                 if namespace in seen and _track_seq_int(seen.get(namespace)) > current
             }
-            log_realtime_sync(
-                'reconcile_request',
-                game_id=getattr(self, 'game_id', None),
-                user_id=getattr(self, 'user_id', None),
-                team_id=getattr(self, 'team_id', None),
-                delivery='websocket',
-                missed_namespaces=list(missed),
-                reset_namespaces=list(reset),
-            )
+            if missed or reset:
+                # An in-sync check is the client's routine heartbeat: logging
+                # it was half of the web log volume (39k lines a day, 2026-11-28).
+                log_realtime_sync(
+                    'reconcile_request',
+                    game_id=getattr(self, 'game_id', None),
+                    user_id=getattr(self, 'user_id', None),
+                    team_id=getattr(self, 'team_id', None),
+                    delivery='websocket',
+                    missed_namespaces=list(missed),
+                    reset_namespaces=list(reset),
+                )
             await self.send_json({
                 'type': 'track.resync_required' if missed or reset else 'track.synced',
                 'versions': versions,
