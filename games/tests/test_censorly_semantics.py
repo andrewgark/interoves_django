@@ -882,6 +882,18 @@ class SemanticsTests(SimpleTestCase):
         ):
             self.assertFalse(opens(guess, target), (guess, target))
 
+    def test_proper_name_clusters_do_not_cut_root_families(self):
+        # A cluster replaces its members' root; a word left on the old root
+        # stops matching them (тибетка after тибетский joined Тибет).
+        import subprocess
+        import sys
+
+        done = subprocess.run(
+            [sys.executable, '-m', 'games.puzzles.censorly.offline.tools.review.cluster_split_audit'],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr[-2000:])
+
     def test_proper_name_clusters_share_one_root(self):
         from games.puzzles.censorly.lexical.match.proper_names import CLUSTERS
         from games.puzzles.censorly.lexical.match.rootbank import structures_of
@@ -3672,7 +3684,7 @@ class NewConfirmedSingleTokenRelationTests(SimpleTestCase):
     def test_confirmed_proper_pairs_are_bidirectional(self):
         from games.puzzles.censorly.lexical.match.proper_names import PAIR_RELATIONS
 
-        self.assertEqual(len(PAIR_RELATIONS), 627)
+        self.assertEqual(len(PAIR_RELATIONS), 639)
         def article(word):
             # Names are capitalized in article text; a lowercase word is not a name.
             return word[:1].upper() + word[1:]
@@ -3741,6 +3753,35 @@ class NewConfirmedSingleTokenRelationTests(SimpleTestCase):
             ('море', 'средиземноморье'),
         ):
             self.assertFalse(opens(left, right), f'{left}/{right}')
+
+    def test_article_token_takes_the_sentence_lemma_when_its_citation_is_rootless(self):
+        # «Рима» is also the citation form of the name Рима, «арабов» of the
+        # surname Арабов; the sentence chose рим and араб.
+        for text, guess in (
+            ('Стены Рима высоки.', 'римский'),
+            ('Из Берлина и Милана.', 'берлинский'),
+            ('Из Берлина и Милана.', 'миланский'),
+            ('У Мурома.', 'муромский'),
+            ('Много арабов.', 'арабский'),
+        ):
+            self.assertTrue(matching_lemmas(tokenize_text(text), guess), (text, guess))
+
+    def test_batch_two_countries_and_places(self):
+        for left, right in (
+            ('Мьянма', 'бирманский'),
+            ('Нидерланды', 'голландский'),
+            ('США', 'американский'),
+            ('Кипр', 'киприоты'),
+            ('Спарта', 'спартанцы'),
+            ('Каспий', 'прикаспийский'),
+            ('Казань', 'казанский'),
+            ('Пифагор', 'пифагорейский'),
+            ('Таиланд', 'тайский'),
+            ('Бельгия', 'бельгиец'),
+        ):
+            self.assertTrue(opens(left, right), f'{left}/{right}')
+            self.assertTrue(opens(right, left), f'{right}/{left}')
+        self.assertFalse(opens('бостонный', 'Бостон'))
 
     def test_proper_pair_components_connect_adjectives_and_demonyms(self):
         from collections import defaultdict

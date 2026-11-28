@@ -160,6 +160,12 @@ class WordAnalyzer:
             roots = {s for lemma in substituted for s in ROOT_BANK.structures_of(lemma)}
         else:
             roots = self.structures(root_reads, surface, include_surface=not contextual)
+            if not roots and article_lemma and not contextual:
+                # The spelling is the citation form of a rootless rare reading
+                # (the name Рима, the surname Арабов) and hides the lemma the
+                # sentence chose: take that lemma's roots.
+                chosen = tuple(item for item in reads if fold(item.lemma) == fold(article_lemma))
+                roots = self.structures(chosen, surface, include_surface=False)
         return Word(
             surface=surface,
             fold=folded,

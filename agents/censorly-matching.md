@@ -42,12 +42,14 @@
 | FALSE NEGATIVE, `UNRESOLVED` составного (`a+b`) | `reviewed_derived_roots.tsv` с полной структурой, трек C |
 | FALSE NEGATIVE, часть не открывает составное с префиксоидом (сериал → телесериал) | `data/compound_heads.tsv`: составное → голова в нужном смысле; только в эту сторону, голову не открывает |
 | FALSE NEGATIVE, `matches 2 game roots` | `data/reviewed_existing_root_assignments.tsv`, трек D |
-| FALSE NEGATIVE, имя собственное ↔ прилагательное | `lexical/match/proper_names.py`, трек P |
+| FALSE NEGATIVE, имя собственное ↔ прилагательное | `lexical/match/proper_names.py`, трек P; кластер заменяет членам корень, поэтому однокоренные слова вне кластера откалываются: проверяй `review.cluster_split_audit` (тест требует 0), намеренный раскол — `data/proper_cluster_splits.tsv` |
 | FALSE POSITIVE через общий корень семьи | sense-сплит в `data/sense_assignments.tsv` / `data/sense_rules.tsv`, скилл `censorly-root-family`, трек F; неразмеченный остаток семьи — очередь `data/sense_review_queue.tsv`, проверенный остаток — `data/sense_family_remainders.tsv`; слова вне словаря на голом корне полностью размеченной семьи (появиться при появление) — очередь `data/sense_orphan_queue.tsv`; смысл, распавшийся по корням, — `data/sense_roots.tsv` (тест требует актуальности, перегенерация `offline/tools/sense_review_queue.py`) |
 | FALSE POSITIVE, `source=UNIQUE_SPELLING_FALLBACK` (вена → венок) | `data/rejected_fallback.tsv` + верный корень в `reviewed_derived_roots.tsv`, трек E |
 | FALSE POSITIVE через ошибочное чтение pymorphy | `data/rejected_readings.tsv` (везде) или `data/target_readings.tsv` (при лемме, выбранной токенизатором) |
 | омограф, который решает предложение («том», «г.», «кит.») | правило в `text/tokenize.py` + `TokenContext` в `lexical/context.py` |
 | однобуквенное слово открыто как союз/предлог/частица, а это буква («А-76», «План Б», «ВКП(б)», «°С»), или наоборот закрыта служебная буква | `_close_letter_symbols` / `_close_initials` в `text/tokenize.py`; эффект на корпусе — `review.letter_audit` до и после |
+| падежная форма имени лемматизирована не туда (Ливане → «ливана») | `data/fixed_readings.tsv` с `capitalized=yes`; строки без флага в статье не действуют, для строчных слов — `data/target_readings.tsv` |
+| форма закрыта чтением-фамилией («арабов» → Арабов, «поляков») | `data/rejected_readings.tsv` |
 | сокращение не открывает полную форму | `data/aliases.tsv` (сокращение-омограф обычного слова туда не клади, только в `labels.tsv`) |
 
 Чини семью целиком, а не одну пару. Отвергнутую семью запиши в
