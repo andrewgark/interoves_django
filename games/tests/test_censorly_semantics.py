@@ -3684,7 +3684,7 @@ class NewConfirmedSingleTokenRelationTests(SimpleTestCase):
     def test_confirmed_proper_pairs_are_bidirectional(self):
         from games.puzzles.censorly.lexical.match.proper_names import PAIR_RELATIONS
 
-        self.assertEqual(len(PAIR_RELATIONS), 639)
+        self.assertEqual(len(PAIR_RELATIONS), 640)
         def article(word):
             # Names are capitalized in article text; a lowercase word is not a name.
             return word[:1].upper() + word[1:]
@@ -3765,6 +3765,19 @@ class NewConfirmedSingleTokenRelationTests(SimpleTestCase):
             ('Много арабов.', 'арабский'),
         ):
             self.assertTrue(matching_lemmas(tokenize_text(text), guess), (text, guess))
+
+    def test_track_b_rooted_derivatives(self):
+        for guess, target in (
+            ('канал', 'телеканал'), ('директор', 'гендиректор'), ('запись', 'видеозапись'),
+            ('плата', 'зарплата'), ('вид', 'разновидность'), ('святой', 'пресвятой'),
+            ('маршрут', 'маршрутизатор'), ('еврей', 'еврейство'), ('готы', 'остготы'),
+            ('психоз', 'психотический'), ('бейсбол', 'бейсбольный'), ('Уэльс', 'валлийский'),
+            ('Баку', 'бакинский'), ('противоречивый', 'непротиворечивый'),
+        ):
+            self.assertTrue(opens(guess, target), f'{guess}/{target}')
+        # Compounds open from their part only through compound_heads.
+        self.assertFalse(opens('террор', 'теракт'))
+        self.assertFalse(opens('вид', 'видовой'))
 
     def test_batch_two_countries_and_places(self):
         for left, right in (

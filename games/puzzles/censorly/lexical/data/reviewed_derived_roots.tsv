@@ -3818,3 +3818,43 @@ lemma	root_structure	note
 средиземноморье	root:mediterranean	Middle East batch (2026-11-28): the Mediterranean family as one root; does not open земля or море.
 средиземноморский	root:mediterranean	Middle East batch (2026-11-28): joins средиземноморье.
 средиземный	root:mediterranean	Middle East batch (2026-11-28): joins средиземноморье.
+разновидность	fam:вид|вист+fam:раз²|роз²	Track B (2026-11-28): compound of разный + вид.
+телеканал	root:television+tikh:канал	Track B (2026-11-28): compound of телевидение + канал.
+здравоохранение	fam:здорав|здоров|здрав+fam:хоран|хорон|хран	Track B (2026-11-28): compound of здоровье + охрана.
+зарплата	fam:плат¹|плач¹+fam:раб	Track B (2026-11-28): compound of заработать + плата.
+теракт	tikh:акт+tikh:террор	Track B (2026-11-28): compound of террор + акт.
+фильмография	root:geography+tikh:фильм	Track B (2026-11-28): compound of фильм + география.
+звездообразование	fam:звезд+fam:раж¹|раз¹	Track B (2026-11-28): compound of звезда + образование.
+нововведение	fam:важ²|важд|вед²|вес²|вод¹|вож¹|вожд+fam:нов	Track B (2026-11-28): compound of новый + введение.
+политбюро	root:bureau+tikh:полит	Track B (2026-11-28): compound of политика + бюро.
+хетт	tikh:хетт	Track B (2026-11-28): joins хеттский.
+валентный	tikh:валентн	Track B (2026-11-28): joins валентность.
+маршрутизатор	tikh:маршрут	Track B (2026-11-28): joins маршрут.
+непротиворечивый	fam:против+fam:рек²|реч²|риц|рок|роч|рош²	Track B (2026-11-28): joins противоречивый.
+метрика	root:метр	Track B (2026-11-28): joins метрический.
+многопользовательский	fam:лез²|льз+fam:мног|множ	Track B (2026-11-28): compound of много + пользоваться.
+пресвятой	fam:свят|свяч|свящ	Track B (2026-11-28): joins святой.
+складчатость	fam:кла|клад|клаж|клас	Track B (2026-11-28): joins складчатый.
+токсичность	tikh:токс	Track B (2026-11-28): joins токсичный.
+цивилизационный	tikh:цивил	Track B (2026-11-28): joins цивилизация.
+еврейство	tikh:еврей	Track B (2026-11-28): joins еврей.
+еврозона	root:proper_europe+tikh:зон	Track B (2026-11-28): compound of европа + зона.
+остгот	root:goths	Track B (2026-11-28): joins готский.
+институциональный	tikh:институт	Track B (2026-11-28): joins институт.
+резервация	tikh:резерв	Track B (2026-11-28): joins резервировать.
+рекомбинация	tikh:комбин	Track B (2026-11-28): joins комбинация.
+самопровозглашенный	fam:глас|глаш|голос+fam:сам	Track B (2026-11-28): compound of сам + провозгласить.
+щелочноземельный	fam:зем+fam:щелач|щелок|щелоч	Track B (2026-11-28): compound of щелочь + земля.
+электроотрицательность	fam:рек²|реч²|риц|рок|роч|рош²+fam:электр	Track B (2026-11-28): compound of электричество + отрицательный.
+бейсбольный	root:baseball	Track B (2026-11-28): joins бейсбол.
+видеозапись	fam:пис|пиш+root:video	Track B (2026-11-28): compound of видео + запись.
+дивизионный	tikh:дивизион	Track B (2026-11-28): joins дивизион.
+компакт	tikh:компакт	Track B (2026-11-28): joins компактный.
+напольный	fam:пол¹	Track B (2026-11-28): joins половица.
+прокрутка	fam:крут|круч¹	Track B (2026-11-28): joins прокрутить.
+прослушка	fam:слух|слуш|слых|слыш	Track B (2026-11-28): joins прослушать.
+прямоходящий	fam:прям+fam:хаж|ход|хож|хожд	Track B (2026-11-28): compound of прямой + ходить.
+психотический	root:psyche	Track B (2026-11-28): joins психоз.
+гендиректор	root:general_overall+tikh:дирек	Track B (2026-11-28): compound of генеральный + директор.
+одноклеточный	fam:клет+fam:один|одн	Track B (2026-11-28): compound of один + клетка.
+волынский	fam:волын	Track B (2026-11-28): joins волынянин.
