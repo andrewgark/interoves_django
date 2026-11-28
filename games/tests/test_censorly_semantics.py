@@ -3672,7 +3672,7 @@ class NewConfirmedSingleTokenRelationTests(SimpleTestCase):
     def test_confirmed_proper_pairs_are_bidirectional(self):
         from games.puzzles.censorly.lexical.match.proper_names import PAIR_RELATIONS
 
-        self.assertEqual(len(PAIR_RELATIONS), 617)
+        self.assertEqual(len(PAIR_RELATIONS), 627)
         def article(word):
             # Names are capitalized in article text; a lowercase word is not a name.
             return word[:1].upper() + word[1:]
@@ -3695,6 +3695,52 @@ class NewConfirmedSingleTokenRelationTests(SimpleTestCase):
         for left, right in cases:
             self.assertEqual(explain(left, right), 'proper', f'{left}/{right}')
             self.assertEqual(explain(right, left), 'proper', f'{right}/{left}')
+
+    def test_middle_east_batch_opens_countries_and_keeps_homographs_apart(self):
+        for left, right in (
+            ('Сирия', 'сирийский'),
+            ('Сирии', 'сирийцы'),
+            ('Ливана', 'ливанский'),
+            ('Йемен', 'йеменцы'),
+            ('Катар', 'катарский'),
+            ('Ливии', 'ливийцев'),
+            ('Афганистан', 'афганский'),
+            ('Курдистан', 'курды'),
+            ('Ассирия', 'ассирийский'),
+            ('Вавилон', 'вавилонянин'),
+            ('Дамаск', 'дамасский'),
+            ('Казахстан', 'казахский'),
+            ('Узбекистан', 'узбеки'),
+            ('Корея', 'корейский'),
+            ('Чечня', 'чеченцы'),
+            ('Латвия', 'латыши'),
+            ('Финикия', 'финикийцы'),
+            ('балтийский', 'прибалтийский'),
+            ('тибетский', 'тибетка'),
+            ('ислам', 'исламист'),
+            ('джихад', 'джихадисты'),
+            ('султан', 'султанат'),
+            ('Средиземноморье', 'средиземный'),
+            ('Аравия', 'арабы'),
+            ('арабский', 'арабов'),
+            ('польский', 'поляков'),
+            ('саудовский', 'саудиты'),
+            ('Ливане', 'ливанцы'),
+            ('Коринф', 'коринфский'),
+            ('Асад', 'асадизм'),
+        ):
+            self.assertTrue(opens(left, right), f'{left}/{right}')
+            self.assertTrue(opens(right, left), f'{right}/{left}')
+        for left, right in (
+            ('вена', 'венский'),
+            ('катаральный', 'катар'),
+            ('куб', 'кубинец'),
+            ('Галилей', 'галилейский'),
+            ('Олимп', 'олимпийский'),
+            ('арабский', 'арабеска'),
+            ('море', 'средиземноморье'),
+        ):
+            self.assertFalse(opens(left, right), f'{left}/{right}')
 
     def test_proper_pair_components_connect_adjectives_and_demonyms(self):
         from collections import defaultdict

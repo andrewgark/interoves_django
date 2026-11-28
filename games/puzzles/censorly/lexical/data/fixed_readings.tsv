@@ -11,3 +11,31 @@ surface	lemma	capitalized	note
 шанем	шань	yes	Тянь-Шанем; not the abbreviation шанем
 шане	шань	yes	Тянь-Шане; not the name Шана
 дальше	дальше		next, further on; the comparative of далёкий would tie it to «даль»
+ливан	ливан	yes	the country; pymorphy reads Lebanon forms as ливана
+ливана	ливан	yes	the country
+ливану	ливан	yes	the country
+ливаном	ливан	yes	the country
+ливане	ливан	yes	the country
+филиппины	филиппины	yes	the islands; pymorphy lemmatizes the plural to филиппина
+филиппин	филиппины	yes	the islands
+филиппинам	филиппины	yes	the islands
+филиппинами	филиппины	yes	the islands
+филиппинах	филиппины	yes	the islands
+авеста	авеста	yes	the scripture; pymorphy reads it as авест
+авесты	авеста	yes	the scripture
+авесте	авеста	yes	the scripture
+авесту	авеста	yes	the scripture
+авестой	авеста	yes	the scripture
+ширван	ширван	yes	the region; pymorphy reads it as ширваный
+ширвана	ширван	yes	the region
+ширвану	ширван	yes	the region
+ширваном	ширван	yes	the region
+ширване	ширван	yes	the region
+галилею	галилея	yes	the region; pymorphy reads it as галиля
+бербера	бербер		the people; pymorphy reads the plural as бербера
+берберы	бербер		the people
+берберу	бербер		the people
+бербере	бербер		the people
+хуситов	хусит		the Houthis; pymorphy prefers хуситовый
+моава	моав	yes	the kingdom; pymorphy prefers моава
+саудитов	саудит		the Saudis; pymorphy prefers саудитовый

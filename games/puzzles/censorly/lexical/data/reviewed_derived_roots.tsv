@@ -1,6 +1,6 @@
 lemma	root_structure	note
-аравия	root:geo_аравия	Reviewed geographic family: аравия, аравийский.
-аравийский	root:geo_аравия	Reviewed geographic family: аравия, аравийский.
+аравия	tikh:араб	Аравия is the land of the Arabs; joins араб, арабский (2026-11-28).
+аравийский	tikh:араб	Adjective of Аравия; joins the араб family (2026-11-28).
 скандинавия	root:geo_скандинавия	Reviewed geographic family: скандинавия, скандинавский.
 скандинавский	root:geo_скандинавия	Reviewed geographic family: скандинавия, скандинавский.
 курилы	root:geo_курилы	Reviewed geographic family: курилы, курильский.
@@ -3806,3 +3806,15 @@ lemma	root_structure	note
 социальщик	tikh:социал	Complaint 369 follow-up (2026-11-28): социал family words absent from both dictionaries.
 соцсеть	tikh:социал+fam:сет¹	Complaint 369 follow-up (2026-11-28): социал family words absent from both dictionaries.
 социал	tikh:социал	Complaint 369 follow-up (2026-11-28): «Социал-» of социал-демократ, split at the hyphen.
+исламист	tikh:ислам	Middle East batch (2026-11-28): absent from the dictionaries; исламистский already has the root.
+исламистка	tikh:ислам	Middle East batch (2026-11-28): feminine of исламист.
+султан	tikh:султан	Middle East batch (2026-11-28): absent base of султанат, султанский.
+султанша	tikh:султан	Middle East batch (2026-11-28): joins the султан family.
+джихад	root:jihad	Middle East batch (2026-11-28): джихад and its derivatives, absent from the dictionaries.
+джихадист	root:jihad	Middle East batch (2026-11-28): joins джихад.
+джихадистка	root:jihad	Middle East batch (2026-11-28): joins джихад.
+джихадистский	root:jihad	Middle East batch (2026-11-28): joins джихад.
+джихадизм	root:jihad	Middle East batch (2026-11-28): joins джихад.
+средиземноморье	root:mediterranean	Middle East batch (2026-11-28): the Mediterranean family as one root; does not open земля or море.
+средиземноморский	root:mediterranean	Middle East batch (2026-11-28): joins средиземноморье.
+средиземный	root:mediterranean	Middle East batch (2026-11-28): joins средиземноморье.
