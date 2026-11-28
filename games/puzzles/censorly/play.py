@@ -25,6 +25,7 @@ from games.puzzles.censorly.article.redact import (
     token_by_id,
     token_ids_for_guess,
 )
+from games.puzzles.censorly.attempt_state import dump_step
 from games.puzzles.censorly.ids import (
     CENSORLY_SHOW_MASK_ENDINGS,
     CENSORLY_SPLITTER_VERSION,
@@ -856,7 +857,8 @@ class _Move:
             text=text,
             status='Ok' if won else status,
             points=points_for_state(state, task=self.task) if won else 0,
-            state=dump_state(state),
+            # Only this move: ``row.state`` still holds the state before it.
+            state=dump_step(load_state(row.state), state),
             **self.actor,
         )
         attempt.time = timezone.now()

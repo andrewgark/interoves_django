@@ -827,6 +827,46 @@ class DailyStatisticsTests(TestCase):
         # Lemmas come from the latest attempt state when no chain state exists.
         self.assertEqual(data['last_words'], [{'word': 'собачки', 'players': 1}])
 
+    def test_censorly_actor_without_chain_state_folds_attempt_steps(self):
+        from games.puzzles.censorly.attempt_state import dump_step
+        from games.puzzles.censorly.play import default_state, load_state
+
+        game, tg, task = self._censorly_task('censorly steps no chain state')
+        states = [
+            default_state(),
+            load_state(json.dumps({'hinted_lemmas': ['кошка'], 'hints_taken': 1})),
+            load_state(json.dumps({
+                'hinted_lemmas': ['кошка'], 'hints_taken': 1,
+                'guesses': [{'word': 'собачки', 'lemma': 'собака', 'hits': 1}],
+            })),
+            load_state(json.dumps({
+                'hinted_lemmas': ['кошка'], 'hints_taken': 1, 'won': True,
+                'guesses': [
+                    {'word': 'собачки', 'lemma': 'собака', 'hits': 1},
+                    {'word': 'тест', 'lemma': 'тест', 'hits': 1},
+                ],
+            })),
+        ]
+        for (text, status), before, after in zip(
+            (('#hint:кошка', 'Partial'), ('собачки', 'Partial'), ('тест', 'Ok')),
+            states, states[1:],
+        ):
+            Attempt.manager.create(
+                user=self.users[0], game=game, task=task, text=text, status=status,
+                state=dump_step(before, after),
+            )
+        PlayerCompletedGame.objects.create(
+            user=self.users[0], game=game, task_group=tg, game_kind='censorly',
+            game_instance_id='censorly:{}'.format(tg.pk),
+            result=PlayerCompletedGame.RESULT_SOLVED,
+        )
+
+        data = build_daily_statistics(game, tg)
+
+        # The hint is only in the first step: the whole history is folded.
+        self.assertEqual(data['summary']['without_hints_percent'], 0.0)
+        self.assertEqual(data['last_words'], [{'word': 'собачки', 'players': 1}])
+
     def test_censorly_attempt_distribution_includes_wrong_guesses(self):
         game = Game.objects.filter(id='censorly', project=self.project).first()
         if game is None:

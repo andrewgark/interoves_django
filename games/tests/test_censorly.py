@@ -4948,6 +4948,10 @@ class CensorlyOpenTitleWinFixTests(TestCase):
         self.assertTrue(state['won'])
         self.assertEqual(len(state['guesses']), 1)
         self.assertEqual(row.last_attempt_id, winning.pk)
+        # The win is rewritten as a step from the state before it.
+        from games.puzzles.censorly.attempt_state import fold_states, is_step
+        self.assertTrue(is_step(winning.state))
+        self.assertEqual(fold_states([winning.state]), state)
         self.assertTrue(PlayerCompletedGame.objects.filter(user=user, task_group=task.task_group).exists())
 
         self.assertIn('Would fix 0 game(s)', self._run())

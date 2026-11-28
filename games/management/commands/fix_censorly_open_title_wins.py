@@ -22,9 +22,11 @@ from games.models import (
     PlayerCompletedGame,
     Task,
 )
+from games.puzzles.censorly.attempt_state import apply_attempt, dump_step
 from games.puzzles.censorly.ids import CENSORLY_TASK_TYPE
 from games.puzzles.censorly.play import (
     _title_won,
+    default_state,
     dump_state,
     load_state,
     points_for_state,
@@ -52,15 +54,21 @@ def _actor(row):
 
 
 def _winning_attempt(row, payload):
-    """First attempt of this actor whose state opens every hidden title word."""
+    """First attempt of this actor whose state opens every hidden title word.
+
+    Returns the attempt, the state after it and before it (attempts store
+    steps, folded in play order), and how many attempts came later.
+    """
     attempts = Attempt.manager.filter(
         task=row.task, game=row.game, **_actor(row),
     ).order_by('time', 'id')
+    before = default_state()
     for attempt in attempts:
-        state = load_state(attempt.state)
+        state = apply_attempt(before, attempt.state)
         if _title_won(payload, set(state['revealed_lemmas'])):
-            return attempt, state, attempts.filter(time__gt=attempt.time).count()
-    return None, None, 0
+            return attempt, state, before, attempts.filter(time__gt=attempt.time).count()
+        before = state
+    return None, None, None, 0
 
 
 def _active_ms_at(row, when):
@@ -94,7 +102,7 @@ class Command(BaseCommand):
                 state = load_state(row.state)
                 if state['won'] or not _title_won(payload, set(state['revealed_lemmas'])):
                     continue
-                attempt, win_state, later = _winning_attempt(row, payload)
+                attempt, win_state, before_state, later = _winning_attempt(row, payload)
                 actor_label = row.user.username if row.user else 'anon:{}'.format(row.anon_key)
                 if attempt is None:
                     self.stdout.write(self.style.WARNING(
@@ -112,19 +120,19 @@ class Command(BaseCommand):
                     )
                 )
                 if apply:
-                    self._fix(row, task, attempt, win_state, active_ms)
+                    self._fix(row, task, attempt, win_state, before_state, active_ms)
                 fixed += 1
         verb = 'Fixed' if apply else 'Would fix'
         self.stdout.write(self.style.SUCCESS('{} {} game(s)'.format(verb, fixed)))
         if not apply and fixed:
             self.stdout.write('Dry run; pass --apply to write.')
 
-    def _fix(self, row, task, attempt, win_state, active_ms):
+    def _fix(self, row, task, attempt, win_state, before_state, active_ms):
         with transaction.atomic():
             row = ChainTaskState.objects.select_for_update().get(pk=row.pk)
             attempt.status = 'Ok'
             attempt.points = points_for_state(win_state, task=task)
-            attempt.state = dump_state(win_state)
+            attempt.state = dump_step(before_state, win_state)
             if active_ms is not None and not row.replay_slot_id:
                 attempt.active_time_ms = active_ms
             attempt.save(update_fields=['status', 'points', 'state', 'active_time_ms'])

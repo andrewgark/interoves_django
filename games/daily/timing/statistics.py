@@ -745,7 +745,15 @@ def _chain_states(task, game, actors):
 
 
 def _latest_attempt_states(task, game, actors, statuses):
-    """Latest non-empty attempt state per actor, without loading the others."""
+    """Цензурка state per actor from their attempts, without loading them all.
+
+    For players without a chain state. A full snapshot (attempts before
+    2026-11) holds the whole state, so the latest one is enough; a step
+    (``censorly.attempt_state``) needs the player's history folded.
+    """
+    from games.puzzles.censorly.attempt_state import fold_states, is_step
+    from games.puzzles.censorly.play import dump_state
+
     latest_ids = {}
     rows = _attempt_rows(task, game, actors, statuses).exclude(
         state__isnull=True,
@@ -757,7 +765,19 @@ def _latest_attempt_states(task, game, actors, statuses):
     rows = Attempt.manager.filter(id__in=latest_ids.values()).only(
         'id', 'team_id', 'user_id', 'anon_key', 'state',
     )
-    return {_actor_key(row): row.state for row in rows}
+    states = {_actor_key(row): row.state for row in rows}
+    stepped = [key for key, raw in states.items() if is_step(raw)]
+    for start in range(0, len(stepped), _ACTOR_OR_LIMIT):
+        chunk = stepped[start:start + _ACTOR_OR_LIMIT]
+        history = _grouped_by_actor(
+            _attempt_rows(task, game, chunk, statuses).only(
+                'id', 'team_id', 'user_id', 'anon_key', 'state',
+            ),
+            chunk,
+        )
+        for key in chunk:
+            states[key] = dump_state(fold_states(row.state for row in history.get(key, [])))
+    return states
 
 
 def _latest_states(task, game, actors, attempts):

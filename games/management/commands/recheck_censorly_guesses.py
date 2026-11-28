@@ -36,6 +36,7 @@ from games.models import (
     PlayerCompletedGame,
     Task,
 )
+from games.puzzles.censorly.attempt_state import dump_step, states_after
 from games.puzzles.censorly.ids import CENSORLY_TASK_TYPE
 from games.puzzles.censorly.play import (
     _guess_matches,
@@ -44,7 +45,6 @@ from games.puzzles.censorly.play import (
     default_state,
     dump_state,
     hint_count,
-    load_state,
     points_for_state,
     puzzle_from_task,
 )
@@ -94,8 +94,9 @@ class Replay:
         ).order_by('time', 'id'))
         self.attempts = attempts
         self.old_won_attempt = next((a for a in attempts if a.status == 'Ok'), None)
-        for attempt in attempts:
-            old_state = load_state(attempt.state)
+        # Attempts store steps (or, before 2026-11, full snapshots): fold them.
+        old_states = states_after(a.state for a in attempts)
+        for attempt, old_state in zip(attempts, old_states):
             old_opened = set(old_state['revealed_lemmas']) - old_revealed
             old_revealed = set(old_state['revealed_lemmas'])
             text = attempt.text or ''
@@ -243,8 +244,10 @@ class Command(BaseCommand):
         active_ms = _active_ms_at(row, new_win.time) if win_moved else None
         with transaction.atomic():
             ChainTaskState.objects.select_for_update().get(pk=row.pk)
+            before = default_state()
             for attempt, state, status in replay.kept:
-                attempt.state = dump_state(state)
+                attempt.state = dump_step(before, state)
+                before = state
                 attempt.status = status
                 attempt.points = points_for_state(state, task=task) if status == 'Ok' else Decimal('0')
                 fields = ['state', 'status', 'points']
