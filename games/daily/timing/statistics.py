@@ -38,7 +38,13 @@ CRYPTIC_GAME_ID = CRYPTIC_SCHEDULE.game_id
 # share the cryptic statistics (attempts, hints, popular wrong answers).
 SINGLE_ANSWER_GAME_IDS = frozenset({CRYPTIC_GAME_ID, ADVENT_SCHEDULE.game_id})
 CACHE_TIMEOUT = 10 * 60
-REVISION_TIMEOUT = CACHE_TIMEOUT * 2
+# The newest built generation is what a page shows while the background
+# refresh rebuilds after a completion. It used to expire with the exact
+# generation (10 min), so after a quiet spell the player who had just finished
+# waited 2-4 s for the worker. It now outlives quiet spells; the revision
+# counter outlives it, so a reset counter never makes it look current.
+LATEST_TIMEOUT = 2 * 24 * 60 * 60
+REVISION_TIMEOUT = LATEST_TIMEOUT + CACHE_TIMEOUT
 CACHE_BUILD_LOCK_TIMEOUT = 30
 CACHE_BUILD_WAIT_SECONDS = 8
 CACHE_BUILD_POLL_INTERVAL = 0.1
@@ -167,7 +173,9 @@ def _store_generation(cache, game_id, task_group_id, revision, published_at, res
     latest_key = _latest_key(game_id, task_group_id, published_at)
     current = cache.get(latest_key)
     if not isinstance(current, dict) or int(current.get('revision', -1)) <= int(revision):
-        cache.set(latest_key, {'revision': int(revision), 'payload': result}, CACHE_TIMEOUT)
+        cache.set(latest_key, {'revision': int(revision), 'payload': result}, LATEST_TIMEOUT)
+        cache.touch(_cache_revision_key(game_id, task_group_id), REVISION_TIMEOUT)
+        cache.touch(_stale_floor_key(game_id, task_group_id), REVISION_TIMEOUT)
 
 
 def _latest_stale_payload(cache, game_id, task_group_id, revision, published_at):

@@ -16,6 +16,7 @@ from games.daily.timing.statistics import (
     _RELEASE_CACHE_LOCK_SCRIPT,
     CACHE_BUILD_LOCK_TIMEOUT,
     CACHE_TIMEOUT,
+    LATEST_TIMEOUT,
     RANKING_KEY,
     REVISION_TIMEOUT,
     _release_build_lock,
@@ -322,6 +323,30 @@ class DailyStatisticsTests(TestCase):
             result = build_daily_statistics(self.game, tg)
 
         self.assertTrue(result['_stale'])
+        build_payload.assert_not_called()
+
+    def test_first_completion_after_a_quiet_spell_shows_the_built_generation(self):
+        # Prod: after 10-20 quiet minutes the exact generation had expired and
+        # the "latest" copy with it, so whoever had just finished waited 2-4 s
+        # for the worker. The latest copy outlives the exact one, and the
+        # revision counter outlives the latest copy.
+        self.assertGreater(LATEST_TIMEOUT, CACHE_TIMEOUT)
+        self.assertGreater(REVISION_TIMEOUT, LATEST_TIMEOUT)
+        tg = TaskGroup.objects.create(label='statistics after a quiet spell')
+        daily_cache = caches['daily_statistics']
+        revision_key = '{}:revision'.format(cache_key(self.game.id, tg.id))
+        daily_cache.set(revision_key, 4, timeout=REVISION_TIMEOUT)
+        with patch.object(daily_cache, 'touch', wraps=daily_cache.touch) as touch:
+            _store_generation(daily_cache, self.game.id, tg.id, 4, None, {'kind': 'alphabet', 'solved': 7})
+        touch.assert_any_call(revision_key, REVISION_TIMEOUT)
+        daily_cache.delete(_versioned_cache_key(self.game.id, tg.id, 4))
+        with self.captureOnCommitCallbacks(execute=True):
+            invalidate_daily_statistics(self.game.id, tg.id, allow_stale=True)
+
+        with patch('games.daily.timing.statistics._build_daily_statistics_payload') as build_payload:
+            result = build_daily_statistics(self.game, tg)
+
+        self.assertEqual(result, {'kind': 'alphabet', 'solved': 7, '_stale': True})
         build_payload.assert_not_called()
 
     def test_page_builder_returns_its_result_when_a_completion_lands_mid_build(self):
