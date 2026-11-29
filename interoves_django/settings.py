@@ -1232,3 +1232,7 @@ CELERY_RESULT_BACKEND = 'djcelery.backends.database:DatabaseBackend'
 CELERYBEAT_SCHEDULER = 'djcelery.schedulers.DatabaseScheduler'
 
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 3000
+# Censorly tasks keep the tokenized article in Task.tags (~0.5 MB each), and the
+# TaskGroup admin posts every task's tags back, so a 10-task group overflows
+# Django's 2.5 MB default. Stays under nginx client_max_body_size (25M).
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
