@@ -878,6 +878,19 @@ class WordSaladTests(TestCase):
         # Behind «?» only: a tournament does not open them over the board.
         self.assertTrue(context['rules_no_autoopen'])
 
+    def test_salad_rules_name_the_5x5_grid_size(self):
+        from games.site.pages import _salad_grid_size_text
+
+        rules = 'Дана сетка <strong>4×4</strong> из букв.'
+        five = Task(task_type='word_salad', checker_data=serialize_task_data(
+            list('АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩ'), ['АБВ'],
+        ))
+        self.assertEqual(
+            _salad_grid_size_text(rules, [five]), 'Дана сетка <strong>5×5</strong> из букв.',
+        )
+        self.assertEqual(_salad_grid_size_text(rules, [self.task]), rules)
+        self.assertEqual(_salad_grid_size_text(rules, [five, self.task]), rules)
+
     def test_dynamic_word_salad_card_keeps_replay_run_namespace(self):
         slot = ReplaySlot.objects.create(
             team=self.team,

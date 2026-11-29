@@ -149,6 +149,26 @@ def _borrowed_section_rules_html(game, tasks):
     return _section_tutorial_html_for_game(section_game)
 
 
+def _salad_grid_size_text(text, tasks):
+    """Rules and taglines say «4×4»; say «5×5» when every salad here is 5×5."""
+    if not text or '4×4' not in text:
+        return text
+    from games.puzzles.salad.rules import grid_side, parse_task_data
+
+    sides = set()
+    for task in tasks:
+        if task.task_type != 'word_salad':
+            continue
+        try:
+            grid, _words = parse_task_data(task.checker_data, task.answer)
+        except ValueError:
+            return text
+        sides.add(grid_side(grid))
+    if sides != {5}:
+        return text
+    return text.replace('4×4', '5×5')
+
+
 def _project_base(project_id: str | None) -> str:
     return project_base(
         project_id,
@@ -354,6 +374,7 @@ __all__ = [
     'SECTION_RULES_GAME_IDS',
     '_section_tutorial_html_for_game',
     '_borrowed_section_rules_html',
+    '_salad_grid_size_text',
     '_project_base',
     '_redirect_with_current_query',
     '_canonical_project_game_path',

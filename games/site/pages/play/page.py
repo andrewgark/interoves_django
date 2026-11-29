@@ -66,6 +66,7 @@ from games.site.pages import (
     _age_gate_context,
     _anon_key_from_request,
     _borrowed_section_rules_html,
+    _salad_grid_size_text,
     _get_play_mode,
     _project_urls_context,
     _root_project_game_redirect,
@@ -505,6 +506,7 @@ def task_group_page(
     ):
         section_tutorial_html = _borrowed_section_rules_html(game, tasks)
         borrowed_section_rules = bool(section_tutorial_html)
+    section_tutorial_html = _salad_grid_size_text(section_tutorial_html, tasks)
     ctx_dicts = build_task_group_task_context_dicts(
         game, task_group, tasks, team, user, anon_key, mode,
         placement=placement if isinstance(placement, GameTaskGroup) else None,
@@ -792,7 +794,7 @@ def task_group_page(
         'tg_name': parked_offer_name if parked_offer_name is not None else placement.name,
         'share_host': share_host_from_request(request),
         'section_tagline': (
-            section_tagline(game)
+            _salad_grid_size_text(section_tagline(game), tasks)
             if game.project_id == NEW_UI_SECTIONS_PROJECT
             else ''
         ),
