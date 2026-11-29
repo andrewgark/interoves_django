@@ -1524,6 +1524,45 @@ class SemanticsTests(SimpleTestCase):
         colours = tokenize_text('Грибы бывают разных цветов.')
         self.assertEqual(next(t for t in colours if t.get('surface') == 'цветов')['lemma'], 'цвет')
 
+    def test_go_past_plural_is_not_the_send_imperative(self):
+        # Complaint 371 (Ярослав Мудрый): «пошли на поляков» was stored under
+        # послать, so «взойти» opened it and, with it, «посланного».
+        from games.puzzles.censorly.lexical.match import matching_lemmas
+
+        tokens = tokenize_text(
+            'Собрали войско и пошли на поляков. Власть была в руках посланного '
+            'с ним наставника. Купцы пришли и нашли товар.'
+        )
+        lemmas = {t['surface']: t['lemma'] for t in tokens if t.get('kind') == 'content'}
+        self.assertEqual(lemmas['пошли'], 'пойти')
+        self.assertEqual(lemmas['пришли'], 'прийти')
+        self.assertEqual(lemmas['нашли'], 'найти')
+        self.assertNotIn('послать', matching_lemmas(tokens, 'взойти'))
+        self.assertIn('пойти', matching_lemmas(tokens, 'идти'))
+        self.assertEqual(matching_lemmas(tokens, 'послать'), {'послать'})
+
+    def test_go_family_splits_by_prefix(self):
+        # Complaint 371 follow-up: every prefixed -йти verb also carried
+        # sense:review_walking, so взойти opened выйти and войти opened пройти.
+        # Walking keeps only plain movement; a prefix keeps its own sense.
+        opened = [
+            ('выйти', 'выход'), ('войти', 'выйти'), ('уйти', 'уходить'),
+            ('прийти', 'приходить'), ('дойти', 'доходить'), ('зайти', 'заход'),
+            ('взойти', 'восход'), ('идти', 'ходить'), ('пойти', 'ходить'),
+            ('ходить', 'выходить'), ('идти', 'выйти'), ('ходить', 'доходить'),
+            ('прийтись', 'приходится'), ('разойтись', 'расхождение'),
+        ]
+        closed = [
+            ('взойти', 'выйти'), ('зайти', 'выйти'), ('выйти', 'пойти'), ('ход', 'выйти'),
+            ('уйти', 'прийти'), ('пройти', 'войти'), ('приходится', 'расход'),
+        ]
+        for guess, target in opened:
+            with self.subTest(guess=guess, target=target):
+                self.assertNotEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
+        for guess, target in closed:
+            with self.subTest(guess=guess, target=target):
+                self.assertEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
+
     def test_contextual_readings_are_stored_per_article_occurrence(self):
         from games.puzzles.censorly.lexical.context import (
             CITY_ABBR,

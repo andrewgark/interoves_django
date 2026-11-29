@@ -516,6 +516,17 @@ def _previous_nonspace(tokens: list[dict[str, Any]], index: int) -> int:
 
 
 _FLOWER_PLURALS = frozenset({'цветов', 'цветам', 'цветами', 'цветах'})
+# Past plural of a -йти verb that pymorphy ranks as the imperative of the
+# -слать pair («пошли на поляков» → послать). Article prose narrates in the
+# past; the imperative «пошли письмо» is the rare reading, and the stored
+# lemma decides which other words of the article open together.
+_GO_PAST_PLURALS = {
+    'пошли': 'пойти',
+    'пришли': 'прийти',
+    'зашли': 'зайти',
+    'перешли': 'перейти',
+    'нашли': 'найти',
+}
 _PLANT_PART_LEMMAS = frozenset({
     'лист', 'плод', 'семя', 'стебель', 'корень', 'бутон', 'лепесток',
     'ягода', 'побег', 'почка', 'шишка', 'ветвь', 'ветка', 'соцветие', 'тычинка', 'пестик',
@@ -861,6 +872,13 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
         # цветок (flower). Listed beside plant parts («без листьев, цветов и
         # плодов») it is the flower; otherwise a flower guess would open every
         # «цвета» of the article through the stored lemma.
+        go_lemma = _GO_PAST_PLURALS.get(word)
+        if go_lemma:
+            tok['lemma'] = go_lemma
+            tok['context_reading'] = 'verb:' + go_lemma
+            tok['initially_open'] = False
+            continue
+
         if word in _FLOWER_PLURALS and _is_coordinated_with(tokens, index, _PLANT_PART_LEMMAS):
             tok['lemma'] = 'цветок'
             tok['context_reading'] = 'noun:цветок'

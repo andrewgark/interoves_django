@@ -10984,7 +10984,7 @@ lemma	senses	note
 подходец	sense:review_approach	
 подходный	sense:review_approach	
 подходчик	sense:review_approach	
-подойти	sense:review_approach|sense:review_suitability|sense:review_walking	
+подойти	sense:review_approach|sense:review_suitability	
 присваивание	sense:review_appropriation	
 присваивать	sense:review_appropriation	
 присваиваться	sense:review_appropriation	
@@ -11001,7 +11001,7 @@ lemma	senses	note
 приходный	sense:review_arrival	
 приходский	sense:review_arrival	
 приходящий	sense:review_arrival	
-прийти	sense:review_arrival|sense:review_walking	
+прийти	sense:review_arrival	
 свойственность	sense:review_attribute	«Свойство» and its adjectival derivatives mean an attribute; the possessive «свой» stays separate from kinship, mastery and appropriation.
 свойственный	sense:review_attribute	
 свойство	sense:review_attribute	
@@ -11120,8 +11120,8 @@ lemma	senses	note
 обходный	sense:review_circumvention	
 обходчик	sense:review_circumvention	
 обхождение	sense:review_circumvention	
-обойти	sense:review_circumvention|sense:review_walking	
-обойтись	sense:review_circumvention|sense:review_walking	
+обойти	sense:review_circumvention	
+обойтись	sense:review_circumvention	
 убирать	sense:review_cleaning	
 убраться	sense:review_cleaning	
 чистить	sense:review_cleaning	
@@ -11159,12 +11159,12 @@ lemma	senses	note
 продолжительный	sense:review_continue	
 продолжить	sense:review_continue	
 продолжиться	sense:review_continue	
-сход	sense:review_convergence	
+сход	sense:review_descent|sense:review_convergence	
 сходень	sense:review_convergence	
 сходни	sense:review_convergence	
 схождение	sense:review_convergence	
 сходимость	sense:review_convergence	
-сойтись	sense:review_convergence|sense:review_walking	
+сойтись	sense:review_convergence	
 несметный	sense:review_countless	несметный (countless) is not смета or метить.
 бессметный	sense:review_countless	
 ухажер	sense:review_courting	
@@ -11281,8 +11281,8 @@ lemma	senses	note
 уход	sense:review_departure	
 уходбище	sense:review_departure	
 уходиться	sense:review_departure	
-уйти	sense:review_departure|sense:review_walking	
-отойти	sense:review_departure|sense:review_walking	
+уйти	sense:review_departure	
+отойти	sense:review_departure	
 зависеть	sense:review_dependence	зависеть (depend) is not висеть.
 зависимость	sense:review_dependence	
 зависимый	sense:review_dependence	
@@ -11408,8 +11408,8 @@ lemma	senses	note
 выходящий	sense:review_entry_exit	
 выхождение	sense:review_entry_exit	
 входной	sense:review_entry_exit	
-выйти	sense:review_entry_exit|sense:review_walking	A prefixed -йти verb reads the senses of its -ходить partner, and semantic_roots.tsv gives it both the и and the ход root, so выйти opens выходить and выход.
-войти	sense:review_entry_exit|sense:review_walking	
+выйти	sense:review_entry_exit	A prefixed -йти verb reads the senses of its -ходить partner, and semantic_roots.tsv gives it both the и and the ход root, so выйти opens выходить and выход.
+войти	sense:review_entry_exit	
 дооборудовать	sense:review_equipment	
 дооборудоваться	sense:review_equipment	
 оборудование	sense:review_equipment	
@@ -11696,7 +11696,7 @@ lemma	senses	note
 зря	sense:review_in_vain	
 происшествие	sense:review_incident|sense:review_happening	
 приход	sense:review_income_expense|sense:review_arrival	
-расходиться	sense:review_income_expense|sense:review_walking	
+расходиться	sense:review_divergence|sense:review_income_expense	
 невнятица	sense:review_incomprehensible	
 неотъемлемость	sense:review_inseparable	
 неотъемлемый	sense:review_inseparable	
@@ -11948,7 +11948,7 @@ lemma	senses	note
 проходчица	sense:review_passage	
 проходящий	sense:review_passage	
 прохождение	sense:review_passage	
-пройти	sense:review_passage|sense:review_walking	
+пройти	sense:review_passage	
 проезжать	sense:review_passing	
 проезжий	sense:review_passing	
 проехать	sense:review_passing	
@@ -12507,7 +12507,7 @@ lemma	senses	note
 переходчивый	sense:review_transition	
 переходящий	sense:review_transition	
 переходной	sense:review_transition	
-перейти	sense:review_transition|sense:review_walking	
+перейти	sense:review_transition	
 поездить	sense:review_trip	
 поездка	sense:review_trip	
 поездочный	sense:review_trip	
@@ -12569,20 +12569,20 @@ lemma	senses	note
 навестить	sense:review_visit	
 навещать	sense:review_visit	
 навещаться	sense:review_visit	
-доходить	sense:review_walking	
-всходить	sense:review_walking	
-подходить	sense:review_walking|sense:review_approach|sense:review_suitability	
-приходить	sense:review_walking|sense:review_arrival	
-обходить	sense:review_walking|sense:review_circumvention	
-обходиться	sense:review_walking|sense:review_circumvention	
-сходить	sense:review_walking|sense:review_convergence	
-сходиться	sense:review_walking|sense:review_convergence	
-отходить	sense:review_walking|sense:review_departure	
-уходить	sense:review_walking|sense:review_departure	
-входить	sense:review_walking|sense:review_entry_exit	Preserve both ordinary movement and the newly separated figurative senses within the хаж|ход|хож|хожд family.
-выходить	sense:review_walking|sense:review_entry_exit	
-проходить	sense:review_walking|sense:review_passage	
-переходить	sense:review_walking|sense:review_transition	
+доходить	sense:review_reaching	
+всходить	sense:review_rise	
+подходить	sense:review_approach|sense:review_suitability	
+приходить	sense:review_arrival	
+обходить	sense:review_circumvention	
+обходиться	sense:review_circumvention	
+сходить	sense:review_descent|sense:review_walking|sense:review_convergence	сходить с поезда (descent), сходить в магазин (a walk), сходить на нет / сходиться
+сходиться	sense:review_convergence	
+отходить	sense:review_departure	
+уходить	sense:review_departure	
+входить	sense:review_entry_exit	Preserve both ordinary movement and the newly separated figurative senses within the хаж|ход|хож|хожд family.
+выходить	sense:review_entry_exit	
+проходить	sense:review_passage	
+переходить	sense:review_transition	
 состоятельность	sense:review_wealth	
 состоятельный	sense:review_wealth	
 бестканевый	sense:review_weave	Correctness sample s1 (2026-11-09): BAD openings fixed family-wide; the sample is drawn from the holdout, so s1 now overstates precision. тк/ток²/точ²: weaving (ткать) and poking (ткнуть, стык) are not точка.
@@ -18307,3 +18307,39 @@ lemma	senses	note
 объясненный	sense:review_explain	ясн split (2026-11-28, complaint #370): outside Kuznetsova.
 разъясненный	sense:review_explain	ясн split (2026-11-28, complaint #370): outside Kuznetsova.
 яснотковый	sense:review_deadnettle	ясн split (2026-11-28, complaint #370): outside Kuznetsova.
+взойти	sense:review_rise	Complaint 371: the и/ход family split by prefix; walking keeps only plain movement (идти, ходить, пойти, ходьба), so взойти no longer opens выйти.
+всхожий	sense:review_rise	
+всхожесть	sense:review_rise	
+дойти	sense:review_reaching	
+зайти	sense:review_dropping_in	
+заходить	sense:review_dropping_in	
+заход	sense:review_dropping_in	
+захожий	sense:review_dropping_in	
+захаживать	sense:review_dropping_in	
+захождение	sense:review_dropping_in	
+зайтись	sense:review_fit	
+заходиться	sense:review_fit	
+сойти	sense:review_descent	
+разойтись	sense:review_divergence	
+расхождение	sense:review_divergence	
+расхожий	sense:review_divergence	
+прийтись	sense:review_have_to	
+приходиться	sense:review_have_to	приходится / пришлось (have to, fall on), not приход as income
+прейти	sense:review_transient	
+преходить	sense:review_transient	
+преходящий	sense:review_transient	
+выхаживать	sense:review_nursing	
+выхаживание	sense:review_nursing	
+выхаживаться	sense:review_nursing	
+отхаживать	sense:review_nursing	
+обхаживать	sense:review_courting	
+заприходовать	sense:review_income_expense	
+безвыходный	sense:review_entry_exit	
+безвыходность	sense:review_entry_exit	
+безысходный	sense:review_outcome_origin	
+безысходность	sense:review_outcome_origin	
+отхожий	sense:review_departure	
+пройденное	sense:review_passage	
+походить	sense:review_walking|sense:review_similar	походить по комнате (walk) and походить на отца (resemble, like похожий)
+идти	sense:review_walking|sense:review_entry_exit|sense:review_departure|sense:review_arrival|sense:review_passage|sense:review_transition|sense:review_approach|sense:review_circumvention|sense:review_convergence|sense:review_reaching|sense:review_dropping_in|sense:review_descent|sense:review_divergence	Complaint 371 split: the plain verb opens every prefixed partner (ходить → выходить, like писать → написать); senses match pairwise, so выйти and взойти stay apart.
+ходить	sense:review_walking|sense:review_entry_exit|sense:review_departure|sense:review_arrival|sense:review_passage|sense:review_transition|sense:review_approach|sense:review_circumvention|sense:review_convergence|sense:review_reaching|sense:review_dropping_in|sense:review_descent|sense:review_divergence	
