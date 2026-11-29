@@ -36,6 +36,7 @@ from games.models import (
 )
 from games.notifications.catalog import notifies_author
 from games.puzzles.salad.rules import (
+    apply_words_unordered_tag,
     format_grid_text,
     format_words_text,
     parse_grid,
@@ -45,6 +46,7 @@ from games.puzzles.salad.rules import (
     parse_words,
     serialize_task_data,
     validate_puzzle,
+    words_keep_order,
 )
 
 _RESERVED_SALAD_SEGMENTS = frozenset({
@@ -194,6 +196,7 @@ class OfferRow:
     words_text: str
     rare_words_text: str
     near_words_text: str
+    words_unordered: bool
     comment: str
     admin_note: str
     created_at: Optional[str]
@@ -269,6 +272,7 @@ def serialize_offer(offer: WordSaladOffer) -> OfferRow:
         words_text=words_text,
         rare_words_text=offer.rare_words_text or '',
         near_words_text=offer.near_words_text or '',
+        words_unordered=task is not None and words_keep_order(task),
         comment=offer.comment or '',
         admin_note=offer.admin_note or '',
         created_at=_iso(offer.created_at),
@@ -358,11 +362,15 @@ def update_offer_content(
     words_text: str = '',
     rare_words_text: str = '',
     near_words_text: str | None = '',
+    words_unordered: bool | None = None,
     comment: str = '',
     author: str | None = None,
     allow_non_draft: bool = False,
 ) -> WordSaladOffer:
-    """``near_words_text=None`` keeps the offer's stored near-answers."""
+    """``near_words_text=None`` keeps the offer's stored near-answers.
+
+    ``words_unordered=None`` keeps the stored «Слова не по алфавиту» flag.
+    """
     if not allow_non_draft and not offer.can_author_edit():
         raise WordSaladOfferError('После отправки редактировать нельзя')
     offer.theme = (theme or '').strip()
@@ -395,6 +403,9 @@ def update_offer_content(
     )
     if author is not None:
         apply_author_tag(task, offer.author)
+    if words_unordered is not None:
+        apply_words_unordered_tag(task, words_unordered)
+    if author is not None or words_unordered is not None:
         task.save(update_fields=['tags'])
     full_fields = [
         'theme', 'grid_text', 'words_text', 'rare_words_text', 'near_words_text',

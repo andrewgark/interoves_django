@@ -126,6 +126,30 @@ class WordSaladSupportTests(TestCase):
             self.client.post(url, data={**body, 'near_words_text': ''}, content_type='application/json')
             self.assertEqual(get_word_salad_detail(detail['link_id'])['near_words_text'], '')
 
+    def test_words_unordered_flag_saves_and_survives_a_save_without_it(self):
+        self.client.force_login(self.support_user)
+        body = {
+            'theme': 'фраза',
+            'grid_text': 'A B C D\nH G F E\nI J K L\nP O N M',
+            'words_text': 'ABCDEFGHIJKLMNOP',
+        }
+        with patch('games.realtime.track_compat.track_task_change'):
+            detail = create_word_salad()
+            self.assertFalse(detail['words_unordered'])
+            url = reverse('support:word_salad_save', kwargs={'link_id': detail['link_id']})
+            response = self.client.post(
+                url, data={**body, 'words_unordered': True}, content_type='application/json',
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(get_word_salad_detail(detail['link_id'])['words_unordered'])
+            # A tab from before the flag sends no such field: keep it.
+            self.client.post(url, data=body, content_type='application/json')
+            self.assertTrue(get_word_salad_detail(detail['link_id'])['words_unordered'])
+            self.client.post(
+                url, data={**body, 'words_unordered': False}, content_type='application/json',
+            )
+            self.assertFalse(get_word_salad_detail(detail['link_id'])['words_unordered'])
+
     def test_save_endpoint_rejects_non_boolean_important_flag(self):
         self.client.force_login(self.support_user)
         with patch('games.realtime.track_compat.track_task_change'):

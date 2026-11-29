@@ -12226,6 +12226,23 @@ html.new-ui-dark .new-word-salad__links line {
   text-align: center;
 }
 
+/* «НЕ по алфавиту»: the answers keep the author's order, so the warning must not be missed. */
+.new-word-salad__order-warning {
+  display: inline-block;
+  margin-left: 0.2em;
+  padding: 0.1em 0.45em;
+  border: 2px solid var(--danger);
+  border-radius: 6px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+  text-transform: uppercase;
+}
+
 .new-word-salad__pills {
   list-style: none;
   margin: 0;

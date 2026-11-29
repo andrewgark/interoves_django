@@ -69,6 +69,7 @@
       field.value = data[name.replace('-', '_') + '_text'] || '';
       uppercase(field);
     });
+    $(prefix + '-words-unordered').checked = !!data.words_unordered;
     mountGrid(prefix, data.grid_text || '');
     validate(prefix);
   }
@@ -79,6 +80,7 @@
       words_text: $(prefix + '-words').value,
       rare_words_text: $(prefix + '-rare-words').value,
       near_words_text: $(prefix + '-near-words').value,
+      words_unordered: $(prefix + '-words-unordered').checked,
     };
   }
 

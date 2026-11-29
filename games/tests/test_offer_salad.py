@@ -139,6 +139,21 @@ class WordSaladOfferFlowTests(TestCase):
         offer.refresh_from_db()
         self.assertEqual(offer.near_words_text, '')
 
+    def test_words_unordered_flag_is_kept_on_the_task(self):
+        offer = create_offer(self.user, kind=WordSaladOffer.KIND_FULL)
+        content = {
+            'theme': 'Тестовый салатик',
+            'grid_text': VALID_GRID,
+            'words_text': 'BCDE\nFGHI\nJKLM\nNOPQ',
+        }
+        self.assertFalse(serialize_offer(offer).words_unordered)
+        update_offer_content(offer, words_unordered=True, **content)
+        self.assertTrue(serialize_offer(offer).words_unordered)
+        update_offer_content(offer, **content)
+        self.assertTrue(serialize_offer(offer).words_unordered)
+        update_offer_content(offer, words_unordered=False, **content)
+        self.assertFalse(serialize_offer(offer).words_unordered)
+
     def test_custom_salad_can_accept_a_word_path(self):
         offer = create_offer(self.user, kind=WordSaladOffer.KIND_FULL)
         update_offer_content(

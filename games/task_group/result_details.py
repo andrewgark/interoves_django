@@ -137,13 +137,18 @@ def word_salad_release_breakdown(data, game, number):
     if not tasks:
         return data
     task = tasks[0]
-    from games.puzzles.salad.rules import load_state, parse_task_payload, words_in_display_order
+    from games.puzzles.salad.rules import (
+        load_state,
+        parse_task_payload,
+        words_in_display_order,
+        words_keep_order,
+    )
     try:
         _grid, words, _rare = parse_task_payload(task.checker_data, task.answer or '')
     except Exception:
         words = []
     data['task_groups'] = [SaladResultHeader(number)]
-    ordered_words = list(words_in_display_order(words))
+    ordered_words = list(words_in_display_order(words, keep_order=words_keep_order(task)))
     data['task_group_to_tasks'] = {
         str(number): [
             SaladResultWord(display_index + 1, word, original_index=original_index)

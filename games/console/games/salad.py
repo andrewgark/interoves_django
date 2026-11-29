@@ -31,6 +31,7 @@ from games.daily.catalog.word_salad import (
 from games.daily.page.section import MOSCOW, WORD_SALAD_GAME_ID
 from games.models import CheckerType, Game, GameTaskGroup, Project, Task, TaskGroup
 from games.puzzles.salad.rules import (
+    apply_words_unordered_tag,
     format_grid_text,
     format_words_text,
     parse_task_payload,
@@ -38,6 +39,7 @@ from games.puzzles.salad.rules import (
     serialize_task_data,
     task_data_signature,
     validate_puzzle,
+    words_keep_order,
 )
 
 WORD_SALAD_SECTION_TITLE = 'Салатик'
@@ -355,6 +357,7 @@ def get_word_salad_detail(link_id: int) -> dict[str, Any]:
         'rare_words_text': format_words_text(rare_words),
         'near_words_text': format_words_text(near_words),
         'words_count': len(words),
+        'words_unordered': words_keep_order(task),
         'author': str((task.tags or {}).get(AUTHOR_TAG) or ''),
         'preview_url': preview_task_group_url(
             WORD_SALAD_GAME_ID,
@@ -475,8 +478,12 @@ def update_word_salad(
     author: str | None = None,
     intro: str | None = None,
     intro_is_important: bool = False,
+    words_unordered: bool | None = None,
 ) -> dict[str, Any]:
-    """Save a salad. ``near_words_text=None`` keeps the stored near-answers."""
+    """Save a salad. ``near_words_text=None`` keeps the stored near-answers.
+
+    ``words_unordered=None`` keeps the stored «Слова не по алфавиту» flag.
+    """
     link = (
         GameTaskGroup.objects.filter(game=get_word_salad_game(), pk=link_id)
         .select_related('task_group', 'game')
@@ -507,6 +514,9 @@ def update_word_salad(
         update_fields += ['text', 'text_is_important']
     if author is not None:
         _apply_author_tag(task, author)
+    if words_unordered is not None:
+        apply_words_unordered_tag(task, words_unordered)
+    if author is not None or words_unordered is not None:
         update_fields.append('tags')
     task.save(update_fields=update_fields, skip_semantics_reconciliation=True)
     # Task.save() schedules a live update on commit. The durable recheck job

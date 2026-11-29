@@ -123,6 +123,9 @@ def offer_salad_detail(request, offer_id):
             near_words_text=(
                 str(body.get('near_words_text') or '') if 'near_words_text' in body else None
             ),
+            words_unordered=(
+                body.get('words_unordered') is True if 'words_unordered' in body else None
+            ),
             comment=str(body.get('comment') or ''),
         )
     except WordSaladOfferError as exc:

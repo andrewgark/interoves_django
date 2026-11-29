@@ -405,12 +405,13 @@ def build_salad_share_payload(
     grid=None,
     author: str | None = None,
     play_path: str | None = None,
+    keep_order: bool = False,
 ) -> dict[str, Any]:
     from games.puzzles.salad.rules import load_state, words_in_display_order
 
     loaded = load_state(state)
     hint_counts = loaded.get('hint_counts') or {}
-    ordered = list(words_in_display_order(words)) if words else []
+    ordered = list(words_in_display_order(words, keep_order=keep_order)) if words else []
     word_results = []
     hint_total = 0
     for index, _word in ordered:
@@ -1042,7 +1043,7 @@ def attach_salad_share_card(
 ) -> dict[str, Any]:
     if not ui or not ui.get('is_complete'):
         return ui
-    from games.puzzles.salad.rules import theme_from_text
+    from games.puzzles.salad.rules import theme_from_text, words_keep_order
 
     number = getattr(placement, 'number', None)
     elapsed = elapsed_seconds_for(
@@ -1058,6 +1059,7 @@ def attach_salad_share_card(
         theme=theme_from_text(getattr(task, 'theme', None)),
         author=_task_author(task),
         grid=grid,
+        keep_order=words_keep_order(task),
     )
     ui['share_card'] = payload
     ui['share_card_json'] = dumps_payload(payload)

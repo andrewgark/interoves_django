@@ -480,6 +480,17 @@ class RenderNewUiTaskCardTests(TestCase):
         author_pos = html.index('Автор: Анна Автор')
         self.assertLess(theme_pos, author_pos)
 
+    def test_render_word_salad_unordered_warns_in_answers_title(self):
+        self.word_salad_task.tags = {'words_unordered': True}
+        self.word_salad_task.save(update_fields=['tags'])
+        request = RequestFactory().get('/')
+        request.user = AnonymousUser()
+        html = render_new_ui_task_card_html(
+            request, self.word_salad_task, None, 'general', anon_key='anon_test', game=self.game,
+        )
+        self.assertIn('new-word-salad__order-warning">(НЕ по алфавиту)</span>', html)
+        self.assertNotIn('Ответы (по алфавиту)', html)
+
     def test_render_word_salad_important_intro_is_boxed_under_theme(self):
         self.word_salad_task.text = 'Слова только в единственном числе'
         self.word_salad_task.text_is_important = True

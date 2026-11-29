@@ -19,6 +19,7 @@ from games.puzzles.salad.rules import (
     parse_task_puzzle as parse_word_salad_task_puzzle,
     result_points_from_attempts,
     validate_task_data,
+    words_keep_order,
 )
 from games.puzzles.salad.submission import (
     attempt_limit_message,
@@ -53,6 +54,7 @@ def build_word_salad_board_data(
         rare_words=rare_words,
         near_words=near_words,
         points_multiplier=points_multiplier(task),
+        keep_order=words_keep_order(task),
     )
     share_adapter = get_daily_share_adapter(game.id)
     if share_adapter is not None:

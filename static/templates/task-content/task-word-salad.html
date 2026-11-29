@@ -59,7 +59,11 @@
 
     <div class="new-word-salad__words">
     <section class="new-word-salad__band new-word-salad__band--answers" aria-label="Ответы">
+      {% if ws.words_keep_order %}
+      <h3 class="new-word-salad__band-title">Ответы <span class="new-word-salad__order-warning">(НЕ по алфавиту)</span></h3>
+      {% else %}
       <h3 class="new-word-salad__band-title">Ответы (по алфавиту)</h3>
+      {% endif %}
       <ul class="new-word-salad__pills">
         {% for word in ws.words %}
           <li class="new-word-salad__word{% if word.is_solved %} is-solved{% endif %}{% if word.is_hinted %} is-hinted{% endif %}" data-word-index="{{ word.index }}" data-word-length="{{ word.length }}" data-word-normalized="{{ word.normalized }}" data-hint-count="{{ word.hint_count }}"{% if support_preview %} data-preview-answer="{{ word.original }}" data-preview-normalized="{{ word.normalized }}"{% endif %}>

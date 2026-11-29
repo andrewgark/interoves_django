@@ -20,6 +20,7 @@ from games.puzzles.salad.rules import (
     mask_for_word,
     parse_task_data,
     theme_from_text,
+    words_keep_order,
 )
 from games.sections.paths import section_last_path
 
@@ -49,7 +50,7 @@ def screenshot_word_salad_last_png(*, url: str | None = None, viewport_width: in
 def render_word_salad_teaser_png_pillow(task, *, salad_number: int | str | None = None) -> bytes:
     """Fallback schematic: 4×4 grid + masked word list."""
     grid, words = parse_task_data(task.checker_data, task.answer)
-    ui = build_ui_context(grid, words, default_state(len(grid)))
+    ui = build_ui_context(grid, words, default_state(len(grid)), keep_order=words_keep_order(task))
     theme = theme_from_text(getattr(task, 'theme', None))
     author = str((getattr(task, 'tags', None) or {}).get('author') or '').strip()
 
@@ -106,7 +107,12 @@ def render_word_salad_teaser_png_pillow(task, *, salad_number: int | str | None 
 
     wx = pad + grid_size + col_gap
     wy = top
-    draw.text((wx, wy), 'Ответы (по алфавиту)', font=font_meta, fill='#888888')
+    draw.text(
+        (wx, wy),
+        'Ответы (НЕ по алфавиту)' if ui['words_keep_order'] else 'Ответы (по алфавиту)',
+        font=font_meta,
+        fill='#888888',
+    )
     wy += 22
     for word in ui['words']:
         mask = mask_for_word(word['original']).replace('⬜', '□')

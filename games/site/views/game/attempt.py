@@ -250,14 +250,17 @@ def _process_word_salad_sync_finds(request, ctx):
         return {'status': 'invalid_form'}
 
     from games.ops.workers.jobs.recheck import sync_word_salad_finds
-    from games.puzzles.salad.rules import build_ui_context, parse_task_puzzle
+    from games.puzzles.salad.rules import build_ui_context, parse_task_puzzle, words_keep_order
 
     stats = sync_word_salad_finds(
         task, raw_words,
         team=team, user=user, anon_key=anon_key, game=game, replay_slot=replay_slot,
     )
     grid, words, rares, nears = parse_task_puzzle(task.checker_data, task.answer or '')
-    ui = build_ui_context(grid, words, stats['state'], rare_words=rares, near_words=nears)
+    ui = build_ui_context(
+        grid, words, stats['state'], rare_words=rares, near_words=nears,
+        keep_order=words_keep_order(task),
+    )
     result = {
         'status': 'ok',
         'task_id': task.id,

@@ -240,12 +240,34 @@ def result_square_for_hint_count(count):
     return _HINT_KEYCAPS[n - 1]
 
 
-def words_in_display_order(words):
+# Task tag: show the answers in their stored order instead of alphabetically.
+WORDS_UNORDERED_TAG = 'words_unordered'
+
+
+def words_keep_order(task):
+    """True when the task lists its answers as stored, not alphabetically."""
+    tags = getattr(task, 'tags', None)
+    return isinstance(tags, dict) and bool(tags.get(WORDS_UNORDERED_TAG))
+
+
+def apply_words_unordered_tag(task, value):
+    """Set or clear the «Слова не по алфавиту» tag; the caller saves ``tags``."""
+    tags = dict(task.tags or {}) if isinstance(task.tags, dict) else {}
+    if value:
+        tags[WORDS_UNORDERED_TAG] = True
+    else:
+        tags.pop(WORDS_UNORDERED_TAG, None)
+    task.tags = tags
+
+
+def words_in_display_order(words, *, keep_order=False):
+    if keep_order:
+        return list(enumerate(words))
     return sorted(enumerate(words), key=lambda item: (normalize_word(item[1]), item[0]))
 
 
-def result_squares_for_state(words, state):
-    """Share squares in answer-list (alphabetical) order; empty until the salad is complete."""
+def result_squares_for_state(words, state, *, keep_order=False):
+    """Share squares in answer-list order; empty until the salad is complete."""
     if not words:
         return ''
     state = load_state(state)
@@ -255,7 +277,7 @@ def result_squares_for_state(words, state):
     hint_counts = state.get('hint_counts') or {}
     return ''.join(
         result_square_for_hint_count(hint_counts.get(index, 0))
-        for index, _word in words_in_display_order(words)
+        for index, _word in words_in_display_order(words, keep_order=keep_order)
     )
 
 
@@ -302,7 +324,7 @@ def salad_hub_result_for_actor(
         if attempt.state:
             state = load_state(attempt.state)
             break
-    squares = result_squares_for_state(words, state)
+    squares = result_squares_for_state(words, state, keep_order=words_keep_order(task))
     if not squares:
         return '', None
     from games.daily.timing import elapsed_label_for_complete_attempts
@@ -323,7 +345,7 @@ def result_points_from_attempts(attempts):
 
 
 def hint_numbers_from_attempts(attempts):
-    """Return result-table labels in the same alphabetical order as the answer list."""
+    """Return result-table labels in the same order as the answer list."""
     if not attempts:
         return []
     latest = attempts[-1]
@@ -337,7 +359,7 @@ def hint_numbers_from_attempts(attempts):
     display_numbers = {
         original_index: display_index
         for display_index, (original_index, _word) in enumerate(
-            words_in_display_order(words),
+            words_in_display_order(words, keep_order=words_keep_order(task)),
             start=1,
         )
     }
@@ -786,8 +808,12 @@ def board_key(grid):
 
 def build_ui_context(
     grid, words, state=None, attempts=None, rare_words=None, near_words=None, points_multiplier=1,
+    keep_order=False,
 ):
-    """Board UI. ``points_multiplier`` (task points) scales the previewed word and hint points."""
+    """Board UI. ``points_multiplier`` (task points) scales the previewed word and hint points.
+
+    ``keep_order`` lists the answers as stored instead of alphabetically.
+    """
     state = load_state(state, len(grid))
     side = grid_side(grid)
     solved = set(state.get('solved_indices') or [])
@@ -810,7 +836,7 @@ def build_ui_context(
         grid_rows.append(row)
 
     words_ui = []
-    for index, word in words_in_display_order(words):
+    for index, word in words_in_display_order(words, keep_order=keep_order):
         normalized = normalize_word(word)
         hint_count = min(len(normalized), int(hint_counts.get(index, 0) or 0))
         mask = word if index in solved else mask_for_word(word, reveal_count=hint_count)
@@ -834,6 +860,7 @@ def build_ui_context(
         'grid_side': side,
         'board_key': board_key(grid),
         'words': words_ui,
+        'words_keep_order': bool(keep_order),
         'rare_words': rare_ui,
         'near_words': near_ui,
         'extra_words': extra_ui,
@@ -850,7 +877,7 @@ def build_ui_context(
         'active': sorted(active),
         'is_complete': len(solved) == len(words),
         'words_total': len(words),
-        'result_squares': result_squares_for_state(words, state),
+        'result_squares': result_squares_for_state(words, state, keep_order=keep_order),
         'elapsed_label': (
             _elapsed_label_for_ui(attempts) if len(solved) == len(words) else ''
         ),

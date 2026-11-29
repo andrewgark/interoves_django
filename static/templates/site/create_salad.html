@@ -81,6 +81,10 @@
         <span>Слова — по одному на строку</span>
         <textarea id="offer-edit-words" rows="8" spellcheck="false"></textarea>
       </label>
+      <label class="support-ladders-field support-ladders-field--check">
+        <input type="checkbox" id="offer-edit-words-unordered">
+        <span>Слова не по алфавиту: игрок увидит ответы ровно в этом порядке (например, если слова складываются во фразу)</span>
+      </label>
       <label class="support-ladders-field support-ladders-field--spaced">
         <span>Редкие слова — по одному на строку, необязательно</span>
         <textarea id="offer-edit-rare-words" rows="5" spellcheck="false"></textarea>
@@ -309,6 +313,7 @@
       words_text: document.getElementById('offer-edit-words').value,
       rare_words_text: document.getElementById('offer-edit-rare-words').value,
       near_words_text: document.getElementById('offer-edit-near-words').value,
+      words_unordered: document.getElementById('offer-edit-words-unordered').checked,
       comment: document.getElementById('offer-edit-comment').value
     };
   }
@@ -323,6 +328,7 @@
     rareWordsField.value = payload.rare_words_text || '';
     var nearWordsField = document.getElementById('offer-edit-near-words');
     nearWordsField.value = payload.near_words_text || '';
+    document.getElementById('offer-edit-words-unordered').checked = !!payload.words_unordered;
     uppercaseField(wordsField);
     uppercaseField(rareWordsField);
     uppercaseField(nearWordsField);
@@ -427,6 +433,7 @@
     rareWordsField.value = offer.rare_words_text || '';
     var nearWordsField = document.getElementById('offer-edit-near-words');
     nearWordsField.value = offer.near_words_text || '';
+    document.getElementById('offer-edit-words-unordered').checked = !!offer.words_unordered;
     uppercaseField(wordsField);
     uppercaseField(rareWordsField);
     uppercaseField(nearWordsField);

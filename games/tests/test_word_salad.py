@@ -53,6 +53,7 @@ from games.puzzles.salad.rules import (
     serialize_task_data,
     theme_from_text,
     validate_task_data,
+    words_keep_order,
 )
 from games.puzzles.salad.submission import WordSaladChecker
 from games.site.admin import TaskAdmin, WordSaladTaskForm
@@ -225,6 +226,28 @@ class WordSaladTests(TestCase):
             ['ABCD', 'IJK', 'PONM'],
         )
         self.assertEqual(context['result_squares'], '')
+
+    def test_unordered_tag_keeps_stored_word_order(self):
+        task = SimpleNamespace(tags={'words_unordered': True})
+        self.assertTrue(words_keep_order(task))
+        self.assertFalse(words_keep_order(SimpleNamespace(tags={})))
+        self.assertFalse(words_keep_order(SimpleNamespace(tags=None)))
+        context = build_ui_context(
+            _puzzle()['grid'],
+            ['PONM', 'ABCD', 'IJK'],
+            keep_order=True,
+        )
+        self.assertTrue(context['words_keep_order'])
+        self.assertEqual(
+            [word['normalized'] for word in context['words']],
+            ['PONM', 'ABCD', 'IJK'],
+        )
+        squares = result_squares_for_state(
+            ['PONM', 'ABCD', 'IJK'],
+            {'solved_indices': [0, 1, 2], 'hint_counts': {0: 1}},
+            keep_order=True,
+        )
+        self.assertEqual(squares, '1️⃣🟩🟩')
 
     def test_result_squares_use_keycaps_for_hints(self):
         self.assertEqual(result_square_for_hint_count(0), '🟩')

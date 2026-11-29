@@ -180,6 +180,11 @@ def _text(body, name) -> str:
     return str(body.get(name) or '')
 
 
+def _optional_bool(body, name):
+    """None, если поля нет: старая вкладка не должна сбрасывать флаг."""
+    return _bool(body, name) if name in body else None
+
+
 def _optional_text(body, name):
     """None, если поля нет: старая вкладка не должна стирать новое поле."""
     return str(body.get(name) or '') if name in body else None
@@ -592,6 +597,7 @@ def _salad_update(link_id, body):
         author=_text(body, 'author'),
         intro=_optional_text(body, 'intro'),
         intro_is_important=_bool(body, 'intro_is_important'),
+        words_unordered=_optional_bool(body, 'words_unordered'),
     )
 
 
@@ -604,6 +610,7 @@ def _salad_offer_kwargs(body):
         'words_text': _text(body, 'words_text'),
         'rare_words_text': _text(body, 'rare_words_text'),
         'near_words_text': _optional_text(body, 'near_words_text'),
+        'words_unordered': _optional_bool(body, 'words_unordered'),
         'comment': _text(body, 'comment'),
         'author': _text(body, 'author'),
     }
