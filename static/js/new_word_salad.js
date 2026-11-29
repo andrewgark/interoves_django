@@ -934,6 +934,9 @@
       if (!isFinite(wordPoints) || wordPoints < 0) wordPoints = 0;
       var hintPenalty = Number(root.getAttribute('data-hint-penalty'));
       if (!isFinite(hintPenalty) || hintPenalty < 0) hintPenalty = 0;
+      // Task hints (as in Десяточка) are not in the board state: the server sends their total.
+      var taskHintPenalty = Number(root.getAttribute('data-task-hint-penalty'));
+      if (!isFinite(taskHintPenalty) || taskHintPenalty < 0) taskHintPenalty = 0;
       var isPreview = !!root.closest('.support-preview-readonly');
       var storageKey = isPreview ? previewStorageKey(root) : '';
       var instantVerdict = !isPreview && !!form && root.getAttribute('data-instant-verdict') === '1' &&
@@ -1625,7 +1628,7 @@
         var hintTotal = Object.keys(state.hint_counts).reduce(function (total, index) {
           return total + (parseInt(state.hint_counts[index], 10) || 0);
         }, 0);
-        var points = Math.max(0, state.solved_indices.length * wordPoints - hintTotal * hintPenalty);
+        var points = Math.max(0, state.solved_indices.length * wordPoints - hintTotal * hintPenalty - taskHintPenalty);
         var card = root.closest('.new-taskcard');
         var value = card && card.querySelector('.new-proportions-compact-points-pill .new-proportions-compact-stat__nums');
         if (value) value.textContent = String(points).replace('.', ',');

@@ -1,5 +1,6 @@
 import json
 from datetime import timedelta
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -16,6 +17,8 @@ from games.models import (
     DailySolveTiming,
     Game,
     GameTaskGroup,
+    Hint,
+    HintAttempt,
     HTMLPage,
     PlayerCompletedGame,
     PlayerStartedGame,
@@ -432,6 +435,34 @@ class WordSaladTests(TestCase):
         self.assertIn('new-word-salad__glyph">B</span>', html)
         self.assertIn('new-word-salad__glyph is-blank', html)
         self.assertNotIn('new-word-salad__glyph">C</span>', html)
+
+    def test_task_hint_endpoint_takes_hint_not_salad_move(self):
+        hint = Hint.objects.create(task=self.task, number='1', desc='общая', text='Про алфавит', points_penalty=2)
+        anon_key = 'word-salad-task-hint'
+        with patch('games.site.views.game.hint.track_actor_task_change'):
+            response = self._post(
+                '/send_hint_attempt/{}/'.format(self.task.pk),
+                {'game_id': self.game.pk, 'anon_key': anon_key, 'hint_number': '1'},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['status'], 'ok')
+        self.assertTrue(HintAttempt.objects.filter(hint=hint, anon_key=anon_key).exists())
+        self.assertFalse(Attempt.manager.filter(task=self.task, anon_key=anon_key).exists())
+        self.assertIn('Про алфавит', response.json()['update_task_html_new'][str(self.task.pk)])
+
+    def test_task_hint_penalty_adds_to_letter_hints(self):
+        task_hint = Hint.objects.create(task=self.task, number='1', text='Про алфавит', points_penalty='0.5')
+        HintAttempt.objects.create(hint=task_hint, team=self.team, is_real_request=True)
+        for text in (
+            {'action': 'hint', 'word_index': 0, 'hint_number': 1},
+            {'action': 'solve', 'path': _path()},
+        ):
+            attempt = Attempt(task=self.task, team=self.team, text=json.dumps(text), time=timezone.now(), game=self.game)
+            check_attempt(attempt)
+        info = Attempt.manager.get_attempts_info(self.team, self.task, game=self.game)
+        # (1 word - 0.5 letter) × 2 task points - 0.5 task hint.
+        self.assertEqual(info.get_result_points(), Decimal('0.5'))
+        self.assertEqual(info.get_hint_numbers(), ['1', '1.1'])
 
     def test_solve_attempt_prunes_grid_and_solves(self):
         attempt = Attempt(
@@ -1678,5 +1709,7 @@ class WordSaladTaskPointsTests(SimpleTestCase):
         self.assertEqual(scale_points(task, Decimal('1.5')), Decimal('4.5'))
         self.assertEqual(results_max_points(task, 3.0), 6)
         state = json.dumps({'solved_indices': [0], 'hint_counts': {'1': 1}})
-        info = SimpleNamespace(attempts=[SimpleNamespace(task=task, state=state)])
+        info = SimpleNamespace(
+            attempts=[SimpleNamespace(task=task, state=state)], get_sum_hint_penalty=lambda: 0,
+        )
         self.assertEqual(result_points(info), Decimal('1.5'))

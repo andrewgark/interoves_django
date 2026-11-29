@@ -25,9 +25,14 @@ from games.site.views.game.context import resolve_move_context, submitter_profil
 from games.site.views.game.render import update_task_html
 
 
+def _is_salad_move(post):
+    """A salad letter hint names its word; a task Hint (as in Десяточка) posts only hint_number."""
+    return bool(post.get('action') or post.get('word_index') not in (None, ''))
+
+
 def process_send_hint_attempt(request, task_id):
     task = get_public_task_or_404(task_id)
-    if task.task_type == 'word_salad':
+    if task.task_type == 'word_salad' and _is_salad_move(request.POST):
         from games.site.views.game.attempt import process_send_attempt
         return process_send_attempt(request, task_id)
     ctx = resolve_move_context(request, task)

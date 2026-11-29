@@ -2,6 +2,7 @@
 
 import json
 import time
+from decimal import Decimal
 from types import SimpleNamespace
 
 from games.daily.page.share import get_daily_share_adapter
@@ -303,10 +304,15 @@ def persist_wrong(post, action):
 
 
 def result_points(info):
-    """Salad score is the last attempt's state, not the best attempt minus hints."""
+    """Salad score is the last attempt's state, not the best attempt.
+
+    Letter hints are already in that state; task hints (as in Десяточка) are
+    HintAttempt rows and are subtracted here.
+    """
     attempts = info.attempts
     task = getattr(attempts[-1], 'task', None) if attempts else None
-    return result_points_from_attempts(attempts) * points_multiplier(task)
+    points = result_points_from_attempts(attempts) * points_multiplier(task)
+    return max(Decimal('0'), points - Decimal(str(info.get_sum_hint_penalty() or 0)))
 
 
 def result_attempt(info):
@@ -315,8 +321,15 @@ def result_attempt(info):
 
 
 def hint_numbers(info):
-    """Hint labels from the latest salad state, in answer-list order."""
-    return hint_numbers_from_attempts(info.attempts)
+    """Task hint numbers, then letter-hint labels from the latest salad state."""
+    task_hints = [
+        ha.hint.number
+        for ha in sorted(
+            [ha for ha in (info.hint_attempts or []) if ha.is_real_request and ha.hint is not None],
+            key=lambda ha: ha.hint.key_sort(),
+        )
+    ]
+    return task_hints + hint_numbers_from_attempts(info.attempts)
 
 
 def merge_state(task, source_json, target_json):
