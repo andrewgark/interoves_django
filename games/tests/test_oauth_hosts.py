@@ -202,3 +202,10 @@ class LoginNextTests(TestCase):
         response = Client().get('/accounts/login/', {'next': '/salad/?a=1&login=0'})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(_query(response['Location']), {'login': '1', 'next': '/salad/?a=1&login=0'})
+
+    def test_bare_accounts_redirects_to_login(self):
+        # allauth's own /accounts/ redirect calls request.auser(), which
+        # Django 4.2 lacks, so the bare prefix must never reach its 404 path.
+        response = Client().get('/accounts/')
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], '/accounts/login/')

@@ -115,6 +115,9 @@ urlpatterns = [
     path('apple-touch-icon-precomposed.png', root_icon, {'path': 'img/favicon/apple-icon-180x180.png'}),
     path('admin/', admin.site.urls),
     path('accounts/login/', lambda request: redirect('/?' + urlencode({'login': 1, **({'next': request.GET['next']} if request.GET.get('next') else {})}))),
+    # Bare /accounts/ would 404 inside allauth; its AccountMiddleware then
+    # redirects via request.auser() (Django 5+ only) and 500s under ASGI on 4.2.
+    path('accounts/', RedirectView.as_view(url='/accounts/login/', query_string=True)),
     path('accounts/', include('allauth.urls')),
     path('logout/', LogoutView.as_view(), name='logout'),
 
