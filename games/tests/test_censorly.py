@@ -2578,41 +2578,30 @@ class CensorlyWikiHelperTests(TestCase):
 
 
 class CensorlyRandomGameTests(TestCase):
-    def test_used_titles_reads_censorly_tasks_once(self):
+    def test_used_titles_never_read_the_puzzle_payload(self):
         from games.puzzles.censorly.random_game import used_censorly_titles
 
         Task.objects.create(
             number='1', task_type=CENSORLY_TASK_TYPE, answer='  Ответ  ',
-            tags={CENSORLY_TAGS_KEY: {
-                'wiki_title': 'Название из пазла',
-                'source_pool_title': 'Название из пула',
-            }},
+            tags={CENSORLY_TAGS_KEY: {'wiki_title': 'Ответ', 'body_tokens': ['…']}},
         )
         Task.objects.create(
             number='2', task_type=CENSORLY_TASK_TYPE, answer='Удалённое',
             is_removed=True,
         )
         Task.objects.create(number='3', task_type='default', answer='Другая задача')
-        Task.objects.create(
-            number='4', task_type=CENSORLY_TASK_TYPE, answer='Без пазла', tags={},
-        )
-        Task.objects.create(
-            number='5', task_type=CENSORLY_TASK_TYPE, answer='Кривой пазл',
-            tags={CENSORLY_TAGS_KEY: 'not a dict'},
+        Task.objects.create(number='4', task_type=CENSORLY_TASK_TYPE, answer='')
+        RandomCensorlyGame.objects.create(
+            wiki_title='Случайная статья', share_hash='used-titles-1',
+            task_group=TaskGroup.objects.create(label='censorly:random:used-titles'),
         )
 
         with self.assertNumQueries(2) as queries:  # random-game titles + one Task scan
             titles = used_censorly_titles()
 
-        # The scan must not pull the whole puzzle payload (the full article).
-        task_scan = queries.captured_queries[-1]['sql']
-        self.assertIn('wiki_title', task_scan)
-        self.assertIn('source_pool_title', task_scan)
-        self.assertTrue({'Без пазла', 'Кривой пазл'} <= titles)
-
-        self.assertTrue({'Ответ', 'Название из пазла', 'Название из пула'} <= titles)
-        self.assertNotIn('Удалённое', titles)
-        self.assertNotIn('Другая задача', titles)
+        # ``tags`` holds the whole article: the scan must not touch it at all.
+        self.assertNotIn('tags', queries.captured_queries[-1]['sql'])
+        self.assertEqual(titles, {'Ответ', 'Случайная статья'})
 
     def test_invalid_fetched_article_does_not_abort_pool_scan(self):
         from unittest.mock import patch

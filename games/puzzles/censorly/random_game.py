@@ -135,25 +135,26 @@ def _create_from_article(
 
 
 def used_censorly_titles() -> set[str]:
-    """Titles already used by any Цензурка (daily + random), including pool aliases."""
+    """Article titles already used by any Цензурка (daily + random).
+
+    Both creation paths store the article title as ``Task.answer`` (and random
+    games in ``RandomCensorlyGame.wiki_title``), so plain columns are enough.
+    The puzzle JSON in ``Task.tags`` holds the whole tokenized article (~700 KB
+    per task, 202 MB in all on 2026-11-29): extracting its title keys still
+    made MySQL read every payload, ~8 s per random-game click. A pool title
+    that redirects to a used article is left out here; the pickers skip it
+    after fetching it (``article.title in used``).
+    """
     used: set[str] = set(
         RandomCensorlyGame.objects.values_list('wiki_title', flat=True)
     )
-    # Pull only the two title keys out of the puzzle JSON: the full payload
-    # holds the whole tokenized article, and loading it for every Цензурка
-    # made each random-game click spend seconds on the transfer.
-    for answer, *aliases in Task.objects.filter(
-        task_type=CENSORLY_TASK_TYPE, is_removed=False,
-    ).values_list(
-        'answer',
-        f'tags__{CENSORLY_TAGS_KEY}__wiki_title',
-        f'tags__{CENSORLY_TAGS_KEY}__source_pool_title',
-    ):
-        if answer:
-            used.add(str(answer).strip())
-        for alias in aliases:
-            if isinstance(alias, str) and alias.strip():
-                used.add(alias.strip())
+    used.update(
+        str(answer).strip()
+        for answer in Task.objects.filter(
+            task_type=CENSORLY_TASK_TYPE, is_removed=False,
+        ).values_list('answer', flat=True)
+        if answer and str(answer).strip()
+    )
     return used
 
 
