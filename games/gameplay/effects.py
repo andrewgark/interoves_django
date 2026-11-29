@@ -85,7 +85,10 @@ def apply_move_effects(ctx, *, started, may_complete, source, observer=None):
                 'task_group': ctx.task.task_group,
             },
         )
-    effects.replay_available = ctx.replay_slot is None
+    # A team has no replay during a tournament (see _team_official_exists).
+    effects.replay_available = ctx.replay_slot is None and not (
+        ctx.team is not None and ctx.mode == 'tournament'
+    )
     effects.daily_timing = applied['timing']
     effects.analytics_events.extend(applied['analytics_events'])
     return effects

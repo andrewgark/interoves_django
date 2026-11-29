@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import AnonymousUser, User
 from django.contrib.sessions.middleware import SessionMiddleware
+from django.http import Http404
 from django.test import RequestFactory, TestCase
 
 from games.identity.merge.account import _merge_replay_slots
@@ -20,6 +21,7 @@ from games.models import (
     ReplaySlot,
     Task,
     TaskGroup,
+    Team,
 )
 from games.ops.analytics.events import game_instance_id_for_task_group, is_task_group_complete
 from games.ops.analytics.identity import stamp_anon_identity
@@ -105,6 +107,32 @@ class ReplaySlotTests(TestCase):
             request.session.get('interoves_replay:{}:{}'.format(self.game.pk, self.group.pk))
         )
         self.assertTrue(ReplaySlot.objects.filter(pk=slot.pk).exists())
+
+    def test_team_replays_its_own_solve_outside_a_tournament(self):
+        team = Team.objects.create(name='replay-team', visible_name='Replay Team')
+        # The completion row is the member's analytics; the team's answers decide.
+        Attempt.manager.create(team=team, game=self.game, task=self.task, text='ok', status='Ok')
+        slot = start_or_reset_replay(
+            request=self._request(), game=self.game, task_group=self.group, team=team,
+        )
+        self.assertEqual(slot.team, team)
+
+    def test_team_has_no_replay_during_a_tournament(self):
+        team = Team.objects.create(name='replay-team-live', visible_name='Live Team')
+        Attempt.manager.create(team=team, game=self.game, task=self.task, text='ok', status='Ok')
+        with patch.object(Game, 'get_current_mode', return_value='tournament'), \
+             self.assertRaises(Http404):
+            start_or_reset_replay(
+                request=self._request(), game=self.game, task_group=self.group, team=team,
+            )
+
+    def test_unsolved_team_has_no_replay(self):
+        team = Team.objects.create(name='replay-team-wrong', visible_name='Wrong Team')
+        Attempt.manager.create(team=team, game=self.game, task=self.task, text='no', status='Wrong')
+        with self.assertRaises(Http404):
+            start_or_reset_replay(
+                request=self._request(), game=self.game, task_group=self.group, team=team,
+            )
 
     def test_normal_submission_after_official_completion_is_replay_required(self):
         anon_key = 'replay-direct-anon'

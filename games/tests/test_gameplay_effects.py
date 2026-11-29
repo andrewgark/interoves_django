@@ -65,3 +65,11 @@ class ApplyMoveEffectsTests(SimpleTestCase):
         kind.return_value = None
         effects.apply_move_effects(ctx(), started=True, may_complete=True, source='send_attempt')
         complete.assert_not_called()
+
+    def test_team_gets_a_replay_outside_a_tournament_only(
+        self, started, kind, complete, completion, applied, publish,
+    ):
+        for mode, offered in (('general', True), ('tournament', False)):
+            team_ctx = MoveContext(task=TASK, game=GAME, team=SimpleNamespace(pk=7), mode=mode)
+            result = effects.apply_move_effects(team_ctx, started=True, may_complete=True, source='send_attempt')
+            self.assertEqual(result.replay_available, offered, mode)

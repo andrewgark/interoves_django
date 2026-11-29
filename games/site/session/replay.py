@@ -9,11 +9,12 @@ from django.http import Http404
 from django.utils import timezone
 
 from games.models import (
+    Attempt,
     GameTaskGroup,
     PlayerCompletedGame,
     ReplaySlot,
 )
-from games.ops.analytics.events import game_instance_id_for_task_group
+from games.ops.analytics.events import game_instance_id_for_task_group, is_task_group_complete
 
 SESSION_KEY_PREFIX = 'interoves_replay:'
 
@@ -102,10 +103,31 @@ def clear_replay_session(request, game, task_group):
     request.session.modified = True
 
 
+def _team_official_exists(*, game, task_group, team):
+    """A team's first play is finished when its own answers solve the group.
+
+    Completion rows are analytics and belong to the member who made the last
+    move, so they cannot say what the team did. The timing row cannot either:
+    a client may mark it complete. During a tournament a team has no replay.
+    """
+    if game.get_current_mode(Attempt(time=timezone.now())) == 'tournament':
+        return False
+    return any(
+        is_task_group_complete(
+            task_group=task_group, game=game, team=team, mode=mode, replay_slot=None,
+        )
+        # Chain games keep one state per mode: a group solved during the
+        # tournament is still the team's first play afterwards.
+        for mode in ('general', 'tournament')
+    )
+
+
 def _official_exists(*, game, task_group, team=None, user=None, anon_key=None):
     actor = actor_kwargs(team=team, user=user, anon_key=anon_key)
     if actor is None:
         return False
+    if team is not None:
+        return _team_official_exists(game=game, task_group=task_group, team=team)
     return PlayerCompletedGame.objects.filter(
         game_instance_id=game_instance_id_for_task_group(game, task_group),
         **actor,

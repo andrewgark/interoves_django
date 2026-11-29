@@ -1822,7 +1822,8 @@ class DailyTimingApiTests(TestCase):
         sid = str(uuid4())
 
         # Like a tournament page: team play is allowed, personal play is not.
-        def team_access(access, **kwargs):
+        def team_access(access=None, **kwargs):
+            access = access or kwargs.get('action')
             return access == 'play' and kwargs.get('team') == team
 
         with patch('games.models.Game.has_access', side_effect=team_access):
