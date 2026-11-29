@@ -1,0 +1,21 @@
+<label class="support-ladders-field">
+  <span>Тема</span>
+  <input type="text" id="dc-offer-theme" autocomplete="off">
+</label>
+<label class="support-ladders-field">
+  <span>Автор</span>
+  <input type="text" id="dc-offer-author" autocomplete="off">
+</label>
+<div id="dc-offer-idea-fields" class="ws-offer-kind-fields">
+  <label class="support-ladders-field">
+    <span>Описание идеи</span>
+    <textarea id="dc-offer-idea" rows="4"></textarea>
+  </label>
+  <label class="support-ladders-field">
+    <span>Кандидаты слов</span>
+    <textarea id="dc-offer-suggested" rows="5" spellcheck="false"></textarea>
+  </label>
+</div>
+<div id="dc-offer-full-fields" class="ws-offer-kind-fields" hidden>
+  {% include "support/partials/word_salad_fields.html" with prefix="dc-offer" offer=True %}
+</div>

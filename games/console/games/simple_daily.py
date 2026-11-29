@@ -8,7 +8,6 @@
 
 from __future__ import annotations
 
-import re
 import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
@@ -18,12 +17,13 @@ from django.db import transaction
 from django.utils import timezone
 
 from games.console.http.schedule import (
-    assert_future_only_order,
+    SlotTitles,
     build_schedule_page_context,
     defer_future_slot,
     delete_future_slot,
     effective_schedule_number,
-    renumber_links,
+    last_published_number as schedule_last_published,
+    reorder_schedule,
     restore_deferred_slot,
     save_publish_start_date,
     shift_links,
@@ -107,18 +107,24 @@ class SimpleDailySection:
     day_points: int = DAY_POINTS
     # Что ещё собрать по сохранённому заданию (подсказки криптика).
     after_save: Optional[Callable[[Task], None]] = None
+    # Поля нового дня, созданного кнопкой «+» без содержимого: редактор
+    # открывается на уже вставленном дне, как у Лесенок и Салатиков.
+    placeholder: dict[str, str] = field(default_factory=dict)
 
     @property
     def has_preview(self) -> bool:
         # Templates call callables, so they test this flag, not ``preview``.
         return self.preview is not None
 
+    @property
+    def titles(self) -> SlotTitles:
+        return SlotTitles(name=self.day_name, label=self.game_id + ':{n}', keep_custom_names=True)
+
     def auto_name(self, number: int) -> str:
-        return self.day_name.format(n=number)
+        return self.titles.auto_name(number)
 
     def is_auto_name(self, name: str) -> bool:
-        pattern = re.escape(self.day_name).replace(re.escape('{n}'), r'\d+')
-        return bool(re.fullmatch(pattern, name or ''))
+        return self.titles.is_auto_name(name)
 
 
 @dataclass(frozen=True)
@@ -185,19 +191,9 @@ class SimpleDailyConsole:
         pub = self.schedule.publish_at(game, number)
         return pub.date().isoformat() if pub else None
 
-    def _sync_links(self, links: list[GameTaskGroup], new_numbers: list[int]) -> None:
-        task_groups = []
-        for link, new_num in zip(links, new_numbers):
-            tg = link.task_group
-            tg.label = '{}:{}'.format(self.section.game_id, new_num)
-            task_groups.append(tg)
-            if not (link.name or '').strip() or self.section.is_auto_name(link.name):
-                link.name = self.section.auto_name(new_num)
-        if task_groups:
-            TaskGroup.objects.bulk_update(task_groups, ['label'])
 
     def _renumber(self, ordered_links: list[GameTaskGroup]) -> None:
-        renumber_links(ordered_links, sync_links=self._sync_links)
+        self.section.titles.renumber(ordered_links)
 
     # --- rows ----------------------------------------------------------
 
@@ -242,8 +238,7 @@ class SimpleDailyConsole:
         return rows
 
     def last_published_number(self, *, now: datetime | None = None) -> int:
-        published = [r.number for r in self.rows(now=now) if r.is_published]
-        return max(published) if published else 0
+        return schedule_last_published(self.rows(now=now))
 
     def detail(self, link_id: int) -> dict[str, Any]:
         game = self.game()
@@ -316,8 +311,11 @@ class SimpleDailyConsole:
     @transaction.atomic
     def create(self, *, at_number: int, name: str | None = None,
                fields: dict[str, str] | None = None, now: datetime | None = None) -> dict[str, Any]:
-        """Вставить день; автором группы записывается автор раздела по умолчанию."""
-        fields = fields or {}
+        """Вставить день; автором группы записывается автор раздела по умолчанию.
+
+        Без полей день получает заглушку раздела: его сразу правят в редакторе.
+        """
+        fields = fields or dict(self.section.placeholder)
         content = self._content(fields)
         author_text = self._author_text(fields)
         if at_number < 1:
@@ -350,7 +348,7 @@ class SimpleDailyConsole:
             shift_links(
                 [link for _n, link in to_shift],
                 [n + 1 for n, _link in to_shift],
-                sync_link=lambda link, new_num: self._sync_links([link], [new_num]),
+                sync_link=self.section.titles.sync_link,
             )
 
         checker = CheckerType.objects.get(id=self.section.checker_id)
@@ -431,34 +429,11 @@ class SimpleDailyConsole:
             _recheck_task_after_commit(task.pk)
         return self.detail(link.pk)
 
-    @transaction.atomic
     def reorder(self, ordered_link_ids: list[int], *, now: datetime | None = None) -> list[DayRow]:
-        game = self.game()
-        if not ordered_link_ids:
-            raise SimpleDailyError('Пустой порядок')
-        if len(set(ordered_link_ids)) != len(ordered_link_ids):
-            raise SimpleDailyError('Дубликаты id в порядке')
-        existing = list(
-            GameTaskGroup.objects.select_for_update()
-            .filter(game=game)
-            .select_related('task_group')
+        return reorder_schedule(
+            game=self.game(), ordered_link_ids=ordered_link_ids, list_rows=self.rows,
+            renumber_links=self._renumber, error_cls=SimpleDailyError, now=now,
         )
-        active = [
-            link for link in existing
-            if not link.is_deferred and effective_schedule_number(link) is not None
-        ]
-        by_id = {link.pk: link for link in active}
-        if set(ordered_link_ids) != set(by_id):
-            raise SimpleDailyError('Список дней устарел, обновите страницу и повторите')
-        assert_future_only_order(
-            ordered_link_ids,
-            self.rows(now=now),
-            error_cls=SimpleDailyError,
-            published_msg='Нельзя менять порядок уже вышедших дней (№1–{number}). '
-            'Переставляйте только будущие.',
-        )
-        self._renumber([by_id[pk] for pk in ordered_link_ids])
-        return self.rows(now=now)
 
     def delete(self, link_id: int, *, now: datetime | None = None) -> list[DayRow]:
         return delete_future_slot(

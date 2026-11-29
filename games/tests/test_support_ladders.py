@@ -357,7 +357,8 @@ class LadderSupportViewTests(TestCase):
         response = self.client.get(reverse('support:ladders'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Лесенки')
-        self.assertContains(response, 'ladders-bootstrap')
+        self.assertContains(response, 'id="dc-rows"')
+        self.assertContains(response, 'js/support_ladders.js')
 
     def test_accepted_offer_telegram_stays_on_schedule(self):
         from games.club.offers.ladder import accept_offer, create_offer, send_offer, update_offer_content
@@ -381,10 +382,10 @@ class LadderSupportViewTests(TestCase):
         offer = accept_offer(offer)
         response = self.client.get(reverse('support:ladders'))
         self.assertEqual(response.status_code, 200)
-        linked = response.context['offer_by_link_json'][str(offer.accepted_link_id)]
+        linked = response.context['console_config']['offerByLink'][str(offer.accepted_link_id)]
         self.assertEqual(linked['status'], 'accepted')
         self.assertEqual(linked['telegram_handle'], 'astrolabe12')
-        self.assertContains(response, 'Telegram: @')
+        self.assertContains(response, 'astrolabe12')
 
     def _accepted_author_ladder(self, username):
         from games.club.offers.ladder import (
@@ -415,7 +416,7 @@ class LadderSupportViewTests(TestCase):
         self.assertEqual(GameTaskGroup.objects.get(pk=link_id).number, '2')
 
         returned = self.client.post(
-            reverse('support:ladder_link_request_revision', args=[link_id]),
+            reverse('support:ladders_link_revision', args=[link_id]),
             data=json.dumps({'admin_note': 'Поправьте подсказку'}),
             content_type='application/json',
         )
@@ -423,7 +424,7 @@ class LadderSupportViewTests(TestCase):
         payload = returned.json()
         self.assertEqual([row['id'] for row in payload['revisions']], [offer.pk])
         self.assertEqual(
-            [(row['link_id'], row['number']) for row in payload['ladders']],
+            [(row['link_id'], row['number']) for row in payload['rows']],
             [(first['link_id'], 1), (last['link_id'], 2)],
         )
         self.assertFalse(GameTaskGroup.objects.filter(pk=link_id).exists())
@@ -441,7 +442,7 @@ class LadderSupportViewTests(TestCase):
         revisions = response.context['revision_offers_json']
         self.assertEqual([row['id'] for row in revisions], [offer.pk])
         self.assertEqual(revisions[0]['status_label'], 'На доработке')
-        self.assertNotIn(str(link_id), response.context['offer_by_link_json'])
+        self.assertNotIn(str(link_id), response.context['console_config']['offerByLink'])
         self.assertContains(response, 'data-tab="revision"')
 
     def test_revised_offer_is_scheduled_again_at_the_end(self):
@@ -521,7 +522,7 @@ class LadderSupportViewTests(TestCase):
         payload = response.json()
         self.assertTrue(payload['ok'])
         self.assertEqual(
-            [row['link_id'] for row in payload['ladders']],
+            [row['link_id'] for row in payload['rows']],
             [b['link_id'], a['link_id']],
         )
         self.assertEqual(GameTaskGroup.objects.get(pk=b['link_id']).number, '1')
@@ -533,9 +534,9 @@ class LadderSupportViewTests(TestCase):
             content_type='application/json',
         )
         self.assertEqual(response.status_code, 200)
-        link_id = response.json()['ladder']['link_id']
+        link_id = response.json()['item']['link_id']
         response = self.client.post(
-            reverse('support:ladders_update', kwargs={'link_id': link_id}),
+            reverse('support:ladders_save', kwargs={'link_id': link_id}),
             data=json.dumps({
                 'words': ['СНЕГ', 'СМЕХ'],
                 'hints': ['вторая буква'],
@@ -545,7 +546,7 @@ class LadderSupportViewTests(TestCase):
             content_type='application/json',
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()['ladder']['words'], ['СНЕГ', 'СМЕХ'])
+        self.assertEqual(response.json()['item']['words'], ['СНЕГ', 'СМЕХ'])
 
     def test_nav_link_present(self):
         response = self.client.get(reverse('support:hub'))

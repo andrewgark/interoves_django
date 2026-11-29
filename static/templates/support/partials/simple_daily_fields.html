@@ -1,0 +1,41 @@
+<label class="support-ladders-field">
+  <span>Название дня</span>
+  <input type="text" id="sd-edit-name" autocomplete="off" maxlength="200" placeholder="Номер дня, если пусто">
+</label>
+{% for f in day_fields %}
+  <label class="support-ladders-field">
+    <span>{{ f.label }}{% if f.required %} *{% endif %}</span>
+    {% if f.kind == 'input' %}
+      <input type="text" data-day-field="{{ f.key }}" autocomplete="off" placeholder="{{ f.placeholder }}"{% if f.mono %} class="support-cx-mono" spellcheck="false"{% endif %}>
+    {% else %}
+      <textarea data-day-field="{{ f.key }}" rows="{{ f.rows }}" placeholder="{{ f.placeholder }}"{% if f.kind == 'html' %} class="support-advent-code" spellcheck="false"{% elif f.mono %} class="support-cx-mono" spellcheck="false"{% endif %}></textarea>
+    {% endif %}
+  </label>
+  {% if f.media %}
+    <div class="support-advent-media">
+      <button type="button" class="new-btn new-btn--mini new-btn--ghost" data-media-pick="{{ f.key }}" data-media-accept="image/*"><i class="ph ph-image-square" aria-hidden="true"></i> Картинка</button>
+      <button type="button" class="new-btn new-btn--mini new-btn--ghost" data-media-pick="{{ f.key }}" data-media-accept="audio/*,.mp3"><i class="ph ph-music-notes" aria-hidden="true"></i> Музыка (mp3)</button>
+      <span class="support-hint" data-media-status="{{ f.key }}" role="status"></span>
+    </div>
+  {% endif %}
+  {% if f.hint %}<p class="support-hint">{{ f.hint }}</p>{% endif %}
+  {% if f.kind == 'html' %}
+    <details class="support-advent-preview-wrap">
+      <summary class="support-hint">Как это будет выглядеть</summary>
+      <div class="support-advent-preview" data-day-preview="{{ f.key }}"></div>
+    </details>
+  {% endif %}
+{% endfor %}
+{% if section.has_preview %}
+  <div class="cx-box support-cx-preview" id="sd-preview-box">
+    <div class="support-cx-preview__head">
+      <h3 class="cx-box__title">{{ section.preview_title }}</h3>
+      {% if section.help_template %}
+        <button type="button" class="support-cx-help-link" data-help-open><i class="ph ph-book-open-text" aria-hidden="true"></i> {{ section.help_label }}</button>
+      {% endif %}
+    </div>
+    <div id="sd-preview"></div>
+    <div id="sd-preview-check" class="cx-check" role="status" aria-live="polite"></div>
+  </div>
+{% endif %}
+<input type="file" id="sd-media-input" hidden>

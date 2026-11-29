@@ -1,16 +1,10 @@
 {% extends "support/daily_schedule.html" %}
 {% load static %}
 
-{% block schedule_bootstrap %}
-{{ rows_json|json_script:"word-salad-bootstrap" }}
-{{ sent_offers_json|json_script:"word-salad-offers-bootstrap" }}
-{{ offer_by_link_json|json_script:"word-salad-offer-by-link-bootstrap" }}
-{% endblock %}
-
 {% block schedule_lead %}
-  Публичный № задаёт порядок и дату выхода. Внутренний id при перестановке не меняется,
-  уже вышедшие выпуски зафиксированы. Все 16 клеток корректного Салатика должны быть
-  необходимы хотя бы для одного слова.
+  Публичный № задаёт порядок и дату выхода: дата №1 плюс N−1 дней, МСК.
+  Внутренний id при перестановке не меняется. Вышедшие выпуски зафиксированы.
+  В корректном Салатике каждая из 16 клеток нужна хотя бы одному слову.
 {% endblock %}
 
 {% block schedule_links %}
@@ -24,158 +18,12 @@
 <div id="support-queue-receipt" class="support-queue-receipt" role="status" aria-live="polite" hidden></div>
 {% endblock %}
 
-{% block schedule_toolbar_hint %}
-  Перетаскивайте только будущие выпуски за ⠿. «+» между карточками вставляет новый
-  Салатик в выбранную позицию. Вышедшие не двигаются.
-{% endblock %}
-
-{% block schedule_extra_tabs %}
-  <button type="button" class="support-tabs__btn" data-tab="sent">Отправленные{% if sent_offers %} ({{ sent_offers|length }}){% endif %}</button>
-{% endblock %}
-
 {% block schedule_modals %}
-<div id="word-salad-edit-modal" class="new-rules-modal" role="dialog" aria-labelledby="word-salad-edit-title" aria-modal="true" hidden>
-  <div class="new-rules-overlay" data-word-salad-close></div>
-  <div class="new-rules-modal__box pal-card support-ladder-modal">
-    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-word-salad-close>×</button>
-    <h2 id="word-salad-edit-title" class="support-page-title support-page-title--modal">Редактирование</h2>
-    <p class="support-hint" id="word-salad-edit-sub"></p>
-    <label class="support-ladders-field">
-      <span>Тема (на сайте после «Тема:»)</span>
-      <input type="text" id="word-salad-edit-theme" maxlength="500" autocomplete="off">
-    </label>
-    <label class="support-ladders-field">
-      <span>Текст под темой</span>
-      <textarea id="word-salad-edit-intro" rows="2"></textarea>
-    </label>
-    <label class="support-ladders-field support-ladders-field--check">
-      <input type="checkbox" id="word-salad-edit-intro-important">
-      <span>Важное замечание (текст влияет на решение — показать в рамке со знаком «Внимание!»)</span>
-    </label>
-    <label class="support-ladders-field">
-      <span>Автор</span>
-      <input type="text" id="word-salad-edit-author" autocomplete="off">
-    </label>
-    <div class="support-ladders-field support-ladders-field--spaced">
-      <span>Сетка 4×4</span>
-      <div id="word-salad-edit-grid"></div>
-    </div>
-    <p class="support-hint">Соседство учитывает диагонали, клетку нельзя использовать дважды в одном слове. Все 16 букв должны быть нужны.</p>
-    <label class="support-ladders-field support-ladders-field--spaced">
-      <span>Слова — по одному на строку</span>
-      <textarea id="word-salad-edit-words" rows="8" spellcheck="false"></textarea>
-    </label>
-    <label class="support-ladders-field support-ladders-field--spaced">
-      <span>Редкие находки — по одному на строку, необязательно. По теме, но слишком редкие, чтобы требовать их у всех. Очков не дают.</span>
-      <textarea id="word-salad-edit-rare-words" rows="5" spellcheck="false"></textarea>
-    </label>
-    <label class="support-ladders-field support-ladders-field--spaced">
-      <span>Почти ответ — по одному на строку, необязательно. Другие формы загаданных слов (КРАСКА при ответе КРАСКИ). Очков не дают.</span>
-      <textarea id="word-salad-edit-near-words" rows="3" spellcheck="false"></textarea>
-    </label>
-    <div class="ws-near-suggest" id="word-salad-edit-near-suggest" aria-live="polite" hidden></div>
-    <p class="ws-grid-editor__status" id="word-salad-edit-validation" hidden></p>
-    <p class="support-hint support-ladder-edit-error" id="word-salad-edit-error" role="alert" hidden></p>
-    <p class="support-hint" id="word-salad-recheck-status" hidden aria-live="polite"></p>
-    <progress id="word-salad-recheck-progress" max="100" value="0" hidden></progress>
-    <button type="button" class="new-btn new-btn--mini new-btn--ghost" id="word-salad-recheck-retry" hidden>Повторить перепроверку</button>
-    <div class="support-action-row support-action-row--mt">
-      <button type="button" class="new-btn" id="word-salad-edit-save">Сохранить</button>
-      <button type="button" class="new-btn new-btn--ghost" data-word-salad-close>Отмена</button>
-      <a href="#" target="_blank" rel="noopener" class="new-btn new-btn--mini new-btn--ghost" id="word-salad-edit-preview">открыть на сайте</a>
-      <button type="button" class="new-btn new-btn--mini new-btn--ghost" id="word-salad-edit-recheck">Перепроверить</button>
-      <button type="button" class="new-btn new-btn--mini new-btn--ghost support-item-delete" id="word-salad-edit-delete">удалить</button>
-    </div>
-  </div>
-</div>
-
-<div id="word-salad-offer-modal" class="new-rules-modal" role="dialog" aria-labelledby="word-salad-offer-title" aria-modal="true" hidden>
-  <div class="new-rules-overlay" data-word-salad-offer-close></div>
-  <div class="new-rules-modal__box pal-card support-ladder-modal">
-    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-word-salad-offer-close>×</button>
-    <h2 id="word-salad-offer-title" class="support-page-title support-page-title--modal">Отправленный Салатик</h2>
-    <p class="support-hint" id="word-salad-offer-sub"></p>
-    <label class="support-ladders-field">
-      <span>Тема</span>
-      <input type="text" id="word-salad-offer-theme" autocomplete="off">
-    </label>
-    <label class="support-ladders-field">
-      <span>Автор</span>
-      <input type="text" id="word-salad-offer-author" autocomplete="off">
-    </label>
-    <div id="word-salad-offer-idea-fields" class="ws-offer-kind-fields">
-      <label class="support-ladders-field">
-        <span>Описание идеи</span>
-        <textarea id="word-salad-offer-idea" rows="4"></textarea>
-      </label>
-      <label class="support-ladders-field">
-        <span>Кандидаты слов</span>
-        <textarea id="word-salad-offer-suggested" rows="5" spellcheck="false"></textarea>
-      </label>
-    </div>
-    <div id="word-salad-offer-full-fields" class="ws-offer-kind-fields" hidden>
-      <div class="support-ladders-field support-ladders-field--spaced">
-        <span>Сетка 4×4</span>
-        <div id="word-salad-offer-grid"></div>
-      </div>
-      <label class="support-ladders-field support-ladders-field--spaced">
-        <span>Слова — по одному на строку</span>
-        <textarea id="word-salad-offer-words" rows="8" spellcheck="false"></textarea>
-      </label>
-      <label class="support-ladders-field support-ladders-field--spaced">
-        <span>Редкие находки — по одному на строку, необязательно</span>
-        <textarea id="word-salad-offer-rare-words" rows="5" spellcheck="false"></textarea>
-      </label>
-      <label class="support-ladders-field support-ladders-field--spaced">
-        <span>Почти ответ — по одному на строку, необязательно</span>
-        <textarea id="word-salad-offer-near-words" rows="3" spellcheck="false"></textarea>
-      </label>
-      <div class="ws-near-suggest" id="word-salad-offer-near-suggest" aria-live="polite" hidden></div>
-      <p class="ws-grid-editor__status" id="word-salad-offer-validation" hidden></p>
-    </div>
-    <label class="support-ladders-field">
-      <span>Комментарий автора</span>
-      <textarea id="word-salad-offer-comment" rows="2"></textarea>
-    </label>
-    <label class="support-ladders-field">
-      <span>Заметка при возврате на доработку</span>
-      <textarea id="word-salad-offer-admin-note" rows="2"></textarea>
-    </label>
-    <p class="support-hint support-ladder-edit-error" id="word-salad-offer-error" hidden></p>
-    <div class="support-action-row support-action-row--mt">
-      <button type="button" class="new-btn" id="word-salad-offer-save">Сохранить</button>
-      <button type="button" class="new-btn" id="word-salad-offer-accept">Принять</button>
-      <button type="button" class="new-btn new-btn--ghost" id="word-salad-offer-revision">Отправить на доработку</button>
-      <button type="button" class="new-btn new-btn--mini new-btn--ghost" id="word-salad-offer-reset-progress">Сбросить прогресс всех</button>
-      <a href="#" target="_blank" rel="noopener" class="new-btn new-btn--mini new-btn--ghost" id="word-salad-offer-preview">Посмотреть на сайте</a>
-      <button type="button" class="new-btn new-btn--ghost" data-word-salad-offer-close>Закрыть</button>
-    </div>
-  </div>
-</div>
+{% include "support/partials/daily_edit_modal.html" with fields="support/partials/word_salad_fields.html" actions="support/partials/word_salad_edit_actions.html" prefix="dc-edit" %}
+{% include "support/partials/daily_offer_modal.html" with fields="support/partials/word_salad_offer_fields.html" prefix="dc-offer" %}
 {% endblock %}
 
 {% block schedule_page_scripts %}
-<div
-  id="word-salad-config"
-  hidden
-  data-create-url="{% url 'support:word_salad_create' %}"
-  data-near-candidates-url="{% url 'support:word_salad_near_candidates' %}"
-  data-reorder-url="{% url 'support:word_salad_reorder' %}"
-  data-publish-start-url="{% url 'support:word_salad_publish_start' %}"
-  data-detail-url="{% url 'support:word_salad_detail' 0 %}"
-  data-save-url="{% url 'support:word_salad_save' 0 %}"
-  data-recheck-url="{% url 'support:word_salad_recheck' 0 %}"
-  data-recheck-status-url="{% url 'support:word_salad_recheck_status' 0 %}"
-  data-recheck-retry-url="{% url 'support:word_salad_recheck_retry' 0 %}"
-  data-delete-url="{% url 'support:word_salad_delete' 0 %}"
-  data-offer-detail-url="{% url 'support:word_salad_offer_detail' 0 %}"
-  data-offer-save-url="{% url 'support:word_salad_offer_save' 0 %}"
-  data-offer-accept-url="{% url 'support:word_salad_offer_accept' 0 %}"
-  data-offer-revision-url="{% url 'support:word_salad_offer_request_revision' 0 %}"
-  data-offer-reset-url="{% url 'support:word_salad_offer_reset_progress' 0 %}"
-  data-link-revision-url="{% url 'support:word_salad_link_request_revision' 0 %}"
-  data-initial-edit="{% if detail %}{{ detail.link_id }}{% endif %}"
-></div>
 <script src="{% static 'js/word_salad_grid_editor.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
 <script src="{% static 'js/support_word_salad.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
 {% endblock %}

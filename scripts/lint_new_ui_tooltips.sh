@@ -34,7 +34,9 @@ done
 
 # Page scripts moved out of templates keep the template rule: assigning
 # .title from JS (or a local named title) is allowed there.
-for script in static/js/task_group_page.js static/js/alphabetty_page.js; do
+for script in static/js/task_group_page.js static/js/alphabetty_page.js \
+    static/js/support_daily_console.js static/js/support_ladders.js static/js/support_alphabetty.js \
+    static/js/support_week_tasks.js static/js/support_censorly.js static/js/support_simple_daily.js; do
   [[ -f "$script" ]] || fail "missing $script"
   violations="$(search_file 'title\s*=' "$script" 2>/dev/null | grep -Ev '\b(var|let|const) title\b|\.title\s*=' || true)"
   if [[ -n "$violations" ]]; then

@@ -1,0 +1,38 @@
+{# Поля Салатика: prefix=dc-edit в расписании, dc-offer в полном предложении. #}
+{% if not offer %}
+<label class="support-ladders-field">
+  <span>Тема (на сайте после «Тема:»)</span>
+  <input type="text" id="{{ prefix }}-theme" maxlength="500" autocomplete="off">
+</label>
+<label class="support-ladders-field">
+  <span>Текст под темой</span>
+  <textarea id="{{ prefix }}-intro" rows="2"></textarea>
+</label>
+<label class="support-ladders-field support-ladders-field--check">
+  <input type="checkbox" id="{{ prefix }}-intro-important">
+  <span>Важное замечание: текст влияет на решение, показать в рамке со знаком «Внимание!»</span>
+</label>
+<label class="support-ladders-field">
+  <span>Автор</span>
+  <input type="text" id="{{ prefix }}-author" autocomplete="off">
+</label>
+{% endif %}
+<div class="support-ladders-field support-ladders-field--spaced">
+  <span>Сетка 4×4</span>
+  <div id="{{ prefix }}-grid"></div>
+</div>
+<p class="support-hint">Соседство учитывает диагонали, клетку нельзя использовать дважды в одном слове. Все 16 букв должны быть нужны.</p>
+<label class="support-ladders-field support-ladders-field--spaced">
+  <span>Слова, по одному на строку</span>
+  <textarea id="{{ prefix }}-words" rows="8" spellcheck="false" data-salad-upper></textarea>
+</label>
+<label class="support-ladders-field support-ladders-field--spaced">
+  <span>Редкие находки, по одному на строку, необязательно. По теме, но слишком редкие, чтобы требовать их у всех. Очков не дают.</span>
+  <textarea id="{{ prefix }}-rare-words" rows="5" spellcheck="false" data-salad-upper></textarea>
+</label>
+<label class="support-ladders-field support-ladders-field--spaced">
+  <span>Почти ответ, по одному на строку, необязательно. Другие формы загаданных слов (КРАСКА при ответе КРАСКИ). Очков не дают.</span>
+  <textarea id="{{ prefix }}-near-words" rows="3" spellcheck="false" data-salad-upper></textarea>
+</label>
+<div class="ws-near-suggest" id="{{ prefix }}-near-suggest" aria-live="polite" hidden></div>
+<p class="ws-grid-editor__status" id="{{ prefix }}-validation" hidden></p>

@@ -1,97 +1,12 @@
 (function (global) {
+  /* Low-level helpers for support_daily_console.js: requests, modals, drag-and-drop. */
   function escapeHtml(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  function rowsForTab(allRows, tab) {
-    if (tab === 'deferred') return allRows.filter(function (r) { return r.is_deferred; });
-    if (tab === 'published') {
-      return allRows.filter(function (r) { return !r.is_deferred && r.is_published; }).sort(function (a, b) {
-        return (b.publish_date || '').localeCompare(a.publish_date || '');
-      });
-    }
-    if (tab === 'future') {
-      return allRows.filter(function (r) { return !r.is_deferred && !r.is_published; }).sort(function (a, b) {
-        return a.number - b.number;
-      });
-    }
-    return allRows.filter(function (r) { return !r.is_deferred; });
-  }
-
-  function lastPublishedNumber(rows) {
-    return (rows || []).reduce(function (last, row) {
-      return row.is_published ? Math.max(last, Number(row.number) || 0) : last;
-    }, 0);
-  }
-
-  function statusLabel(row) {
-    if (row.is_today) return 'сегодня';
-    if (row.is_published) return 'вышла';
-    return 'скоро';
-  }
-
-  function statusClass(row) {
-    if (row.is_today) return 'support-flag--ok';
-    if (row.is_published) return '';
-    return 'support-flag--warn';
-  }
-
-  function scheduleMeta(rows, todayLabel) {
-    var allRows = rows || [];
-    var scheduled = allRows.filter(function (row) { return !row.is_deferred; });
-    var published = scheduled.filter(function (row) { return row.is_published; }).length;
-    var today = scheduled.find(function (row) { return row.is_today; });
-    var meta = 'Всего ' + scheduled.length + ' · вышло ' + published +
-      ' · впереди ' + (scheduled.length - published);
-    var deferred = allRows.length - scheduled.length;
-    if (deferred) meta += ' · отложено ' + deferred;
-    return meta +
-      (today ? ' · ' + (todayLabel || 'сегодня') + ' №' + today.number : '');
-  }
-
   function endpoint(template, id) {
     return template.replace('/0/', '/' + encodeURIComponent(String(id)) + '/').replace('{id}', encodeURIComponent(String(id)));
-  }
-
-  function fullOrder(allRows, visibleOrder, tab) {
-    if (tab !== 'future') return visibleOrder;
-    return (allRows || []).filter(function (row) { return row.is_published; })
-      .sort(function (a, b) { return a.number - b.number; })
-      .map(function (row) { return row.link_id; })
-      .concat(visibleOrder);
-  }
-
-  function mountTabs(container, onChange) {
-    container.addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-tab]');
-      if (!btn) return;
-      container.querySelectorAll('.support-tabs__btn').forEach(function (el) {
-        el.classList.toggle('is-active', el === btn);
-      });
-      onChange(btn.getAttribute('data-tab'));
-    });
-  }
-
-  function mountDeferredActions(list, onDone) {
-    list.addEventListener('click', function (event) {
-      var button = event.target.closest('[data-defer-action]');
-      if (!button) return;
-      var id = button.getAttribute('data-link-id');
-      var template = list.getAttribute(button.getAttribute('data-defer-action') === 'restore' ? 'data-restore-url' : 'data-defer-url');
-      if (!id || !template) return;
-      event.preventDefault();
-      button.disabled = true;
-      postJson(endpoint(template, id), {}).then(function (data) {
-        var rows = data.rows || [];
-        var deferredTab = document.querySelector('[data-tab="deferred"]');
-        if (deferredTab) {
-          var deferredCount = rows.filter(function (row) { return row.is_deferred; }).length;
-          deferredTab.textContent = 'Отложенные' + (deferredCount ? ' (' + deferredCount + ')' : '');
-        }
-        if (onDone) onDone(rows);
-      }).catch(function (err) { alert(err.message); button.disabled = false; });
-    });
   }
 
   function csrfToken() {
@@ -294,50 +209,12 @@
     return { clear: clearMarkers, order: order };
   }
 
-  function renderBannedList(host, banned, opts) {
-    opts = opts || {};
-    host.innerHTML = '';
-    if (!banned.length) {
-      host.innerHTML = '<p class="support-empty">Пока пусто.</p>';
-      return;
-    }
-    var list = document.createElement('div');
-    list.className = 'support-banned-list';
-    banned.forEach(function (item) {
-      var row = document.createElement('div');
-      row.className = 'support-banned-item';
-      var main = opts.renderMain ? opts.renderMain(item) : (
-        '<div class="support-banned-item__main">' +
-          '<div class="support-banned-item__word">' + escapeHtml(item.word || item.label || '—') + '</div>' +
-          (item.banned_at ? '<div class="support-banned-item__meta">' + escapeHtml(item.banned_at) + '</div>' : '') +
-        '</div>'
-      );
-      var unbanBtn = '';
-      if (opts.unbanAttr) {
-        unbanBtn = '<button type="button" class="new-btn new-btn--mini new-btn--ghost" ' +
-          opts.unbanAttr(item) + '>снять запрет</button>';
-      }
-      row.innerHTML = main + unbanBtn;
-      list.appendChild(row);
-    });
-    host.appendChild(list);
-  }
-
   global.SupportScheduleTabs = {
     escapeHtml: escapeHtml,
-    rowsForTab: rowsForTab,
-    lastPublishedNumber: lastPublishedNumber,
-    statusLabel: statusLabel,
-    statusClass: statusClass,
-    scheduleMeta: scheduleMeta,
     endpoint: endpoint,
-    fullOrder: fullOrder,
-    mountTabs: mountTabs,
-    renderBannedList: renderBannedList,
     requestJson: requestJson,
     postJson: postJson,
     mountModal: mountModal,
     mountSortable: mountSortable,
-    mountDeferredActions: mountDeferredActions,
   };
 })(window);

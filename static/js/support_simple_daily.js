@@ -1,0 +1,168 @@
+/* Support console: простые ежедневные разделы, адвент и криптики (see support_daily_console.js). */
+(function () {
+  'use strict';
+
+  var DC = window.SupportDailyConsole;
+  var U = window.SupportScheduleTabs;
+  var esc = DC.esc;
+  var $ = function (id) { return document.getElementById(id); };
+  var modalEl = $('dc-edit-modal');
+  var dayFields = Array.prototype.slice.call(modalEl.querySelectorAll('[data-day-field]'));
+  var editor;
+
+  var dc = DC.mount({
+    emptyHint: 'Нажмите «+ В конец», чтобы добавить первый день.',
+    metaExtra: function (rows) {
+      var afterEnd = rows.filter(function (row) { return row.is_after_end; }).length;
+      return afterEnd ? ' После последнего дня: ' + afterEnd + '.' : '';
+    },
+    deleteConfirm: function (label) { return 'Удалить ' + label + '? Следующие дни сдвинутся на день раньше.'; },
+    item: {
+      flags: function (row) {
+        return row.is_after_end ? '<span class="support-flag support-flag--warn">не выйдет: после последнего дня</span>' : '';
+      },
+      preview: function (row) { return row.summary ? esc(row.summary) : '<em>ответ не задан</em>'; },
+    },
+    onEdit: function (linkId, trigger, item) { editor.open(linkId, trigger, item); },
+  });
+  // The cryptic offers block accepts into this schedule.
+  DC.current = dc;
+
+  function currentFields() {
+    var fields = {};
+    dayFields.forEach(function (input) { fields[input.getAttribute('data-day-field')] = input.value; });
+    return fields;
+  }
+
+  function updatePreviews() {
+    modalEl.querySelectorAll('[data-day-preview]').forEach(function (box) {
+      var source = modalEl.querySelector('[data-day-field="' + box.getAttribute('data-day-preview') + '"]');
+      box.innerHTML = source ? source.value : '';
+    });
+  }
+
+  // Server-side preview (cryptic explanation): debounced, the latest reply wins.
+  var previewTimer = null;
+  var previewSeq = 0;
+  var hasPreview = !!$('sd-preview');
+  function refreshServerPreview(now) {
+    if (!hasPreview) return;
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(function () {
+      var seq = ++previewSeq;
+      dc.post('preview', null, { fields: currentFields() }).then(function (data) {
+        if (seq !== previewSeq) return;
+        $('sd-preview').innerHTML = data.html || '';
+        window.CrypticPreviewCheck.render(
+          $('sd-preview-check'), data, 'Разбор не заполнен: подсказок 💡 не будет, а после решения покажем только ответ.'
+        );
+      }).catch(function () {});
+    }, now ? 0 : 350);
+  }
+
+  editor = DC.mountEditor(dc, {
+    initialFocus: '[data-day-field]',
+    title: 'День №',
+    publishedNote: 'уже вышел: новые варианты ответа перепроверят все отправленные ответы',
+    fill: function (item) {
+      var values = item.fields || {};
+      $('sd-edit-name').value = item.name || '';
+      dayFields.forEach(function (input) { input.value = values[input.getAttribute('data-day-field')] || ''; });
+      modalEl.querySelectorAll('[data-media-status]').forEach(function (el) { el.textContent = ''; });
+      updatePreviews();
+      refreshServerPreview(true);
+    },
+    read: function () { return { name: $('sd-edit-name').value, fields: currentFields() }; },
+  });
+
+  dayFields.forEach(function (input) {
+    input.addEventListener('input', function () { updatePreviews(); refreshServerPreview(false); });
+  });
+
+  // Media: upload to Images / Audio and insert the HTML at the cursor.
+  var mediaInput = $('sd-media-input');
+  var mediaTarget = null;
+  function insertAtCursor(textarea, html) {
+    var start = textarea.selectionStart != null ? textarea.selectionStart : textarea.value.length;
+    var end = textarea.selectionEnd != null ? textarea.selectionEnd : start;
+    textarea.value = textarea.value.slice(0, start) + html + textarea.value.slice(end);
+    var caret = start + html.length;
+    textarea.focus();
+    textarea.setSelectionRange(caret, caret);
+    updatePreviews();
+  }
+  modalEl.addEventListener('click', function (event) {
+    var pick = event.target.closest('[data-media-pick]');
+    if (!pick) return;
+    mediaTarget = pick.getAttribute('data-media-pick');
+    mediaInput.accept = pick.getAttribute('data-media-accept') || '';
+    mediaInput.value = '';
+    mediaInput.click();
+  });
+  mediaInput.addEventListener('change', function () {
+    var file = mediaInput.files && mediaInput.files[0];
+    var key = mediaTarget;
+    if (!file || !key) return;
+    var status = modalEl.querySelector('[data-media-status="' + key + '"]');
+    var textarea = modalEl.querySelector('[data-day-field="' + key + '"]');
+    if (status) status.textContent = 'Загружаю «' + file.name + '»…';
+    var form = new FormData();
+    form.append('file', file);
+    var csrf = document.querySelector('input[name=csrfmiddlewaretoken]');
+    fetch(dc.url('upload'), {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-CSRFToken': csrf ? csrf.value : '' },
+      body: form,
+    }).then(function (response) {
+      return response.json().catch(function () { return { ok: false, error: 'HTTP ' + response.status }; });
+    }).then(function (data) {
+      if (!data.ok) throw new Error(data.error || 'Не удалось загрузить');
+      insertAtCursor(textarea, data.html);
+      if (status) status.textContent = data.kind === 'audio'
+        ? 'Вставлена кнопка плеера. Подпись на кнопке можно поменять в HTML.'
+        : 'Картинка вставлена.';
+    }).catch(function (err) {
+      if (status) status.textContent = '';
+      editor.errorEl.textContent = err.message || String(err);
+      editor.errorEl.hidden = false;
+    });
+  });
+
+  var helpEl = $('sd-help-modal');
+  if (helpEl) {
+    // Help opens above the day editor: Escape closes only the help, and the
+    // page stays scroll-locked while the editor is still open.
+    var helpModal = U.mountModal(helpEl, {
+      closeSelector: '[data-help-close]',
+      onClose: function () {
+        if (modalEl.classList.contains('is-open')) document.body.style.overflow = 'hidden';
+      },
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && helpEl.classList.contains('is-open')) {
+        event.stopImmediatePropagation();
+        helpModal.close();
+      }
+    }, true);
+    modalEl.addEventListener('click', function (event) {
+      var opener = event.target.closest('[data-help-open]');
+      if (opener) helpModal.open(opener);
+    });
+  }
+
+  $('sd-settings-save').addEventListener('click', function () {
+    dc.run(function () {
+      return dc.post('settings', null, {
+        title: $('sd-title').value,
+        description: $('sd-description').value,
+        start_date: $('sd-start').value,
+        end_date: $('sd-end').value,
+        show_answer: $('sd-show-answer').checked,
+      }).then(function (data) {
+        dc.setRows(data.rows);
+        dc.notify('Настройки сохранены.');
+      });
+    });
+  });
+})();

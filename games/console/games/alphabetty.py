@@ -11,12 +11,13 @@ from django.db import transaction
 from django.utils import timezone
 
 from games.console.http.schedule import (
-    assert_future_only_order,
+    SlotTitles,
     build_schedule_page_context,
     defer_future_slot,
     delete_future_slot,
     effective_schedule_number,
-    renumber_links,
+    last_published_number as schedule_last_published,
+    reorder_schedule,
     restore_deferred_slot,
     save_publish_start_date,
     shift_links,
@@ -85,27 +86,11 @@ def _word_from_task(task: Optional[Task]) -> str:
     return normalize_word((task.answer or '').strip().splitlines()[0] if task.answer else '')
 
 
-def _sync_link_titles(link: GameTaskGroup, new_num: int) -> None:
-    tg = link.task_group
-    link.name = f'Алфавитка #{new_num}'
-    if (tg.label or '').startswith('alphabetty:') or not (tg.label or '').strip():
-        tg.label = f'alphabetty:{new_num}'
-        tg.save(update_fields=['label'])
+TITLES = SlotTitles(name='Алфавитка #{n}', label='alphabetty:{n}')
+_sync_link_titles = TITLES.sync_link
 
 
-def _renumber_links(ordered_links: list[GameTaskGroup]) -> None:
-    def sync_links(links: list[GameTaskGroup], new_numbers: list[int]) -> None:
-        task_groups = []
-        for link, new_num in zip(links, new_numbers):
-            tg = link.task_group
-            link.name = f'Алфавитка #{new_num}'
-            if (tg.label or '').startswith('alphabetty:') or not (tg.label or '').strip():
-                tg.label = f'alphabetty:{new_num}'
-                task_groups.append(tg)
-        if task_groups:
-            TaskGroup.objects.bulk_update(task_groups, ['label'])
-
-    renumber_links(ordered_links, sync_links=sync_links)
+_renumber_links = TITLES.renumber
 
 
 def _tasks_for_links(links: list[GameTaskGroup]) -> dict[int, Task]:
@@ -204,8 +189,8 @@ def set_publish_start(date_iso: str) -> str:
 
 
 def last_published_number(*, now: datetime | None = None) -> int:
-    published = [r.number for r in list_alphabetty_rows(now=now) if r.is_published]
-    return max(published) if published else 0
+    """Максимальный публичный № среди уже вышедших; 0, если таких нет."""
+    return schedule_last_published(list_alphabetty_rows(now=now))
 
 
 def scheduled_words(*, now: datetime | None = None) -> set[str]:
@@ -213,53 +198,12 @@ def scheduled_words(*, now: datetime | None = None) -> set[str]:
     return {r.word for r in list_alphabetty_rows(now=now) if r.word} | banned_word_set(game)
 
 
-def _assert_future_only_order(
-    ordered_link_ids: list[int],
-    *,
-    now: datetime | None = None,
-) -> None:
-    assert_future_only_order(
-        ordered_link_ids,
-        list_alphabetty_rows(now=now),
-        error_cls=AlphabettySupportError,
-        published_msg='Нельзя менять порядок уже вышедших алфавиток (№1–{number}). '
-        'Переставляйте только будущие.',
+def reorder_alphabetty(ordered_link_ids: list[int], *, now: datetime | None = None) -> list[AlphabettyRow]:
+    """Выставить публичные номера 1..N; случайные партии без номера не трогаем."""
+    return reorder_schedule(
+        game=get_alphabetty_game(), ordered_link_ids=ordered_link_ids, list_rows=list_alphabetty_rows,
+        renumber_links=_renumber_links, error_cls=AlphabettySupportError, now=now,
     )
-
-
-@transaction.atomic
-def reorder_alphabetty(
-    ordered_link_ids: list[int],
-    *,
-    now: datetime | None = None,
-) -> list[AlphabettyRow]:
-    game = get_alphabetty_game()
-    if not ordered_link_ids:
-        raise AlphabettySupportError('Пустой порядок')
-    if len(set(ordered_link_ids)) != len(ordered_link_ids):
-        raise AlphabettySupportError('Дубликаты id в порядке')
-
-    existing = list(
-        GameTaskGroup.objects.select_for_update()
-        .filter(game=game)
-        .select_related('task_group')
-    )
-    # Random games share the Game but carry a share hash instead of a day
-    # number; they are not schedule slots and the console never lists them.
-    active = [
-        link for link in existing
-        if not link.is_deferred and effective_schedule_number(link) is not None
-    ]
-    by_id = {link.pk: link for link in active}
-    if set(ordered_link_ids) != set(by_id):
-        raise AlphabettySupportError(
-            'Список id не совпадает с текущими Алфавитками '
-            '(обновите страницу и повторите)'
-        )
-    _assert_future_only_order(ordered_link_ids, now=now)
-    ordered = [by_id[pk] for pk in ordered_link_ids]
-    _renumber_links(ordered)
-    return list_alphabetty_rows(now=now)
 
 
 def _create_slot(*, number: int, word: str) -> GameTaskGroup:
@@ -630,8 +574,7 @@ def alphabetty_dashboard_context(*, now: datetime | None = None) -> dict[str, An
             today_number=today_number,
         ),
         'rows': rows,
-        'alphabetty_json': [r.to_dict() for r in rows],
+        'rows_json': [r.to_dict() for r in rows],
         'banned_json': list_banned_words(game),
-        'alphabetty_count': len(rows),
         'buffer_days': ALPHABETTY_BUFFER_DAYS,
     }

@@ -1,0 +1,25 @@
+{# Поля Лесенки: и в редакторе выпуска (prefix=dc-edit), и в предложении (dc-offer). #}
+<p class="support-hint">В подсказке <code>____</code> — предыдущее слово, <code>...</code> — следующее.</p>
+<label class="support-ladders-field">
+  <span>Текст перед Лесенкой</span>
+  <textarea id="{{ prefix }}-intro" rows="2"></textarea>
+</label>
+{% if not offer %}
+<label class="support-ladders-field support-ladders-field--check">
+  <input type="checkbox" id="{{ prefix }}-intro-important">
+  <span>Важное замечание: текст влияет на решение, показать в рамке со знаком «Внимание!»</span>
+</label>
+{% endif %}
+<label class="support-ladders-field">
+  <span>Автор</span>
+  <input type="text" id="{{ prefix }}-author" autocomplete="off">
+</label>
+<label class="support-ladders-field support-ladders-field--check">
+  <input type="checkbox" id="{{ prefix }}-mixed-script">
+  <span>Разрешены и кириллица, и латиница</span>
+</label>
+<div class="support-ladder-words-head">
+  <span>Слова и подсказки (подсказка ведёт к следующему слову)</span>
+  <button type="button" class="new-btn new-btn--mini new-btn--ghost" data-ladder-add="{{ prefix }}">+ слово</button>
+</div>
+<div id="{{ prefix }}-words" class="support-ladder-words"></div>

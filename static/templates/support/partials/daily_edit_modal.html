@@ -1,0 +1,27 @@
+{% comment %}
+  Редактор выпуска расписания. Поля игры — в шаблоне ``fields``,
+  её особые кнопки — в ``actions`` (необязательно).
+{% endcomment %}
+<div id="dc-edit-modal" class="new-rules-modal" role="dialog" aria-labelledby="dc-edit-title" aria-modal="true" hidden>
+  <div class="new-rules-overlay" data-dc-edit-close></div>
+  <div class="new-rules-modal__box pal-card support-ladder-modal{% if modal_class %} {{ modal_class }}{% endif %}">
+    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-dc-edit-close>×</button>
+    <h2 id="dc-edit-title" class="support-page-title support-page-title--modal">Выпуск</h2>
+    <p class="support-hint" id="dc-edit-sub"></p>
+    {% include fields %}
+    <p class="support-hint support-ladder-edit-error" id="dc-edit-error" role="alert" hidden></p>
+    <div class="support-action-row support-action-row--mt">
+      <button type="button" class="new-btn" id="dc-edit-save" data-dc-busy>Сохранить</button>
+      <button type="button" class="new-btn new-btn--ghost" data-dc-edit-close>Отмена</button>
+      <a href="#" target="_blank" rel="noopener" class="new-btn new-btn--mini new-btn--ghost" id="dc-edit-site" hidden>открыть на сайте</a>
+      {% if actions %}{% include actions %}{% endif %}
+      {% if console_config.endpoints.reset_progress %}
+      <button type="button" class="new-btn new-btn--mini new-btn--ghost" id="dc-edit-reset" data-dc-busy hidden>сбросить прогресс всех</button>
+      {% endif %}
+      {% if console_config.endpoints.link_revision %}
+      <button type="button" class="new-btn new-btn--mini new-btn--ghost" id="dc-edit-revision" data-dc-busy hidden>на доработку автору</button>
+      {% endif %}
+      <button type="button" class="new-btn new-btn--mini new-btn--ghost support-item-delete" id="dc-edit-delete" data-dc-busy hidden>удалить</button>
+    </div>
+  </div>
+</div>

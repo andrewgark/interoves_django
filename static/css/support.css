@@ -2084,3 +2084,64 @@ html.new-ui-dark .support-ladder-item__mixed {
 }
 .support-cx-offer:first-child { border-top: 0; }
 .support-cx-offer__clue { margin: 0 0 0.25rem; }
+
+/* Расписания ежедневных игр: support_daily_console.js */
+.support-notice {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent, #2f6fed);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.support-notice[hidden] {
+  display: none;
+}
+
+.support-notice--error {
+  border-left-color: #d14343;
+}
+
+.support-notice__close {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.support-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.9rem;
+  row-gap: 0.1rem;
+}
+
+.support-ladder-item.is-deferred {
+  border-style: dashed;
+}
+
+.support-salad-recheck {
+  flex-basis: 100%;
+}
+
+/* Many row actions must not squeeze the title into a column. */
+@media (min-width: 641px) {
+  .support-schedule-list .support-ladder-item {
+    grid-template-columns: auto auto minmax(14rem, 1fr) minmax(0, auto);
+  }
+
+  .support-schedule-list .support-ladder-item__actions {
+    max-width: 30rem;
+  }
+}
+
+.support-action-row .support-item-delete {
+  color: #b42318;
+}

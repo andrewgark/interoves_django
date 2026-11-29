@@ -707,10 +707,10 @@ class WordSaladOfferFlowTests(TestCase):
         resp = c.get(reverse('support:word_salad'))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'data-tab="sent"')
-        self.assertContains(resp, 'word-salad-offers-bootstrap')
+        self.assertContains(resp, 'id="dc-offers"')
         self.assertContains(resp, 'word_salad_grid_editor.js')
-        self.assertContains(resp, 'word-salad-edit-author')
-        self.assertContains(resp, 'word-salad-offer-author')
+        self.assertContains(resp, 'dc-edit-author')
+        self.assertContains(resp, 'dc-offer-author')
 
     def test_revision_returns_to_draft(self):
         offer = create_offer(self.user, kind=WordSaladOffer.KIND_IDEA)

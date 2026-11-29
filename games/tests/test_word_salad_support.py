@@ -12,13 +12,13 @@ from games.console.games.salad import (
     delete_word_salad,
     get_word_salad_detail,
     list_word_salad_rows,
-    renumber_links,
     reorder_word_salads,
     set_publish_start,
     update_word_salad,
 )
 from games.console.games.sections import get_sections_dashboard
 from games.console.http.constants import SUPPORT_CONSOLE_GROUP
+from games.console.http.schedule import renumber_links
 from games.daily.page.section import WORD_SALAD_GAME_ID
 from games.models import CheckerType, Game, GameTaskGroup, HTMLPage, Project, Task, TaskGroup
 
@@ -340,7 +340,7 @@ class WordSaladSupportTests(TestCase):
 
     def test_create_endpoint_returns_json_error(self):
         self.client.force_login(self.support_user)
-        with patch('games.console.http.views.create_word_salad', side_effect=WordSaladSupportError('boom')):
+        with patch('games.console.games.salad.create_word_salad', side_effect=WordSaladSupportError('boom')):
             response = self.client.post(reverse('support:word_salad_create'))
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response['Content-Type'].split(';')[0], 'application/json')
@@ -464,20 +464,21 @@ class WordSaladSupportTests(TestCase):
             create_word_salad()
         response = self.client.get(reverse('support:word_salad'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'word-salad-bootstrap')
+        self.assertContains(response, 'id="dc-rows"')
         self.assertContains(response, 'support-schedule-list')
         self.assertContains(response, 'data-tab="published"')
-        self.assertContains(response, 'word-salad-publish-start')
+        self.assertContains(response, 'dc-publish-start')
         self.assertContains(response, 'new-rules-modal')
-        self.assertNotContains(response, 'word-salad-edit-name')
-        self.assertContains(response, 'word-salad-edit-theme')
-        self.assertContains(response, 'word-salad-edit-intro')
-        self.assertContains(response, 'word-salad-edit-intro-important')
-        self.assertContains(response, 'word-salad-edit-recheck')
-        self.assertContains(response, 'data-recheck-url')
+        self.assertNotContains(response, 'dc-edit-name')
+        self.assertContains(response, 'dc-edit-theme')
+        self.assertContains(response, 'dc-edit-intro')
+        self.assertContains(response, 'dc-edit-intro-important')
+        self.assertContains(response, 'id="word-salad-recheck"')
+        self.assertContains(response, reverse('support:word_salad_recheck', args=[0]).replace('/0/', '/{id}/'))
         self.assertContains(response, 'data-tab="sent"')
+        self.assertContains(response, 'data-tab="revision"')
         self.assertContains(response, 'word_salad_grid_editor.js')
-        self.assertContains(response, 'word-salad-offer-rare-words')
+        self.assertContains(response, 'dc-offer-rare-words')
 
     def test_recheck_endpoint_rebuilds_empty_salad(self):
         self.client.force_login(self.support_user)

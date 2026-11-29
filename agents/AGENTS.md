@@ -325,6 +325,22 @@ Offer ORM — только `games.puzzles.*.models` (re-export в `games.models`
 
 URLConf imports view callables from `games.site.views.{account,game,pages,results}.*` directly; worker code — same game modules.
 
+## Support console: daily game schedules
+
+Лесенки, Салатик, Алфавитки, Цензурки, Задания недели (`/support/<game>/`) are one page:
+
+- Server: `games/console/http/daily_views.py`. A `DailyConsole` entry per game names its
+  service functions; shared views answer `{'ok', 'rows', 'item'}` (offers add `offer`,
+  `offers`, `revisions`), errors are `{'ok': False, 'error'}`. URL names are
+  `support:<key>_<op>` (`_save`, `_reorder`, `_offer_accept`, …); paths stay as before.
+  A game adds only its create/update body parsing and its own actions (`extra_urls`).
+- Page: `support/daily_schedule.html` + `static/js/support_daily_console.js`
+  (rows, tabs, insert, reorder, defer, delete, generate, editor, offers, banned).
+  A game template fills `partials/daily_edit_modal.html` / `daily_offer_modal.html` with its
+  fields and a small `static/js/support_<game>.js` with row hooks.
+- Адвент/Криптики (`simple_daily_views.py`, section editors' access) use the same page and JS.
+- Tests: `games/tests/test_support_daily_console.py`, `static/js/support_daily_console.test.js`.
+
 ## Raddle (Лесенка)
 
 Auto-submit, контракт `/send_attempt/` и smoke перед деплоем: **[agents/raddle.md](raddle.md)**. Матрица сценариев в `games/puzzles/raddle/contract.py`; тесты: `games.tests.test_raddle_send_attempt`, `games.tests.test_raddle_response_contract`.

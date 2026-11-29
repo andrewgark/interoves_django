@@ -1,0 +1,29 @@
+{% comment %}
+  Редактор авторского предложения. Поля игры — в шаблоне ``fields``.
+{% endcomment %}
+<div id="dc-offer-modal" class="new-rules-modal" role="dialog" aria-labelledby="dc-offer-title" aria-modal="true" hidden>
+  <div class="new-rules-overlay" data-dc-offer-close></div>
+  <div class="new-rules-modal__box pal-card support-ladder-modal">
+    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-dc-offer-close>×</button>
+    <h2 id="dc-offer-title" class="support-page-title support-page-title--modal">Предложение</h2>
+    <p class="support-hint" id="dc-offer-sub"></p>
+    {% include fields %}
+    <label class="support-ladders-field">
+      <span>Комментарий автора</span>
+      <textarea id="dc-offer-comment" rows="2" readonly></textarea>
+    </label>
+    <label class="support-ladders-field">
+      <span>Заметка автору при возврате на доработку</span>
+      <textarea id="dc-offer-admin-note" rows="2"></textarea>
+    </label>
+    <p class="support-hint support-ladder-edit-error" id="dc-offer-error" role="alert" hidden></p>
+    <div class="support-action-row support-action-row--mt">
+      <button type="button" class="new-btn" id="dc-offer-save" data-dc-busy>Сохранить</button>
+      <button type="button" class="new-btn" id="dc-offer-accept" data-dc-busy>Принять</button>
+      <button type="button" class="new-btn new-btn--ghost" id="dc-offer-revision" data-dc-busy>На доработку</button>
+      <button type="button" class="new-btn new-btn--ghost" data-dc-offer-close>Закрыть</button>
+      <a href="#" target="_blank" rel="noopener" class="new-btn new-btn--mini new-btn--ghost" id="dc-offer-preview">превью</a>
+      <button type="button" class="new-btn new-btn--mini new-btn--ghost" id="dc-offer-reset" data-dc-busy>сбросить прогресс всех</button>
+    </div>
+  </div>
+</div>

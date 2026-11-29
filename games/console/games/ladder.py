@@ -18,12 +18,13 @@ from django.db import transaction
 from django.utils import timezone
 
 from games.console.http.schedule import (
-    assert_future_only_order,
+    SlotTitles,
     build_schedule_page_context,
     defer_future_slot,
     delete_future_slot,
     effective_schedule_number,
-    renumber_links,
+    last_published_number as schedule_last_published,
+    reorder_schedule,
     restore_deferred_slot,
     save_publish_start_date,
     shift_links,
@@ -142,51 +143,25 @@ def _normalize_intro(intro: str) -> str:
     return intro or ''
 
 
+TITLES = SlotTitles(name='Лесенка #{n}', label='ladder:{n}')
+
+
+def _clear_legacy_title_text(task_group_ids) -> None:
+    """Старые импорты писали «Лесенка #N» в Task.text — вычищаем при перенумерации."""
+    for task in Task.objects.filter(task_group_id__in=list(task_group_ids), number='1').exclude(text=''):
+        if _TITLE_RE.match(task.text.strip()):
+            task.text = ''
+            task.save(update_fields=['text'])
+
+
 def _sync_link_titles(link: GameTaskGroup, new_num: int) -> None:
-    """Обновить name / label под новый публичный номер (не трогаем intro/task.text)."""
-    tg = link.task_group
-    link.name = f'Лесенка #{new_num}'
-    if (tg.label or '').startswith('ladder:') or not (tg.label or '').strip():
-        tg.label = f'ladder:{new_num}'
-        tg.save(update_fields=['label'])
-    # Старые импорты писали «Лесенка #N» в Task.text — вычищаем при перенумерации.
-    task = Task.objects.filter(task_group=tg, number='1').first()
-    if task and task.text and _TITLE_RE.match(task.text.strip()):
-        task.text = ''
-        task.save(update_fields=['text'])
+    TITLES.sync_link(link, new_num)
+    _clear_legacy_title_text([link.task_group_id])
 
 
 def _renumber_links(ordered_links: list[GameTaskGroup]) -> None:
-    """Двухфазно выставить number = 1..N в порядке ordered_links."""
-    tasks_by_group = {
-        task.task_group_id: task
-        for task in Task.objects.filter(
-            task_group_id__in={link.task_group_id for link in ordered_links},
-            number='1',
-        )
-    }
-
-    def sync_links(links: list[GameTaskGroup], new_numbers: list[int]) -> None:
-        task_groups = []
-        legacy_tasks = []
-        for link, new_num in zip(links, new_numbers):
-            tg = link.task_group
-            link.name = f'Лесенка #{new_num}'
-            desired_label = f'ladder:{new_num}'
-            if (tg.label or '').strip() != desired_label:
-                tg.label = desired_label
-                task_groups.append(tg)
-            task = tasks_by_group.get(link.task_group_id)
-            if task and task.text and _TITLE_RE.match(task.text.strip()):
-                task.text = ''
-                legacy_tasks.append(task)
-        if task_groups:
-            TaskGroup.objects.bulk_update(task_groups, ['label'])
-        # This legacy cleanup is rare; retain Task.save() side effects for it.
-        for task in legacy_tasks:
-            task.save(update_fields=['text'])
-
-    renumber_links(ordered_links, sync_links=sync_links)
+    TITLES.renumber(ordered_links)
+    _clear_legacy_title_text(link.task_group_id for link in ordered_links)
 
 
 def _task_for_link(link: GameTaskGroup) -> Optional[Task]:
@@ -351,59 +326,16 @@ def set_publish_start(date_iso: str) -> str:
 
 
 def last_published_number(*, now: datetime | None = None) -> int:
-    """Максимальный публичный № среди уже вышедших; 0 если таких нет."""
-    published = [r.number for r in list_ladder_rows(now=now) if r.is_published]
-    return max(published) if published else 0
+    """Максимальный публичный № среди уже вышедших; 0, если таких нет."""
+    return schedule_last_published(list_ladder_rows(now=now))
 
 
-def _assert_future_only_order(
-    ordered_link_ids: list[int],
-    *,
-    now: datetime | None = None,
-) -> None:
-    """Вышедшие Лесенки должны остаться префиксом 1..K в том же порядке."""
-    assert_future_only_order(
-        ordered_link_ids,
-        list_ladder_rows(now=now),
-        error_cls=LadderSupportError,
-        published_msg='Нельзя менять порядок уже вышедших лесенок (№1–{number}). '
-        'Переставляйте только будущие.',
+def reorder_ladders(ordered_link_ids: list[int], *, now: datetime | None = None) -> list[LadderRow]:
+    """Выставить публичные номера 1..N по порядку link_id; вышедшие на месте."""
+    return reorder_schedule(
+        game=get_ladder_game(), ordered_link_ids=ordered_link_ids, list_rows=list_ladder_rows,
+        renumber_links=_renumber_links, error_cls=LadderSupportError, now=now,
     )
-
-
-@transaction.atomic
-def reorder_ladders(
-    ordered_link_ids: list[int],
-    *,
-    now: datetime | None = None,
-) -> list[LadderRow]:
-    """Выставить публичные номера 1..N по порядку link_id.
-
-    Уже вышедшие зафиксированы: в ``ordered_link_ids`` они должны идти
-    префиксом в текущем порядке. Переставлять можно только будущие.
-    """
-    game = get_ladder_game()
-    if not ordered_link_ids:
-        raise LadderSupportError('Пустой порядок')
-    if len(set(ordered_link_ids)) != len(ordered_link_ids):
-        raise LadderSupportError('Дубликаты id в порядке')
-
-    existing = list(
-        GameTaskGroup.objects.select_for_update()
-        .filter(game=game)
-        .select_related('task_group')
-    )
-    active = [link for link in existing if not link.is_deferred]
-    by_id = {link.pk: link for link in active}
-    if set(ordered_link_ids) != set(by_id):
-        raise LadderSupportError(
-            'Список id не совпадает с текущими Лесенками '
-            '(обновите страницу и повторите)'
-        )
-    _assert_future_only_order(ordered_link_ids, now=now)
-    ordered = [by_id[pk] for pk in ordered_link_ids]
-    _renumber_links(ordered)
-    return list_ladder_rows(now=now)
 
 
 def _clamp_insert_number(at_number: int, *, now: datetime | None = None) -> int:
@@ -695,8 +627,7 @@ def dashboard_context(*, now: datetime | None = None) -> dict[str, Any]:
             list_label='Список лесенок',
             publish_start=get_publish_start_iso(),
         ),
-        'ladders': rows,
-        'ladders_json': [r.to_dict() for r in rows],
-        'ladder_count': len(rows),
+        'rows': rows,
+        'rows_json': [r.to_dict() for r in rows],
         'locked_until': locked_until,
     }

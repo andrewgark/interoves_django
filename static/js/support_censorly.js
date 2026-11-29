@@ -1,30 +1,15 @@
+/* Support console: Цензурки (see support_daily_console.js). */
 (function () {
   'use strict';
 
-  var config = document.getElementById('censorly-support-config');
-  if (!config) return;
-  var schedule = JSON.parse(document.getElementById('censorly-schedule').textContent || '[]');
-  var random = [];
-  var randomLoaded = false;
-  var list = document.getElementById('cz-list');
-  var randomList = document.getElementById('cz-random-list');
-  var randomPanel = document.getElementById('cz-random-panel');
-  var offersPanel = document.getElementById('cz-offers-panel');
-  var offersList = document.getElementById('cz-offers-list');
-  var offersLoaded = false;
-  var busy = false;
-  var currentTab = 'schedule';
-  var scheduleUi = window.SupportScheduleTabs;
-  var scheduleBusy = false;
-  var endpoint = function (name) { return config.getAttribute('data-' + name + '-url'); };
-  var suggestUrl = endpoint('suggest');
-  var createModal = document.getElementById('cz-create-modal');
-  var createTitle = document.getElementById('cz-end-title');
-  var createError = document.getElementById('cz-end-error');
-  var createAtNumber = null;
-  var createEditLinkId = null;
+  var DC = window.SupportDailyConsole;
+  var U = window.SupportScheduleTabs;
+  var esc = DC.esc;
+  var $ = function (id) { return document.getElementById(id); };
+  var dc;
 
-  function attachTitleSuggestions(input, listbox) {
+  /* Wikipedia title suggestions under a search input. */
+  function attachTitleSuggestions(input, listbox, suggestUrl) {
     var timer = null;
     var controller = null;
     var activeIndex = -1;
@@ -41,28 +26,10 @@
       input.removeAttribute('aria-activedescendant');
       activeIndex = -1;
     }
-    function loading() {
-      activeIndex = -1;
-      input.removeAttribute('aria-activedescendant');
-      listbox.innerHTML = '<div class="support-censorly-suggestions__loading"><span class="support-censorly-suggestions__spinner" aria-hidden="true"></span><span>Загружается…</span></div>';
-      listbox.hidden = false;
-      listbox.setAttribute('aria-busy', 'true');
-      input.setAttribute('aria-expanded', 'true');
-    }
     function select(title) {
       input.value = title;
       close();
       input.focus();
-    }
-    function show(titles) {
-      if (!titles.length) { close(); return; }
-      activeIndex = -1;
-      listbox.innerHTML = titles.map(function (title, index) {
-        return '<button type="button" id="' + listbox.id + '-option-' + index + '" role="option" tabindex="-1" aria-selected="false" class="support-autocomplete-option" data-title-index="' + index + '">' + esc(title) + '</button>';
-      }).join('');
-      listbox.hidden = false;
-      listbox.removeAttribute('aria-busy');
-      input.setAttribute('aria-expanded', 'true');
     }
     function activate(index) {
       var options = listbox.querySelectorAll('[role="option"]');
@@ -70,7 +37,7 @@
       activeIndex = (index + options.length) % options.length;
       options.forEach(function (option, i) { option.setAttribute('aria-selected', i === activeIndex ? 'true' : 'false'); });
       input.setAttribute('aria-activedescendant', options[activeIndex].id);
-      options[activeIndex].scrollIntoView({block: 'nearest'});
+      options[activeIndex].scrollIntoView({ block: 'nearest' });
     }
     input.addEventListener('input', function () {
       var query = input.value.trim();
@@ -79,21 +46,32 @@
       controller = null;
       requestId += 1;
       if (query.length < 2) { close(); return; }
-      var currentRequest = requestId;
-      loading();
+      var current = requestId;
+      activeIndex = -1;
+      listbox.innerHTML = '<div class="support-censorly-suggestions__loading"><span class="support-censorly-suggestions__spinner" aria-hidden="true"></span><span>Загружается…</span></div>';
+      listbox.hidden = false;
+      listbox.setAttribute('aria-busy', 'true');
+      input.setAttribute('aria-expanded', 'true');
       timer = setTimeout(function () {
         controller = new AbortController();
         var url = new URL(suggestUrl, window.location.href);
         url.searchParams.set('q', query);
-        get(url.toString(), {signal: controller.signal}).then(function (data) {
-          if (requestId !== currentRequest || input.value.trim() !== query) return;
-          show(data.titles || []);
-        }).catch(function (error) {
-          if (requestId !== currentRequest || error.name === 'AbortError' || input.value.trim() !== query) return;
-          activeIndex = -1;
-          listbox.innerHTML = '<div class="support-censorly-suggestions__error">Не удалось загрузить подсказки</div>';
-          listbox.removeAttribute('aria-busy');
-        });
+        fetch(url.toString(), { credentials: 'same-origin', signal: controller.signal })
+          .then(function (response) { return response.json(); })
+          .then(function (data) {
+            if (requestId !== current || input.value.trim() !== query) return;
+            var titles = data.titles || [];
+            if (!titles.length) { close(); return; }
+            listbox.innerHTML = titles.map(function (title, index) {
+              return '<button type="button" id="' + listbox.id + '-option-' + index + '" role="option" tabindex="-1" aria-selected="false" class="support-autocomplete-option">' + esc(title) + '</button>';
+            }).join('');
+            listbox.removeAttribute('aria-busy');
+          })
+          .catch(function (error) {
+            if (requestId !== current || error.name === 'AbortError') return;
+            listbox.innerHTML = '<div class="support-censorly-suggestions__error">Не удалось загрузить подсказки</div>';
+            listbox.removeAttribute('aria-busy');
+          });
       }, 250);
     });
     input.addEventListener('keydown', function (event) {
@@ -113,295 +91,186 @@
     document.addEventListener('click', function (event) {
       if (event.target !== input && !listbox.contains(event.target)) close();
     });
+    return { close: close };
   }
 
-  function resetCreateTitleInput() {
-    createTitle.value = '';
-    createTitle.dispatchEvent(new Event('input', {bubbles: true}));
+  /* One article modal both inserts a new day and replaces an article. */
+  var articleEl = $('cz-article-modal');
+  var articleInput = $('cz-article-input');
+  var articleError = $('cz-article-error');
+  var article = null;
+  var suggestions;
+  var articleModal = U.mountModal(articleEl, {
+    closeSelector: '[data-cz-article-close]',
+    initialFocus: '#cz-article-input',
+    onClose: function () { article = null; if (suggestions) suggestions.close(); },
+  });
+  function openArticle(target, trigger) {
+    article = target;
+    articleError.hidden = true;
+    articleInput.value = target.replaceRow ? (target.replaceRow.wiki_title || '') : '';
+    $('cz-article-title').textContent = target.replaceRow
+      ? 'Заменить статью в выпуске №' + target.replaceRow.number
+      : (target.atNumber >= dc.nextNumber() ? 'Статья в конец расписания' : 'Статья перед выпуском №' + target.atNumber);
+    $('cz-article-save').textContent = target.replaceRow ? 'Заменить' : 'Добавить';
+    articleModal.open(trigger);
   }
-  function closeCreateModal() {
-    resetCreateTitleInput();
-    createEditLinkId = null;
-    document.getElementById('cz-end-create').textContent = 'Создать статью';
-    createModal.classList.remove('is-open');
-    createModal.hidden = true;
-    document.body.classList.remove('new-modal-open');
-  }
-  function openCreateModal(atNumber, editRow) {
-    createError.hidden = true;
-    createError.textContent = '';
-    resetCreateTitleInput();
-    createAtNumber = atNumber;
-    createEditLinkId = editRow ? editRow.link_id : null;
-    document.getElementById('cz-create-title').textContent = editRow
-      ? 'Заменить статью в выпуске №' + editRow.number
-      : atNumber > schedule.filter(function (row) { return !row.is_deferred; }).length
-        ? 'Добавить статью в конец расписания'
-        : 'Добавить статью перед выпуском №' + atNumber;
-    document.getElementById('cz-end-create').textContent = editRow ? 'Заменить статью' : 'Создать статью';
-    if (editRow) createTitle.value = editRow.wiki_title || '';
-    createModal.hidden = false;
-    createModal.classList.add('is-open');
-    document.body.classList.add('new-modal-open');
-    createTitle.focus();
-  }
+  $('cz-article-save').addEventListener('click', function () {
+    if (!article) return;
+    var title = articleInput.value.trim();
+    if (article.replaceRow && !title) {
+      articleError.textContent = 'Укажите статью.';
+      articleError.hidden = false;
+      return;
+    }
+    var request = article.replaceRow
+      ? dc.post('replace', article.replaceRow.link_id, { title: title })
+      : dc.post('create', null, { at_number: article.atNumber, title: title });
+    dc.run(function () {
+      return request.then(function (data) {
+        dc.setRows(data.rows);
+        articleModal.close();
+      });
+    }, { errorEl: articleError });
+  });
 
-  function csrf() {
-    var input = document.querySelector('input[name=csrfmiddlewaretoken]');
-    return input ? input.value : '';
-  }
-  function post(url, body) {
-    return fetch(url, {
-      method: 'POST', credentials: 'same-origin',
-      headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
-      body: JSON.stringify(body || {}),
-    }).then(function (response) {
-      return response.json().then(function (data) {
-        if (!response.ok || data.ok === false) throw new Error(data.error || 'Ошибка');
-        return data;
+  dc = DC.mount({
+    emptyHint: 'Нажмите «Нагенерить» или «+ В конец».',
+    deleteConfirm: function (label) { return 'Убрать ' + label + ' из расписания? Статья останется в пуле.'; },
+    item: {
+      title: function (row) { return esc(row.wiki_title || row.name); },
+      actions: function (row) {
+        var attrs = 'data-cz-number="' + esc(row.number) + '"';
+        return (row.is_published ? '' : '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-cz-replace="' + row.link_id + '">заменить статью</button>') +
+          '<button type="button" class="new-btn new-btn--mini new-btn--ghost" ' + attrs + ' data-cz-action="refetch" data-tooltip="Скачать текст статьи заново" aria-label="Скачать текст статьи заново">⟳</button>' +
+          '<button type="button" class="new-btn new-btn--mini new-btn--ghost" ' + attrs + ' data-cz-action="reset" data-tooltip="Сбросить мой прогресс" aria-label="Сбросить мой прогресс">↺</button>';
+      },
+    },
+    onInsert: function (atNumber, trigger) { openArticle({ atNumber: atNumber }, trigger); },
+  });
+  var urls = dc.config.censorly || {};
+  suggestions = attachTitleSuggestions(articleInput, $('cz-article-suggestions'), dc.config.suggestUrl);
+
+  function partyAction(button) {
+    var body = button.hasAttribute('data-cz-number')
+      ? { number: button.getAttribute('data-cz-number') }
+      : { share_hash: button.getAttribute('data-cz-hash') };
+    var reset = button.getAttribute('data-cz-action') === 'reset';
+    dc.run(function () {
+      return U.postJson(reset ? urls.reset : urls.refetch, body).then(function (data) {
+        dc.notify(reset
+          ? 'Ваш прогресс сброшен' + (data.deleted != null ? ': удалено записей ' + data.deleted : '') + '.'
+          : 'Текст статьи скачан заново.');
       });
     });
   }
-  function get(url, options) {
-    options = options || {};
-    options.credentials = 'same-origin';
-    return fetch(url, options).then(function (response) {
-      return response.json().then(function (data) {
-        if (!response.ok || data.ok === false) throw new Error(data.error || 'Ошибка');
-        return data;
-      });
-    });
-  }
-  function esc(value) {
-    return String(value || '').replace(/[&<>"']/g, function (char) {
-      return {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char];
-    });
-  }
-  function actions(kind, value) {
-    var attr = kind === 'number'
-      ? 'data-number="' + esc(value) + '"'
-      : 'data-hash="' + esc(value) + '"';
-    return '<button class="new-btn new-btn--mini new-btn--ghost" ' + attr + ' data-action="refetch" title="Скачать текст заново" aria-label="Скачать текст заново">⟳</button>' +
-      ' <button class="new-btn new-btn--mini new-btn--ghost" ' + attr + ' data-action="reset" title="Сбросить мой прогресс" aria-label="Сбросить мой прогресс">↺</button>';
-  }
-  function renderSchedule(rows) {
-    var visible = scheduleUi.rowsForTab(rows, currentTab);
-    list.innerHTML = visible.length ? visible.map(function (row) {
-      var insertBefore = currentTab !== 'published' && currentTab !== 'deferred' &&
-        !row.is_published && !row.is_deferred
-        ? '<div class="support-ladder-insert"><button type="button" class="support-ladder-insert__btn" data-insert-at="' +
-          row.number + '" title="Вставить перед №' + row.number + '" aria-label="Добавить статью перед выпуском №' + row.number + '">+</button></div>'
-        : '';
-      var move = row.is_deferred
-        ? '<button class="new-btn new-btn--mini new-btn--ghost" data-defer-action="restore" data-link-id="' + row.link_id + '">Вернуть</button>'
-        : '<button class="new-btn new-btn--mini new-btn--ghost" data-defer-action="defer" data-link-id="' + row.link_id + '">Отложить</button>';
-      var status = row.is_deferred ? 'отложено' : row.is_published ? 'опубликован' : 'черновик';
-      return insertBefore + '<div class="support-ladder-item support-schedule-item' + (row.is_published ? ' is-published' : ' is-future') + '" data-link-id="' + row.link_id + '" data-published="' + (row.is_published ? '1' : '0') + '" draggable="' + (!row.is_published && !row.is_deferred) + '">' +
-        '<button type="button" class="support-ladder-item__handle support-schedule-handle" ' + (row.is_published || row.is_deferred ? 'disabled ' : '') + 'aria-label="Перетащить выпуск №' + row.number + '" title="Перетащить; стрелки вверх/вниз меняют порядок">⠿</button>' +
-        '<div class="support-ladder-item__num">№' + row.number + '</div>' +
-        '<div class="support-ladder-item__body"><div class="support-ladder-item__title">' + esc(row.wiki_title || row.name) + '</div>' +
-        '<div class="support-ladder-item__meta">' + esc(row.publish_date || '—') + ' · ' + status + '</div></div>' +
-        '<div class="support-ladder-item__actions"><a class="new-btn new-btn--mini" href="' + esc(row.play_url) + '" target="_blank" rel="noopener" title="Открыть на сайте">↗</a> ' +
-        (row.is_published ? '' : '<button class="new-btn new-btn--mini new-btn--ghost" data-schedule-edit="' + row.link_id + '" title="Изменить статью" aria-label="Изменить статью">✎</button> <button class="new-btn new-btn--mini new-btn--ghost" data-schedule-delete="' + row.link_id + '" title="Удалить только из расписания" aria-label="Удалить из расписания">×</button> ') +
-        (row.is_published ? '' : '<button class="new-btn new-btn--mini new-btn--ghost support-schedule-jump" data-schedule-jump="top" title="Поставить на завтра" aria-label="Поставить на завтра">↑</button> <button class="new-btn new-btn--mini new-btn--ghost support-schedule-jump" data-schedule-jump="bottom" title="Поставить в конец расписания" aria-label="Поставить в конец расписания">↓</button> ') +
-        move + ' ' + actions('number', row.number) + '</div></div>';
-    }).join('') : '<p class="support-empty">Расписание пусто.</p>';
-  }
-  function renderRandom(rows) {
-    randomList.innerHTML = rows.length ? rows.map(function (row) {
-      return '<div class="support-ladder-item"><div class="support-ladder-item__body"><div class="support-ladder-item__title">' + esc(row.wiki_title) + '</div>' +
-        '<div class="support-ladder-item__meta"><code>' + esc(row.share_hash) + '</code> · ' + row.token_count + ' токенов · ' + esc(row.created_at) + '</div></div>' +
-        '<div class="support-ladder-item__actions"><a class="new-btn new-btn--mini" href="' + esc(row.play_url) + '" target="_blank" rel="noopener">сайт</a> ' +
-        actions('hash', row.share_hash) + '</div></div>';
+  dc.onClick('[data-cz-replace]', function (button) {
+    var row = dc.row(button.getAttribute('data-cz-replace'));
+    if (row) openArticle({ replaceRow: row }, button);
+  });
+  dc.onClick('[data-cz-action]', partyAction);
+
+  /* Случайные партии. */
+  var randomRows = [];
+  var randomList = $('cz-random-list');
+  function renderRandom() {
+    randomList.innerHTML = randomRows.length ? randomRows.map(function (row) {
+      var attrs = 'data-cz-hash="' + esc(row.share_hash) + '"';
+      return '<div class="support-ladder-item"><span></span><span></span><div class="support-ladder-item__body">' +
+        '<div class="support-ladder-item__title">' + esc(row.wiki_title) + '</div>' +
+        '<div class="support-ladder-item__meta support-row-meta"><span><code>' + esc(row.share_hash) + '</code></span><span>' +
+          row.token_count + ' токенов</span><span>' + esc(row.created_at) + '</span></div></div>' +
+        '<div class="support-ladder-item__actions"><a class="new-btn new-btn--mini new-btn--ghost" href="' + esc(row.play_url) + '" target="_blank" rel="noopener">сайт</a>' +
+          '<button type="button" class="new-btn new-btn--mini new-btn--ghost" ' + attrs + ' data-cz-action="refetch" data-tooltip="Скачать текст статьи заново" aria-label="Скачать текст статьи заново">⟳</button>' +
+          '<button type="button" class="new-btn new-btn--mini new-btn--ghost" ' + attrs + ' data-cz-action="reset" data-tooltip="Сбросить мой прогресс" aria-label="Сбросить мой прогресс">↺</button>' +
+        '</div></div>';
     }).join('') : '<p class="support-empty">Пока пусто.</p>';
   }
-  function renderOffers(rows) {
-    offersList.innerHTML = rows.length ? rows.map(function (row) {
-      var actionsHtml = row.status === 'sent'
-        ? '<button class="new-btn new-btn--mini" data-offer-accept="' + row.id + '">В расписание</button> <button class="new-btn new-btn--mini new-btn--ghost" data-offer-reject="' + row.id + '">Не брать</button>'
+  var randomLoaded = false;
+  dc.addTab('random', {
+    panel: $('cz-random-panel'),
+    onShow: function () {
+      if (randomLoaded) return;
+      dc.run(function () {
+        return U.requestJson(urls.randomList).then(function (data) {
+          randomLoaded = true;
+          randomRows = data.rows || [];
+          renderRandom();
+        });
+      });
+    },
+  });
+  randomList.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-cz-action]');
+    if (button) partyAction(button);
+  });
+  $('cz-random').addEventListener('click', function () {
+    dc.run(function () {
+      return U.postJson(urls.random, {}).then(function (data) { randomRows.unshift(data.row); renderRandom(); });
+    });
+  });
+  $('cz-title-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    dc.run(function () {
+      return U.postJson(urls.fromTitle, { title: $('cz-title').value }).then(function (data) {
+        randomRows.unshift(data.row);
+        renderRandom();
+        $('cz-title').value = '';
+      });
+    });
+  });
+
+  /* Предложения игроков. */
+  var offers = [];
+  var offersList = $('cz-offers-list');
+  var offersLoaded = false;
+  function setOffers(next) {
+    offers = next || [];
+    dc.setTabCount('offers', offers.filter(function (o) { return o.status === 'sent'; }).length);
+    offersList.innerHTML = offers.length ? offers.map(function (row) {
+      var actions = row.status === 'sent'
+        ? '<button type="button" class="new-btn new-btn--mini" data-cz-offer-accept="' + row.id + '">в расписание</button>' +
+          '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-cz-offer-reject="' + row.id + '">не брать</button>'
         : '';
-      return '<div class="support-ladder-item"><div class="support-ladder-item__num">' + esc(row.accepted_number ? '№' + row.accepted_number : '#' + row.id) + '</div>' +
+      var meta = [esc(row.user_name)];
+      if (row.telegram_handle) meta.push('Telegram @' + esc(row.telegram_handle));
+      meta.push(esc(row.created_at));
+      return '<div class="support-ladder-item"><span></span><div class="support-ladder-item__num">' + esc(row.accepted_number ? '№' + row.accepted_number : '#' + row.id) + '</div>' +
         '<div class="support-ladder-item__body"><div class="support-ladder-item__title">' + esc(row.wiki_title) + ' <span class="support-flag">' + esc(row.status_label) + '</span></div>' +
-        '<div class="support-ladder-item__meta">' + esc(row.user_name) + (row.telegram_handle ? ' · @' + esc(row.telegram_handle) : '') + ' · ' + esc(row.created_at) + '</div>' +
-        (row.comment ? '<div class="support-ladder-item__preview">' + esc(row.comment) + '</div>' : '') + '</div>' +
-        '<div class="support-ladder-item__actions"><a class="new-btn new-btn--mini new-btn--ghost" href="' + esc(row.play_url) + '" target="_blank" rel="noopener">превью</a> ' + actionsHtml + '</div></div>';
+        '<div class="support-ladder-item__meta support-row-meta">' + meta.map(function (part) { return '<span>' + part + '</span>'; }).join('') + '</div>' +
+        (row.comment ? '<div class="support-ladder-item__preview">' + esc(row.comment) + '</div>' : '') +
+        (row.admin_note ? '<div class="support-hint">Заметка: ' + esc(row.admin_note) + '</div>' : '') + '</div>' +
+        '<div class="support-ladder-item__actions"><a class="new-btn new-btn--mini new-btn--ghost" href="' + esc(row.play_url) + '" target="_blank" rel="noopener">превью</a>' + actions + '</div></div>';
     }).join('') : '<p class="support-empty">Пока нет предложений.</p>';
   }
-  function run(work) {
-    if (busy) return;
-    busy = true;
-    work().catch(function (error) {
-      var generateButton = document.getElementById('cz-gen-more');
-      if (generateButton.disabled) {
-        generateButton.disabled = false;
-        generateButton.textContent = 'Нагенерить';
-        var generateStatus = document.getElementById('cz-gen-status');
-        generateStatus.textContent = error.message;
-        return;
-      }
-      if (!createModal.hidden) {
-        createError.hidden = false;
-        createError.textContent = error.message;
-        return;
-      }
-      var node = currentTab === 'offers'
-        ? document.getElementById('cz-offers-error')
-        : document.getElementById('cz-error');
-      node.hidden = false;
-      node.textContent = error.message;
-    }).finally(function () { busy = false; });
-  }
-
-  renderSchedule(schedule);
-  attachTitleSuggestions(document.getElementById('cz-slot-title'), document.getElementById('cz-slot-suggestions'));
-  attachTitleSuggestions(createTitle, document.getElementById('cz-end-suggestions'));
-  document.querySelectorAll('#cz-tabs [data-tab]').forEach(function (tab) {
-    tab.addEventListener('click', function () {
-      currentTab = tab.getAttribute('data-tab');
-      document.querySelectorAll('#cz-tabs [data-tab]').forEach(function (item) { item.classList.toggle('is-active', item === tab); });
-      var isRandom = currentTab === 'random';
-      var isOffers = currentTab === 'offers';
-      var isAux = isRandom || isOffers;
-      list.closest('.pal-card').hidden = isAux;
-      document.querySelector('.support-ladder-insert').hidden = isAux;
-      randomPanel.hidden = !isRandom;
-      offersPanel.hidden = !isOffers;
-      if (isRandom && !randomLoaded) run(function () {
-        return get(endpoint('random-list')).then(function (data) {
-          random = data.rows || [];
-          randomLoaded = true;
-          renderRandom(random);
+  dc.addTab('offers', {
+    panel: $('cz-offers-panel'),
+    onShow: function () {
+      if (offersLoaded) return;
+      dc.run(function () {
+        return U.requestJson(urls.offers).then(function (data) { offersLoaded = true; setOffers(data.offers); });
+      });
+    },
+  });
+  offersList.addEventListener('click', function (event) {
+    var accept = event.target.closest('[data-cz-offer-accept]');
+    var reject = event.target.closest('[data-cz-offer-reject]');
+    if (accept) {
+      dc.run(function () {
+        return U.postJson(urls.offerAccept.replace('{id}', accept.getAttribute('data-cz-offer-accept')), {}).then(function (data) {
+          setOffers(data.offers);
+          dc.setRows(data.rows);
+          dc.notify('Предложение принято: выпуск №' + data.number + '.');
         });
       });
-      if (isOffers && !offersLoaded) run(function () {
-        return get(endpoint('offers')).then(function (data) {
-          offersLoaded = true;
-          renderOffers(data.rows || []);
-        }).catch(function (error) {
-          var node = document.getElementById('cz-offers-error');
-          node.hidden = false;
-          node.textContent = error.message;
-          throw error;
+    } else if (reject) {
+      var note = window.prompt('Почему не берём (автор увидит, необязательно):', '');
+      if (note === null) return;
+      dc.run(function () {
+        return U.postJson(urls.offerReject.replace('{id}', reject.getAttribute('data-cz-offer-reject')), { note: note }).then(function (data) {
+          setOffers(data.offers);
         });
       });
-      if (!isAux) renderSchedule(schedule);
-    });
-  });
-  document.getElementById('cz-save-start').onclick = function () { run(function () { return post(endpoint('publish'), {publish_start: document.getElementById('cz-publish-start').value}).then(function () { location.reload(); }); }); };
-  document.getElementById('cz-create').onclick = function () {
-    var title = document.getElementById('cz-slot-title').value.trim();
-    var error = document.getElementById('cz-create-error');
-    error.hidden = Boolean(title);
-    error.textContent = title ? '' : 'Выберите или укажите статью. Для случайных статей используйте «Нагенерить». ';
-    if (!title) return;
-    run(function () { return post(endpoint('create'), {at_number: document.getElementById('cz-at-number').value, title: title}).then(function () { location.reload(); }); });
-  };
-  document.getElementById('cz-end-create').onclick = function () {
-    var title = createTitle.value.trim();
-    if (!title) {
-      createError.textContent = 'Укажите название статьи или ссылку на Википедию.';
-      createError.hidden = false;
-      createTitle.focus();
-      return;
     }
-    if (createEditLinkId) {
-      var editUrl = endpoint('schedule-edit').replace('/0/', '/' + createEditLinkId + '/');
-      run(function () {
-        return post(editUrl, {title: title}).then(function (data) {
-          schedule = data.rows || [];
-          renderSchedule(schedule);
-          closeCreateModal();
-        });
-      });
-      return;
-    }
-    run(function () {
-      return post(endpoint('create'), {
-        at_number: createAtNumber,
-        title: title,
-      }).then(function () { location.reload(); });
-    });
-  };
-  document.getElementById('cz-gen-more').onclick = function () {
-    var button = document.getElementById('cz-gen-more');
-    var status = document.getElementById('cz-gen-status');
-    run(function () {
-      status.textContent = '';
-      button.disabled = true;
-      button.textContent = 'Генерируем…';
-      status.innerHTML = '<span class="support-censorly-suggestions__spinner" aria-hidden="true"></span> Загружаем статьи из Википедии';
-      return post(endpoint('generate'), {n: document.getElementById('cz-gen-n').value}).then(function () { location.reload(); });
-    });
-  };
-  document.getElementById('cz-random').onclick = function () { run(function () { return post(endpoint('random')).then(function (data) { random.unshift(data.row); renderRandom(random); }); }); };
-  document.getElementById('cz-title-form').onsubmit = function (event) { event.preventDefault(); run(function () { return post(endpoint('from-title'), {title: document.getElementById('cz-title').value}).then(function (data) { random.unshift(data.row); renderRandom(random); }); }); };
-  document.addEventListener('click', function (event) {
-    var deleteSchedule = event.target.closest('[data-schedule-delete]');
-    if (deleteSchedule) {
-      if (!window.confirm('Убрать выпуск из расписания? Статья останется в пуле.')) return;
-      var deleteUrl = endpoint('schedule-delete').replace('/0/', '/' + deleteSchedule.dataset.scheduleDelete + '/');
-      run(function () { return post(deleteUrl, {}).then(function (data) { schedule = data.rows || []; document.getElementById('cz-meta').textContent = scheduleUi.scheduleMeta(schedule.filter(function (row) { return !row.is_deferred; })); renderSchedule(schedule); }); });
-      return;
-    }
-    var editSchedule = event.target.closest('[data-schedule-edit]');
-    if (editSchedule) {
-      var row = schedule.find(function (item) { return String(item.link_id) === editSchedule.dataset.scheduleEdit; });
-      if (row) openCreateModal(row.number, row);
-      return;
-    }
-    var insertEnd = event.target.closest('[data-insert-end]');
-    if (insertEnd) {
-      openCreateModal(schedule.filter(function (row) { return !row.is_deferred; }).length + 1);
-      return;
-    }
-    var insertAt = event.target.closest('[data-insert-at]');
-    if (insertAt) {
-      openCreateModal(parseInt(insertAt.getAttribute('data-insert-at'), 10));
-      return;
-    }
-    if (event.target.closest('[data-cz-create-close]')) closeCreateModal();
-    var button = event.target.closest('[data-action]');
-    if (button) {
-      var body = button.hasAttribute('data-number') ? {number: button.getAttribute('data-number')} : {share_hash: button.getAttribute('data-hash')};
-      run(function () { return post(endpoint(button.dataset.action === 'reset' ? 'reset' : 'refetch'), body).then(function () { location.reload(); }); });
-      return;
-    }
-    var accept = event.target.closest('[data-offer-accept]');
-    var reject = event.target.closest('[data-offer-reject]');
-    var offerButton = accept || reject;
-    if (!offerButton) return;
-    var offerId = offerButton.getAttribute(accept ? 'data-offer-accept' : 'data-offer-reject');
-    var urlTemplate = endpoint(accept ? 'offer-accept' : 'offer-reject');
-    var url = urlTemplate.replace('/0/', '/' + encodeURIComponent(offerId) + '/');
-    run(function () { return post(url, {}).then(function () { location.reload(); }); });
-  });
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && !createModal.hidden) closeCreateModal();
-  });
-
-  scheduleUi.mountSortable(list, {
-    isBusy: function () { return scheduleBusy || currentTab === 'published' || currentTab === 'deferred'; },
-    canDrag: function (item) { return item.dataset.published !== '1'; },
-    minIndex: function () { return currentTab === 'future' ? 0 : scheduleUi.lastPublishedNumber(schedule); },
-    onOrder: function (visibleOrder, meta) {
-      var order = scheduleUi.fullOrder(schedule.filter(function (row) { return !row.is_deferred; }), visibleOrder, currentTab);
-      scheduleBusy = true;
-      scheduleUi.postJson(endpoint('reorder'), {order: order}).then(function (data) {
-        schedule = data.rows || [];
-        renderSchedule(schedule);
-        if (meta.keyboard) {
-          var moved = list.querySelector('[data-link-id="' + meta.movedId + '"] .support-schedule-handle');
-          if (moved) moved.focus();
-        }
-      }).catch(function (error) {
-        document.getElementById('cz-error').hidden = false;
-        document.getElementById('cz-error').textContent = error.message;
-      }).finally(function () { scheduleBusy = false; });
-    }
-  });
-  scheduleUi.mountDeferredActions(list, function (rows) {
-    schedule = rows;
-    document.getElementById('cz-meta').textContent = scheduleUi.scheduleMeta(rows.filter(function (row) { return !row.is_deferred; }));
-    renderSchedule(schedule);
   });
 })();

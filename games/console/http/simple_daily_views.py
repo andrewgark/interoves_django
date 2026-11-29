@@ -31,6 +31,29 @@ def _fields(console, body):
     return {key: str(value) for key, value in raw.items() if key in keys and value is not None}
 
 
+def _endpoints(section):
+    """Действия страницы для support_daily_console.js; ``{id}`` вместо id дня."""
+    from django.urls import reverse
+
+    def url(op, with_id=False):
+        value = reverse(f'support:{section}_{op}', args=[0] if with_id else [])
+        return value.replace('/0/', '/{id}/') if with_id else value
+
+    endpoints = {
+        'settings': url('settings'),
+        'create': url('create'),
+        'reorder': url('reorder'),
+        'upload': url('upload'),
+        'preview': url('preview'),
+        'detail': url('detail', True),
+        'save': url('save', True),
+        'delete': url('delete', True),
+        'defer': url('defer', True),
+        'restore': url('restore', True),
+    }
+    return endpoints
+
+
 @section_console_required
 @require_GET
 def dashboard(request, *, section):
@@ -42,6 +65,7 @@ def dashboard(request, *, section):
     ctx['page_title'] = console.section.title
     ctx['support_limited_sections'] = limited_console_sections(request.user)
     ctx['day_fields'] = console.day_fields()
+    ctx['console_config'] = {'endpoints': _endpoints(section), 'todayLabel': 'сегодня'}
     if console.section.offers_template:
         from games.club.offers.cryptic import sent_offers_for_console
 
@@ -239,7 +263,7 @@ def urlpatterns_for(section):
             path(f'{section}/offers/<int:offer_id>/revise/', offer_revise, kw, name=f'{section}_offer_revise'),
         ] if section == 'cryptic' else []),
         path(f'{section}/<int:link_id>/', detail, kw, name=f'{section}_detail'),
-        path(f'{section}/<int:link_id>/save/', update, kw, name=f'{section}_update'),
+        path(f'{section}/<int:link_id>/save/', update, kw, name=f'{section}_save'),
         path(f'{section}/<int:link_id>/delete/', delete, kw, name=f'{section}_delete'),
         path(f'{section}/<int:link_id>/defer/', defer, kw, name=f'{section}_defer'),
         path(f'{section}/<int:link_id>/restore/', restore, kw, name=f'{section}_restore'),

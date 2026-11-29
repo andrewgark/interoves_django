@@ -576,6 +576,16 @@ def list_sent_offers() -> list[OfferRow]:
     return [serialize_offer(o) for o in qs]
 
 
+def list_revision_offers() -> list[OfferRow]:
+    """Sent once, then returned to the author: waiting for their revision."""
+    qs = (
+        _offers_queryset_base()
+        .filter(status=WordSaladOffer.STATUS_DRAFT, sent_at__isnull=False)
+        .order_by('-updated_at')
+    )
+    return [serialize_offer(o) for o in qs]
+
+
 def offer_for_link(link_id: int) -> Optional[WordSaladOffer]:
     return (
         _offers_queryset_base()
@@ -697,7 +707,10 @@ def reset_all_salad_progress(
 
 def dashboard_offers_context() -> dict[str, Any]:
     offers = list_sent_offers()
+    revisions = list_revision_offers()
     return {
         'sent_offers': offers,
         'sent_offers_json': [o.to_dict() for o in offers],
+        'revision_offers': revisions,
+        'revision_offers_json': [o.to_dict() for o in revisions],
     }

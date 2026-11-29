@@ -1,64 +1,89 @@
 {% extends "support/base.html" %}
 {% load static %}
 
+{% comment %}
+  Общая страница расписания ежедневной игры. Строки, вкладки, вставка,
+  перестановка, отложенные и удаление — в js/support_daily_console.js.
+  Игра переопределяет только блоки ниже и подключает свой скрипт.
+{% endcomment %}
+
 {% block support_content %}
 {% csrf_token %}
+{{ console_config|json_script:"dc-config" }}
+{{ rows_json|json_script:"dc-rows" }}
+{% if sent_offers_json is not None %}{{ sent_offers_json|json_script:"dc-offers" }}{% endif %}
+{% if revision_offers_json is not None %}{{ revision_offers_json|json_script:"dc-revisions" }}{% endif %}
+{% if banned_json is not None %}{{ banned_json|json_script:"dc-banned" }}{% endif %}
 {% block schedule_bootstrap %}{% endblock %}
-<script src="{% static 'js/support_schedule_tabs.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
 
 <h1 class="support-page-title">{{ schedule_title }}</h1>
 <p class="support-lead">
   {% block schedule_lead %}
-    Публичный № задаёт порядок и дату выхода (дата №1 + N−1 дней, МСК).
-    Внутренний id при перестановке не меняется. Уже вышедшие выпуски зафиксированы.
+    Публичный № задаёт порядок и дату выхода: дата №1 плюс N−1 {% if console_config.weekMode %}недель{% else %}дней{% endif %}, МСК.
+    Внутренний id при перестановке не меняется. Вышедшие выпуски зафиксированы.
   {% endblock %}
 </p>
 
 {% block schedule_links %}{% endblock %}
+<div id="dc-notice" class="support-notice" role="status" hidden></div>
 {% block schedule_before_content %}{% endblock %}
 
+{% block schedule_toolbar %}
 <section class="pal-card support-card support-ladders-toolbar">
   <div class="support-ladders-toolbar__row">
     <label class="support-ladders-field">
-      <span>Дата №1 (МСК)</span>
-      <input type="date" id="{{ schedule_prefix }}-publish-start" value="{{ publish_start|default:'' }}">
+      <span>Дата №1 ({% if console_config.weekMode %}понедельник, {% endif %}МСК)</span>
+      <input type="date" id="dc-publish-start" value="{{ publish_start|default:'' }}">
     </label>
-    <button type="button" class="new-btn new-btn--mini" id="{{ schedule_prefix }}-save-start">Сохранить старт</button>
+    <button type="button" class="new-btn new-btn--mini" id="dc-save-start" data-dc-busy>Сохранить дату</button>
+    {% if console_config.endpoints.generate %}
+    <label class="support-ladders-field">
+      <span>Нагенерить в конец</span>
+      <input type="number" class="support-input--gen" id="dc-gen-n" value="{{ generate_default|default:10 }}" min="1" max="{{ generate_max|default:365 }}">
+    </label>
+    <button type="button" class="new-btn new-btn--mini" id="dc-generate" data-dc-busy>Нагенерить</button>
+    {% endif %}
     {% block schedule_toolbar_extra %}{% endblock %}
-    <span class="support-hint support-ladders-toolbar__meta" id="{{ schedule_prefix }}-meta">
-      Всего {{ schedule_count }} · вышло {{ published_count }} · впереди {{ future_count }}{% if today_number %} · сегодня №{{ today_number }}{% endif %}
-    </span>
   </div>
+  <p class="support-hint support-ladders-toolbar__meta" id="dc-meta" aria-live="polite"></p>
   <p class="support-hint support-hint--after">
     {% block schedule_toolbar_hint %}
-      Перетаскивайте только будущие выпуски за ⠿. «+» вставляет новый день.
-      Вышедшие не двигаются.
+      Будущие выпуски перетаскивайте за ⠿ или стрелками ↑↓ на клавиатуре.
+      «+» между выпусками вставляет новый, следующие сдвигаются на {% if console_config.weekMode %}неделю{% else %}день{% endif %}.
+      «Сайт» открывает выпуск и до даты выхода.
+      {% if buffer_days %}Буфер впереди не меньше {{ buffer_days }} дней, его дозаполняет генерация около полуночи МСК.{% endif %}
+      {% if buffer_weeks %}Буфер впереди не меньше {{ buffer_weeks }} недель, его дозаполняет генерация около полуночи МСК.{% endif %}
     {% endblock %}
   </p>
 </section>
+{% endblock %}
 
-<nav class="support-tabs" id="{{ schedule_prefix }}-tabs" aria-label="Фильтр списка">
+<nav class="support-tabs" id="dc-tabs" aria-label="Фильтр списка">
   <button type="button" class="support-tabs__btn is-active" data-tab="schedule">Расписание</button>
   <button type="button" class="support-tabs__btn" data-tab="published">Вышедшие</button>
   <button type="button" class="support-tabs__btn" data-tab="future">Будущие</button>
-  <button type="button" class="support-tabs__btn" data-tab="deferred">Отложенные{% if deferred_count %} ({{ deferred_count }}){% endif %}</button>
+  <button type="button" class="support-tabs__btn" data-tab="deferred">Отложенные</button>
+  {% if sent_offers_json is not None %}
+  <button type="button" class="support-tabs__btn" data-tab="sent">Отправленные</button>
+  <button type="button" class="support-tabs__btn" data-tab="revision">На доработке</button>
+  {% endif %}
+  {% if banned_json is not None %}
+  <button type="button" class="support-tabs__btn" data-tab="banned">Запрещённые</button>
+  {% endif %}
   {% block schedule_extra_tabs %}{% endblock %}
 </nav>
 
-<section class="pal-card support-card">
-  <div class="support-ladder-list support-schedule-list" id="{{ schedule_prefix }}-list" aria-label="{{ schedule_list_label }}"
-    {% if schedule_prefix == 'ladder' %}data-defer-url="{% url 'support:ladders_defer' 0 %}" data-restore-url="{% url 'support:ladders_restore' 0 %}"
-    {% elif schedule_prefix == 'ab' %}data-defer-url="{% url 'support:alphabetty_defer' 0 %}" data-restore-url="{% url 'support:alphabetty_restore' 0 %}"
-    {% elif schedule_prefix == 'word-salad' %}data-defer-url="{% url 'support:word_salad_defer' 0 %}" data-restore-url="{% url 'support:word_salad_restore' 0 %}"
-    {% elif schedule_prefix == 'week-task' %}data-defer-url="{% url 'support:week_tasks_defer' 0 %}" data-restore-url="{% url 'support:week_tasks_restore' 0 %}"
-    {% elif schedule_prefix == 'cz' %}data-defer-url="{% url 'support:censorly_defer' 0 %}" data-restore-url="{% url 'support:censorly_restore' 0 %}"{% endif %}></div>
+<section class="pal-card support-card" id="dc-list-card">
+  <div class="support-ladder-list support-schedule-list" id="dc-list" aria-label="{{ schedule_title }}: выпуски"></div>
   <div class="support-ladder-insert support-ladder-insert--end">
-    <button type="button" class="new-btn new-btn--mini new-btn--ghost" data-insert-end>+ В конец</button>
+    <button type="button" class="new-btn new-btn--mini new-btn--ghost" data-dc-insert-end>+ В конец</button>
   </div>
 </section>
 
 {% block schedule_after_list %}{% endblock %}
-
 {% block schedule_modals %}{% endblock %}
+
+<script src="{% static 'js/support_schedule_tabs.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
+<script src="{% static 'js/support_daily_console.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
 {% block schedule_page_scripts %}{% endblock %}
 {% endblock %}

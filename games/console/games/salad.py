@@ -10,12 +10,13 @@ from django.utils import timezone
 
 from games.console.feed.preview import ActorSpec, preview_task_group_url
 from games.console.http.schedule import (
-    assert_future_only_order,
+    SlotTitles,
     build_schedule_page_context,
     defer_future_slot,
     delete_future_slot,
     effective_schedule_number,
-    renumber_links,
+    last_published_number as schedule_last_published,
+    reorder_schedule,
     restore_deferred_slot,
     save_publish_start_date,
     withdraw_offer_slot,
@@ -40,6 +41,7 @@ from games.puzzles.salad.rules import (
 )
 
 WORD_SALAD_SECTION_TITLE = 'Салатик'
+TITLES = SlotTitles(name=WORD_SALAD_SECTION_TITLE + ' #{n}', label='salad:{n}')
 WORD_SALAD_SECTION_ICON = '🥗'
 _OLD_SECTION_TITLES = frozenset({'Словесный Салат', 'Словесный салат', 'Салат'})
 
@@ -60,7 +62,7 @@ def _apply_author_tag(task: Task, author: str) -> None:
 
 
 def _salad_title(number: int) -> str:
-    return f'{WORD_SALAD_SECTION_TITLE} #{number}'
+    return TITLES.auto_name(number)
 
 
 class WordSaladSupportError(Exception):
@@ -197,33 +199,10 @@ def _temporary_number(links: list[GameTaskGroup]) -> int:
     return max(numbers, default=0) + 10_000
 
 
-def _sync_link_titles(link: GameTaskGroup, new_num: int) -> None:
-    """Keep name / label in lockstep with the public number, like ladders."""
-    title = _salad_title(new_num)
-    link.name = title
-    task_group = link.task_group
-    if task_group is not None:
-        desired_label = f'salad:{new_num}'
-        if (task_group.label or '').strip() != desired_label:
-            task_group.label = desired_label
-            task_group.save(update_fields=['label'])
+_sync_link_titles = TITLES.sync_link
 
 
-def _renumber_links(ordered_links: list[GameTaskGroup]) -> None:
-    def sync_links(links: list[GameTaskGroup], new_numbers: list[int]) -> None:
-        task_groups = []
-        for link, new_num in zip(links, new_numbers):
-            title = _salad_title(new_num)
-            link.name = title
-            task_group = link.task_group
-            desired_label = f'salad:{new_num}'
-            if (task_group.label or '').strip() != desired_label:
-                task_group.label = desired_label
-                task_groups.append(task_group)
-        if task_groups:
-            TaskGroup.objects.bulk_update(task_groups, ['label'])
-
-    renumber_links(ordered_links, sync_links=sync_links)
+_renumber_links = TITLES.renumber
 
 
 def _validated_checker_data(grid_value, words_value, rare_words_value=None, near_words_value=None) -> str:
@@ -334,14 +313,22 @@ def set_publish_start(date_iso: str) -> str:
 
 
 def last_published_number(*, now: datetime | None = None) -> int:
-    published = [row.number for row in list_word_salad_rows(now=now) if row.is_published]
-    return max(published) if published else 0
+    """Максимальный публичный № среди уже вышедших; 0, если таких нет."""
+    return schedule_last_published(list_word_salad_rows(now=now))
+
+
+def _publish_date_iso(link: GameTaskGroup) -> Optional[str]:
+    number = effective_schedule_number(link)
+    if link.is_deferred or not number:
+        return None
+    published_at = word_salad_publish_at(link.game, number)
+    return published_at.date().isoformat() if published_at else None
 
 
 def get_word_salad_detail(link_id: int) -> dict[str, Any]:
     link = (
         GameTaskGroup.objects.filter(game=get_word_salad_game(), pk=link_id)
-        .select_related('task_group')
+        .select_related('task_group', 'game')
         .first()
     )
     if link is None:
@@ -359,6 +346,7 @@ def get_word_salad_detail(link_id: int) -> dict[str, Any]:
         'task_id': task.pk,
         'number': effective_schedule_number(link) or 0,
         'name': link.name,
+        'publish_date': _publish_date_iso(link),
         'theme': task.theme or '',
         'intro': task.text or '',
         'intro_is_important': bool(task.text_is_important),
@@ -491,7 +479,7 @@ def update_word_salad(
     """Save a salad. ``near_words_text=None`` keeps the stored near-answers."""
     link = (
         GameTaskGroup.objects.filter(game=get_word_salad_game(), pk=link_id)
-        .select_related('task_group')
+        .select_related('task_group', 'game')
         .first()
     )
     if link is None:
@@ -553,7 +541,7 @@ def update_word_salad(
 def recheck_word_salad(link_id: int) -> dict[str, Any]:
     link = (
         GameTaskGroup.objects.filter(game=get_word_salad_game(), pk=link_id)
-        .select_related('task_group')
+        .select_related('task_group', 'game')
         .first()
     )
     if link is None:
@@ -583,38 +571,12 @@ def recheck_word_salad(link_id: int) -> dict[str, Any]:
     }
 
 
-@transaction.atomic
-def reorder_word_salads(
-    ordered_link_ids: list[int],
-    *,
-    now: datetime | None = None,
-) -> list[WordSaladRow]:
-    game = get_word_salad_game()
-    if not ordered_link_ids:
-        raise WordSaladSupportError('Пустой порядок')
-    if len(set(ordered_link_ids)) != len(ordered_link_ids):
-        raise WordSaladSupportError('Дубликаты id в порядке')
-    existing = list(
-        GameTaskGroup.objects.select_for_update()
-        .filter(game=game)
-        .select_related('task_group')
+def reorder_word_salads(ordered_link_ids: list[int], *, now: datetime | None = None) -> list[WordSaladRow]:
+    """Выставить публичные номера 1..N по порядку link_id; вышедшие на месте."""
+    return reorder_schedule(
+        game=get_word_salad_game(), ordered_link_ids=ordered_link_ids, list_rows=list_word_salad_rows,
+        renumber_links=_renumber_links, error_cls=WordSaladSupportError, now=now,
     )
-    active = [link for link in existing if not link.is_deferred]
-    by_id = {link.pk: link for link in active}
-    if set(ordered_link_ids) != set(by_id):
-        raise WordSaladSupportError(
-            'Список id не совпадает с текущими Салатиками '
-            '(обновите страницу и повторите)'
-        )
-    assert_future_only_order(
-        ordered_link_ids,
-        list_word_salad_rows(now=now),
-        error_cls=WordSaladSupportError,
-        published_msg='Нельзя менять порядок уже вышедших Салатиков (№1–{number}). '
-        'Переставляйте только будущие.',
-    )
-    _renumber_links([by_id[pk] for pk in ordered_link_ids])
-    return list_word_salad_rows(now=now)
 
 
 @transaction.atomic

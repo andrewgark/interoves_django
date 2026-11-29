@@ -78,8 +78,10 @@
     request.then(function (data) {
       offers = data.offers || [];
       render();
-      // The schedule below changed: reload it with the new day.
-      if (accept) window.location.reload();
+      // The accepted clue is the new last day of the schedule below.
+      var schedule = window.SupportDailyConsole && window.SupportDailyConsole.current;
+      if (accept && data.rows && schedule) schedule.setRows(data.rows);
+      if (schedule) schedule.notify(accept ? 'Криптик принят в конец расписания.' : 'Криптик отправлен автору на доработку.');
     }).catch(function (err) { alert(err.message || String(err)); })
       .finally(function () { busy = false; });
   });

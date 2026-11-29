@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Callable, TypeVar
 
@@ -44,6 +46,57 @@ def save_publish_start_date(game, tag_key, date_iso, *, error_cls, require_monda
     game.tags = tags
     game.save(update_fields=['tags'])
     return publish_date.isoformat()
+
+
+@dataclass(frozen=True)
+class SlotTitles:
+    """Имя слота и метка его группы, которые следуют за публичным номером.
+
+    ``name`` — шаблон автоматического имени («Лесенка #{n}»), ``label`` —
+    метки группы («ladder:{n}»). У Лесенок, Салатиков, Алфавиток и Цензурок
+    имя — только номер выпуска и всегда следует за ним. ``keep_custom_names``
+    — для игр, где имя — содержание (Задания недели берут его из источника,
+    у Адвента своё название дня): заданное руками имя сохраняется, пустое и
+    автоматическое следует за номером.
+    """
+
+    name: str
+    label: str
+    keep_custom_names: bool = False
+
+    def auto_name(self, number: int) -> str:
+        return self.name.format(n=number)
+
+    def is_auto_name(self, name: str | None) -> bool:
+        if not (name or '').strip():
+            return True
+        pattern = re.escape(self.name).replace(re.escape('{n}'), r'\d+')
+        return bool(re.fullmatch(pattern, name.strip()))
+
+    def apply(self, link: GameTaskGroup, number: int) -> TaskGroup | None:
+        """Обновить имя в памяти; вернуть группу, если её метку надо сохранить."""
+        if not self.keep_custom_names or self.is_auto_name(link.name):
+            link.name = self.auto_name(number)
+        task_group = link.task_group
+        label = self.label.format(n=number)
+        if task_group is None or task_group.label == label:
+            return None
+        task_group.label = label
+        return task_group
+
+    def sync_link(self, link: GameTaskGroup, number: int) -> None:
+        """Для shift_links: имя сохранит вызывающий, метку — здесь."""
+        task_group = self.apply(link, number)
+        if task_group is not None:
+            task_group.save(update_fields=['label'])
+
+    def sync_links(self, links: list[GameTaskGroup], numbers: list[int]) -> None:
+        groups = [group for group in (self.apply(link, n) for link, n in zip(links, numbers)) if group]
+        if groups:
+            TaskGroup.objects.bulk_update(groups, ['label'])
+
+    def renumber(self, ordered_links: list[GameTaskGroup]) -> None:
+        renumber_links(ordered_links, sync_links=self.sync_links)
 
 
 def _renumber_deferred_links(game: Game) -> list[GameTaskGroup]:
@@ -181,6 +234,48 @@ def assert_future_only_order(
     locked_ids = [getattr(row, 'link_id') for row in locked]
     if ordered_link_ids[:len(locked_ids)] != locked_ids:
         raise error_cls(published_msg.format(number=getattr(locked[-1], 'number')))
+
+
+def last_published_number(rows) -> int:
+    """Наибольший публичный № среди вышедших выпусков; 0, если их нет."""
+    return max((getattr(row, 'number') for row in rows if getattr(row, 'is_published', False)), default=0)
+
+
+def publish_start_iso(start) -> str | None:
+    """Дата №1 из datetime публикации — YYYY-MM-DD для поля консоли."""
+    return start.date().isoformat() if start else None
+
+
+@transaction.atomic
+def reorder_schedule(
+    *,
+    game: Game,
+    ordered_link_ids: list[int],
+    list_rows: Callable[..., list[RowT]],
+    renumber_links: Callable[[list[GameTaskGroup]], None],
+    error_cls: type[Exception],
+    now: datetime | None = None,
+) -> list[RowT]:
+    """Выставить публичные номера 1..N в порядке ``ordered_link_ids``.
+
+    В порядке — все слоты расписания (без отложенных и случайных партий без
+    номера). Вышедшие должны остаться префиксом в прежнем порядке.
+    """
+    if not ordered_link_ids:
+        raise error_cls('Пустой порядок')
+    if len(set(ordered_link_ids)) != len(ordered_link_ids):
+        raise error_cls('Повторяющиеся id в порядке')
+    links = (
+        GameTaskGroup.objects.select_for_update()
+        .filter(game=game, is_deferred=False)
+        .select_related('task_group')
+    )
+    by_id = {link.pk: link for link in links if effective_schedule_number(link) is not None}
+    if set(ordered_link_ids) != set(by_id):
+        raise error_cls('Расписание изменилось, обновите страницу и повторите')
+    assert_future_only_order(ordered_link_ids, list_rows(now=now), error_cls=error_cls)
+    renumber_links([by_id[pk] for pk in ordered_link_ids])
+    return list_rows(now=now)
 
 
 def _free_number_base(occupied: set[str], count: int) -> int:

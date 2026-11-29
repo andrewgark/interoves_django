@@ -95,9 +95,11 @@ class SupportAccessTests(TestCase):
         self.client.force_login(self.staff)
         endpoints = (
             ('word_salad_create', {}),
-            ('word_salad_offer_request_revision', {'offer_id': 1}),
+            ('word_salad_offer_revision', {'offer_id': 1}),
             ('ladders_create', {}),
-            ('ladder_offer_request_revision', {'offer_id': 1}),
+            ('ladders_offer_revision', {'offer_id': 1}),
+            ('ladders_link_revision', {'link_id': 1}),
+            ('alphabetty_offer_save', {'offer_id': 1}),
             ('alphabetty_generate', {}),
             ('alphabetty_unban', {}),
             ('week_tasks_generate', {}),

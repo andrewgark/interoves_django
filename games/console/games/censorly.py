@@ -12,10 +12,11 @@ from django.db import transaction
 from django.utils import timezone
 
 from games.console.http.schedule import (
+    SlotTitles,
     build_schedule_page_context,
     defer_future_slot,
     effective_schedule_number,
-    renumber_links,
+    reorder_schedule,
     restore_deferred_slot,
     save_publish_start_date,
     shift_links,
@@ -87,19 +88,8 @@ class CensorlyRandomRow:
         return asdict(self)
 
 
-def _renumber_censorly_links(ordered_links: list[GameTaskGroup]) -> None:
-    def sync_links(links, new_numbers):
-        task_groups = []
-        for link, new_number in zip(links, new_numbers):
-            link.name = f'Цензурка #{new_number}'
-            task_group = link.task_group
-            if (task_group.label or '').startswith('censorly:'):
-                task_group.label = f'censorly:{new_number}'
-                task_groups.append(task_group)
-        if task_groups:
-            TaskGroup.objects.bulk_update(task_groups, ['label'])
-
-    renumber_links(ordered_links, sync_links=sync_links)
+TITLES = SlotTitles(name='Цензурка #{n}', label='censorly:{n}')
+_renumber_censorly_links = TITLES.renumber
 
 
 def get_censorly_game() -> Game:
@@ -231,8 +221,8 @@ def dashboard_context() -> dict[str, Any]:
         ),
         'hub_url': '/censorly/',
         'buffer_days': CENSORLY_BUFFER_DAYS,
-        'schedule_rows': schedule,
-        'schedule_json': [r.to_dict() for r in schedule],
+        'rows': schedule,
+        'rows_json': [r.to_dict() for r in schedule],
     }
 
 
@@ -342,31 +332,12 @@ def reject_censorly_offer(offer_id: int, *, note: str = '') -> CensorlyOffer:
     return offer
 
 
-@transaction.atomic
-def reorder_censorly(ordered_link_ids: list[int], *, now=None) -> list[CensorlyScheduleRow]:
-    game = get_censorly_game()
-    if not ordered_link_ids:
-        raise CensorlySupportError('Пустой порядок')
-    if len(set(ordered_link_ids)) != len(ordered_link_ids):
-        raise CensorlySupportError('Дубликаты id в порядке')
-    links = list(
-        GameTaskGroup.objects.select_for_update()
-        .filter(game=game)
-        .select_related('task_group')
+def reorder_censorly(ordered_link_ids: list[int], *, now: datetime | None = None) -> list[CensorlyScheduleRow]:
+    """Выставить публичные номера 1..N по порядку link_id; вышедшие на месте."""
+    return reorder_schedule(
+        game=get_censorly_game(), ordered_link_ids=ordered_link_ids, list_rows=list_schedule_rows,
+        renumber_links=_renumber_censorly_links, error_cls=CensorlySupportError, now=now,
     )
-    active = [link for link in links if not link.is_deferred and _is_numeric_number(link.number)]
-    by_id = {link.pk: link for link in active}
-    if set(ordered_link_ids) != set(by_id):
-        raise CensorlySupportError('Список id не совпадает с текущими Цензурками (обновите страницу и повторите)')
-    from games.console.http.schedule import assert_future_only_order
-    assert_future_only_order(
-        ordered_link_ids,
-        list_schedule_rows(now=now),
-        error_cls=CensorlySupportError,
-        published_msg='Нельзя менять порядок уже вышедших Цензурок (№1–{number}). Переставляйте только будущие.',
-    )
-    _renumber_censorly_links([by_id[pk] for pk in ordered_link_ids])
-    return list_schedule_rows(now=now)
 
 
 def set_publish_start(date_iso: str) -> str:
@@ -443,18 +414,10 @@ def _shift_censorly_schedule_from(at_number: int, game: Game) -> None:
     if not to_shift:
         return
     planned = [(old, old + 1, link) for old, link in to_shift]
-
-    def sync(link, new_num):
-        link.name = f'Цензурка #{new_num}'
-        tg = link.task_group
-        if (tg.label or '').startswith('censorly:'):
-            tg.label = f'censorly:{new_num}'
-            tg.save(update_fields=['label'])
-
     shift_links(
         [link for _old, _new, link in planned],
         [new for _old, new, _link in planned],
-        sync_link=sync,
+        sync_link=TITLES.sync_link,
     )
 
 
@@ -664,3 +627,63 @@ def refetch_task_text(
     task.attempt_revision = new_revision
     result['updated'] = True
     return result
+
+
+@transaction.atomic
+def delete_censorly(link_id: int, *, now=None) -> list[CensorlyScheduleRow]:
+    """Убрать будущий выпуск из расписания; статья и задача остаются в пуле."""
+    from games.console.http.schedule import _renumber_deferred_links
+
+    game = Game.objects.select_for_update().get(pk=get_censorly_game().pk)
+    link = GameTaskGroup.objects.select_for_update().filter(pk=link_id, game=game).first()
+    if link is None:
+        raise CensorlySupportError('Цензурка не найдена')
+    number = effective_schedule_number(link)
+    if not link.is_deferred and (number is None or is_censorly_number_published(game, number, now)):
+        raise CensorlySupportError('Нельзя удалять уже вышедшую Цензурку №{}'.format(number))
+    was_deferred = link.is_deferred
+    link.delete()
+    active = [
+        item for item in GameTaskGroup.objects.filter(game=game, is_deferred=False).select_related('task_group')
+        if _is_numeric_number(item.number)
+    ]
+    active.sort(key=lambda item: int(item.number))
+    _renumber_censorly_links(active)
+    if was_deferred:
+        _renumber_deferred_links(game)
+    return list_schedule_rows(now=now)
+
+
+def replace_censorly_article(link_id: int, title_or_url: str, *, now=None) -> list[CensorlyScheduleRow]:
+    """Заменить статью будущего выпуска; прогресс по старой статье сбрасывается."""
+    from games.models import Attempt, ChainTaskState
+
+    try:
+        article = fetch_article(str(title_or_url or '').strip())
+        payload = puzzle_from_article(article)
+    except (WikiFetchError, CensorlyAuthoringError) as exc:
+        raise CensorlySupportError(str(exc)) from exc
+    with transaction.atomic():
+        link = (
+            GameTaskGroup.objects.select_for_update()
+            .filter(pk=link_id, game_id=CENSORLY_GAME_ID)
+            .select_related('game')
+            .first()
+        )
+        if link is None:
+            raise CensorlySupportError('Цензурка не найдена')
+        number = effective_schedule_number(link)
+        if not link.is_deferred and (number is None or is_censorly_number_published(link.game, number, now)):
+            raise CensorlySupportError('Нельзя менять уже вышедшую Цензурку №{}'.format(number))
+        task = Task.objects.select_for_update().filter(task_group_id=link.task_group_id, number='1').first()
+        if task is None:
+            raise CensorlySupportError('В выпуске нет задачи')
+        tags = dict(task.tags) if isinstance(task.tags, dict) else {}
+        tags[CENSORLY_TAGS_KEY] = payload
+        task.answer = article.title
+        task.tags = tags
+        task.save(update_fields=['answer', 'tags'])
+        # Progress for the previous answer cannot be carried over to a new puzzle.
+        ChainTaskState.objects.filter(task=task, game=link.game).delete()
+        Attempt.manager.filter(task=task, game=link.game).delete()
+    return list_schedule_rows(now=now)

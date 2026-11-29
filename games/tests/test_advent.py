@@ -161,7 +161,7 @@ class ConsoleAccessTests(TestCase):
         self.assertFalse(group.authors.exists())
         self.assertEqual(item['fields']['answers'], 'Ёлка\nель')
         self.assertEqual(item['fields']['keep_going'], 'хвоя')
-        response = _post(client, 'support:advent_update', {'name': 'Первый день'}, item['link_id'])
+        response = _post(client, 'support:advent_save', {'name': 'Первый день'}, item['link_id'])
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()['rows'][0]['name'], 'Первый день')
         response = _post(client, 'support:advent_create', {'at_number': 2, 'fields': {'text': 'x'}})
@@ -184,6 +184,18 @@ class AdventScheduleTests(TestCase):
         self.assertIsNone(task.max_attempts)
         self.assertEqual(link.name, 'День 1')
         self.assertTrue(link.share_hash)
+
+    def test_plus_without_content_inserts_a_placeholder_day(self):
+        # The console's «+» creates the day at once and opens it in the editor.
+        item = self.console.create(at_number=1)
+        self.assertEqual(item['fields']['answers'], 'ЗАГЛУШКА')
+        self.assertEqual(self.console.rows()[0].name, 'День 1')
+        cryptic = console_for(CRYPTIC_GAME_ID)
+        _cryptic_game()
+        clue = cryptic.create(at_number=1)
+        self.assertEqual(clue['fields']['answer'], 'ЗАГЛУШКА')
+        with self.assertRaises(SimpleDailyError):
+            self.console.create(at_number=2, fields={'text': 'без ответа'})
 
     def test_insert_shifts_later_days_and_keeps_custom_names(self):
         _advent_day(1)

@@ -1,20 +1,16 @@
-{% extends "support/base.html" %}
+{% extends "support/daily_schedule.html" %}
 {% load static %}
 
-{% block support_content %}
-{% csrf_token %}
-{{ rows_json|json_script:"sd-bootstrap" }}
-<script src="{% static 'js/support_schedule_tabs.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
-{% if section.has_preview %}<script src="{% static 'js/cryptic_preview_check.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>{% endif %}
-
-<h1 class="support-page-title">{{ section.title }}</h1>
-<p class="support-lead">
+{% block schedule_lead %}
   {{ section.lead }}
   Раздел на сайте: <a class="new-link-dotted" href="{{ section_settings.hub_url }}" target="_blank" rel="noopener">{{ section_settings.hub_url }}</a>
-</p>
+{% endblock %}
 
+{% block schedule_before_content %}
 {% if section.offers_template %}{% include section.offers_template %}{% endif %}
+{% endblock %}
 
+{% block schedule_toolbar %}
 <section class="pal-card support-card">
   <h2 class="support-card__title">Настройки</h2>
   <div class="support-advent-settings">
@@ -41,90 +37,20 @@
       <span>Показывать игрокам кнопку «ответ»</span>
     </label>
     <div class="support-ladders-toolbar__row">
-      <button type="button" class="new-btn new-btn--mini" id="sd-settings-save">Сохранить настройки</button>
-      <span class="support-hint" id="sd-settings-status" role="status"></span>
+      <button type="button" class="new-btn new-btn--mini" id="sd-settings-save" data-dc-busy>Сохранить настройки</button>
     </div>
   </div>
-</section>
-
-<nav class="support-tabs" id="sd-tabs" aria-label="Фильтр списка">
-  <button type="button" class="support-tabs__btn is-active" data-tab="schedule">Расписание</button>
-  <button type="button" class="support-tabs__btn" data-tab="published">Вышедшие</button>
-  <button type="button" class="support-tabs__btn" data-tab="future">Будущие</button>
-  <button type="button" class="support-tabs__btn" data-tab="deferred">Отложенные{% if deferred_count %} ({{ deferred_count }}){% endif %}</button>
-</nav>
-
-<section class="pal-card support-card">
-  <p class="support-hint" id="sd-meta"></p>
-  <div class="support-ladder-list support-schedule-list" id="sd-list" aria-label="Дни раздела"
-    data-defer-url="{% url 'support:'|add:section.game_id|add:'_defer' 0 %}"
-    data-restore-url="{% url 'support:'|add:section.game_id|add:'_restore' 0 %}"></div>
-  <div class="support-ladder-insert support-ladder-insert--end">
-    <button type="button" class="new-btn new-btn--mini new-btn--ghost" data-insert-end>+ Добавить день в конец</button>
-  </div>
+  <p class="support-hint" id="dc-meta" aria-live="polite"></p>
   <p class="support-hint support-hint--after">
-    Будущие дни можно перетаскивать за ⠿ или стрелками ↑↓ на клавиатуре.
-    «+» между днями вставляет новый день на это место, следующие сдвигаются на день вперёд.
-    Кнопка «сайт» открывает день по секретной ссылке, в том числе до его даты.
+    Будущие дни перетаскивайте за ⠿ или стрелками ↑↓ на клавиатуре.
+    «+» между днями вставляет новый день, следующие сдвигаются на день вперёд.
+    «Сайт» открывает день по секретной ссылке, в том числе до его даты.
   </p>
 </section>
+{% endblock %}
 
-<div id="sd-edit-modal" class="new-rules-modal" role="dialog" aria-labelledby="sd-edit-title" aria-modal="true" hidden>
-  <div class="new-rules-overlay" data-sd-close></div>
-  <div class="new-rules-modal__box pal-card support-ladder-modal support-advent-modal">
-    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-sd-close>×</button>
-    <h2 id="sd-edit-title" class="support-page-title support-page-title--modal">Новый день</h2>
-    <p class="support-hint" id="sd-edit-sub"></p>
-    <label class="support-ladders-field">
-      <span>Название дня</span>
-      <input type="text" id="sd-edit-name" autocomplete="off" maxlength="200" placeholder="Номер дня, если пусто">
-    </label>
-    {% for f in day_fields %}
-      <label class="support-ladders-field">
-        <span>{{ f.label }}{% if f.required %} *{% endif %}</span>
-        {% if f.kind == 'input' %}
-          <input type="text" data-day-field="{{ f.key }}" autocomplete="off" placeholder="{{ f.placeholder }}"{% if f.mono %} class="support-cx-mono" spellcheck="false"{% endif %}>
-        {% else %}
-          <textarea data-day-field="{{ f.key }}" rows="{{ f.rows }}" placeholder="{{ f.placeholder }}"{% if f.kind == 'html' %} class="support-advent-code" spellcheck="false"{% elif f.mono %} class="support-cx-mono" spellcheck="false"{% endif %}></textarea>
-        {% endif %}
-      </label>
-      {% if f.media %}
-        <div class="support-advent-media">
-          <button type="button" class="new-btn new-btn--mini new-btn--ghost" data-media-pick="{{ f.key }}" data-media-accept="image/*"><i class="ph ph-image-square" aria-hidden="true"></i> Картинка</button>
-          <button type="button" class="new-btn new-btn--mini new-btn--ghost" data-media-pick="{{ f.key }}" data-media-accept="audio/*,.mp3"><i class="ph ph-music-notes" aria-hidden="true"></i> Музыка (mp3)</button>
-          <span class="support-hint" data-media-status="{{ f.key }}" role="status"></span>
-        </div>
-      {% endif %}
-      {% if f.hint %}<p class="support-hint">{{ f.hint }}</p>{% endif %}
-      {% if f.kind == 'html' %}
-        <details class="support-advent-preview-wrap">
-          <summary class="support-hint">Как это будет выглядеть</summary>
-          <div class="support-advent-preview" data-day-preview="{{ f.key }}"></div>
-        </details>
-      {% endif %}
-    {% endfor %}
-    {% if section.has_preview %}
-      <div class="cx-box support-cx-preview" id="sd-preview-box">
-        <div class="support-cx-preview__head">
-          <h3 class="cx-box__title">{{ section.preview_title }}</h3>
-          {% if section.help_template %}
-            <button type="button" class="support-cx-help-link" data-help-open><i class="ph ph-book-open-text" aria-hidden="true"></i> {{ section.help_label }}</button>
-          {% endif %}
-        </div>
-        <div id="sd-preview"></div>
-        <div id="sd-preview-check" class="cx-check" role="status" aria-live="polite"></div>
-      </div>
-    {% endif %}
-    <input type="file" id="sd-media-input" hidden>
-    <p class="support-hint support-ladder-edit-error" id="sd-edit-error" hidden></p>
-    <div class="support-action-row support-action-row--mt">
-      <button type="button" class="new-btn" id="sd-edit-save">Сохранить</button>
-      <button type="button" class="new-btn new-btn--ghost" data-sd-close>Отмена</button>
-      <a href="#" target="_blank" rel="noopener" class="new-btn new-btn--mini new-btn--ghost" id="sd-edit-site" hidden>открыть на сайте</a>
-    </div>
-  </div>
-</div>
-
+{% block schedule_modals %}
+{% include "support/partials/daily_edit_modal.html" with fields="support/partials/simple_daily_fields.html" modal_class="support-advent-modal" %}
 {% if section.help_template %}
 <div id="sd-help-modal" class="new-rules-modal support-cx-help-modal" role="dialog" aria-labelledby="cx-help-title" aria-modal="true" hidden>
   <div class="new-rules-overlay" data-help-close></div>
@@ -134,340 +60,9 @@
   </div>
 </div>
 {% endif %}
+{% endblock %}
 
-<script>
-(function () {
-  var allRows = JSON.parse(document.getElementById('sd-bootstrap').textContent);
-  var tabs = window.SupportScheduleTabs;
-  var escapeHtml = tabs.escapeHtml;
-  var viewTab = 'schedule';
-  var busy = false;
-  var endpoints = {
-    settings: "{% url 'support:'|add:section.game_id|add:'_settings' %}",
-    reorder: "{% url 'support:'|add:section.game_id|add:'_reorder' %}",
-    create: "{% url 'support:'|add:section.game_id|add:'_create' %}",
-    upload: "{% url 'support:'|add:section.game_id|add:'_upload' %}",
-    detailTpl: "{% url 'support:'|add:section.game_id|add:'_detail' 0 %}",
-    saveTpl: "{% url 'support:'|add:section.game_id|add:'_update' 0 %}",
-    deleteTpl: "{% url 'support:'|add:section.game_id|add:'_delete' 0 %}",
-    preview: {% if section.has_preview %}"{% url 'support:'|add:section.game_id|add:'_preview' %}"{% else %}null{% endif %}
-  };
-  var listEl = document.getElementById('sd-list');
-  var metaEl = document.getElementById('sd-meta');
-  var modalEl = document.getElementById('sd-edit-modal');
-  var modal = tabs.mountModal(modalEl, {
-    closeSelector: '[data-sd-close]',
-    initialFocus: '[data-day-field]',
-    onClose: function () { editing = null; }
-  });
-  // {link_id} for an existing day, {at_number} for a new one.
-  var editing = null;
-  var field = function (id) { return document.getElementById(id); };
-  var dayFields = Array.prototype.slice.call(modalEl.querySelectorAll('[data-day-field]'));
-
-  function setBusy(on) {
-    busy = !!on;
-    listEl.classList.toggle('is-busy', busy);
-  }
-  function canReorder() {
-    return viewTab === 'schedule' || viewTab === 'future';
-  }
-  function lastPublished() {
-    return tabs.lastPublishedNumber(allRows);
-  }
-  function statusFlag(row) {
-    if (row.is_deferred) return '<span class="support-flag">отложен</span>';
-    return '<span class="support-flag ' + tabs.statusClass(row) + '">' +
-      (row.is_today ? 'сегодня' : row.is_published ? 'вышел' : 'скоро') + '</span>';
-  }
-  function renderMeta() {
-    var meta = tabs.scheduleMeta(allRows);
-    var afterEnd = allRows.filter(function (r) { return r.is_after_end; }).length;
-    if (afterEnd) meta += '. После последнего дня: ' + afterEnd;
-    metaEl.textContent = meta;
-  }
-  function render() {
-    var rows = tabs.rowsForTab(allRows, viewTab);
-    listEl.classList.toggle('support-schedule-readonly', !canReorder());
-    document.querySelector('[data-insert-end]').hidden = viewTab !== 'schedule';
-    listEl.innerHTML = '';
-    renderMeta();
-    if (!rows.length) {
-      listEl.innerHTML = '<p class="support-empty">Пока пусто. Нажмите «+ Добавить день в конец».</p>';
-      return;
-    }
-    var lockedUntil = viewTab === 'schedule' ? lastPublished() : Infinity;
-    rows.forEach(function (row) {
-      if (viewTab === 'schedule' && row.number > lockedUntil) {
-        var insert = document.createElement('div');
-        insert.className = 'support-ladder-insert';
-        insert.innerHTML = '<button type="button" class="support-ladder-insert__btn" data-insert-at="' +
-          row.number + '" title="Вставить день №' + row.number + '">+</button>';
-        listEl.appendChild(insert);
-      }
-      var item = document.createElement('div');
-      item.className = 'support-ladder-item support-schedule-item' +
-        (row.is_today ? ' is-today' : '') +
-        (row.is_published ? ' is-locked' : ' is-future');
-      item.draggable = canReorder() && !row.is_published && !row.is_deferred;
-      item.dataset.linkId = String(row.link_id);
-      item.dataset.published = row.is_published ? '1' : '0';
-      var handle = row.is_published || row.is_deferred
-        ? '<span class="support-ladder-item__handle support-ladder-item__handle--locked">·</span>'
-        : '<button type="button" class="support-ladder-item__handle support-schedule-handle" aria-label="Перетащить" title="Перетащить; стрелки вверх/вниз меняют порядок">⠿</button>';
-      var future = !row.is_published;
-      item.innerHTML =
-        handle +
-        '<div class="support-ladder-item__num">№' + row.number + '</div>' +
-        '<div class="support-ladder-item__body">' +
-          '<div class="support-ladder-item__title">' + escapeHtml(row.name) + ' ' + statusFlag(row) +
-            (row.is_after_end ? ' <span class="support-flag support-flag--warn">не выйдет: после последнего дня</span>' : '') +
-          '</div>' +
-          '<div class="support-ladder-item__meta"><span class="support-cell-mono">' +
-            escapeHtml(row.is_deferred ? 'без даты' : (row.publish_date || 'дата не задана')) + '</span></div>' +
-          '<div class="support-ladder-item__preview">' +
-            (row.summary ? escapeHtml(row.summary) : '<em>ответ не задан</em>') + '</div>' +
-        '</div>' +
-        '<div class="support-ladder-item__actions">' +
-          '<button type="button" class="new-btn new-btn--mini" data-edit="' + row.link_id + '">править</button>' +
-          '<a class="new-btn new-btn--mini new-btn--ghost" href="' + escapeHtml(row.site_url) + '" target="_blank" rel="noopener">сайт</a>' +
-          (future
-            ? (row.is_deferred ? '' :
-                '<button type="button" class="new-btn new-btn--mini new-btn--ghost support-schedule-jump" data-schedule-jump="top" title="Поставить первым из будущих" aria-label="Поставить первым из будущих">↑</button>' +
-                '<button type="button" class="new-btn new-btn--mini new-btn--ghost support-schedule-jump" data-schedule-jump="bottom" title="Поставить в конец" aria-label="Поставить в конец">↓</button>') +
-              '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-defer-action="' +
-                (row.is_deferred ? 'restore' : 'defer') + '" data-link-id="' + row.link_id + '" title="' +
-                (row.is_deferred ? 'Вернуть в расписание' : 'Отложить, убрать из расписания') + '">' +
-                (row.is_deferred ? 'вернуть' : 'отложить') + '</button>' +
-              '<button type="button" class="new-btn new-btn--mini new-btn--ghost support-item-delete" data-delete="' +
-                row.link_id + '" title="Удалить день">удалить</button>'
-            : '') +
-        '</div>';
-      listEl.appendChild(item);
-    });
-  }
-  function setRows(rows) {
-    allRows = rows || [];
-    var deferredTab = document.querySelector('#sd-tabs [data-tab="deferred"]');
-    var deferred = allRows.filter(function (r) { return r.is_deferred; }).length;
-    deferredTab.textContent = 'Отложенные' + (deferred ? ' (' + deferred + ')' : '');
-    render();
-  }
-  function run(promise) {
-    setBusy(true);
-    return promise.catch(function (e) { alert(e.message || String(e)); })
-      .finally(function () { setBusy(false); });
-  }
-
-  function updatePreviews() {
-    modalEl.querySelectorAll('[data-day-preview]').forEach(function (box) {
-      var source = modalEl.querySelector('[data-day-field="' + box.getAttribute('data-day-preview') + '"]');
-      box.innerHTML = source ? source.value : '';
-    });
-  }
-
-  // Server-side preview (cryptic explanation): debounced, the latest reply wins.
-  var previewTimer = null;
-  var previewSeq = 0;
-  function currentFields() {
-    var fields = {};
-    dayFields.forEach(function (input) { fields[input.getAttribute('data-day-field')] = input.value; });
-    return fields;
-  }
-  function refreshServerPreview(now) {
-    if (!endpoints.preview) return;
-    clearTimeout(previewTimer);
-    previewTimer = setTimeout(function () {
-      var seq = ++previewSeq;
-      tabs.postJson(endpoints.preview, { fields: currentFields() }).then(function (data) {
-        if (seq !== previewSeq) return;
-        field('sd-preview').innerHTML = data.html || '';
-        window.CrypticPreviewCheck.render(
-          field('sd-preview-check'), data, 'Разбор не заполнен: подсказок 💡 не будет, а после решения покажем только ответ.'
-        );
-      }).catch(function () {});
-    }, now ? 0 : 350);
-  }
-  function fillModal(item, atNumber) {
-    var isNew = !item;
-    item = item || {};
-    var values = item.fields || {};
-    editing = isNew ? { at_number: atNumber } : { link_id: item.link_id };
-    field('sd-edit-title').textContent = isNew ? 'Новый день №' + atNumber : 'День №' + item.number;
-    var sub = [];
-    if (item.publish_date) sub.push('Выходит ' + item.publish_date);
-    if (item.is_published) sub.push('Уже вышел: новые варианты ответа перепроверят все отправленные ответы');
-    field('sd-edit-sub').textContent = sub.join('. ') + (sub.length ? '.' : '');
-    field('sd-edit-name').value = isNew ? '' : (item.name || '');
-    dayFields.forEach(function (input) {
-      input.value = values[input.getAttribute('data-day-field')] || '';
-    });
-    var site = field('sd-edit-site');
-    site.hidden = isNew;
-    site.href = item.site_url || '#';
-    field('sd-edit-error').hidden = true;
-    modalEl.querySelectorAll('[data-media-status]').forEach(function (el) { el.textContent = ''; });
-    updatePreviews();
-    refreshServerPreview(true);
-  }
-  function openNew(atNumber, trigger) {
-    fillModal(null, atNumber);
-    modal.open(trigger);
-  }
-  function openEdit(linkId, trigger) {
-    tabs.requestJson(tabs.endpoint(endpoints.detailTpl, linkId))
-      .then(function (data) { fillModal(data.item); modal.open(trigger); })
-      .catch(function (e) { alert(e.message || String(e)); });
-  }
-  function showError(message) {
-    var err = field('sd-edit-error');
-    err.textContent = message;
-    err.hidden = false;
-  }
-  function saveDay() {
-    if (!editing || busy) return;
-    var fields = {};
-    dayFields.forEach(function (input) { fields[input.getAttribute('data-day-field')] = input.value; });
-    var body = { name: field('sd-edit-name').value, fields: fields };
-    var url;
-    if (editing.link_id) {
-      url = tabs.endpoint(endpoints.saveTpl, editing.link_id);
-    } else {
-      url = endpoints.create;
-      body.at_number = editing.at_number;
-    }
-    setBusy(true);
-    tabs.postJson(url, body)
-      .then(function (data) { setRows(data.rows); modal.close(); })
-      .catch(function (e) { showError(e.message || String(e)); })
-      .finally(function () { setBusy(false); });
-  }
-
-  // Media: upload to Images / Audio and insert the HTML at the cursor.
-  var mediaInput = field('sd-media-input');
-  var mediaTarget = null;
-  function insertAtCursor(textarea, html) {
-    var start = textarea.selectionStart != null ? textarea.selectionStart : textarea.value.length;
-    var end = textarea.selectionEnd != null ? textarea.selectionEnd : start;
-    textarea.value = textarea.value.slice(0, start) + html + textarea.value.slice(end);
-    var caret = start + html.length;
-    textarea.focus();
-    textarea.setSelectionRange(caret, caret);
-    updatePreviews();
-  }
-  modalEl.addEventListener('click', function (e) {
-    var pick = e.target.closest('[data-media-pick]');
-    if (!pick) return;
-    mediaTarget = pick.getAttribute('data-media-pick');
-    mediaInput.accept = pick.getAttribute('data-media-accept') || '';
-    mediaInput.value = '';
-    mediaInput.click();
-  });
-  mediaInput.addEventListener('change', function () {
-    var file = mediaInput.files && mediaInput.files[0];
-    var key = mediaTarget;
-    if (!file || !key) return;
-    var status = modalEl.querySelector('[data-media-status="' + key + '"]');
-    var textarea = modalEl.querySelector('[data-day-field="' + key + '"]');
-    if (status) status.textContent = 'Загружаю «' + file.name + '»…';
-    var form = new FormData();
-    form.append('file', file);
-    var csrf = document.querySelector('input[name=csrfmiddlewaretoken]');
-    fetch(endpoints.upload, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'X-CSRFToken': csrf ? csrf.value : '' },
-      body: form
-    }).then(function (response) {
-      return response.json().catch(function () { return { ok: false, error: 'HTTP ' + response.status }; });
-    }).then(function (data) {
-      if (!data.ok) throw new Error(data.error || 'Не удалось загрузить');
-      insertAtCursor(textarea, data.html);
-      if (status) status.textContent = data.kind === 'audio'
-        ? 'Вставлена кнопка плеера. Подпись на кнопке можно поменять в HTML.'
-        : 'Картинка вставлена.';
-    }).catch(function (err) {
-      if (status) status.textContent = '';
-      showError(err.message || String(err));
-    });
-  });
-
-  dayFields.forEach(function (input) {
-    input.addEventListener('input', function () { updatePreviews(); refreshServerPreview(false); });
-  });
-  var helpEl = document.getElementById('sd-help-modal');
-  if (helpEl) {
-    // Help opens above the day editor: Escape closes only the help, and the
-    // page stays scroll-locked while the editor is still open.
-    var helpModal = tabs.mountModal(helpEl, {
-      closeSelector: '[data-help-close]',
-      onClose: function () {
-        if (modalEl.classList.contains('is-open')) document.body.style.overflow = 'hidden';
-      }
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && helpEl.classList.contains('is-open')) {
-        e.stopImmediatePropagation();
-        helpModal.close();
-      }
-    }, true);
-    modalEl.addEventListener('click', function (e) {
-      var opener = e.target.closest('[data-help-open]');
-      if (opener) helpModal.open(opener);
-    });
-  }
-  field('sd-edit-save').addEventListener('click', saveDay);
-
-  listEl.addEventListener('click', function (e) {
-    if (busy) return;
-    var del = e.target.closest('[data-delete]');
-    if (del) {
-      var row = allRows.find(function (r) { return String(r.link_id) === del.getAttribute('data-delete'); });
-      if (!window.confirm('Удалить «' + (row ? row.name : 'день') + '»? Следующие дни сдвинутся на день раньше.')) return;
-      run(tabs.postJson(tabs.endpoint(endpoints.deleteTpl, del.getAttribute('data-delete')), {})
-        .then(function (data) { setRows(data.rows); }));
-      return;
-    }
-    var ins = e.target.closest('[data-insert-at]');
-    if (ins) { openNew(parseInt(ins.getAttribute('data-insert-at'), 10), ins); return; }
-    var edit = e.target.closest('[data-edit]');
-    if (edit) openEdit(edit.getAttribute('data-edit'), edit);
-  });
-  document.querySelector('[data-insert-end]').addEventListener('click', function (e) {
-    var max = allRows.reduce(function (m, r) { return r.is_deferred ? m : Math.max(m, r.number); }, 0);
-    openNew(max + 1, e.currentTarget);
-  });
-  tabs.mountTabs(document.getElementById('sd-tabs'), function (tab) {
-    viewTab = tab;
-    render();
-  });
-  tabs.mountSortable(listEl, {
-    isBusy: function () { return busy || !canReorder(); },
-    canDrag: function (item) { return item.dataset.published !== '1'; },
-    minIndex: function () { return viewTab === 'future' ? 0 : lastPublished(); },
-    onOrder: function (visibleOrder) {
-      run(tabs.postJson(endpoints.reorder, { order: tabs.fullOrder(allRows, visibleOrder, viewTab) })
-        .then(function (data) { setRows(data.rows); }));
-    }
-  });
-  tabs.mountDeferredActions(listEl, setRows);
-
-  field('sd-settings-save').addEventListener('click', function () {
-    var status = field('sd-settings-status');
-    status.textContent = '';
-    run(tabs.postJson(endpoints.settings, {
-      title: field('sd-title').value,
-      description: field('sd-description').value,
-      start_date: field('sd-start').value,
-      end_date: field('sd-end').value,
-      show_answer: field('sd-show-answer').checked
-    }).then(function (data) {
-      setRows(data.rows);
-      status.textContent = 'Сохранено';
-    }));
-  });
-
-  render();
-})();
-</script>
+{% block schedule_page_scripts %}
+{% if section.has_preview %}<script src="{% static 'js/cryptic_preview_check.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>{% endif %}
+<script src="{% static 'js/support_simple_daily.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
 {% endblock %}

@@ -916,7 +916,7 @@ class LadderOfferFlowTests(TestCase):
         c = Client()
         c.force_login(self.staff)
         resp = c.post(
-            reverse('support:ladder_offer_reset_progress', kwargs={'offer_id': offer.pk}),
+            reverse('support:ladders_offer_reset', kwargs={'offer_id': offer.pk}),
             content_type='application/json',
             data='{}',
         )

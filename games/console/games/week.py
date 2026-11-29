@@ -11,11 +11,13 @@ from django.db import transaction
 from django.utils import timezone
 
 from games.console.http.schedule import (
+    SlotTitles,
     build_schedule_page_context,
     defer_future_slot,
     delete_future_slot,
     effective_schedule_number,
-    renumber_links,
+    last_published_number as schedule_last_published,
+    reorder_schedule,
     restore_deferred_slot,
     save_publish_start_date,
     shift_links,
@@ -34,7 +36,7 @@ from games.daily.catalog.week_task import (
     week_task_publish_at,
     week_task_publish_start,
 )
-from games.models import Game, GameTaskGroup, TaskGroup
+from games.models import Game, GameTaskGroup
 from games.sections.week_task_pool import (
     WEEK_TASK_SOURCE_TAG,
     materialize_unit,
@@ -87,25 +89,12 @@ def _lock_week_task_game() -> Game:
         raise WeekTaskSupportError('Игра week_task не найдена') from exc
 
 
-def _sync_link_titles(link: GameTaskGroup, new_num: int) -> None:
-    tg = link.task_group
-    if (tg.label or '').startswith('week_task:') or not (tg.label or '').strip():
-        tg.label = f'week_task:{new_num}'
-        tg.save(update_fields=['label'])
+# Имя задания берётся из источника и правится в консоли: перенумерация его не трогает.
+TITLES = SlotTitles(name='Задание недели #{n}', label='week_task:{n}', keep_custom_names=True)
+_sync_link_titles = TITLES.sync_link
 
 
-def _renumber_links(ordered_links: list[GameTaskGroup]) -> None:
-    def sync_links(links: list[GameTaskGroup], new_numbers: list[int]) -> None:
-        task_groups = []
-        for link, new_num in zip(links, new_numbers):
-            tg = link.task_group
-            tg.label = f'week_task:{new_num}'
-            link.name = f'Задание недели #{new_num}'
-            task_groups.append(tg)
-        if task_groups:
-            TaskGroup.objects.bulk_update(task_groups, ['label'])
-
-    renumber_links(ordered_links, sync_links=sync_links)
+_renumber_links = TITLES.renumber
 
 
 def _source_label(link: GameTaskGroup) -> str:
@@ -207,53 +196,16 @@ def set_publish_start(date_iso: str) -> str:
 
 
 def last_published_number(*, now: datetime | None = None) -> int:
-    published = [r.number for r in list_week_task_rows(now=now) if r.is_published]
-    return max(published) if published else 0
+    """Максимальный публичный № среди уже вышедших; 0, если таких нет."""
+    return schedule_last_published(list_week_task_rows(now=now))
 
 
-def _assert_future_only_order(
-    ordered_link_ids: list[int],
-    *,
-    now: datetime | None = None,
-) -> None:
-    current = list_week_task_rows(now=now)
-    locked = [r for r in current if r.is_published]
-    if not locked:
-        return
-    locked_ids = [r.link_id for r in locked]
-    if ordered_link_ids[: len(locked_ids)] != locked_ids:
-        last = locked[-1].number
-        raise WeekTaskSupportError(
-            'Нельзя менять порядок уже вышедших заданий (№1–{}). '
-            'Переставляйте только будущие.'.format(last)
-        )
-
-
-@transaction.atomic
-def reorder_week_tasks(
-    ordered_link_ids: list[int],
-    *,
-    now: datetime | None = None,
-) -> list[WeekTaskRow]:
-    game = get_week_task_game()
-    if not ordered_link_ids:
-        raise WeekTaskSupportError('Пустой порядок')
-    if len(set(ordered_link_ids)) != len(ordered_link_ids):
-        raise WeekTaskSupportError('Дубликаты id в порядке')
-
-    existing = list(
-        GameTaskGroup.objects.filter(game=game, is_deferred=False).select_related('task_group')
+def reorder_week_tasks(ordered_link_ids: list[int], *, now: datetime | None = None) -> list[WeekTaskRow]:
+    """Выставить публичные номера 1..N по порядку link_id; вышедшие на месте."""
+    return reorder_schedule(
+        game=get_week_task_game(), ordered_link_ids=ordered_link_ids, list_rows=list_week_task_rows,
+        renumber_links=_renumber_links, error_cls=WeekTaskSupportError, now=now,
     )
-    by_id = {link.pk: link for link in existing}
-    if set(ordered_link_ids) != set(by_id):
-        raise WeekTaskSupportError(
-            'Список id не совпадает с текущими заданиями '
-            '(обновите страницу и повторите)'
-        )
-    _assert_future_only_order(ordered_link_ids, now=now)
-    ordered = [by_id[pk] for pk in ordered_link_ids]
-    _renumber_links(ordered)
-    return list_week_task_rows(now=now)
 
 
 def _resolve_unit_from_payload(
@@ -594,9 +546,8 @@ def week_task_dashboard_context(*, now: datetime | None = None) -> dict[str, Any
     return {
         **schedule_context,
         'rows': rows,
-        'week_tasks_json': [r.to_dict() for r in rows],
+        'rows_json': [r.to_dict() for r in rows],
         'banned_json': list_banned_units(game),
-        'week_task_count': schedule_context['schedule_count'],
         'locked_until': last_published_number(now=now),
         'buffer_weeks': WEEK_TASK_BUFFER_WEEKS,
     }
