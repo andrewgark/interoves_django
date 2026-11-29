@@ -112,3 +112,78 @@ class CensorlyRecheckOnStepsTests(TestCase):
         call_command('recheck_censorly_guesses', '--task', str(task.pk), '--lemma', 'столица', stdout=out)
 
         self.assertIn('0 actor(s) to change', out.getvalue())
+
+
+class CompactCensorlyAttemptStatesTests(TestCase):
+    def _legacy_game(self, username):
+        game, task, _share_hash, _puzzle = _make_puzzle_task()
+        user = User.objects.create_user(username)
+        for word in ('столица', 'собака', 'Москва'):
+            apply_guess(game=game, task=task, word=word, user=user)
+        attempts = list(Attempt.manager.filter(task=task, user=user).order_by('time', 'id'))
+        # Attempts before 2026-11 stored the whole state after their move.
+        for attempt, state in zip(attempts, states_after(a.state for a in attempts)):
+            Attempt.manager.filter(pk=attempt.pk).update(state=dump_state(state))
+        return task, user
+
+    def _states(self, task, user):
+        return list(Attempt.manager.filter(task=task, user=user).order_by('time', 'id')
+                    .values_list('state', flat=True))
+
+    def test_snapshots_become_steps_that_fold_the_same_and_restore(self):
+        import tempfile
+        from io import StringIO
+        from pathlib import Path
+
+        from django.core.management import call_command
+
+        task, user = self._legacy_game('cz_compact')
+        legacy = self._states(task, user)
+        self.assertFalse(any(is_step(raw) for raw in legacy))
+
+        out = StringIO()
+        call_command('compact_censorly_attempt_states', '--task', str(task.pk), stdout=out)
+        self.assertIn('dry run: 3 row(s)', out.getvalue())
+        self.assertEqual(self._states(task, user), legacy)
+
+        with tempfile.TemporaryDirectory() as directory:
+            out = StringIO()
+            call_command('compact_censorly_attempt_states', '--task', str(task.pk), '--apply',
+                         '--archive-dir', directory, stdout=out)
+            compacted = self._states(task, user)
+            self.assertTrue(all(is_step(raw) for raw in compacted))
+            self.assertEqual(states_after(compacted), states_after(legacy))
+            self.assertEqual(
+                fold_states(compacted),
+                load_state(ChainTaskState.objects.get(task=task, user=user).state),
+            )
+
+            archive = next(Path(directory).iterdir())
+            call_command('compact_censorly_attempt_states', '--restore', str(archive), stdout=StringIO())
+        self.assertEqual(self._states(task, user), legacy)
+
+    def test_a_history_a_step_cannot_express_keeps_its_snapshots(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        task, user = self._legacy_game('cz_compact_reset')
+        attempts = list(Attempt.manager.filter(task=task, user=user).order_by('time', 'id'))
+        # A reset: the last snapshot no longer holds the earlier guesses.
+        Attempt.manager.filter(pk=attempts[-1].pk).update(state=dump_state(default_state()))
+        legacy = self._states(task, user)
+
+        out = StringIO()
+        call_command('compact_censorly_attempt_states', '--task', str(task.pk), '--apply',
+                     '--archive-dir', self._tmp(), stdout=out)
+
+        self.assertIn('kept 1 history(ies)', out.getvalue())
+        self.assertEqual(self._states(task, user), legacy)
+
+    def _tmp(self):
+        import shutil
+        import tempfile
+
+        directory = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, directory, ignore_errors=True)
+        return directory
