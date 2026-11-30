@@ -242,18 +242,36 @@ SECTION_HUB_META = {
         'title_from_game': True,
         'create_url_name': 'ui_create_cryptic',
         'create_label': 'Создать свой Криптик',
+        # Ссылку «Создать» показываем только после выхода первого криптика.
+        'create_after_start': True,
     },
 }
 
 
-def create_game_link_context(game_id):
-    """Return the shared create-link data for games that accept submissions."""
+def create_game_link_context(game_id, game=None, now=None):
+    """Return the shared create-link data for games that accept submissions.
+
+    A section with ``create_after_start`` shows the link only once its first
+    edition is out; without ``game`` such a link stays hidden.
+    """
     meta = SECTION_HUB_META.get(game_id) or {}
     route_name = meta.get('create_url_name')
     label = meta.get('create_label')
     if not route_name or not label:
         return {'create_url': None, 'create_label': ''}
+    if meta.get('create_after_start') and not _section_started(game_id, game, now):
+        return {'create_url': None, 'create_label': ''}
     return {'create_url': reverse(route_name), 'create_label': label}
+
+def _section_started(game_id, game, now=None):
+    from games.daily.page.section import schedule_for
+
+    sched = schedule_for(game_id)
+    if game is None or sched is None:
+        return False
+    first = sched.publish_at(game, 1)
+    return first is not None and (now or timezone.now()) >= first
+
 
 DESYATOCHKI_HUB_META = {
     'icon': '🔟',
@@ -564,7 +582,7 @@ def get_scheduled_section_hub_card(game, *, published_numbers, now=None):
         'play_url': ctx.get(f'{prefix}_play_url'),
         'section_url': ctx.get(f'{prefix}_section_url'),
         'all_link_label': meta['all_link_label'],
-        **create_game_link_context(game_id),
+        **create_game_link_context(game_id, game, now),
         'status': ctx.get(f'{prefix}_status', 'empty'),
         'today_label': ctx.get(f'{prefix}_today_label'),
         'soon_text': meta.get('soon_text', ''),

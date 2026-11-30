@@ -442,7 +442,7 @@ def daily_hub_context(
         'rules_storage_key': 'section_rules_seen_{}'.format(game.id),
         'rules_body_template': rules_body_template,
         'empty_text': empty_text,
-        'create_link': create_game_link_context(game.id),
+        'create_link': create_game_link_context(game.id, game),
         'show_sections_nav': True,
         'back_url': '/',
         'section_results_url': section_results_path(game.id),

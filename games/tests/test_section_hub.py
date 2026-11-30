@@ -1,4 +1,5 @@
 from datetime import datetime
+from types import SimpleNamespace
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
@@ -168,6 +169,22 @@ class HubSectionCardTemplateTests(SimpleTestCase):
                 create_link = create_game_link_context(section_id)
                 self.assertEqual(create_link['create_url'], create_url)
                 self.assertTrue(create_link['create_label'])
+
+    def test_cryptic_create_link_waits_for_the_first_edition(self):
+        game = SimpleNamespace(id='cryptic', tags={'cryptic_publish_start': '2026-12-10'})
+        msk = ZoneInfo('Europe/Moscow')
+        before = datetime(2026, 12, 9, 23, 59, tzinfo=msk)
+        after = datetime(2026, 12, 10, 0, 0, tzinfo=msk)
+
+        self.assertIsNone(create_game_link_context('cryptic')['create_url'])
+        self.assertIsNone(
+            create_game_link_context('cryptic', SimpleNamespace(id='cryptic', tags={}), after)['create_url']
+        )
+        self.assertIsNone(create_game_link_context('cryptic', game, before)['create_url'])
+        self.assertEqual(
+            create_game_link_context('cryptic', game, after)['create_url'],
+            '/create_cryptic/',
+        )
 
     def test_create_link_starts_on_new_line_for_daily_games(self):
         for section_id, create_url in (

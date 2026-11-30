@@ -564,7 +564,7 @@ def _render_section_game_page(request, game_id):
         'ladder_today_number': today_number if game_id == LADDER_GAME_ID else None,
         'section_today_play_url': section_today_play_url,
         'section_today_cta_label': section_today_cta_label,
-        'section_create_link': create_game_link_context(game_id),
+        'section_create_link': create_game_link_context(game_id, game),
         'back_url': '/',
         'lock_personal_play_mode': personal_play_mode_locked(game, user=request.user),
         'team': team_for_access,
