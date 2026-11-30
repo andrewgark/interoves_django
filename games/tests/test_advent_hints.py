@@ -161,7 +161,9 @@ class AdventHintsPlayerTests(TestCase):
         info = Attempt.manager.get_attempts_info(
             None, task, user=attempt.user, game=Game.objects.get(pk=ADVENT_GAME_ID),
         )
-        self.assertEqual(info.get_result_points(), Decimal('0.75'))
+        # The day is worth 10 points; the hint took 0.25 of them.
+        self.assertEqual(attempt.points, Decimal('10'))
+        self.assertEqual(info.get_result_points(), Decimal('9.75'))
         # «Ваш результат»: the text and the picture both count the taken hint.
         page = client.get('/advent/1/')
         self.assertContains(page, '💡')
@@ -174,3 +176,51 @@ class AdventHintsPlayerTests(TestCase):
         card = build_advent_share_payload(title='Hunt', number=1, attempts=2, hints=2)
         self.assertEqual(card['stats_line'], '2 подсказки')
         self.assertEqual(card['hint_count'], 2)
+
+
+class AdventTenPointsTests(TestCase):
+    def test_new_day_is_worth_ten_and_hints_default_to_two(self):
+        _advent_game()
+        item = _advent_day(1)
+        task = Task.objects.get(task_group_id=item['task_group_id'])
+        self.assertEqual((task.points, task.task_group.points), (10, 10))
+        self.assertEqual(console_for(ADVENT_GAME_ID).section.hint_default_penalty, '2')
+
+    def test_migration_scales_old_one_point_days(self):
+        from importlib import import_module
+
+        from django.apps import apps
+
+        from games.models import DailyResultProjectionState, TaskGroup
+
+        migration = import_module('games.migrations.0317_advent_ten_points')
+        game = _advent_game(start='2020-12-01T00:00:00+03:00')
+        item = _advent_day(1)
+        task = Task.objects.get(task_group_id=item['task_group_id'])
+        Task.objects.filter(pk=task.pk).update(points=1)
+        TaskGroup.objects.filter(pk=task.task_group_id).update(points=1)
+        hint = Hint.objects.create(task=task, number='1', text='x', points_penalty=Decimal('0.25'))
+        user = _user('advent_old_solver')
+        ok = Attempt.manager.create(task=task, user=user, game=game, text='ответ', status='Ok', points=1)
+        wrong = Attempt.manager.create(task=task, user=user, game=game, text='нет', status='Wrong', points=0)
+        state = DailyResultProjectionState.objects.create(
+            game=game, task_group=task.task_group, is_valid=True, full_refresh_required=False,
+        )
+        migration.scale(apps, None)
+        task.refresh_from_db()
+        task.task_group.refresh_from_db()
+        self.assertEqual((task.points, task.task_group.points), (10, 10))
+        self.assertEqual(Attempt.manager.get(pk=ok.pk).points, 10)
+        self.assertEqual(Attempt.manager.get(pk=wrong.pk).points, 0)
+        hint.refresh_from_db()
+        self.assertEqual(hint.points_penalty, Decimal('2.5'))
+        state.refresh_from_db()
+        self.assertFalse(state.is_valid)
+        self.assertTrue(state.full_refresh_required)
+        # Already ten: a second run changes nothing; the reverse restores one point.
+        migration.scale(apps, None)
+        self.assertEqual(Attempt.manager.get(pk=ok.pk).points, 10)
+        migration.unscale(apps, None)
+        self.assertEqual(Attempt.manager.get(pk=ok.pk).points, 1)
+        hint.refresh_from_db()
+        self.assertEqual(hint.points_penalty, Decimal('0.25'))

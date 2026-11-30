@@ -27,6 +27,8 @@ from games.puzzles.cryptic.hints import CRYPTIC_POINTS, sync_cryptic_hints
 # user 16), cryptics are the site author's (Андрей Гаркавый, user 1).
 IRA_BROVAR_USER_ID = 16
 DAILY_DEFAULT_AUTHOR_USER_ID = 1
+# Задание адвента стоит 10 баллов: подсказкам есть из чего снимать.
+ADVENT_POINTS = 10
 
 # --- Адвент-календарь: HTML-условие, ответы и промежуточные ответы -------------
 
@@ -107,7 +109,9 @@ ADVENT_SECTION = SimpleDailySection(
     to_task=_advent_to_task,
     from_task=_advent_from_task,
     summary=_advent_summary,
+    day_points=ADVENT_POINTS,
     manual_hints=True,
+    hint_default_penalty='2',
 )
 
 # --- Криптики: подсказка, ответ и маска ответа -------------------------------
