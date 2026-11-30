@@ -33,3 +33,7 @@ surface	article_lemma	allowed	mode	note
 пришли	прийти	прийти	filter	not прислать; tokenizer reads the past plural
 зашли	зайти	зайти	filter	not заслать; tokenizer reads the past plural
 перешли	перейти	перейти	filter	not переслать; tokenizer reads the past plural
+лету	лето	лето	filter	not лёт; «на лету» keeps the flight
+лету	лет	лет	filter	«на лету»: not лето, not the river Лета
+лете	лето	лето	filter	not лёт
+лете	лет	лет	filter	«на лёте»: not лето

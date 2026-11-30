@@ -515,6 +515,7 @@ def _previous_nonspace(tokens: list[dict[str, Any]], index: int) -> int:
     return index
 
 
+_SUMMER_OR_FLIGHT = frozenset({'лету', 'лете'})
 _FLOWER_PLURALS = frozenset({'цветов', 'цветам', 'цветами', 'цветах'})
 # Past plural of a -йти verb that pymorphy ranks as the imperative of the
 # -слать pair («пошли на поляков» → послать). Article prose narrates in the
@@ -849,6 +850,16 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
         if word == 'кому' and _is_coma_context(tokens, index):
             tok['lemma'] = 'кома'
             tok['context_reading'] = 'noun:кома'
+            tok['initially_open'] = False
+            continue
+
+        # «лету, лете» spell both лето and лёт. Only «на лету» is the flight;
+        # «к лету 2012 года», «подобная лету» are the summer, and the flight
+        # reading would let «летать» open them.
+        if word in _SUMMER_OR_FLIGHT and surface == surface.lower():
+            flight = previous >= 0 and normalize_surface(tokens[previous].get('surface') or '') == 'на'
+            tok['lemma'] = 'лет' if flight else 'лето'
+            tok['context_reading'] = 'noun:' + tok['lemma']
             tok['initially_open'] = False
             continue
 
