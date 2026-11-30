@@ -1387,6 +1387,21 @@ class SemanticsTests(SimpleTestCase):
                     for guess in ('кто', 'кого'):
                         self.assertNotIn('кома', matching_lemmas(tokens, guess), guess)
 
+    def test_letu_is_summer_except_na_letu(self):
+        # Complaint #373: «к лету 2012 года» opened for «летать» through лёт.
+        for phrase in ('Лишь к лету 2012 года всё стало ясно.', 'Волна, подобная лету 1789 года.'):
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase)
+                for guess in ('летать', 'полёт', 'летучий'):
+                    self.assertFalse(matching_lemmas(tokens, guess), guess)
+                for guess in ('лето', 'летний'):
+                    self.assertTrue(matching_lemmas(tokens, guess), guess)
+        tokens = tokenize_text('Слова придумываются на лету.')
+        for guess in ('летать', 'полёт'):
+            self.assertTrue(matching_lemmas(tokens, guess), guess)
+        for guess in ('лето', 'летний'):
+            self.assertFalse(matching_lemmas(tokens, guess), guess)
+
     def test_existential_est_uses_case_and_does_not_capture_eating_infinitive(self):
         existential = (
             'В каждой команде есть вратарь.',
@@ -1713,6 +1728,16 @@ class SemanticsTests(SimpleTestCase):
         # actual verb or its valid inflected forms from the death root.
         self.assertEqual(explain('смерть', 'умереть'), 'root')
         self.assertEqual(explain('смерть', 'умер'), 'root')
+
+    def test_mer_is_measures_not_archaic_past_of_meret(self):
+        self.assertEqual(
+            {(item.lemma, item.pos) for item in readings_of('мер')},
+            {('мера', 'NOUN')},
+        )
+        self.assertEqual(explain('смерть', 'мер'), '')
+        self.assertTrue(opens('мера', 'мер'))
+        self.assertEqual(explain('смерть', 'умер'), 'root')
+        self.assertEqual(explain('смерть', 'мереть'), 'root')
 
     def test_carroll_spellings_are_one_name(self):
         spellings = ('кэрол', 'кэррол', 'кэролл', 'кэрролл', 'керол', 'керолл', 'керрол', 'керролл')
