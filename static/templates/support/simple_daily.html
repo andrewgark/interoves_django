@@ -64,5 +64,6 @@
 
 {% block schedule_page_scripts %}
 {% if section.has_preview %}<script src="{% static 'js/cryptic_preview_check.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>{% endif %}
+{% if section.manual_hints %}<script src="{% static 'js/support_day_hints.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>{% endif %}
 <script src="{% static 'js/support_simple_daily.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
 {% endblock %}

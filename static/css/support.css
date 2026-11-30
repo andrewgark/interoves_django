@@ -2145,3 +2145,172 @@ html.new-ui-dark .support-ladder-item__mixed {
 .support-action-row .support-item-delete {
   color: #b42318;
 }
+
+/* Подсказки дня (адвент): редактор в окне дня, support_day_hints.js. */
+.support-day-hints {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.support-day-hints__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.support-day-hints__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 1.05rem;
+}
+.support-day-hints__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.support-day-hints__lead { margin: 0.35rem 0 0.75rem; }
+.support-day-hints__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.support-day-hints__empty {
+  margin: 0;
+  padding: 0.9rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--control-radius);
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+.support-day-hints__total { margin: 0.6rem 0 0; }
+
+.support-day-hint {
+  padding: 0.7rem 0.75rem 0.6rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  border-radius: var(--control-radius);
+  background: var(--surface);
+}
+.support-day-hint__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.5rem;
+}
+.support-day-hint__num {
+  min-width: 2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.support-day-hint input,
+.support-day-hint textarea {
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+}
+.support-day-hint__desc { flex: 1 1 12rem; }
+.support-day-hint__penalty {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--danger);
+  font-weight: 700;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.support-day-hint__penalty input {
+  width: 4.2rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.support-day-hint__penalty span:last-child {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+.support-day-hint__tools {
+  display: inline-flex;
+  gap: 0.15rem;
+  margin-left: auto;
+}
+.support-day-hint__tool {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--control-radius);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.support-day-hint__tool:hover:not([disabled]),
+.support-day-hint__tool:focus-visible {
+  border-color: var(--border);
+  color: var(--text);
+}
+.support-day-hint__tool--danger:hover:not([disabled]) { color: var(--danger); }
+.support-day-hint__tool[disabled] { opacity: 0.3; cursor: default; }
+.support-day-hint__text {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+.support-day-hint__taken { margin-left: auto; }
+.support-day-hint__deps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
+}
+.support-day-hint__deps-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--muted);
+  margin-right: 0.15rem;
+}
+.support-day-hint__dep {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  max-width: 14rem;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.support-day-hint__dep:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+.support-day-hint__dep.is-on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+  font-weight: 700;
+}
+.support-day-hint__deps-free { color: var(--muted); font-style: italic; }
+.support-day-hint__player { margin: 0.5rem 0 0; }
+.support-day-hint__player .new-hint__text img { max-width: 100%; height: auto; }
+.support-day-hint__player [hidden] { display: none; }

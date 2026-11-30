@@ -107,6 +107,7 @@ ADVENT_SECTION = SimpleDailySection(
     to_task=_advent_to_task,
     from_task=_advent_from_task,
     summary=_advent_summary,
+    manual_hints=True,
 )
 
 # --- Криптики: подсказка, ответ и маска ответа -------------------------------

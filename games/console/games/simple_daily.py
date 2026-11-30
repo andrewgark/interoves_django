@@ -16,6 +16,7 @@ from typing import Any, Callable, Optional
 from django.db import transaction
 from django.utils import timezone
 
+from games.console.games.day_hints import DayHintsError, hints_payload, parse_hints, sync_hints
 from games.console.http.schedule import (
     SlotTitles,
     build_schedule_page_context,
@@ -110,6 +111,11 @@ class SimpleDailySection:
     # Поля нового дня, созданного кнопкой «+» без содержимого: редактор
     # открывается на уже вставленном дне, как у Лесенок и Салатиков.
     placeholder: dict[str, str] = field(default_factory=dict)
+    # Подсказки дня, как в Десяточке: редактор создаёт их, задаёт штраф,
+    # подпись и зависимости (``games.console.games.day_hints``).
+    manual_hints: bool = False
+    # Штраф новой подсказки в редакторе, в баллах.
+    hint_default_penalty: str = '0.5'
 
     @property
     def has_preview(self) -> bool:
@@ -141,6 +147,7 @@ class DayRow:
     play_url: str
     site_url: str
     is_deferred: bool = False
+    hint_count: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -212,6 +219,7 @@ class SimpleDailyConsole:
             is_removed=False,
         ).order_by('-pk'):
             tasks[task.task_group_id] = task
+        hint_counts = self._hint_counts(tasks.values())
         rows = []
         for link in links:
             number = effective_schedule_number(link)
@@ -234,8 +242,21 @@ class SimpleDailyConsole:
                 play_url=section_play_path(self.section.game_id, number),
                 site_url=self._site_url(link, number),
                 is_deferred=link.is_deferred,
+                hint_count=hint_counts.get(task.pk, 0) if task else 0,
             ))
         return rows
+
+    def _hint_counts(self, tasks) -> dict[int, int]:
+        if not self.section.manual_hints:
+            return {}
+        from django.db.models import Count
+
+        from games.models import Hint
+
+        return dict(
+            Hint.objects.filter(task__in=[task.pk for task in tasks])
+            .values('task_id').annotate(n=Count('pk')).values_list('task_id', 'n')
+        )
 
     def last_published_number(self, *, now: datetime | None = None) -> int:
         return schedule_last_published(self.rows(now=now))
@@ -245,7 +266,7 @@ class SimpleDailyConsole:
         link = self._link(game, link_id)
         number = effective_schedule_number(link) or 0
         task = self._task(link)
-        return {
+        item = {
             'link_id': link.pk,
             'task_group_id': link.task_group_id,
             'number': number,
@@ -259,6 +280,9 @@ class SimpleDailyConsole:
             'play_url': section_play_path(self.section.game_id, number),
             'site_url': self._site_url(link, number),
         }
+        if self.section.manual_hints:
+            item['hints'] = hints_payload(task)
+        return item
 
     # --- days ----------------------------------------------------------
 
@@ -385,17 +409,31 @@ class SimpleDailyConsole:
 
     @transaction.atomic
     def update(self, link_id: int, *, name: str | None = None,
-               fields: dict[str, str] | None = None) -> dict[str, Any]:
-        """Править день. Новые варианты ответа перепроверяют уже отправленные."""
+               fields: dict[str, str] | None = None, hints=None) -> dict[str, Any]:
+        """Править день. Новые варианты ответа перепроверяют уже отправленные.
+
+        ``hints`` — весь список подсказок дня по порядку (только у разделов с
+        ``manual_hints``); ``None`` оставляет подсказки как есть.
+        """
+        specs = None
+        if hints is not None and self.section.manual_hints:
+            try:
+                specs = parse_hints(hints)
+            except DayHintsError as exc:
+                raise SimpleDailyError(str(exc)) from exc
         game = self.game()
         link = self._link(game, link_id, lock=True)
         number = effective_schedule_number(link) or 0
         if name is not None:
             link.name = self._clean_name(name, number)
             link.save(update_fields=['name'])
+        task = self._task(link) if (fields is not None or specs is not None) else None
         if fields is None:
+            if specs is not None:
+                if task is None:
+                    raise SimpleDailyError('У дня нет задания')
+                self._sync_hints(task, specs)
             return self.detail(link.pk)
-        task = self._task(link)
         if task is None:
             raise SimpleDailyError('У дня нет задания')
         merged = {**self._fields_for(task), **fields}
@@ -425,9 +463,18 @@ class SimpleDailyConsole:
             TaskGroup.objects.filter(pk=link.task_group_id).update(points=self.section.day_points)
         if link.task_group_id:
             self._sync_authors(link.task_group, author_text)
+        if specs is not None:
+            self._sync_hints(task, specs)
         if checker_changed:
             _recheck_task_after_commit(task.pk)
         return self.detail(link.pk)
+
+    @staticmethod
+    def _sync_hints(task: Task, specs) -> None:
+        try:
+            sync_hints(task, specs)
+        except DayHintsError as exc:
+            raise SimpleDailyError(str(exc)) from exc
 
     def reorder(self, ordered_link_ids: list[int], *, now: datetime | None = None) -> list[DayRow]:
         return reorder_schedule(

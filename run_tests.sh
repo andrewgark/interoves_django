@@ -22,7 +22,7 @@ if command -v node >/dev/null 2>&1; then
   # Support console: daily game schedules.
   for script in static/js/support_schedule_tabs.js static/js/support_daily_console.js \
       static/js/support_ladders.js static/js/support_alphabetty.js static/js/support_word_salad.js \
-      static/js/support_week_tasks.js static/js/support_censorly.js static/js/support_simple_daily.js; do
+      static/js/support_week_tasks.js static/js/support_censorly.js static/js/support_simple_daily.js static/js/support_day_hints.js; do
     node --check "$script"
   done
   node static/js/support_daily_console.test.js

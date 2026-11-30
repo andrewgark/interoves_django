@@ -38,4 +38,23 @@
     <div id="sd-preview-check" class="cx-check" role="status" aria-live="polite"></div>
   </div>
 {% endif %}
+
+{% if section.manual_hints %}
+  <section class="support-day-hints" id="sd-hints" aria-labelledby="sd-hints-title">
+    <div class="support-day-hints__head">
+      <h3 class="support-day-hints__title" id="sd-hints-title"><i class="ph ph-lightbulb" aria-hidden="true"></i> Подсказки</h3>
+      <div class="support-day-hints__tools">
+        <button type="button" class="new-btn new-btn--mini new-btn--ghost" data-hints-chain hidden data-tooltip="Каждая подсказка открывается только после предыдущей">по цепочке</button>
+        <button type="button" class="new-btn new-btn--mini" data-hints-add><i class="ph ph-plus" aria-hidden="true"></i> Подсказка</button>
+      </div>
+    </div>
+    <p class="support-hint support-day-hints__lead">
+      Как в Десяточке: игрок сам открывает подсказку, и она снимает баллы. Номера идут по порядку
+      карточек. Подсказка с зависимостями откроется только после них. Сохраняются вместе с днём.
+    </p>
+    <ol class="support-day-hints__list" data-hints-list></ol>
+    <p class="support-day-hints__empty" data-hints-empty>У дня нет подсказок.</p>
+    <p class="support-hint support-day-hints__total" data-hints-total aria-live="polite"></p>
+  </section>
+{% endif %}
 <input type="file" id="sd-media-input" hidden>

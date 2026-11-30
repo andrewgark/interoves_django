@@ -65,7 +65,14 @@ def dashboard(request, *, section):
     ctx['page_title'] = console.section.title
     ctx['support_limited_sections'] = limited_console_sections(request.user)
     ctx['day_fields'] = console.day_fields()
-    ctx['console_config'] = {'endpoints': _endpoints(section), 'todayLabel': 'сегодня'}
+    ctx['console_config'] = {
+        'endpoints': _endpoints(section),
+        'todayLabel': 'сегодня',
+        'hints': {
+            'defaultPenalty': console.section.hint_default_penalty,
+            'dayPoints': console.section.day_points,
+        } if console.section.manual_hints else None,
+    }
     if console.section.offers_template:
         from games.club.offers.cryptic import sent_offers_for_console
 
@@ -133,7 +140,10 @@ def update(request, link_id, *, section):
     if body is None:
         return _error('Некорректный JSON')
     try:
-        item = console.update(int(link_id), name=body.get('name'), fields=_fields(console, body))
+        item = console.update(
+            int(link_id), name=body.get('name'), fields=_fields(console, body),
+            hints=body.get('hints'),
+        )
     except SimpleDailyError as exc:
         return _error(exc)
     return JsonResponse({'ok': True, 'item': item, 'rows': _rows_payload(console)})

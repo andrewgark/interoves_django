@@ -9,6 +9,11 @@
   var modalEl = $('dc-edit-modal');
   var dayFields = Array.prototype.slice.call(modalEl.querySelectorAll('[data-day-field]'));
   var editor;
+  var configEl = $('dc-config');
+  var config = configEl ? JSON.parse(configEl.textContent || '{}') || {} : {};
+  var hintsEditor = window.SupportDayHints && config.hints
+    ? window.SupportDayHints.mount($('sd-hints'), config.hints)
+    : null;
 
   var dc = DC.mount({
     emptyHint: 'Нажмите «+ В конец», чтобы добавить первый день.',
@@ -19,7 +24,12 @@
     deleteConfirm: function (label) { return 'Удалить ' + label + '? Следующие дни сдвинутся на день раньше.'; },
     item: {
       flags: function (row) {
-        return row.is_after_end ? '<span class="support-flag support-flag--warn">не выйдет: после последнего дня</span>' : '';
+        var out = row.is_after_end ? '<span class="support-flag support-flag--warn">не выйдет: после последнего дня</span>' : '';
+        if (row.hint_count) {
+          out += '<span class="support-flag" data-tooltip="Подсказок у дня"><i class="ph ph-lightbulb" aria-hidden="true"></i> ' +
+            row.hint_count + '</span>';
+        }
+        return out;
       },
       preview: function (row) { return row.summary ? esc(row.summary) : '<em>ответ не задан</em>'; },
     },
@@ -71,8 +81,13 @@
       modalEl.querySelectorAll('[data-media-status]').forEach(function (el) { el.textContent = ''; });
       updatePreviews();
       refreshServerPreview(true);
+      if (hintsEditor) hintsEditor.set(item.hints || []);
     },
-    read: function () { return { name: $('sd-edit-name').value, fields: currentFields() }; },
+    read: function () {
+      var body = { name: $('sd-edit-name').value, fields: currentFields() };
+      if (hintsEditor) body.hints = hintsEditor.read();
+      return body;
+    },
   });
 
   dayFields.forEach(function (input) {
@@ -89,22 +104,30 @@
     var caret = start + html.length;
     textarea.focus();
     textarea.setSelectionRange(caret, caret);
+    // Hint cards keep their state from input events.
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
     updatePreviews();
   }
   modalEl.addEventListener('click', function (event) {
     var pick = event.target.closest('[data-media-pick]');
     if (!pick) return;
-    mediaTarget = pick.getAttribute('data-media-pick');
+    var key = pick.getAttribute('data-media-pick');
+    mediaTarget = key
+      ? {
+        textarea: modalEl.querySelector('[data-day-field="' + key + '"]'),
+        status: modalEl.querySelector('[data-media-status="' + key + '"]'),
+      }
+      : (hintsEditor && hintsEditor.mediaTarget(pick));
     mediaInput.accept = pick.getAttribute('data-media-accept') || '';
     mediaInput.value = '';
     mediaInput.click();
   });
   mediaInput.addEventListener('change', function () {
     var file = mediaInput.files && mediaInput.files[0];
-    var key = mediaTarget;
-    if (!file || !key) return;
-    var status = modalEl.querySelector('[data-media-status="' + key + '"]');
-    var textarea = modalEl.querySelector('[data-day-field="' + key + '"]');
+    var target = mediaTarget;
+    if (!file || !target || !target.textarea) return;
+    var status = target.status;
+    var textarea = target.textarea;
     if (status) status.textContent = 'Загружаю «' + file.name + '»…';
     var form = new FormData();
     form.append('file', file);
