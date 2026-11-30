@@ -12231,16 +12231,12 @@ html.new-ui-dark .new-word-salad__links line {
   display: inline-block;
   margin-left: 0.2em;
   padding: 0.1em 0.45em;
-  border: 2px solid var(--danger);
+  border: 1.5px solid var(--warning);
   border-radius: 6px;
-  background: var(--danger-soft);
-  color: var(--danger);
-  font-size: 0.95rem;
-  font-weight: 800;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.18em;
-  text-transform: uppercase;
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 700;
 }
 
 .new-word-salad__pills {
