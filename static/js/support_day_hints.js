@@ -189,7 +189,14 @@
           (focused.hasAttribute('data-hint-dep') ? 'dep:' + focused.getAttribute('data-hint-dep') : null);
         caret = focused.selectionStart;
       }
+      var openPreviews = {};
+      listEl.querySelectorAll('[data-hint-key] details[open]').forEach(function (details) {
+        openPreviews[details.closest('[data-hint-key]').getAttribute('data-hint-key')] = true;
+      });
       listEl.innerHTML = hints.map(cardHtml).join('');
+      listEl.querySelectorAll('[data-hint-key]').forEach(function (card) {
+        if (openPreviews[card.getAttribute('data-hint-key')]) card.querySelector('details').open = true;
+      });
       Array.prototype.forEach.call(listEl.children, function (li, index) { fillPlayer(li, hints[index], index + 1); });
       emptyEl.hidden = hints.length > 0;
       if (chainBtn) chainBtn.hidden = hints.length < 2;
@@ -316,6 +323,8 @@
     return {
       set: function (items) {
         newSeq = 0;
+        // Another day: its new hints reuse keys n1, n2…, so drop the old cards first.
+        listEl.innerHTML = '';
         hints = (items || []).map(function (item) {
           return {
             key: item.key,

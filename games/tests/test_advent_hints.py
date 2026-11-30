@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.test import Client, TestCase
 
@@ -67,6 +68,7 @@ class AdventHintsConsoleTests(TestCase):
             ([_hint('a', 'x', penalty='много')], 'числом'),
             ([_hint('a', 'x', penalty='')], 'укажите штраф'),
             ([_hint('a', 'x', penalty='0.0001')], 'трёх знаков'),
+            ([_hint('a', 'x', penalty='Infinity')], 'числом'),
         ]
         for hints, message in cases:
             with self.subTest(message=message), self.assertRaisesMessage(SimpleDailyError, message):
@@ -85,6 +87,20 @@ class AdventHintsConsoleTests(TestCase):
         self._save([_hint('n1', 'A')], fields={'answers': 'новый'})
         self.console.update(self.item['link_id'], fields={'text': '<p>другой</p>'})
         self.assertEqual(Hint.objects.filter(task=self.task).count(), 1)
+
+    def test_same_hint_twice_is_refused(self):
+        saved = self._save([_hint('n1', 'A')])['hints'][0]
+        with self.assertRaisesMessage(SimpleDailyError, 'дважды'):
+            self._save([
+                _hint(saved['key'], 'A', id=saved['id']), _hint('other', 'B', id=saved['id']),
+            ])
+
+    def test_removing_a_hint_tells_open_pages(self):
+        saved = self._save([_hint('n1', 'A')])['hints'][0]
+        with patch('games.realtime.track_compat.track_task_change') as track:
+            self._save([])
+        track.assert_called_once()
+        self.assertFalse(Hint.objects.filter(pk=saved['id']).exists())
 
     def test_foreign_hint_id_is_refused(self):
         other = _advent_day(2)
@@ -146,3 +162,15 @@ class AdventHintsPlayerTests(TestCase):
             None, task, user=attempt.user, game=Game.objects.get(pk=ADVENT_GAME_ID),
         )
         self.assertEqual(info.get_result_points(), Decimal('0.75'))
+        # «Ваш результат»: the text and the picture both count the taken hint.
+        page = client.get('/advent/1/')
+        self.assertContains(page, '💡')
+        self.assertContains(page, '1 подсказка')
+
+    def test_advent_share_card_names_taken_hints_only(self):
+        from games.daily.page.share.card import build_advent_share_payload
+
+        self.assertEqual(build_advent_share_payload(title='Hunt', number=1, attempts=2)['stats_line'], '')
+        card = build_advent_share_payload(title='Hunt', number=1, attempts=2, hints=2)
+        self.assertEqual(card['stats_line'], '2 подсказки')
+        self.assertEqual(card['hint_count'], 2)

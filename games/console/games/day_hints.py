@@ -49,7 +49,9 @@ def _penalty(raw, label: str) -> Decimal:
         penalty = Decimal(value)
     except InvalidOperation as exc:
         raise DayHintsError('{}: штраф должен быть числом'.format(label)) from exc
-    if not penalty.is_finite() or penalty < 0:
+    if not penalty.is_finite():
+        raise DayHintsError('{}: штраф должен быть числом'.format(label))
+    if penalty < 0:
         raise DayHintsError('{}: штраф не может быть отрицательным'.format(label))
     if penalty > MAX_PENALTY:
         raise DayHintsError('{}: слишком большой штраф'.format(label))
@@ -66,6 +68,7 @@ def parse_hints(raw) -> list[HintSpec]:
         raise DayHintsError('Не больше {} подсказок у дня'.format(MAX_HINTS))
     specs: list[HintSpec] = []
     seen_keys: set[str] = set()
+    seen_ids: set[int] = set()
     for index, item in enumerate(raw, start=1):
         label = 'Подсказка #{}'.format(index)
         if not isinstance(item, dict):
@@ -80,6 +83,9 @@ def parse_hints(raw) -> list[HintSpec]:
                 hint_id = int(item['id'])
             except (TypeError, ValueError) as exc:
                 raise DayHintsError('{}: некорректный id'.format(label)) from exc
+            if hint_id in seen_ids:
+                raise DayHintsError('{}: эта подсказка в списке дважды'.format(label))
+            seen_ids.add(hint_id)
         text = str(item.get('text') or '').strip()
         if not text:
             raise DayHintsError('{}: нужен текст'.format(label))
@@ -246,6 +252,10 @@ def sync_hints(task, specs: list[HintSpec]) -> None:
             hint.required_hints.set(wanted)
     if removed:
         _mark_dirty(task)
+        # Hint.save tells open pages about a change; a delete does not.
+        from games.realtime.track_compat import track_task_change
+
+        track_task_change(task)
 
 
 def _differs(current, wanted) -> bool:

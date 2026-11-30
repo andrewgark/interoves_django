@@ -744,7 +744,9 @@ def _simple_daily_share_card_json(game, task, attempts, tg_number, share_host, *
                 **common,
             )
         else:
-            payload = build_advent_share_payload(title=edition_game_title(game), **common)
+            payload = build_advent_share_payload(
+                title=edition_game_title(game), hints=hints, **common,
+            )
     except Exception:
         # The text result still shows; only the picture button is gone.
         import logging

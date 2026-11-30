@@ -649,6 +649,7 @@ def build_advent_share_payload(
     date_value: date | datetime | str | None = None,
     elapsed_seconds: int | None = None,
     attempts: int = 0,
+    hints: int = 0,
     author: str = '',
     locale: str = 'ru',
     headline_style: str = HEADLINE_SOLVED_IN,
@@ -658,9 +659,11 @@ def build_advent_share_payload(
     """Story card of an advent day: the attempts in a ring, as on an alphabetty card.
 
     The task text is a whole puzzle, often with pictures, so it stays off the card.
+    Taken hints go to the stats line, like the text result (none: no line).
     """
     loc = normalize_locale(locale)
     attempt_count = max(0, int(attempts or 0))
+    hint_count = max(0, int(hints or 0))
     display_number = str(number or '').strip()
     payload = _base_payload(
         kind=KIND_ADVENT,
@@ -670,13 +673,14 @@ def build_advent_share_payload(
         elapsed_seconds=elapsed_seconds,
         headline_style=headline_style,
         brand_host=brand_host,
-        extra_stats=(),
+        extra_stats=(_hints_label(hint_count, loc),) if hint_count else (),
         seed=number,
         title_override='{} №{}'.format(title, display_number) if display_number else title,
         play_path=play_path,
     )
     payload['attempts'] = attempt_count
     payload['attempts_word'] = _attempts_word(attempt_count, loc)
+    payload['hint_count'] = hint_count
     author_text = _share_text(author)
     if author_text:
         payload['author'] = author_text
