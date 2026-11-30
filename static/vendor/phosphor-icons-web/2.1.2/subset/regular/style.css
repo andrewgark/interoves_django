@@ -425,6 +425,9 @@
 .ph.ph-ticket:before {
   content: "\e490";
 }
+.ph.ph-tree-evergreen:before {
+  content: "\e6dc";
+}
 .ph.ph-twitter-logo:before {
   content: "\e4ba";
 }

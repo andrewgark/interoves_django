@@ -74,6 +74,7 @@ from games.site.pages.game.progress import (
     _task_group_results_url,
     _task_group_rows_skeleton,
 )
+from games.site.pages.hub.links import members_only_html
 from games.site.session.play_mode import effective_play_mode, personal_play_mode_locked
 from games.site.session.replay import _official_exists, active_replay
 
@@ -543,6 +544,8 @@ def _render_section_game_page(request, game_id):
         tutorial_url = ladder_tutorial_url()
         section_task_groups_rules_html = with_ladder_tutorial_link(section_task_groups_rules_html, tutorial_url)
         section_tutorial_html = with_ladder_tutorial_link(section_tutorial_html, tutorial_url)
+    section_task_groups_rules_html = members_only_html(section_task_groups_rules_html, request.user)
+    section_tutorial_html = members_only_html(section_tutorial_html, request.user)
     return render(request, 'ui/game_page.html', {
         'game': game,
         'task_group_rows': task_group_rows,

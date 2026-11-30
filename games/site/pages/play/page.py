@@ -66,10 +66,10 @@ from games.site.pages import (
     _age_gate_context,
     _anon_key_from_request,
     _borrowed_section_rules_html,
-    _salad_grid_size_text,
     _get_play_mode,
     _project_urls_context,
     _root_project_game_redirect,
+    _salad_grid_size_text,
     _section_tutorial_html_for_game,
     _task_group_live_state_url,
 )
@@ -85,6 +85,7 @@ from games.site.pages.game.progress import (
     _task_group_results_url,
 )
 from games.site.pages.hub.cards import _sections_hub_url
+from games.site.pages.hub.links import members_only_html
 from games.site.pages.results.compute import _public_exclusion_notice
 from games.site.session.play_mode import effective_play_mode, personal_play_mode_locked
 from games.site.session.replay import _official_exists, active_replay
@@ -507,6 +508,7 @@ def task_group_page(
         section_tutorial_html = _borrowed_section_rules_html(game, tasks)
         borrowed_section_rules = bool(section_tutorial_html)
     section_tutorial_html = _salad_grid_size_text(section_tutorial_html, tasks)
+    section_tutorial_html = members_only_html(section_tutorial_html, request.user)
     ctx_dicts = build_task_group_task_context_dicts(
         game, task_group, tasks, team, user, anon_key, mode,
         placement=placement if isinstance(placement, GameTaskGroup) else None,

@@ -33,6 +33,9 @@ VARIANTS = (
 SCAN_EXCLUDE = ('static/vendor/', 'static/design-icon-picker.html', 'var/')
 SCAN_SUFFIXES = ('.html', '.js', '.py', '.css', '.txt', '.md', '.json')
 NAME_RE = re.compile(r'\bph-([a-z0-9]+(?:-[a-z0-9]+)*)')
+# Section metadata names its icon without the prefix ('ph_icon': 'tree-evergreen')
+# and templates add ``ph-`` at render time, so the plain scan misses it.
+PH_ICON_RE = re.compile(r'''\bph_icon['"]?\s*[:=]\s*['"]([a-z0-9]+(?:-[a-z0-9]+)*)['"]''')
 RULE_RE = re.compile(r'(?P<prefix>\.ph(?:-fill)?)\.ph-(?P<name>[a-z0-9-]+):before \{\s*content: "\\(?P<code>[0-9a-f]+)";\s*\}')
 
 
@@ -55,7 +58,8 @@ def used_icon_names(defined: set[str]) -> set[str]:
             text = path.read_text(encoding='utf-8')
         except (UnicodeDecodeError, FileNotFoundError):
             continue
-        names.update(match for match in NAME_RE.findall(text) if match in defined)
+        found = NAME_RE.findall(text) + PH_ICON_RE.findall(text)
+        names.update(match for match in found if match in defined)
     return names
 
 

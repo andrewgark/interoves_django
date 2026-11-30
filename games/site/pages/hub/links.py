@@ -4,6 +4,10 @@ Telegram chat invites are ``members_only``: anonymous visitors (and the bots
 scraping the hub) do not see them; signed-in players do.
 """
 
+import re
+
+from django.utils.safestring import SafeData, mark_safe
+
 MAIN_DESYATOCHKI_PARTICIPANTS_CHAT_URL = 'https://t.me/+-OYo2CDi7RdkZjNi'
 
 MAIN_COMMUNITY_LINKS = [
@@ -53,6 +57,20 @@ def visible_community_links(links: list, user) -> list:
 def members_chat_url(url: str, user):
     """Chat invite URL for signed-in users, ``None`` for anonymous visitors."""
     return url if getattr(user, 'is_authenticated', False) else None
+
+
+_MEMBERS_ONLY_RE = re.compile(r'<!--\s*members-only\s*-->(.*?)<!--\s*/members-only\s*-->', re.S)
+
+
+def members_only_html(html, user):
+    """Rules HTML from the admin with ``<!--members-only-->…<!--/members-only-->``
+    blocks (chat invites) kept for signed-in users and cut for everyone else,
+    so the invite never reaches anonymous visitors or scrapers."""
+    if not html or '-->' not in html:
+        return html
+    keep = getattr(user, 'is_authenticated', False)
+    result = _MEMBERS_ONLY_RE.sub(lambda m: m.group(1) if keep else '', str(html))
+    return mark_safe(result) if isinstance(html, SafeData) else result
 
 
 def project_hub_community_links(project_id: str, user) -> list:
