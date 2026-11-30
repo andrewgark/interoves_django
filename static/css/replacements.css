@@ -301,6 +301,8 @@ html.new-ui-dark .repl-editor {
   width: auto;
   border-radius: var(--control-radius) var(--control-radius) 0 0;
   padding-bottom: calc(0.8rem + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .repl-editor__head {
   display: flex;

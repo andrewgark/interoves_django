@@ -477,6 +477,13 @@
     document.addEventListener('mousedown', onOutsidePointer, true);
     document.addEventListener('touchstart', onOutsidePointer, { capture: true, passive: true });
     global.addEventListener('resize', function () { if (editor) positionEditor(); });
+    if (global.visualViewport) {
+      var onViewport = function () {
+        if (editor && editorEl && !editorEl.hidden && isNarrow()) positionEditor();
+      };
+      global.visualViewport.addEventListener('resize', onViewport);
+      global.visualViewport.addEventListener('scroll', onViewport);
+    }
     return editorEl;
   }
 
@@ -538,9 +545,12 @@
       editorEl.classList.add('is-sheet');
       editorEl.style.top = '';
       editorEl.style.left = '';
+      placeSheet(anchor);
       return;
     }
     editorEl.classList.remove('is-sheet');
+    editorEl.style.bottom = '';
+    editorEl.style.maxHeight = '';
     var rect = anchor.getBoundingClientRect();
     var scrollX = global.pageXOffset || 0;
     var scrollY = global.pageYOffset || 0;
@@ -555,6 +565,33 @@
       : rect.bottom + 6;
     editorEl.style.left = left + 'px';
     editorEl.style.top = (top + scrollY) + 'px';
+  }
+
+  /**
+   * iOS Safari and Android Chrome (resizes-visual) open the soft keyboard
+   * over the layout viewport, so a sheet fixed at bottom: 0 ends up under
+   * the keyboard. Lift it to the bottom of the visual viewport and scroll
+   * the edited slot into the strip left above the sheet.
+   */
+  function placeSheet(anchor) {
+    var vv = global.visualViewport;
+    var visibleTop = vv ? vv.offsetTop : 0;
+    var visibleHeight = vv ? vv.height : global.innerHeight;
+    var keyboard = vv ? Math.max(0, global.innerHeight - visibleTop - visibleHeight) : 0;
+    editorEl.style.bottom = Math.round(keyboard) + 'px';
+    editorEl.style.maxHeight = Math.round(visibleHeight - 8) + 'px';
+    // Reveal on open and when the keyboard height changes, not on every
+    // viewport scroll, so the player can still scroll the text by hand.
+    var revealKey = Math.round(visibleHeight);
+    if (editor.revealedAt === revealKey) return;
+    editor.revealedAt = revealKey;
+    var rect = anchor.getBoundingClientRect();
+    var stripTop = visibleTop + 8;
+    var stripBottom = visibleTop + visibleHeight - editorEl.offsetHeight - 8;
+    var delta = 0;
+    if (rect.bottom > stripBottom) delta = rect.bottom - stripBottom;
+    else if (rect.top < stripTop) delta = rect.top - stripTop;
+    if (Math.abs(delta) > 1) global.scrollBy(0, delta);
   }
 
   function markEditing(on) {
