@@ -1387,6 +1387,333 @@ class SemanticsTests(SimpleTestCase):
                     for guess in ('кто', 'кого'):
                         self.assertNotIn('кома', matching_lemmas(tokens, guess), guess)
 
+    def test_existential_est_uses_case_and_does_not_capture_eating_infinitive(self):
+        existential = (
+            'В каждой команде есть вратарь.',
+            'В каждой команде есть хороший вратарь.',
+            'И есть хороший вратарь.',
+            'Любимая еда есть на столе.',
+            'Еда, и есть на столе.',
+            'Шляпок много, то есть около килограмма.',
+            'Есть сведения, что мухоморы ели сырыми.',
+            'Опыты были. Есть данные о действии.',
+        )
+        eating = (
+            'Пора есть суп.',
+            'Кашу есть ложкой.',
+            'Кашу есть с молоком.',
+            'Есть мухоморы опасно.',
+        )
+        for phrase in existential:
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase)
+                target = next(t for t in tokens if (t.get('surface') or '').lower() == 'есть')
+                self.assertEqual(target['lemma'], 'быть')
+                self.assertNotIn('есть', matching_lemmas(tokens, 'еда'))
+        # A copular «есть» must not drag the eating «ели» along with «был».
+        tokens = tokenize_text('Есть сведения, что мухоморы ели сырыми, то есть без варки.')
+        ate = next(t for t in tokens if t.get('surface') == 'ели')
+        self.assertEqual(ate['lemma'], 'есть')
+        self.assertNotIn('есть', matching_lemmas(tokens, 'был'))
+        self.assertIn('быть', matching_lemmas(tokens, 'был'))
+        self.assertIn('есть', matching_lemmas(tokens, 'поел'))
+        for phrase in eating:
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase)
+                target = next(t for t in tokens if (t.get('surface') or '').lower() == 'есть')
+                self.assertEqual(target['lemma'], 'есть')
+                self.assertNotIn('есть', matching_lemmas(tokens, 'еда'))
+                self.assertIn('есть', matching_lemmas(tokens, 'поесть'))
+
+    @override_settings(CENSORLY_OPEN_PRONOUNS=True)
+    def test_komu_pronoun_is_not_reclassified_across_other_words_or_boundaries(self):
+        from games.puzzles.censorly.article.redact import build_public_view
+
+        for phrase in (
+            'Он знает, кому доверять.', 'К кому обратиться?', 'По кому скучают?',
+            'В доме кому мешали?', 'Глубокую? Кому она нужна?',
+            'Глубокую\nкому передать?', 'В\nкому',
+            'Книгу, знакомую кому угодно.',
+            'Он попал в знакомую кому-то историю.',
+            'Он попал в знакомую кому угодно историю.',
+        ):
+            with self.subTest(phrase=phrase):
+                payload = build_puzzle_payload(wiki_title='Вопрос', body_text=phrase)
+                target = next(t for t in payload['body_tokens'] if fold(t['surface']) == 'кому')
+                view = build_public_view(payload)
+                public = next(t for t in view['body_tokens'] if t['id'] == target['id'])
+                self.assertTrue(public['revealed'])
+                self.assertNotIn('кто', matching_lemmas(payload['body_tokens'], 'кома'))
+
+    def test_article_candidate_tools_use_current_article_index_api(self):
+        from games.puzzles.censorly.offline.tools.candidates.article_candidates import find_open_pairs
+        from games.puzzles.censorly.offline.tools.candidates.near_miss_candidates import find_near_misses
+        from games.puzzles.censorly.text.tokenize import build_puzzle_payload
+
+        payload = build_puzzle_payload(
+            wiki_title='Вода',
+            body_text='Вода была холодной, водный поток быстро исчез.',
+        )
+        pairs, surface_count, _stats = find_open_pairs(
+            payload, include_open=True, root_only=False,
+        )
+        near_misses, near_surface_count, _lemma_count = find_near_misses(payload)
+
+        self.assertGreater(surface_count, 0)
+        self.assertGreater(near_surface_count, 0)
+        self.assertIsInstance(pairs, list)
+        self.assertIsInstance(near_misses, list)
+
+    def test_article_candidate_index_keeps_same_surface_readings_distinct(self):
+        from games.puzzles.censorly.lexical.context import NEM_GERMAN, NEM_PRONOUN
+        from games.puzzles.censorly.lexical.core import fold
+        from games.puzzles.censorly.lexical.match import ANALYZER, MATCHER, ArticleIndex
+        from games.puzzles.censorly.offline.tools.candidates.article_candidates import _article_surfaces
+        from games.puzzles.censorly.text.tokenize import build_puzzle_payload
+
+        payload = build_puzzle_payload(wiki_title='Контекст', body_text='Нем. О нем.')
+        rows, _lemmas = _article_surfaces(payload)
+        entries = tuple(sorted(rows))
+        targets = ArticleIndex(entries, include_pronouns=True)
+        by_entry = {
+            entry: pack for entry, pack in zip(entries, targets.words)
+        }
+        guess = ANALYZER.guess('нем', include_pronouns=True)
+
+        self.assertIn((fold('нем'), NEM_GERMAN.marker), entries)
+        self.assertIn((fold('нем'), NEM_PRONOUN.marker), entries)
+        self.assertEqual(
+            MATCHER.relation(guess, by_entry[(fold('нем'), NEM_GERMAN.marker)]),
+            'exact',
+        )
+        self.assertEqual(
+            MATCHER.relation(guess, by_entry[(fold('нем'), NEM_PRONOUN.marker)]),
+            '',
+        )
+
+    def test_social_family_opens_prefixed_words_and_hyphen_part(self):
+        # Complaint 369 follow-up: социальность, асоциальный and «Социал-» had no root.
+        # «Социал-» keeps pymorphy's stored lemma социала; the reading maps it to социал.
+        tokens = tokenize_text('Социал-демократы, асоциальный тип и социальность.')
+        for guess in ('социализм', 'социальный'):
+            with self.subTest(guess=guess):
+                opened = matching_lemmas(tokens, guess)
+                self.assertTrue({'социала', 'асоциальный', 'социальность'} <= opened, opened)
+        self.assertEqual(matching_lemmas(tokens, 'демократ'), {'демократ'})
+        self.assertEqual(matching_lemmas(tokens, 'общество'), set())
+
+    def test_alchemy_opens_alchemist(self):
+        # Complaint 228 (Нострадамус): алхимия had no root (Tikhonov: ал+хими).
+        tokens = tokenize_text('Алхимик изучал алхимию и алхимические трактаты.')
+        self.assertEqual(
+            matching_lemmas(tokens, 'алхимия'), {'алхимик', 'алхимия', 'алхимический'},
+        )
+        self.assertEqual(matching_lemmas(tokens, 'химия'), set())
+
+    def test_flower_plural_beside_plant_parts_does_not_open_colour(self):
+        # Complaint 367 (Мухомор красный): «цветок» opened «цвета» through
+        # «без листьев, цветов и плодов» stored under the lemma цвет.
+        from games.puzzles.censorly.lexical.match import matching_lemmas
+
+        tokens = tokenize_text('Шляпка красного цвета, без листьев, цветов и плодов.')
+        flower = next(t for t in tokens if t.get('surface') == 'цветов')
+        self.assertEqual(flower['lemma'], 'цветок')
+        self.assertEqual(matching_lemmas(tokens, 'цветок'), {'цветок'})
+        self.assertEqual(matching_lemmas(tokens, 'цвет'), {'цвет'})
+
+        colours = tokenize_text('Грибы бывают разных цветов.')
+        self.assertEqual(next(t for t in colours if t.get('surface') == 'цветов')['lemma'], 'цвет')
+
+    def test_go_past_plural_is_not_the_send_imperative(self):
+        # Complaint 371 (Ярослав Мудрый): «пошли на поляков» was stored under
+        # послать, so «взойти» opened it and, with it, «посланного».
+        from games.puzzles.censorly.lexical.match import matching_lemmas
+
+        tokens = tokenize_text(
+            'Собрали войско и пошли на поляков. Власть была в руках посланного '
+            'с ним наставника. Купцы пришли и нашли товар.'
+        )
+        lemmas = {t['surface']: t['lemma'] for t in tokens if t.get('kind') == 'content'}
+        self.assertEqual(lemmas['пошли'], 'пойти')
+        self.assertEqual(lemmas['пришли'], 'прийти')
+        self.assertEqual(lemmas['нашли'], 'найти')
+        self.assertNotIn('послать', matching_lemmas(tokens, 'взойти'))
+        self.assertIn('пойти', matching_lemmas(tokens, 'идти'))
+        self.assertEqual(matching_lemmas(tokens, 'послать'), {'послать'})
+
+    def test_go_family_splits_by_prefix(self):
+        # Complaint 371 follow-up: every prefixed -йти verb also carried
+        # sense:review_walking, so взойти opened выйти and войти opened пройти.
+        # Walking keeps only plain movement; a prefix keeps its own sense.
+        opened = [
+            ('выйти', 'выход'), ('войти', 'выйти'), ('уйти', 'уходить'),
+            ('прийти', 'приходить'), ('дойти', 'доходить'), ('зайти', 'заход'),
+            ('взойти', 'восход'), ('идти', 'ходить'), ('пойти', 'ходить'),
+            ('ходить', 'выходить'), ('идти', 'выйти'), ('ходить', 'доходить'),
+            ('прийтись', 'приходится'), ('разойтись', 'расхождение'),
+        ]
+        closed = [
+            ('взойти', 'выйти'), ('зайти', 'выйти'), ('выйти', 'пойти'), ('ход', 'выйти'),
+            ('уйти', 'прийти'), ('пройти', 'войти'), ('приходится', 'расход'),
+        ]
+        for guess, target in opened:
+            with self.subTest(guess=guess, target=target):
+                self.assertNotEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
+        for guess, target in closed:
+            with self.subTest(guess=guess, target=target):
+                self.assertEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
+
+    def test_contextual_readings_are_stored_per_article_occurrence(self):
+        from games.puzzles.censorly.lexical.context import (
+            CITY_ABBR,
+            E_ERA,
+            N_ERA,
+            NEM_GERMAN,
+            NEM_PRONOUN,
+            PAGE_ABBR,
+            PO_SOFTWARE,
+            STREET_ABBR,
+            YEAR_ABBR,
+        )
+        from games.puzzles.censorly.lexical.match import matching_lemmas
+
+        payload = build_puzzle_payload(
+            wiki_title='Контекст чтения',
+            body_text=(
+                'ПО и по. Нем. язык не похож на воду. О нем. '
+                'Наша н. э. началась позже. 5 г. назад в г. Москве '
+                'прочитали на стр. 15 и ул. Пушкина. '
+                'Вода стекла с крыши, разбитые стекла лежали рядом. 5 лет.'
+            ),
+        )
+        tokens = payload['body_tokens']
+        by_surface = {}
+        for token in tokens:
+            if token.get('kind') == 'content':
+                by_surface.setdefault(token['surface'], []).append(token)
+
+        self.assertEqual(by_surface['ПО'][0]['lemma'], PO_SOFTWARE.marker)
+        self.assertFalse(by_surface['ПО'][0]['initially_open'])
+        self.assertTrue(any(t['kind'] == 'stop' and t['surface'] == 'по' for t in tokens))
+        self.assertEqual(by_surface['Нем'][0]['lemma'], NEM_GERMAN.marker)
+        self.assertFalse(by_surface['Нем'][0]['initially_open'])
+        self.assertEqual(by_surface['нем'][0]['lemma'], NEM_PRONOUN.marker)
+        self.assertEqual(by_surface['нем'][0]['context_reading'], NEM_PRONOUN.marker)
+        self.assertEqual(by_surface['н'][0]['lemma'], N_ERA.marker)
+        self.assertEqual(by_surface['э'][0]['lemma'], E_ERA.marker)
+        self.assertFalse(by_surface['э'][0]['initially_open'])
+        self.assertEqual(by_surface['г'][0]['lemma'], YEAR_ABBR.marker)
+        self.assertEqual(by_surface['г'][1]['lemma'], CITY_ABBR.marker)
+        self.assertEqual(by_surface['стр'][0]['lemma'], PAGE_ABBR.marker)
+        self.assertEqual(by_surface['ул'][0]['lemma'], STREET_ABBR.marker)
+        self.assertEqual(by_surface['стекла'][0]['lemma'], 'стечь')
+        self.assertEqual(by_surface['стекла'][1]['lemma'], 'стекло')
+        self.assertEqual(by_surface['лет'][0]['lemma'], 'год')
+
+        article_tokens = payload['title_tokens'] + tokens
+        self.assertIn(PO_SOFTWARE.marker, matching_lemmas(article_tokens, 'по'))
+        self.assertNotIn(PO_SOFTWARE.marker, matching_lemmas(article_tokens, 'программное'))
+        self.assertEqual(
+            matching_lemmas(article_tokens, 'нем'),
+            {NEM_GERMAN.marker},
+        )
+        self.assertIn(NEM_GERMAN.marker, matching_lemmas(article_tokens, 'немецкий'))
+        self.assertNotIn(NEM_PRONOUN.marker, matching_lemmas(article_tokens, 'немецкий'))
+        self.assertIn(NEM_PRONOUN.marker, matching_lemmas(article_tokens, 'него'))
+        self.assertNotIn(NEM_GERMAN.marker, matching_lemmas(article_tokens, 'него'))
+        self.assertIn(N_ERA.marker, matching_lemmas(article_tokens, 'наша'))
+        self.assertIn(E_ERA.marker, matching_lemmas(article_tokens, 'эра'))
+        self.assertIn(E_ERA.marker, matching_lemmas(article_tokens, 'эры'))
+        self.assertIn(E_ERA.marker, matching_lemmas(article_tokens, 'э'))
+        self.assertIn(YEAR_ABBR.marker, matching_lemmas(article_tokens, 'год'))
+        self.assertIn(CITY_ABBR.marker, matching_lemmas(article_tokens, 'город'))
+        self.assertIn(PAGE_ABBR.marker, matching_lemmas(article_tokens, 'страница'))
+        self.assertIn(STREET_ABBR.marker, matching_lemmas(article_tokens, 'улица'))
+        self.assertIn('стечь', matching_lemmas(article_tokens, 'течение'))
+        self.assertNotIn('стекло', matching_lemmas(article_tokens, 'течение'))
+
+    def test_contextual_token_readings_rebuild_from_old_article_snapshot(self):
+        from games.puzzles.censorly.ids import CENSORLY_SPLITTER_VERSION
+        from games.puzzles.censorly.lexical.context import PO_SOFTWARE
+        from games.puzzles.censorly.text.tokenize import resolve_puzzle_payload
+
+        old = build_puzzle_payload(wiki_title='ПО', body_text='ПО')
+        old['splitter_version'] = CENSORLY_SPLITTER_VERSION - 1
+        old['body_tokens'][0].update({'kind': 'stop', 'lemma': 'по'})
+
+        refreshed = resolve_puzzle_payload(old)
+
+        self.assertEqual(refreshed['splitter_version'], CENSORLY_SPLITTER_VERSION)
+        self.assertEqual(refreshed['body_tokens'][0]['kind'], 'content')
+        self.assertEqual(refreshed['body_tokens'][0]['lemma'], PO_SOFTWARE.marker)
+
+    def test_n_in_n_era_context_uses_our_lemma_only_there(self):
+        from games.puzzles.censorly.lexical.match import ANALYZER, MATCHER, build_article_analysis
+        from games.puzzles.censorly.text.tokenize import tokenize_text
+
+        analysis = build_article_analysis(
+            tokenize_text('Наша н. э.'),
+            include_pronouns=False,
+            cache_index=False,
+        )
+        target = next(
+            pack for surface, pack in zip(
+                analysis['index'].surfaces, analysis['index'].words,
+            ) if surface == 'н'
+        )
+        self.assertIn((643, 'наш'), target.lexemes)
+        self.assertTrue(target.roots)
+        self.assertEqual(
+            MATCHER.relation(ANALYZER.guess('Наша', include_pronouns=False), target),
+            'lexeme',
+        )
+
+        standalone = build_article_analysis(
+            tokenize_text('н'), include_pronouns=False, cache_index=False,
+        )
+        target = standalone['index'].words[0]
+        self.assertNotIn((643, 'наш'), target.lexemes)
+        self.assertEqual(
+            MATCHER.relation(ANALYZER.guess('Наша', include_pronouns=False), target),
+            '',
+        )
+
+    def test_valid_adverb_verb_homographs_remain_open(self):
+        for adverb, verb in (
+            ('стоя', 'стоить'),
+            ('стоя', 'стоять'),
+            ('сидя', 'сидеть'),
+        ):
+            with self.subTest(adverb=adverb, verb=verb):
+                self.assertTrue(opens(adverb, verb))
+                self.assertTrue(opens(verb, adverb))
+
+    def test_almost_and_in_vain_are_not_honor_or_seeing_roots(self):
+        for left, right in (('почти', 'почтить'), ('зря', 'зреть')):
+            with self.subTest(left=left, right=right):
+                self.assertFalse(opens(left, right))
+                self.assertFalse(opens(right, left))
+
+    def test_invalid_um_as_umeret_reading_does_not_open_mind(self):
+        readings = readings_of('ум')
+        self.assertEqual(
+            {(item.lemma, item.pos) for item in readings},
+            {('ум', 'NOUN')},
+        )
+        self.assertEqual(explain('смерть', 'ум'), '')
+        self.assertEqual(explain('смерть', 'умом'), '')
+        self.assertNotIn(
+            'ум',
+            matching_lemmas(
+                [{'kind': 'content', 'surface': 'ум', 'lemma': 'ум'}],
+                'смерть',
+            ),
+        )
+        # Excluding the impossible surface reading must not disconnect the
+        # actual verb or its valid inflected forms from the death root.
+        self.assertEqual(explain('смерть', 'умереть'), 'root')
+        self.assertEqual(explain('смерть', 'умер'), 'root')
+
     def test_mer_is_measures_not_archaic_past_of_meret(self):
         self.assertEqual(
             {(item.lemma, item.pos) for item in readings_of('мер')},
