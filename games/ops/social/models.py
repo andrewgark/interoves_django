@@ -13,12 +13,14 @@ class SocialQueuePost(models.Model):
     SOURCE_GAME = 'game'
     SOURCE_WORD_SALAD = 'word_salad'
     SOURCE_CENSORLY = 'censorly'
+    SOURCE_ADVENT = 'advent'
     SOURCE_CHOICES = (
         (SOURCE_MANUAL, 'Manual'),
         (SOURCE_LADDER, 'Ladder'),
         (SOURCE_GAME, 'Game'),
         (SOURCE_WORD_SALAD, 'Word salad'),
         (SOURCE_CENSORLY, 'Censorly'),
+        (SOURCE_ADVENT, 'Advent'),
     )
 
     STATUS_PENDING = 'pending'

@@ -45,7 +45,9 @@ from games.ops.telegram.transport.mtproto import telegram_user_configured
 logger = logging.getLogger('application')
 
 # Tick order is the historical cron order, which is not the registry order.
-CHANNEL_TICK_ORDER = ('ladder', 'salad', 'censorly')
+CHANNEL_TICK_ORDER = ('ladder', 'salad', 'censorly', 'advent')
+# Posters of scheduled sections outside the daily game registry (the advent).
+SECTION_CHANNEL_POSTS = ('advent',)
 
 
 @dataclass(frozen=True)
@@ -88,6 +90,8 @@ class ChannelPostSpec:
     missing_today_message: str
     preview_success: str
     preview_render_failed_log: str
+    # False keeps the post on Telegram only (no X, Instagram or Threads).
+    other_networks: bool = True
 
     def process_tick(self, now: datetime | None = None) -> dict[str, int]:
         return process_channel_tick(self, now=now)
@@ -119,7 +123,7 @@ def iter_channel_posts() -> tuple[ChannelPostSpec, ...]:
         for definition in DAILY_GAME_REGISTRY.all()
         if definition.channel_post_key
     }
-    if declared != set(CHANNEL_TICK_ORDER):
+    if declared != set(CHANNEL_TICK_ORDER) - set(SECTION_CHANNEL_POSTS):
         raise ValueError(
             'daily channel posts {} do not match the tick order {}'.format(
                 sorted(declared),
@@ -165,7 +169,7 @@ def _queue_other_networks(post: SocialQueuePost, run_at: datetime, *, force: boo
 
 
 def _finish_other_networks(spec: ChannelPostSpec, post: SocialQueuePost, *, force: bool = False) -> None:
-    if not post.telegram_ok:
+    if not post.telegram_ok or not spec.other_networks:
         return
     run_at = post.telegram_scheduled_for or (
         spec.publish_at(post.ladder_date) if post.ladder_date else None
@@ -345,7 +349,7 @@ def schedule_channel_post(
         except Exception:
             logger.exception(spec.admin_preview_failed_log)
 
-    if post.telegram_ok:
+    if post.telegram_ok and spec.other_networks:
         if immediate:
             publish_twitter(post, force=force)
             publish_instagram(post, force=force)

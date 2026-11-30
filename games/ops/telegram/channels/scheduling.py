@@ -661,6 +661,7 @@ def process_game_announcements(now=None) -> dict[str, int]:
         stats['ladder_scheduled'] = 0
         stats['salad_scheduled'] = 0
         stats['censorly_scheduled'] = 0
+        stats['advent_scheduled'] = 0
         stats['daily_review_sent'] = 0
         stats['alphabetty_buffer_added'] = 0
         stats['social_queue'] = {'shadow': 1}
