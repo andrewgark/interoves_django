@@ -120,11 +120,8 @@ def resolve_today_advent(now: datetime | None = None) -> TodayAdvent | None:
 def build_caption(edition: TodayAdvent) -> str:
     return '\n'.join((
         '🎄 <b>Advent Puzzle Hunt, Day {}</b>'.format(edition.number),
-        '<b>{}</b>'.format(_escape(puzzle_title(edition.link))),
         '',
-        'A new puzzle every day from December 1 to 25. '
-        'No instructions: find the pattern, get a word or a short phrase. '
-        'Puzzles and answers are in English.',
+        '<b>{}</b>'.format(_escape(puzzle_title(edition.link))),
         '',
         edition.play_url,
     ))
