@@ -159,7 +159,7 @@
              href="{% url 'new_pay_hub' %}"
              data-tooltip="Билеты, подписка и донаты" aria-label="Оплата и поддержка"
              {% if un == 'new_pay_hub' or un == 'ui_pay_hub' %}aria-current="page"{% elif un == 'new_pay' or un == 'ui_pay' or un == 'new_subscription' or un == 'ui_subscription' or un == 'donate' %}aria-current="true"{% endif %}>
-            <i class="ph ph-wallet" aria-hidden="true"></i><span class="new-nav__quick-label">Оплата</span>
+            <i class="ph ph-wallet" aria-hidden="true"></i>
           </a>
         {% endif %}
         {% if user.is_authenticated and notifications_enabled %}
@@ -200,35 +200,56 @@
             <i class="ph ph-clock" aria-hidden="true"></i>
             <span data-clock-text>--:--:--</span>
           </span>
-          <div class="new-theme-switch" role="group" aria-label="Тема оформления">
-            <button type="button" class="new-theme-switch__btn" data-theme-choice="light" data-tooltip="Светлая тема" aria-label="Светлая тема" aria-pressed="false">
-              <i class="ph ph-sun" aria-hidden="true"></i>
+          <div class="new-theme-pop" data-theme-pop>
+            <button type="button" class="new-nav__quick new-theme-pop__toggle" data-theme-pop-toggle
+                    aria-label="Тема оформления"
+                    aria-haspopup="true" aria-expanded="false" aria-controls="new-theme-pop-menu">
+              <i class="ph ph-monitor" data-theme-pop-icon aria-hidden="true"></i>
             </button>
-            <button type="button" class="new-theme-switch__btn" data-theme-choice="dark" data-tooltip="Тёмная тема" aria-label="Тёмная тема" aria-pressed="false">
-              <i class="ph ph-moon" aria-hidden="true"></i>
-            </button>
-            <button type="button" class="new-theme-switch__btn" data-theme-choice="auto" data-tooltip="Как в системе" aria-label="Как в системе" aria-pressed="false">
-              <i class="ph ph-monitor" aria-hidden="true"></i>
-            </button>
+            <div id="new-theme-pop-menu" class="new-theme-pop__menu" role="group" aria-label="Тема оформления" data-theme-pop-menu hidden>
+              <button type="button" class="new-theme-pop__opt" data-theme-choice="light" aria-pressed="false">
+                <i class="ph ph-sun" aria-hidden="true"></i> Светлая
+              </button>
+              <button type="button" class="new-theme-pop__opt" data-theme-choice="dark" aria-pressed="false">
+                <i class="ph ph-moon" aria-hidden="true"></i> Тёмная
+              </button>
+              <button type="button" class="new-theme-pop__opt" data-theme-choice="auto" aria-pressed="false">
+                <i class="ph ph-monitor" aria-hidden="true"></i> Как в системе
+              </button>
+            </div>
           </div>
           {% if play_mode and user.is_authenticated %}
             {% if lock_personal_play_mode %}
-              <span class="new-mode-toggle new-mode-toggle--locked" data-tooltip="В турнирной игре доступен только командный режим."><i class="ph ph-users" aria-hidden="true"></i> В команде</span>
+              <span class="new-mode-toggle new-mode-toggle--locked" data-tooltip="В турнирной игре доступен только командный режим."><i class="ph ph-users" aria-hidden="true"></i> <span class="new-mode-toggle__label">В команде</span></span>
             {% elif play_mode == 'personal' and not user.profile.team_on %}
-              <span class="new-mode-toggle new-mode-toggle--locked" data-tooltip="Чтобы перейти в командный режим, сначала создайте команду или вступите в неё."><i class="ph ph-user" aria-hidden="true"></i> Лично</span>
+              <span class="new-mode-toggle new-mode-toggle--locked" data-tooltip="Чтобы перейти в командный режим, сначала создайте команду или вступите в неё."><i class="ph ph-user" aria-hidden="true"></i> <span class="new-mode-toggle__label">Лично</span></span>
             {% elif play_mode == 'team' %}
-              <a class="new-mode-toggle" data-tooltip="Сейчас: режим «В команде» — решения и подсказки общие для вашей команды. Нажмите, чтобы переключиться на личный режим." href="{% url 'new_set_play_mode' %}?mode=personal&project={{ play_mode_project_id|urlencode }}&next={{ request.get_full_path|urlencode }}"><i class="ph ph-users" aria-hidden="true"></i> В команде</a>
+              <a class="new-mode-toggle" data-tooltip="Сейчас: режим «В команде» — решения и подсказки общие для вашей команды. Нажмите, чтобы переключиться на личный режим." href="{% url 'new_set_play_mode' %}?mode=personal&project={{ play_mode_project_id|urlencode }}&next={{ request.get_full_path|urlencode }}"><i class="ph ph-users" aria-hidden="true"></i> <span class="new-mode-toggle__label">В команде</span></a>
             {% else %}
-              <a class="new-mode-toggle" data-tooltip="Сейчас: личный режим — решения и подсказки только для вас в этом браузере/аккаунте. Нажмите, чтобы переключиться на режим «В команде»." href="{% url 'new_set_play_mode' %}?mode=team&project={{ play_mode_project_id|urlencode }}&next={{ request.get_full_path|urlencode }}"><i class="ph ph-user" aria-hidden="true"></i> Лично</a>
+              <a class="new-mode-toggle" data-tooltip="Сейчас: личный режим — решения и подсказки только для вас в этом браузере/аккаунте. Нажмите, чтобы переключиться на режим «В команде»." href="{% url 'new_set_play_mode' %}?mode=team&project={{ play_mode_project_id|urlencode }}&next={{ request.get_full_path|urlencode }}"><i class="ph ph-user" aria-hidden="true"></i> <span class="new-mode-toggle__label">Лично</span></a>
             {% endif %}
           {% endif %}
           {% if user.is_authenticated %}
-            <a href="{% if ui_project_base %}{{ ui_project_profile_url }}{% else %}{% url 'new_profile' %}{% endif %}" {% if un == 'project_profile' or un == 'new_profile' or un == 'project_profile_reports' or un == 'new_profile_reports' or un == 'project_profile_report_detail' or un == 'new_profile_report_detail' %}aria-current="page"{% endif %}>Профиль{% if has_unread_feedback %} <span class="new-nav__inline-badge" aria-label="есть непрочитанный ответ"></span>{% endif %}</a>
-            <a href="{% if ui_project_base %}{{ ui_project_team_url }}{% else %}{% url 'new_team' %}{% endif %}" {% if un == 'project_team' or un == 'project_team_join_page' or un == 'project_team_create' or un == 'new_team' or un == 'new_team_join_page' or un == 'new_team_create' %}aria-current="page"{% endif %}>Команда</a>
+            <a class="new-nav__quick" href="{% if ui_project_base %}{{ ui_project_profile_url }}{% else %}{% url 'new_profile' %}{% endif %}"
+               data-tooltip="Профиль" aria-label="Профиль{% if has_unread_feedback %}: есть непрочитанный ответ{% endif %}"
+               {% if un == 'project_profile' or un == 'new_profile' or un == 'project_profile_reports' or un == 'new_profile_reports' or un == 'project_profile_report_detail' or un == 'new_profile_report_detail' %}aria-current="page"{% endif %}>
+              <i class="ph ph-user" aria-hidden="true"></i>{% if has_unread_feedback %}<span class="new-nav__badge" aria-hidden="true"></span>{% endif %}
+            </a>
+            <a class="new-nav__quick" href="{% if ui_project_base %}{{ ui_project_team_url }}{% else %}{% url 'new_team' %}{% endif %}"
+               data-tooltip="Команда" aria-label="Команда"
+               {% if un == 'project_team' or un == 'project_team_join_page' or un == 'project_team_create' or un == 'new_team' or un == 'new_team_join_page' or un == 'new_team_create' %}aria-current="page"{% endif %}>
+              <i class="ph ph-users-three" aria-hidden="true"></i>
+            </a>
             {% if not ui_project_base %}
-            <a href="{% url 'new_friends' %}" {% if un == 'new_friends' or un == 'ui_friends' %}aria-current="page"{% endif %}>Друзья{% if friend_requests_count %} <span class="new-nav__inline-badge" aria-label="новые заявки в друзья"></span>{% endif %}</a>
+            <a class="new-nav__quick" href="{% url 'new_friends' %}"
+               data-tooltip="Друзья" aria-label="Друзья{% if friend_requests_count %}: новые заявки{% endif %}"
+               {% if un == 'new_friends' or un == 'ui_friends' %}aria-current="page"{% endif %}>
+              <i class="ph ph-handshake" aria-hidden="true"></i>{% if friend_requests_count %}<span class="new-nav__badge" aria-hidden="true"></span>{% endif %}
+            </a>
             {% endif %}
-            <a href="{% url 'logout' %}?next={{ request.path|urlencode }}">Выйти</a>
+            <a class="new-nav__quick new-nav__quick--muted" href="{% url 'logout' %}?next={{ request.path|urlencode }}" data-tooltip="Выйти" aria-label="Выйти">
+              <i class="ph ph-sign-out" aria-hidden="true"></i>
+            </a>
           {% else %}
           <button type="button" class="new-nav__loginbtn" data-login-open>Войти</button>
           <noscript><a href="/accounts/login/?next={{ request.path|urlencode }}">Войти</a></noscript>
@@ -276,7 +297,7 @@
           {% with un=request.resolver_match.url_name %}
           <a class="new-nav__drawer-link" href="{% if ui_project_base %}{{ ui_project_profile_url }}{% else %}{% url 'new_profile' %}{% endif %}" {% if un == 'project_profile' or un == 'new_profile' %}aria-current="page"{% endif %}><i class="ph ph-user" aria-hidden="true"></i> Профиль{% if has_unread_feedback %} <span class="new-nav__inline-badge" aria-hidden="true"></span>{% endif %}</a>
           <a class="new-nav__drawer-link" href="{% if ui_project_base %}{{ ui_project_reports_url }}{% else %}{% url 'new_profile_reports' %}{% endif %}" {% if un == 'project_profile_reports' or un == 'new_profile_reports' or un == 'project_profile_report_detail' or un == 'new_profile_report_detail' %}aria-current="page"{% endif %}><i class="ph ph-bug" aria-hidden="true"></i> Мои обращения</a>
-          <a class="new-nav__drawer-link" href="{% if ui_project_base %}{{ ui_project_team_url }}{% else %}{% url 'new_team' %}{% endif %}" {% if un == 'project_team' or un == 'project_team_join_page' or un == 'project_team_create' or un == 'new_team' or un == 'new_team_join_page' or un == 'new_team_create' %}aria-current="page"{% endif %}><i class="ph ph-users" aria-hidden="true"></i> Команда</a>
+          <a class="new-nav__drawer-link" href="{% if ui_project_base %}{{ ui_project_team_url }}{% else %}{% url 'new_team' %}{% endif %}" {% if un == 'project_team' or un == 'project_team_join_page' or un == 'project_team_create' or un == 'new_team' or un == 'new_team_join_page' or un == 'new_team_create' %}aria-current="page"{% endif %}><i class="ph ph-users-three" aria-hidden="true"></i> Команда</a>
           {% if not ui_project_base %}
           <a class="new-nav__drawer-link" href="{% url 'new_friends' %}" {% if un == 'new_friends' or un == 'ui_friends' %}aria-current="page"{% endif %}><i class="ph ph-handshake" aria-hidden="true"></i> Друзья{% if friend_requests_count %} <span class="new-nav__inline-badge" aria-hidden="true"></span>{% endif %}</a>
           {% endif %}
@@ -1128,6 +1149,36 @@
         var on = v === mode;
         btn.classList.toggle('is-active', on);
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      var icon = document.querySelector('[data-theme-pop-icon]');
+      if (icon) {
+        icon.className = 'ph ph-' + ({ light: 'sun', dark: 'moon' }[mode] || 'monitor');
+      }
+    }
+    var pop = document.querySelector('[data-theme-pop]');
+    var popBtn = pop && pop.querySelector('[data-theme-pop-toggle]');
+    var popMenu = pop && pop.querySelector('[data-theme-pop-menu]');
+    function setPopOpen(open) {
+      if (!popMenu) return;
+      popMenu.hidden = !open;
+      popBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    if (popBtn && popMenu) {
+      popBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setPopOpen(popMenu.hidden);
+      });
+      popMenu.addEventListener('click', function (e) {
+        if (e.target.closest('[data-theme-choice]')) setPopOpen(false);
+      });
+      document.addEventListener('click', function (e) {
+        if (!popMenu.hidden && !pop.contains(e.target)) setPopOpen(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !popMenu.hidden) {
+          setPopOpen(false);
+          popBtn.focus();
+        }
       });
     }
     document.querySelectorAll('[data-theme-choice]').forEach(function (btn) {

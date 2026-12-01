@@ -350,6 +350,118 @@ html.new-ui-dark body.new-ui {
   position: relative;
 }
 
+/* Desktop account links (profile, team, friends, logout) are icon buttons:
+   text labels pushed the logged-in nav onto two rows. Names via tooltip. */
+.new-nav__links {
+  gap: 0.35rem;
+}
+
+.new-nav__links .new-nav__quick {
+  display: inline-flex;
+  padding: 0;
+}
+
+.new-nav__links .new-nav__quick--muted:not(:hover):not(:focus-visible) {
+  color: var(--muted);
+}
+
+/* Narrow desktop: the full logged-in row (sections + account icons + clock)
+   only just misses one line, so drop the wordmark beside the logo, as on phones.
+   920px must match `--new-break-wide`. */
+@media (min-width: 920px) and (max-width: 1199px) {
+  .new-nav__brand-text {
+    display: none;
+  }
+  .new-nav__sections {
+    gap: 0.35rem 0.4rem;
+  }
+}
+
+/* With the play-mode chip the row still misses by its label: icon only there
+   (the tooltip names the mode). */
+@media (min-width: 920px) and (max-width: 1023px) {
+  .new-nav__links .new-mode-toggle {
+    padding: 0.2rem 0.5rem;
+  }
+  .new-nav__links .new-mode-toggle__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
+/* Theme: one button showing the current mode; the three choices drop down. */
+.new-theme-pop {
+  position: relative;
+  display: inline-flex;
+}
+
+.new-theme-pop__menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  min-width: 11rem;
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.new-theme-pop__menu[hidden] {
+  display: none;
+}
+
+.new-theme-pop__opt {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border: none;
+  border-radius: var(--control-radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.new-theme-pop__opt .ph {
+  color: var(--muted);
+  font-size: 1.1em;
+}
+
+.new-theme-pop__opt:hover {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+.new-theme-pop__opt.is-active {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+}
+
+.new-theme-pop__opt.is-active .ph {
+  color: var(--accent);
+}
+
+.new-theme-pop__opt:focus {
+  outline: none;
+}
+
+.new-theme-pop__opt:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 .new-nav__links a {
   color: var(--muted);
   text-decoration: none;
@@ -1277,6 +1389,18 @@ html.new-ui-dark body.new-ui {
   align-items: center;
   gap: 0;
   padding: 0.35rem 0.3rem;
+  color: var(--muted);
+  text-decoration: none;
+  border-radius: var(--control-radius);
+}
+
+.new-nav__section:focus {
+  outline: none;
+}
+
+.new-nav__section:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 /* Section shortcuts: icon-only; name via title/aria-label */
@@ -1315,7 +1439,7 @@ html.new-ui-dark body.new-ui {
 .new-nav__end {
   display: flex;
   align-items: center;
-  gap: 0.35rem 1rem;
+  gap: 0.35rem;
   margin-left: auto;
 }
 
@@ -14273,7 +14397,7 @@ button.new-word-salad__hint-btn:disabled {
 
 /* ── Payments hub (/pay/) and the wallet button in the nav ─────────────── */
 /* The wallet is the first item of .new-nav__end and, unlike the other quick
-   buttons, stays visible on wide screens — with a short text label there. */
+   buttons, stays visible on wide screens (icon only, like the rest). */
 .new-nav__quick.new-nav__quick--pay {
   display: inline-flex;
   order: -1;
@@ -14289,24 +14413,6 @@ button.new-word-salad__hint-btn:disabled {
   color: #1a1a1a;
 }
 
-.new-nav__quick-label {
-  display: none;
-}
-
-/* The label only where the logged-in nav still fits on one line with it;
-   between 920 and 1280px the text links already fill the row. */
-@media (min-width: 1280px) {
-  .new-nav__quick.new-nav__quick--pay {
-    width: auto;
-    gap: 0.35rem;
-    padding: 0 0.7rem;
-    font-size: 0.9rem;
-    font-weight: 600;
-  }
-  .new-nav__quick--pay .new-nav__quick-label {
-    display: inline;
-  }
-}
 
 .new-pay-hub__status {
   display: flex;
