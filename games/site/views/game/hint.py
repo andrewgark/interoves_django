@@ -30,6 +30,19 @@ def _is_salad_move(post):
     return bool(post.get('action') or post.get('word_index') not in (None, ''))
 
 
+def _solved_officially(ctx):
+    """The task is solved in the official game: a hint now only shows its text.
+
+    ``create_hint_attempt`` records it as not a real request, so it costs no
+    points and changes no result; there is no need to start a replay for it.
+    """
+    from games.models import Attempt
+
+    return Attempt.manager.get_attempts_info(
+        ctx.team, ctx.task, user=ctx.user, anon_key=ctx.anon_key, game=ctx.game,
+    ).is_solved()
+
+
 def process_send_hint_attempt(request, task_id):
     task = get_public_task_or_404(task_id)
     if task.task_type == 'word_salad' and _is_salad_move(request.POST):
@@ -44,7 +57,7 @@ def process_send_hint_attempt(request, task_id):
         from games.puzzles.markers.autohint import AutohintPuzzle
         raise InvalidFormException(AutohintPuzzle.manual_hint_message())
 
-    if replay_slot is None and official_game_completed(ctx):
+    if replay_slot is None and official_game_completed(ctx) and not _solved_officially(ctx):
         return dict(REPLAY_REQUIRED)
 
     hint_number = str(request.POST.get('hint_number', '')).strip()

@@ -169,6 +169,28 @@ class AdventHintsPlayerTests(TestCase):
         self.assertContains(page, '💡')
         self.assertContains(page, '1 подсказка')
 
+    def test_hint_after_solving_just_shows_its_text(self):
+        _advent_game(start='2020-12-01T00:00:00+03:00')
+        console = console_for(ADVENT_GAME_ID)
+        item = _advent_day(1, answers='ёлка')
+        console.update(item['link_id'], hints=[_hint('n1', '<p>Это дерево</p>', penalty='2')])
+        task = Task.objects.get(task_group_id=item['task_group_id'])
+        client = Client()
+        client.force_login(_user('advent_hint_after'))
+        response = client.post('/send_attempt/{}/'.format(task.pk), {'text': 'ёлка', 'game_id': 'advent'})
+        self.assertEqual(response.json().get('attempt_status'), 'Ok')
+        response = client.post('/send_hint_attempt/{}/'.format(task.pk), {'hint_number': '1', 'game_id': 'advent'})
+        self.assertEqual(response.json()['status'], 'ok', response.content)
+        taken = HintAttempt.objects.get(hint__task=task)
+        self.assertIsNone(taken.replay_slot_id)
+        self.assertFalse(taken.is_real_request)
+        self.assertContains(client.get('/advent/1/'), 'Это дерево')
+        attempt = Attempt.manager.get(task=task)
+        info = Attempt.manager.get_attempts_info(
+            None, task, user=attempt.user, game=Game.objects.get(pk=ADVENT_GAME_ID),
+        )
+        self.assertEqual(info.get_result_points(), Decimal('10'))
+
     def test_advent_share_card_names_taken_hints_only(self):
         from games.daily.page.share.card import build_advent_share_payload
 
