@@ -155,6 +155,22 @@ class SharedCookieTests(TestCase):
             response = self.get()
         self.assertNotIn(ANON_COOKIE_NAME, response.cookies)
 
+    def test_equal_values_skip_the_lookups(self):
+        key = self._logged_in_session_key()
+        guest = new_anonymous_key()
+        self.client.cookies[SESSION] = key
+        self.client.cookies[LEGACY_SESSION_COOKIE_NAME] = key
+        self.client.cookies[ANON_COOKIE_NAME] = guest
+        self.client.cookies[LEGACY_ANON_COOKIE_NAME] = guest
+        with patch('games.site.http.middleware.shared_cookies._session_user_id') as session_lookup, \
+                patch('games.site.http.middleware.shared_cookies._key_has_history') as history:
+            response = self.get()
+        session_lookup.assert_not_called()
+        history.assert_not_called()
+        self.assertTrue(response.wsgi_request.user.is_authenticated)
+        self.assert_legacy_deleted(response, LEGACY_SESSION_COOKIE_NAME)
+        self.assert_legacy_deleted(response, LEGACY_ANON_COOKIE_NAME)
+
     def test_new_visitor_gets_shared_cookies(self):
         response = self.get('ru.interoves.com')
         self.assertEqual(response.cookies[ANON_COOKIE_NAME]['domain'], 'interoves.com')

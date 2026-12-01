@@ -116,7 +116,7 @@ def adopt_legacy_cookies(request) -> _Migration:
     if legacy is not None:
         migration.legacy_names.append(LEGACY_SESSION_COOKIE_NAME)
         current = cookies.get(settings.SESSION_COOKIE_NAME)
-        if legacy and (not current or _prefer_legacy_session(current, legacy)):
+        if legacy and legacy != current and (not current or _prefer_legacy_session(current, legacy)):
             cookies[settings.SESSION_COOKIE_NAME] = legacy
             migration.session = True
 
@@ -127,7 +127,7 @@ def adopt_legacy_cookies(request) -> _Migration:
             migration.legacy_names.append(name)
     if legacy_key:
         current = cookies.get(ANON_COOKIE_NAME)
-        if not current or _prefer_legacy_anon(current, legacy_key, legacy_sig or ''):
+        if legacy_key != current and (not current or _prefer_legacy_anon(current, legacy_key, legacy_sig or '')):
             cookies[ANON_COOKIE_NAME] = legacy_key
             if legacy_sig:
                 cookies[ANON_SIG_COOKIE_NAME] = legacy_sig
@@ -173,6 +173,13 @@ def finish_migration(request, response, migration: _Migration) -> None:
     for name in migration.legacy_names:
         if name not in response.cookies:
             response.delete_cookie(name, path='/')
+    if migration.legacy_names:
+        # One line per browser and host: shows when the legacy cookies (and
+        # the Cloudflare rule's exclusions for them) can be retired.
+        logger.info(
+            'shared_cookie_migration legacy=%s adopted_session=%s adopted_anon=%s',
+            ','.join(migration.legacy_names), migration.session, migration.anon,
+        )
 
 
 def scope_shared_cookies(request, response) -> None:
