@@ -886,11 +886,20 @@ class DailyStatisticsTests(TestCase):
             result=PlayerCompletedGame.RESULT_SOLVED,
         )
 
-        data = build_daily_statistics(game, tg)
+        with self.assertLogs('games.daily.timing.statistics', level='INFO') as logs:
+            data = build_daily_statistics(game, tg)
 
         # The hint is only in the first step: the whole history is folded.
         self.assertEqual(data['summary']['without_hints_percent'], 0.0)
         self.assertEqual(data['last_words'], [{'word': 'собачки', 'players': 1}])
+        # The build log splits the worker's time (CPU, GC, rows, phases).
+        line = next(line for line in logs.output if 'daily_statistics_build ' in line)
+        for field in ('cpu_ms=', 'gc_ms=', 'gc_runs=', 'sql_rows='):
+            self.assertIn(field, line)
+        phases = line.split('phases=')[1]
+        for phase in ('actors:', 'task:', 'censorly_fallback_states:', 'censorly_title_lemmas:',
+                      'censorly_minimum_attempts:', 'censorly_players:', 'rest:'):
+            self.assertIn(phase, phases)
 
     def test_censorly_attempt_distribution_includes_wrong_guesses(self):
         game = Game.objects.filter(id='censorly', project=self.project).first()

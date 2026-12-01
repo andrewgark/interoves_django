@@ -1,8 +1,10 @@
 """Aggregated post-completion statistics for the three daily games."""
 
+import gc
 import json
 import logging
 import re
+import threading
 import time
 import uuid
 from collections import Counter, defaultdict
@@ -122,39 +124,90 @@ def _release_build_lock(cache, lock_key, lock_token):
         cache.delete(lock_key)
 
 
+# Per-build phase timings (``_build_phase``), logged with the build. Builds
+# run one per thread, so the current build's phases live in a thread local.
+_build_trace = threading.local()
+
+
+def _build_phase(name):
+    """Close the current build's running phase under ``name``."""
+    trace = getattr(_build_trace, 'value', None)
+    if trace is None:
+        return
+    now = time.perf_counter()
+    trace['phases'].append((name, (now - trace['mark']) * 1000))
+    trace['mark'] = now
+
+
 def _build_daily_statistics_observed(game, task_group, *, published_at=None):
-    """Run one canonical build and record its database cost without SQL text."""
+    """Run one canonical build and record its cost without SQL text.
+
+    Besides wall time and SQL it logs CPU time (wall time far above CPU time
+    means the process waited, e.g. on a throttled CPU), garbage-collector
+    pauses, rows read and the build's own phases.
+    """
     query_count = 0
     query_seconds = 0.0
+    query_rows = 0
+    gc_seconds = 0.0
+    gc_runs = 0
+    gc_started = None
     started = time.perf_counter()
+    cpu_started = time.process_time()
+    trace = {'phases': [], 'mark': started}
 
     def observe(execute, sql, params, many, context):
-        nonlocal query_count, query_seconds
+        nonlocal query_count, query_seconds, query_rows
         query_count += 1
         query_started = time.perf_counter()
         try:
             return execute(sql, params, many, context)
         finally:
             query_seconds += time.perf_counter() - query_started
+            rowcount = getattr(context.get('cursor'), 'rowcount', 0) or 0
+            if rowcount > 0:
+                query_rows += rowcount
 
+    def on_gc(phase, _info):
+        nonlocal gc_seconds, gc_runs, gc_started
+        if phase == 'start':
+            gc_started = time.perf_counter()
+        elif gc_started is not None:
+            gc_seconds += time.perf_counter() - gc_started
+            gc_runs += 1
+            gc_started = None
+
+    def details():
+        phases = ','.join('{}:{:.0f}'.format(name, ms) for name, ms in trace['phases'])
+        return (
+            'elapsed_ms={:.1f} sql_count={} sql_ms={:.1f} cpu_ms={:.1f} gc_ms={:.1f} '
+            'gc_runs={} sql_rows={} phases={}'.format(
+                (time.perf_counter() - started) * 1000, query_count, query_seconds * 1000,
+                (time.process_time() - cpu_started) * 1000, gc_seconds * 1000, gc_runs,
+                query_rows, phases or '-',
+            )
+        )
+
+    _build_trace.value = trace
+    gc.callbacks.append(on_gc)
     try:
         with connection.execute_wrapper(observe):
             result = _build_daily_statistics_payload(
                 game, task_group, published_at=published_at,
             )
+        _build_phase('rest')
     except Exception:
         logger.exception(
-            'daily_statistics_build_failed game=%s task_group=%s elapsed_ms=%.1f '
-            'sql_count=%s sql_ms=%.1f',
-            game.pk, task_group.pk, (time.perf_counter() - started) * 1000,
-            query_count, query_seconds * 1000,
+            'daily_statistics_build_failed game=%s task_group=%s %s',
+            game.pk, task_group.pk, details(),
         )
         raise
+    finally:
+        gc.callbacks.remove(on_gc)
+        _build_trace.value = None
     logger.info(
-        'daily_statistics_build game=%s task_group=%s elapsed_ms=%.1f '
-        'sql_count=%s sql_ms=%.1f',
-        game.pk, task_group.pk, (time.perf_counter() - started) * 1000,
-        query_count, query_seconds * 1000,
+        'daily_statistics_build game=%s task_group=%s %s',
+        game.pk, task_group.pk, details(),
     )
     return result
 
@@ -1072,21 +1125,27 @@ def _censorly(task, game, actors):
         .only('id', 'team_id', 'user_id', 'anon_key', 'text', 'status', 'time'),
         actors,
     ) if actors else {}
+    _build_phase('censorly_attempts')
     states = _chain_states(task, game, actors) if actors else {}
+    _build_phase('censorly_chain_states')
     missing = [actor for actor in actors if actor not in states]
     if missing:
         # Actors without a chain state fall back to their latest attempt
         # state, as for the other games, loading one state per actor.
         states.update(_latest_attempt_states(task, game, missing, statuses))
+    _build_phase('censorly_fallback_states')
     payload = puzzle_from_task(task) or {}
+    _build_phase('censorly_puzzle')
     title_lemmas = title_content_lemmas(payload)
     title_opening = title_opening_lemmas(payload)
+    _build_phase('censorly_title_lemmas')
     try:
         minimum_attempts = minimal_title_attempts(payload, task=task)
     except Exception:
         # A matcher failure must not take the whole statistics block down.
         logger.warning('censorly_minimal_attempts_failed task=%s', task.pk, exc_info=True)
         minimum_attempts = None
+    _build_phase('censorly_minimum_attempts')
     attempt_counts = []
     actor_attempts = {}
     perfect = set()
@@ -1162,11 +1221,14 @@ def _censorly(task, game, actors):
             if len(players) >= minimum_players
         ][:POPULAR_LIMIT]
 
+    _build_phase('censorly_players')
     popular = display_words(lemma_players, CENSORLY_POPULAR_MIN_ENTRIES)
     # Last-before-win can be sparse; show from 1 player.
     last_words = display_words(last_before_win, 1)
     histogram = _build_censorly_attempt_histogram(attempt_counts)
+    _build_phase('censorly_words')
     solve_times = _completed_time_map(game, task.task_group, actors)
+    _build_phase('censorly_solve_times')
     return {
         'kind': 'censorly',
         'solved': len(actors),
@@ -1489,6 +1551,7 @@ def build_daily_statistics(game, task_group, *, published_at=None, require_publi
 
 def _build_daily_statistics_payload(game, task_group, *, published_at=None):
     actors = _completed_actors(game, task_group, published_at=published_at)
+    _build_phase('actors')
     supported_task_types = tuple(
         definition.task_type
         for definition in DAILY_GAME_REGISTRY.all()
@@ -1504,6 +1567,7 @@ def _build_daily_statistics_payload(game, task_group, *, published_at=None):
         task_group=task_group,
         task_type__in=supported_task_types,
     ).order_by('id').first()
+    _build_phase('task')
     if task is None:
         return {'kind': None, 'solved': len(actors), 'summary': {'solved': len(actors)}}
     adapter = get_daily_statistics_adapter(task.task_type)
