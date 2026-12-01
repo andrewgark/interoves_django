@@ -12808,8 +12808,10 @@ lemma	senses	note
 рваческий	sense:rip	
 рвачество	sense:rip	
 рвение	sense:rip	
-рвота	sense:rip	
-рвотный	sense:rip	
+рвота	sense:vomit	Complaint 374: рвота ≠ подорвать; vomiting sense split from sense:rip
+рвотный	sense:vomit	Complaint 374: vomiting sense split from sense:rip
+рвотное	sense:vomit	Complaint 374: emetic, with рвота
+противорвотный	sense:vomit	Complaint 374: anti-emetic, with рвота
 рывок	sense:rip	
 сорванец	sense:tomboy	Sense audit 2026-11-25, single lemmas
 сорвать	sense:rip	

@@ -390,6 +390,16 @@ class ReviewedSemanticSplitTests(SimpleTestCase):
             with self.subTest(guess=guess, text=text):
                 self.assertEqual(gameplay_opens(guess, text), expected)
 
+    def test_vomiting_splits_from_tearing(self):
+        # Complaint 374: «рвота» opened «подорвать» through sense:rip.
+        for guess, target, expected in (
+            ('рвота', 'подорвать', False), ('рвота', 'взрыв', False),
+            ('рвотный', 'рвота', True), ('рвотное', 'рвота', True),
+            ('противорвотный', 'рвота', True), ('рвать', 'подорвать', True),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertEqual(bool(opens(guess, target)), expected)
+
     def test_write_and_urinate_readings_of_pisat_are_separate(self):
         for lemma in ('писать', 'писаться'):
             with self.subTest(lemma=lemma):
