@@ -69,32 +69,38 @@ def apply_attempt(state: dict[str, Any], raw: str | None) -> dict[str, Any]:
     An unreadable or empty value leaves ``state`` as it was; a full snapshot
     (the format before steps) replaces it.
     """
-    from games.puzzles.censorly.play import dump_state, hint_count, load_state
+    from games.puzzles.censorly.play import _clean_lemma_list, clean_guesses, hint_count, load_state
+    from games.puzzles.censorly.text.normalize import normalize_surface
 
     data = _parsed(raw)
     if data is None:
         return state
     if data.get('v') != STEP_VERSION:
         return load_state(raw)
-    out = dict(state)
-    out['guesses'] = list(state.get('guesses') or []) + [
+    # ``state`` is already clean (a loaded state or an earlier fold), so only
+    # the step's own values are cleaned. Re-cleaning the whole state after
+    # every step made a fold quadratic: after the 2026-11-30 backfill every
+    # history is steps, and Цензурка statistics took 9-40 s in the worker.
+    added = clean_guesses([
         guess for guess in data.get('guesses') or [] if isinstance(guess, dict)
-    ]
-    out['revealed_lemmas'] = sorted(
-        set(state.get('revealed_lemmas') or []) | set(data.get('opened') or [])
-    )
-    out['hinted_lemmas'] = sorted(
-        set(state.get('hinted_lemmas') or []) | set(data.get('hinted') or [])
-    )
+    ])
     try:
         added_hints = max(0, int(data.get('hints') or 0))
     except (TypeError, ValueError):
         added_hints = 0
-    out['hints_taken'] = hint_count(state) + added_hints
-    out['last_lemma'] = data.get('last_lemma') or ''
-    out['won'] = bool(data.get('won'))
-    # Same cleaning as a stored full state (normalized words and lemmas).
-    return load_state(dump_state(out))
+    last_lemma = data.get('last_lemma')
+    return {
+        'guesses': list(state.get('guesses') or []) + added,
+        'revealed_lemmas': sorted(
+            set(state.get('revealed_lemmas') or []) | set(_clean_lemma_list(data.get('opened')))
+        ),
+        'last_lemma': normalize_surface(last_lemma) if isinstance(last_lemma, str) else '',
+        'hinted_lemmas': sorted(
+            set(state.get('hinted_lemmas') or []) | set(_clean_lemma_list(data.get('hinted')))
+        ),
+        'won': bool(data.get('won')),
+        'hints_taken': hint_count(state) + added_hints,
+    }
 
 
 def states_after(raws: Iterable[str | None]) -> list[dict[str, Any]]:
@@ -110,10 +116,62 @@ def states_after(raws: Iterable[str | None]) -> list[dict[str, Any]]:
 
 
 def fold_states(raws: Iterable[str | None]) -> dict[str, Any]:
-    """Full state after the last of these attempts (in play order)."""
-    from games.puzzles.censorly.play import default_state
+    """Full state after the last of these attempts (in play order).
+
+    The same result as applying ``apply_attempt`` one by one, but the lemma
+    sets are kept open across steps and sorted once: statistics fold every
+    player's whole history (thousands of players on a popular day).
+    """
+    from games.puzzles.censorly.play import (
+        _clean_lemma_list,
+        clean_guesses,
+        default_state,
+        hint_count,
+        load_state,
+    )
+    from games.puzzles.censorly.text.normalize import normalize_surface
 
     state = default_state()
+    open_steps = False
+    guesses: list[dict[str, Any]] = []
+    revealed: set[str] = set()
+    hinted: set[str] = set()
+    hints = 0
+    last_lemma = ''
+    won = False
     for raw in raws:
-        state = apply_attempt(state, raw)
+        data = _parsed(raw)
+        if data is None:
+            continue
+        if data.get('v') != STEP_VERSION:
+            state = load_state(raw)
+            open_steps = False
+            continue
+        if not open_steps:
+            guesses = list(state.get('guesses') or [])
+            revealed = set(state.get('revealed_lemmas') or [])
+            hinted = set(state.get('hinted_lemmas') or [])
+            hints = hint_count(state)
+            open_steps = True
+        guesses.extend(clean_guesses([
+            guess for guess in data.get('guesses') or [] if isinstance(guess, dict)
+        ]))
+        revealed.update(_clean_lemma_list(data.get('opened')))
+        hinted.update(_clean_lemma_list(data.get('hinted')))
+        try:
+            hints += max(0, int(data.get('hints') or 0))
+        except (TypeError, ValueError):
+            pass
+        raw_last = data.get('last_lemma')
+        last_lemma = normalize_surface(raw_last) if isinstance(raw_last, str) else ''
+        won = bool(data.get('won'))
+    if open_steps:
+        state = {
+            'guesses': guesses,
+            'revealed_lemmas': sorted(revealed),
+            'last_lemma': last_lemma,
+            'hinted_lemmas': sorted(hinted),
+            'won': won,
+            'hints_taken': hints,
+        }
     return state

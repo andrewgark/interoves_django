@@ -87,6 +87,35 @@ class CensorlyAttemptStepFoldTests(SimpleTestCase):
                 self.assertEqual(apply_attempt(state, raw), state)
         self.assertEqual(fold_states([]), default_state())
 
+    def test_fold_matches_applying_attempts_one_by_one(self):
+        import functools
+
+        states = [
+            self._state([{'word': 'кот', 'lemma': 'кот', 'hits': 1}], ['кот'], last_lemma='кот'),
+            self._state(
+                [{'word': 'кот', 'lemma': 'кот', 'hits': 1}, {'word': 'псы', 'lemma': 'пес', 'hits': 2}],
+                ['кот', 'пес'], last_lemma='пес',
+            ),
+            self._state(
+                [{'word': 'кот', 'lemma': 'кот', 'hits': 1}, {'word': 'псы', 'lemma': 'пес', 'hits': 2}],
+                ['дом', 'кот', 'пес'], hinted_lemmas=['дом'], hints_taken=1, last_lemma='дом',
+            ),
+        ]
+        steps = [dump_step(default_state(), states[0])] + [
+            dump_step(before, after) for before, after in zip(states, states[1:])
+        ]
+        histories = [
+            steps,
+            [dump_state(states[1])] + steps[2:],          # a snapshot, then steps
+            steps[:2] + ['', '{not json'] + steps[2:],    # unreadable rows in between
+            steps + [dump_state(states[0])],              # a snapshot last
+        ]
+        for raws in histories:
+            with self.subTest(raws=raws):
+                expected = functools.reduce(apply_attempt, raws, default_state())
+                self.assertEqual(fold_states(raws), expected)
+        self.assertEqual(fold_states(steps), states[2])
+
     def test_a_hint_step_adds_the_lemma_and_one_hint(self):
         before = self._state([], [])
         after = self._state([], ['кот'], hinted_lemmas=['кот'], hints_taken=1, last_lemma='кот')

@@ -230,6 +230,34 @@ def points_for_state(state: dict[str, Any], *, task: Task | None = None) -> Deci
     return max(Decimal('0'), base_points(task) - hint_count(state) * hint_penalty_for(task))
 
 
+def clean_guesses(guesses: Any) -> list[dict[str, Any]]:
+    """Normalize persisted guesses, dropping malformed ones."""
+    cleaned = []
+    if not isinstance(guesses, list):
+        return cleaned
+    for item in guesses:
+        if isinstance(item, dict):
+            raw_word = item.get('word')
+            if not isinstance(raw_word, str):
+                continue
+            word = normalize_surface(raw_word)
+            raw_lemma = item.get('lemma')
+            lemma = (
+                normalize_surface(raw_lemma)
+                if isinstance(raw_lemma, str) else ''
+            ) or lemma_of(word)
+            try:
+                hits = int(item.get('hits') or 0)
+            except (TypeError, ValueError):
+                hits = 0
+            if word:
+                cleaned.append({'word': word, 'lemma': lemma, 'hits': max(0, hits)})
+        elif isinstance(item, str) and normalize_surface(item):
+            w = normalize_surface(item)
+            cleaned.append({'word': w, 'lemma': lemma_of(w), 'hits': 0})
+    return cleaned
+
+
 def load_state(raw: str | None) -> dict[str, Any]:
     state = default_state()
     if not raw:
@@ -240,30 +268,7 @@ def load_state(raw: str | None) -> dict[str, Any]:
         return state
     if not isinstance(data, dict):
         return state
-    guesses = data.get('guesses') or []
-    cleaned = []
-    if isinstance(guesses, list):
-        for item in guesses:
-            if isinstance(item, dict):
-                raw_word = item.get('word')
-                if not isinstance(raw_word, str):
-                    continue
-                word = normalize_surface(raw_word)
-                raw_lemma = item.get('lemma')
-                lemma = (
-                    normalize_surface(raw_lemma)
-                    if isinstance(raw_lemma, str) else ''
-                ) or lemma_of(word)
-                try:
-                    hits = int(item.get('hits') or 0)
-                except (TypeError, ValueError):
-                    hits = 0
-                if word:
-                    cleaned.append({'word': word, 'lemma': lemma, 'hits': max(0, hits)})
-            elif isinstance(item, str) and normalize_surface(item):
-                w = normalize_surface(item)
-                cleaned.append({'word': w, 'lemma': lemma_of(w), 'hits': 0})
-    state['guesses'] = cleaned
+    state['guesses'] = clean_guesses(data.get('guesses'))
     state['revealed_lemmas'] = _clean_lemma_list(data.get('revealed_lemmas'))
     last_lemma = data.get('last_lemma')
     state['last_lemma'] = normalize_surface(last_lemma) if isinstance(last_lemma, str) else ''
