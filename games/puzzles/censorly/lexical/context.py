@@ -19,6 +19,8 @@ the single description of what that occurrence means to the matcher.
 * ``guess_lemmas``: only a guess that reads as one of these lemmas opens
   the token («о нём» opens from он/оно, not from немой). An empty set means
   only the exact spelling opens it (initials: «Д.» opens from «д» alone).
+* ``proper_opens``: the reviewed name links still open the token, though
+  roots do not (acronym ВОЗ opens from возовский, not from возить).
 
 The tokenizer decides *where* a context applies; this module says *what*
 it means. Nothing else in the matcher knows about markers.
@@ -32,6 +34,7 @@ from games.puzzles.censorly.lexical.core import fold
 
 _PREFIX = '__censorly_'
 INITIAL_CONTEXT_PREFIX = '__censorly_initial_'
+ACRONYM_CONTEXT_PREFIX = '__censorly_acronym_'
 
 
 @dataclass(frozen=True)
@@ -44,6 +47,7 @@ class TokenContext:
     exact_opens: bool = True
     expands_guess: bool = False
     guess_lemmas: frozenset[str] | None = None
+    proper_opens: bool = False
 
     @property
     def exact_only(self) -> bool:
@@ -128,6 +132,15 @@ def initial_context(letter: str) -> str:
     return f'{INITIAL_CONTEXT_PREFIX}{letter}__'
 
 
+def acronym_context(word: str) -> str:
+    """Marker of an all-capital acronym spelled like a word («ЛОВ», «ОТО», «ОПЕК»).
+
+    Closed, and opened only by its own spelling: «улов» must not open ЛОВ
+    (летучие органические вещества), nor «опека» ОПЕК.
+    """
+    return f'{ACRONYM_CONTEXT_PREFIX}{word}__'
+
+
 def context_of(lemma: str) -> TokenContext | None:
     """The context a token lemma names, or ``None`` for an ordinary lemma."""
     if not lemma or not lemma.startswith(_PREFIX):
@@ -138,4 +151,7 @@ def context_of(lemma: str) -> TokenContext | None:
     if lemma.startswith(INITIAL_CONTEXT_PREFIX):
         letter = lemma[len(INITIAL_CONTEXT_PREFIX):-2]
         return TokenContext(lemma, fold(letter), guess_lemmas=frozenset())
+    if lemma.startswith(ACRONYM_CONTEXT_PREFIX):
+        word = lemma[len(ACRONYM_CONTEXT_PREFIX):-2]
+        return TokenContext(lemma, fold(word), guess_lemmas=frozenset(), proper_opens=True)
     return None

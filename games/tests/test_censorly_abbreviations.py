@@ -333,3 +333,39 @@ class InflectedPartTests(SimpleTestCase):
         self.assertFalse(opens('части', 'часто'))
         self.assertFalse(opens('часто', 'части'))
         self.assertTrue(opens('части', 'часть'))
+
+
+class CapitalAcronymTests(SimpleTestCase):
+    """A short word in capitals that the dictionary reads as a common word is an acronym."""
+
+    @staticmethod
+    def _token(tokens, surface):
+        return next(tok for tok in tokens if tok.get('surface') == surface)
+
+    def test_acronym_opens_only_from_its_own_spelling(self):
+        tokens = tokenize_text(
+            'Летучие органические вещества (ЛОВ) опасны. Член ОПЕК. В рамках ОТО дыра.'
+        )
+        for surface in ('ЛОВ', 'ОПЕК', 'ОТО'):
+            with self.subTest(surface=surface):
+                tok = self._token(tokens, surface)
+                self.assertEqual(tok['kind'], 'content')
+                self.assertFalse(tok['initially_open'])
+                self.assertTrue(matching_lemmas(tokens, surface.lower()) & {tok['lemma']})
+        self.assertFalse(matching_lemmas(tokens, 'улов'))
+        self.assertFalse(matching_lemmas(tokens, 'опека'))
+        self.assertFalse(matching_lemmas(tokens, 'от'))
+
+    def test_dictionary_abbreviations_aliases_and_capital_phrases_keep_their_reading(self):
+        tokens = tokenize_text(
+            'СССР и США. Объём 5 ГБ. Страны ЕС. На табличке: ПИТЬЕВАЯ ВОДА. '
+            'Партия РОДИНА. МИДа. ИКИ АН СССР.'
+        )
+        for surface in ('СССР', 'США', 'ГБ', 'ЕС', 'ПИТЬЕВАЯ', 'ВОДА', 'РОДИНА', 'МИДа'):
+            with self.subTest(surface=surface):
+                self.assertFalse(self._token(tokens, surface)['lemma'].startswith('__censorly_'))
+        self.assertTrue(self._token(tokens, 'АН')['lemma'].startswith('__censorly_acronym_'))
+
+    def test_sentence_capitals_and_headings_are_untouched(self):
+        tokens = tokenize_text('По данным ООН. От дома до улова.')
+        self.assertEqual(self._token(tokens, 'От')['kind'], 'stop')

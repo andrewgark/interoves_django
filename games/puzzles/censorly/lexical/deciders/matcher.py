@@ -79,6 +79,8 @@ class Matcher:
                 item.lemma in context.guess_lemmas for item in guess.reads
             ):
                 return LEXEME.name
+            if context.proper_opens and PROPER.opens(guess, target):
+                return PROPER.name
             return ''
         numeric = self.numeric_root(guess, target)
         if ALIAS.opens(guess, target):

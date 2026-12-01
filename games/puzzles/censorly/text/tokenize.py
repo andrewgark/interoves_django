@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 from itertools import groupby
 from typing import Any
 
@@ -29,6 +30,7 @@ from games.puzzles.censorly.lexical.context import (
     TIME_UNITS,
     TOM_VOLUME,
     YEAR_ABBR,
+    acronym_context,
     initial_context,
 )
 from games.puzzles.censorly.text.normalize import (
@@ -433,9 +435,9 @@ def tokenize_text(text: str, *, in_title: bool = False, start_id: int = 0) -> li
     tokens.extend(_tokenize_blocks(
         raw[pos:].replace(QUOTE_END, ''), in_title=in_title, start_id=start_id + len(tokens),
     ))
-    return _open_fixed_abbreviations(_close_letter_symbols(
+    return _open_fixed_abbreviations(_close_acronyms(_close_letter_symbols(
         _close_initials(_annotate_contextual_readings(tokens)),
-    ))
+    )))
 
 
 def _tokenize_blocks(raw: str, *, in_title: bool, start_id: int) -> list[dict[str, Any]]:
@@ -1254,6 +1256,116 @@ def _close_letter_symbols(tokens: list[dict[str, Any]]) -> list[dict[str, Any]]:
             ):
                 # Still opened by the letter; the unit's name opens it too.
                 _set_context(tok, unit)
+    return tokens
+
+
+_ACRONYM_RE = re.compile(r'^[А-ЯЁ]{2,}$')
+# Readings that are themselves names or abbreviations, not a common word.
+_NOT_COMMON_GRAMMEMES = frozenset({'Abbr', 'Name', 'Surn', 'Patr', 'Geox', 'Orgn', 'Trad', 'Init'})
+
+
+@lru_cache(maxsize=8192)
+def _caps_readings(word: str) -> tuple[bool, bool]:
+    """(has a common-word reading, has an abbreviation reading) in the dictionary."""
+    from games.puzzles.core.norm_matcher import MORPH_ANALYZER
+
+    common = abbr = False
+    for parse in MORPH_ANALYZER.parse(word):
+        if not parse.is_known:
+            continue
+        grammemes = parse.tag.grammemes
+        if 'Abbr' in grammemes:
+            abbr = True
+        if not grammemes & _NOT_COMMON_GRAMMEMES:
+            common = True
+    return common, abbr
+
+
+@lru_cache(maxsize=1)
+def _acronym_exempt() -> frozenset[str]:
+    """Short forms with their own matching (ГБ → гигабайт, ЕС → Евросоюз)."""
+    from games.puzzles.censorly.lexical.reviewed import ALIASES, LABELS
+
+    return frozenset(
+        fold_word
+        for row in ALIASES.data for fold_word in row['short'].split()
+    ) | frozenset(row['label'] for row in LABELS.data)
+
+
+def _is_caps_word(tok: dict[str, Any]) -> bool:
+    return tok.get('kind') in {'content', 'stop'} and bool(_ACRONYM_RE.match(tok.get('surface') or ''))
+
+
+def _in_caps_phrase(tokens: list[dict[str, Any]], index: int) -> bool:
+    """Whether the word is part of a run of capitals written as words.
+
+    «ПИТЬЕВАЯ ВОДА» on a sign, a title in capitals: at least two words of the
+    run (this one included) read as common words and not as abbreviations.
+    «ИКИ АН СССР» and «ВОЗ и ООН» are acronyms side by side.
+    """
+    def counts(tok: dict[str, Any]) -> bool:
+        word = normalize_surface(tok.get('surface') or '')
+        common, abbr = _caps_readings(word)
+        return common and not abbr and len(word) >= 3
+
+    words = int(counts(tokens[index]))
+    for step in (-1, 1):
+        cursor = index + step
+        while 0 <= cursor < len(tokens):
+            tok = tokens[cursor]
+            kind = tok.get('kind')
+            surface = tok.get('surface') or ''
+            if kind == 'space' and not any(char in surface for char in '\n\r\u2028\u2029'):
+                cursor += step
+                continue
+            if kind == 'punct' and surface in {',', '-', '—', '–', ':', '!', '?'}:
+                cursor += step
+                continue
+            if not _is_caps_word(tok):
+                break
+            if counts(tok):
+                words += 1
+                if words >= 2:
+                    return True
+            cursor += step
+    return False
+
+
+def _close_acronyms(tokens: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Close short all-capital acronyms that the dictionary reads as common words.
+
+    «летучие органические вещества (ЛОВ)» is not «лов», «в рамках ОТО» is
+    not the preposition «ото», «член ОПЕК» is not «опека». Such a token opens
+    only from its own spelling. Acronyms the dictionary knows only as
+    abbreviations (СССР, США) keep their reading and its links; aliases (ГБ,
+    ЕС) keep theirs.
+    """
+    for index, tok in enumerate(tokens):
+        if (
+            not _is_caps_word(tok) or tok.get('context_reading') or tok.get('initial')
+            or tok.get('script') or tok.get('in_title') or tok.get('in_heading')
+        ):
+            continue
+        word = normalize_surface(tok['surface'])
+        if set(word) <= {'х'} or word in _acronym_exempt():
+            continue
+        common, abbr = _caps_readings(word)
+        if not (common or tok.get('kind') == 'stop'):
+            continue
+        # A longer common word in capitals is emphasis or a label («НАШЕЙ»,
+        # «ВНЕШНИЙ», партия «РОДИНА») unless the dictionary also knows it as an
+        # abbreviation.
+        if len(word) >= 5 and not abbr:
+            continue
+        if _in_caps_phrase(tokens, index):
+            continue
+        tok.pop('ending', None)
+        tok['kind'] = 'content'
+        tok['lemma'] = acronym_context(word)
+        tok['context_reading'] = tok['lemma']
+        tok['initially_open'] = False
+        tok['length'] = letter_length(tok['surface'])
+        tok['stem_length'] = tok['length']
     return tokens
 
 
