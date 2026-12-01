@@ -331,6 +331,7 @@
         r.status === 409 && data && data.reload_required &&
         [
           'invalid_gameplay_context',
+          'gameplay_context_expired',
           'gameplay_context_required',
           'gameplay_context_task_mismatch',
           'gameplay_actor_context_mismatch',

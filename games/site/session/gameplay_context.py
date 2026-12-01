@@ -148,7 +148,10 @@ def validate_gameplay_context(
             salt=GAMEPLAY_CONTEXT_SALT,
             max_age=GAMEPLAY_CONTEXT_MAX_AGE,
         )
-    except (signing.BadSignature, signing.SignatureExpired, TypeError, ValueError):
+    except signing.SignatureExpired:
+        # An old page or a move queued offline long ago: no one can send it now.
+        return _error(request, 'gameplay_context_expired', current=current_kind)
+    except (signing.BadSignature, TypeError, ValueError):
         return _error(request, 'invalid_gameplay_context', current=current_kind)
 
     if not isinstance(payload, dict):

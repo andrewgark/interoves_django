@@ -70,6 +70,14 @@ class RecordClientEventsTests(SimpleTestCase):
             telemetry.totals(now - timedelta(hours=1), now + timedelta(hours=1)), {'queue_after_finish': 1},
         )
         telemetry.record_client_events(anon_request(), [
+            {'kind': 'queue_dropped', 'detail': {'task_id': 3, 'status': 409, 'error': 'gameplay_context_expired'}},
+        ])
+        publish.assert_not_called()
+        self.assertEqual(
+            telemetry.totals(now - timedelta(hours=1), now + timedelta(hours=1)),
+            {'queue_after_finish': 1, 'queue_expired': 1},
+        )
+        telemetry.record_client_events(anon_request(), [
             {'kind': 'queue_dropped', 'detail': {'task_id': 3, 'status': 409, 'error': 'context_mismatch'}},
         ])
         self.assertEqual(publish.call_count, 1)

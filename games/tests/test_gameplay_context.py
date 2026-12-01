@@ -1,4 +1,6 @@
+import time
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.contrib import admin
 from django.contrib.auth import get_user_model
@@ -93,6 +95,16 @@ class GameplayContextTests(TestCase):
             request, task=self.task, game=self.game, user=self.user,
         )
         self.assertEqual(error['error'], 'invalid_gameplay_context')
+
+    def test_expired_token_is_told_apart_from_a_bad_one(self):
+        token = issue_gameplay_context(task=self.task, game=self.game, user=self.user)
+        request = self._request(token)
+        with patch('django.core.signing.time.time', return_value=time.time() + 15 * 24 * 3600):
+            error = validate_gameplay_context(
+                request, task=self.task, game=self.game, user=self.user,
+            )
+        self.assertEqual(error['error'], 'gameplay_context_expired')
+        self.assertTrue(error['reload_required'])
 
     @override_settings(GAMEPLAY_CONTEXT_REQUIRE_TOKEN=True)
     def test_missing_token_is_rejected_in_phase_b(self):

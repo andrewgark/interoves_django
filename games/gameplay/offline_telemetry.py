@@ -45,6 +45,9 @@ CLIENT_KINDS = {
     # such a move is a wrong guess or a repeat and loses nothing: counted, not
     # alerted. Pages report it as queue_dropped; see _reclassify.
     'queue_after_finish': ('Офлайн-ход пришёл после завершения игры', False),
+    # A queued move older than its gameplay token (14 days): the page kept
+    # it while no one could send it. Pages report it as queue_dropped.
+    'queue_expired': ('Офлайн-ход пролежал дольше срока жизни страницы', False),
     # 403 to a queued move: the page's CSRF token is stale; sent after a reload.
     'queue_blocked': ('Офлайн-ходы ждут обновления страницы (устаревший CSRF)', False),
 }
@@ -168,6 +171,8 @@ def _alert(kind, actor_key, detail, path, actor_label=''):
 def _reclassify(kind, detail):
     if kind == 'queue_dropped' and detail.get('error') == 'replay_required':
         return 'queue_after_finish'
+    if kind == 'queue_dropped' and detail.get('error') == 'gameplay_context_expired':
+        return 'queue_expired'
     return kind
 
 

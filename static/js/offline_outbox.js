@@ -14,7 +14,8 @@
  * another actor on this browser (from
  * before a login, or another account) are neither shown, sent nor cleared:
  * the server would refuse them, and they wait for their own actor. Moves no
- * longer sendable by anyone (the gameplay token lives 14 days) are pruned.
+ * longer sendable by anyone (the gameplay token lives 14 days), this actor's
+ * included, are pruned and never sent.
  *
  * Local check: node static/js/offline_outbox.test.js
  */
@@ -23,7 +24,7 @@
 
   var STORAGE_KEY = 'interoves:offline-outbox:v1';
   // games/site/session/gameplay_context.GAMEPLAY_CONTEXT_MAX_AGE, plus a day.
-  var FOREIGN_TTL_MS = 15 * 24 * 3600 * 1000;
+  var ENTRY_TTL_MS = 15 * 24 * 3600 * 1000;
 
   function memoryStorage() {
     var data = Object.create(null);
@@ -55,20 +56,22 @@
       return !actor || !e.actor || e.actor === actor;
     }
 
+    function expired(e) {
+      return !!(e && e.at && now() - e.at > ENTRY_TTL_MS);
+    }
+
     function read() {
       try {
         var raw = storage.getItem(key);
         var list = raw ? JSON.parse(raw) : [];
-        return Array.isArray(list) ? list : [];
+        return Array.isArray(list) ? list.filter(function (e) { return !expired(e); }) : [];
       } catch (e) {
         return [];
       }
     }
 
     function write(list) {
-      list = list.filter(function (e) {
-        return mine(e) || !(e.at && now() - e.at > FOREIGN_TTL_MS);
-      });
+      list = list.filter(function (e) { return !expired(e); });
       try {
         if (list.length) storage.setItem(key, JSON.stringify(list));
         else storage.removeItem(key);

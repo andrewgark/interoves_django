@@ -80,6 +80,15 @@ async function run() {
   clock += 16 * 24 * 3600 * 1000;
   userBox.add({ id: 'later', scope: 8, fields: [], at: clock });
   assert.deepStrictEqual(anonBox.entries(7).map(function (e) { return e.id; }), ['old']);
+  // Its own move past the token's life is neither shown nor sent, and goes on the
+  // next write ('old' has no timestamp, so it never expires).
+  clock += 16 * 24 * 3600 * 1000;
+  assert.deepStrictEqual(userBox.entries(8), []);
+  var flushedLate = [];
+  await O.flush(userBox, 8, function (entry) { flushedLate.push(entry.id); return 'sent'; });
+  assert.deepStrictEqual(flushedLate, []);
+  userBox.add({ id: 'fresh', scope: 9, fields: [], at: clock });
+  assert.deepStrictEqual(JSON.parse(shared.getItem('interoves:offline-outbox:v1')).map(function (e) { return e.id; }), ['old', 'fresh']);
 
   console.log('offline_outbox.test.js: ok');
 }
