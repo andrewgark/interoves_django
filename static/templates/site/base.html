@@ -84,7 +84,7 @@
   (function () {
     function readAnonCookie() {
       try {
-        var m = document.cookie.match(/(?:^|;\s*)interoves_anon=([^;]+)/);
+        var m = document.cookie.match(/(?:^|;\s*)interoves_browser=([^;]+)/);
         return m ? decodeURIComponent(m[1]) : '';
       } catch (e) { return ''; }
     }
@@ -493,7 +493,7 @@
   (function () {
     function getAnonKey() {
       try {
-        var m = document.cookie.match(/(?:^|;\s*)interoves_anon=([^;]+)/);
+        var m = document.cookie.match(/(?:^|;\s*)interoves_browser=([^;]+)/);
         if (m) {
           var cookieKey = decodeURIComponent(m[1]);
           try { localStorage.setItem('interoves_anon_key', cookieKey); } catch (e) {}

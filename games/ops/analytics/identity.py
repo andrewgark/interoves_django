@@ -6,7 +6,7 @@ analytics attribution. A separate HttpOnly signature cookie proves the UUID
 was issued or upgraded by this server.
 
 Phase E requires a valid HMAC signature for unknown cookies. A well-formed
-unsigned ``interoves_anon`` is adopted and signed only when that key already
+unsigned ``interoves_browser`` is adopted and signed only when that key already
 has anonymous history; otherwise the server issues a fresh identity. The UUID
 stays the same, so returning visitors keep their rows. Header-only spoofing is
 rejected because those fields are ignored.
@@ -26,8 +26,13 @@ from django.dispatch import receiver
 
 logger = logging.getLogger('interoves.analytics_identity')
 
-ANON_COOKIE_NAME = 'interoves_anon'
-ANON_SIG_COOKIE_NAME = 'interoves_anon_sig'
+# Shared by interoves.com and ru.interoves.com (parent-domain cookies, see
+# games/site/http/middleware/shared_cookies.py). The legacy host-only cookies
+# are migrated to these names there.
+ANON_COOKIE_NAME = 'interoves_browser'
+ANON_SIG_COOKIE_NAME = 'interoves_browser_sig'
+LEGACY_ANON_COOKIE_NAME = 'interoves_anon'
+LEGACY_ANON_SIG_COOKIE_NAME = 'interoves_anon_sig'
 # Match the existing JS cookie (about 366 days). Do not shorten retention.
 ANON_COOKIE_MAX_AGE = 31622400
 SIGNING_CONTEXT = b'interoves-anon-identity-v1'
@@ -241,20 +246,21 @@ def apply_anonymous_identity_cookies(request, response) -> None:
     if should_skip_anonymous_identity(request):
         return
     try:
-        if identity.issue_key_cookie:
-            response.set_cookie(
-                ANON_COOKIE_NAME,
-                identity.key,
-                **_cookie_kwargs(httponly=False),
-            )
-        if identity.issue_sig_cookie:
-            response.set_cookie(
-                ANON_SIG_COOKIE_NAME,
-                identity.signature,
-                **_cookie_kwargs(httponly=True),
-            )
+        write_anonymous_identity_cookies(
+            response,
+            identity,
+            key=identity.issue_key_cookie,
+            signature=identity.issue_sig_cookie,
+        )
     except Exception:
         logger.exception('anonymous identity cookie write failed')
+
+
+def write_anonymous_identity_cookies(response, identity: AnonymousIdentity, *, key=True, signature=True) -> None:
+    if key:
+        response.set_cookie(ANON_COOKIE_NAME, identity.key, **_cookie_kwargs(httponly=False))
+    if signature:
+        response.set_cookie(ANON_SIG_COOKIE_NAME, identity.signature, **_cookie_kwargs(httponly=True))
 
 
 def stamp_anon_identity(target, key: str | None = None) -> str:
@@ -281,7 +287,7 @@ def attach_anon_cookie(client, key: str | None = None) -> str:
 
 
 def attach_unsigned_anon_cookie(client, key: str | None = None) -> str:
-    """Test helper: present only ``interoves_anon`` (adopted only if history exists)."""
+    """Test helper: present only the key cookie (adopted only if history exists)."""
     if not key:
         key = new_anonymous_key()
     client.cookies[ANON_COOKIE_NAME] = key

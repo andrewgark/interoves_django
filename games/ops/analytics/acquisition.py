@@ -2,7 +2,7 @@
 
 Metrika knows traffic sources but not backend players, and its visitor ids
 reset (October 2026), so retention per source cannot be measured there. When
-the server first identifies a browser (a fresh ``interoves_anon`` key), it
+the server first identifies a browser (a fresh ``interoves_browser`` key), it
 notes that request's UTM tags, external referrer host, landing path and site
 host in a signed cookie. When that browser's player starts their first game,
 the touch is copied onto ``PlayerAnalyticsState`` (``first_*`` fields).
@@ -24,7 +24,7 @@ from django.core import signing
 logger = logging.getLogger('interoves.analytics_acquisition')
 
 FIRST_TOUCH_COOKIE_NAME = 'interoves_ft'
-FIRST_TOUCH_COOKIE_MAX_AGE = 31622400  # same as interoves_anon
+FIRST_TOUCH_COOKIE_MAX_AGE = 31622400  # same as interoves_browser
 _SIGNING_SALT = 'interoves.first_touch.v1'
 _REQUEST_ATTR = '_interoves_first_touch'
 

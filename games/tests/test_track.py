@@ -13,6 +13,7 @@ from asgiref.sync import async_to_sync
 from channels.db import database_sync_to_async
 from channels.layers import get_channel_layer
 from channels.testing import WebsocketCommunicator
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import Client, SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
@@ -650,9 +651,9 @@ class TrackWebsocketIntegrationTests(TransactionTestCase):
     def _session_headers(self, user=None):
         client = Client()
         client.force_login(user or self.user)
-        session_id = client.cookies['sessionid'].value
+        session_id = client.cookies[settings.SESSION_COOKIE_NAME].value
         return [
-            (b'cookie', f'sessionid={session_id}'.encode()),
+            (b'cookie', f'{settings.SESSION_COOKIE_NAME}={session_id}'.encode()),
             (b'host', b'testserver'),
         ]
 
@@ -971,7 +972,7 @@ class TrackWebsocketIntegrationTests(TransactionTestCase):
         client = Client()
         client.force_login(lone)
         headers = [
-            (b'cookie', f'sessionid={client.cookies["sessionid"].value}'.encode()),
+            (b'cookie', f'{settings.SESSION_COOKIE_NAME}={client.cookies[settings.SESSION_COOKIE_NAME].value}'.encode()),
             (b'host', b'testserver'),
         ]
         path = f'/games/{self.game.id}/track/'
@@ -1130,7 +1131,7 @@ class TrackWebsocketSecurityRegressionTests(TrackGameFixtureMixin, TransactionTe
         client = Client()
         client.force_login(self.user)
         return [
-            (b'cookie', f"sessionid={client.cookies['sessionid'].value}".encode()),
+            (b'cookie', f"{settings.SESSION_COOKIE_NAME}={client.cookies[settings.SESSION_COOKIE_NAME].value}".encode()),
             (b'host', b'testserver'),
         ]
 

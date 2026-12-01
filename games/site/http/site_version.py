@@ -3,7 +3,10 @@
 Both hostnames serve the same application. The menu always offers both; a
 small hint suggests the other one when the visitor's country (by IP) says it
 may suit them better: ``ru`` for visitors from Russia on interoves.com,
-``intl`` for everyone else on ru.interoves.com. Nothing ever redirects.
+``intl`` for everyone else on ru.interoves.com. The application never
+redirects; a Cloudflare Redirect Rule sends visitors from Russia without a
+saved ``intl`` decision to ru.interoves.com before the request gets here
+(infra/ru-proxy/README.md).
 
 The visitor's decision lives in the ``interoves_site_version`` cookie, set by
 static/js/site_version.js with ``Domain=.interoves.com`` so both hosts see it:

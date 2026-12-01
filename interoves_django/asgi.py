@@ -54,11 +54,13 @@ from games.realtime.crawler_guard import CrawlerGuardASGIMiddleware  # noqa: E40
 http_asgi_app = CrawlerGuardASGIMiddleware(_http_application_with_admission(django_asgi_app))
 
 import django  # noqa: E402
-from channels.auth import AuthMiddlewareStack  # noqa: E402
+from channels.auth import AuthMiddleware  # noqa: E402
 from channels.routing import ProtocolTypeRouter, URLRouter  # noqa: E402
+from channels.sessions import CookieMiddleware, SessionMiddleware  # noqa: E402
 from django.urls import re_path  # noqa: E402
 
 from games.realtime.track_compat import TrackGame, UserTrackConsumer  # noqa: E402
+from games.site.http.middleware.shared_cookies import LegacySessionCookieASGIMiddleware  # noqa: E402
 from interoves_django.asgi_event_loop_monitor import EventLoopLagMonitorMiddleware  # noqa: E402
 
 django.setup()
@@ -84,13 +86,15 @@ _warm_censorly_lexicon()
 
 application = EventLoopLagMonitorMiddleware(ProtocolTypeRouter({
   "http":  http_asgi_app,
-  "websocket": AuthMiddlewareStack(
+  # channels' AuthMiddlewareStack with the legacy session cookie accepted
+  # between cookie parsing and the session lookup.
+  "websocket": CookieMiddleware(LegacySessionCookieASGIMiddleware(SessionMiddleware(AuthMiddleware(
         URLRouter([
             re_path(r'^ws/track/?$', UserTrackConsumer.as_asgi()),
             re_path(r'^(?P<project_id>[a-zA-Z0-9_-]+)/games/(?P<game_id>[a-zA-Z0-9_]+)/track/?$', TrackGame.as_asgi()),
             re_path(r'^games/(?P<game_id>[a-zA-Z0-9_]+)/track/?$', TrackGame.as_asgi()),
         ])
-    )
+    ))))
 }))
 
 logging.getLogger("daphne").info(

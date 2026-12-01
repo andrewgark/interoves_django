@@ -33,7 +33,7 @@ the existing explicit anonymous-progress migration physically reassigns or
 merges rows.
 
 This is a reporting key, not proof of a person. After Stage 1C the anonymous
-`anon_key` is a server-issued opaque UUID stored in cookie `interoves_anon`,
+`anon_key` is a server-issued opaque UUID stored in cookie `interoves_browser` (`interoves_anon` before 2026-12),
 with an HttpOnly HMAC signature cookie. After Phase E an unsigned cookie is
 adopted only when that key already has history; otherwise a fresh identity is
 issued. POST, header, and URL values are not authority for attribution. See
@@ -226,8 +226,9 @@ sign-up merge the earliest `first_touch_at` wins.
 
 Limits: empty for players who predate the code and for browsers that already
 had an identity; a referrer is often absent (Telegram app, bookmarks), so an
-empty source means "unknown", not "direct". Per-domain cookies mean a switch
-between interoves.com and ru.interoves.com starts a new browser identity.
+empty source means "unknown", not "direct". Before 2026-12 the cookies were per host,
+so a switch between interoves.com and ru.interoves.com started a new browser
+identity; since then both hosts share it.
 
 ## Hub entry experiment
 

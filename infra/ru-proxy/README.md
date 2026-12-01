@@ -20,6 +20,62 @@ deploy, batch 1). Обычный деплой, обновление платфо
 Tailscale и правки UltraVDS. Вторая инстанция в ASG тут не помогает: Tailscale
 на ней нет.
 
+## Перенаправление из России (Cloudflare Redirect Rule, с 2026-12-01)
+
+В России Cloudflare замедляют: TLS-рукопожатие и первые ~16 КБ проходят,
+дальше передача встаёт, поэтому страница interoves.com не загружается, а
+`robots.txt` открывается (проверено 2026-12-01). Ответ 302 от самого
+Cloudflare укладывается в этот лимит, поэтому посетителей из России
+перенаправляет правило Cloudflare, а не приложение.
+
+Cloudflare → interoves.com → Rules → Redirect Rules → «Russia → ru.interoves.com»
+(Single Redirect, создаётся только в панели: у наших API-токенов нет прав на
+правила). Выражение (лимит 4000 символов; `cf.client.bot` на Free запрещён):
+
+```
+(http.host in {"interoves.com" "www.interoves.com"})
+and ip.src.country eq "RU"
+and http.request.method in {"GET" "HEAD"}
+and not http.user_agent contains "bot"
+and not http.user_agent contains "Bot"
+and not http.cookie contains "interoves_site_version=chosen:intl"
+and not http.cookie contains "interoves_site_version=stayed:intl"
+and not http.cookie contains "sessionid="
+and not http.cookie contains "interoves_anon="
+and not starts_with(http.request.uri.path, "/accounts/")
+and not starts_with(http.request.uri.path, "/telegram/")
+and not starts_with(http.request.uri.path, "/admin/")
+and not starts_with(http.request.uri.path, "/logout")
+and not starts_with(http.request.uri.path, "/pay")
+and not starts_with(http.request.uri.path, "/donate")
+and not starts_with(http.request.uri.path, "/subscription")
+and not starts_with(http.request.uri.path, "/profile/merge")
+and not starts_with(http.request.uri.path, "/anon-merge-jobs")
+and not starts_with(http.request.uri.path, "/yookassa")
+and not starts_with(http.request.uri.path, "/nowpayments")
+and not starts_with(http.request.uri.path, "/tribute")
+and not http.request.uri.path contains "/team/invite/"
+and not http.request.uri.path contains "_user_joining_team/"
+```
+
+Цель: Dynamic, `concat("https://ru.interoves.com", http.request.uri.path)`,
+**302** (не 301: браузер закэширует навсегда, в том числе после включения
+VPN), Preserve query string — вкл.
+
+- Пути — те же, что `_SENSITIVE_PATH_RE` в `games/site/http/site_version.py`
+  (OAuth, оплаты, одноразовые ссылки); при изменении списка правьте оба места.
+- `chosen:intl` / `stayed:intl` — выбор в меню «Версия сайта» или «Остаться
+  здесь» (кука на `.interoves.com`, `static/js/site_version.js`).
+- `sessionid=` / `interoves_anon=` — старые host-only куки interoves.com. Логин
+  и гостевая личность теперь в куках на `.interoves.com` (`interoves_session`,
+  `interoves_browser`); `SharedCookieMiddleware`
+  (`games/site/http/middleware/shared_cookies.py`) переносит старые куки при
+  первом запросе и удаляет их. Пока браузер шлёт старую куку, его не
+  перенаправляют: иначе на ru.interoves.com он оказался бы без входа и без
+  прогресса. Эти две строки можно убрать, когда старых кук не останется
+  (сессии живут 90 дней, `interoves_anon` — год).
+- Отключение правила в панели откатывает всё мгновенно.
+
 ## Что проверено в AWS (read-only, 2026-10-31)
 
 | Что | Значение |

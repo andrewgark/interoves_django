@@ -1195,7 +1195,7 @@ class AlphabettyPlayApiTests(TestCase):
         self.assertFalse(is_valid_guess(_FAKE_WORD, anon_key='other'))
         self.assertFalse(is_valid_guess(_FAKE_WORD))
 
-        # Отдельный Client: иначе cookie interoves_anon от sug1 перебьёт header.
+        # Отдельный Client: иначе cookie анонимной личности от sug1 перебьёт header.
         c2 = Client()
         self._anon('sug2', c2)
         r2 = c2.post(

@@ -9,7 +9,7 @@ aliases, or a generic event warehouse. Product rows still store exactly one of
 | Field | Meaning | Created/selected by |
 | --- | --- | --- |
 | `user_id` | registered Django account | authenticated request / `analytics_user` |
-| `anon_key` | anonymous browser identity | server-issued opaque UUID in cookie `interoves_anon` |
+| `anon_key` | anonymous browser identity | server-issued opaque UUID in cookie `interoves_browser` (`interoves_anon` before 2026-12) |
 | `team_id` | team attribution supported by schema | team-mode fallback where no analytics user is selected |
 
 The type is part of the actor key. User `42`, team `42`, and anon string `"42"`
@@ -19,11 +19,19 @@ are three different actors.
 
 Canonical UUID cookie (JS-readable, needed by the existing claim UI):
 
-    interoves_anon=<opaque uuid>
+    interoves_browser=<opaque uuid>
 
 HttpOnly HMAC signature cookie (JS must not read it):
 
-    interoves_anon_sig=<hex hmac-sha256>
+    interoves_browser_sig=<hex hmac-sha256>
+
+Both are written for the parent domain `interoves.com`, so interoves.com and
+ru.interoves.com share one identity (and one login: the session cookie is
+`interoves_session`). Until 2026-12 they were host-only cookies named
+`interoves_anon` / `interoves_anon_sig` (session: `sessionid`);
+`SharedCookieMiddleware` (games/site/http/middleware/shared_cookies.py)
+migrates a browser's legacy cookies on its first request to each host. The
+older sections below use the legacy names.
 
 Signing uses an explicit context `interoves-anon-identity-v1` and setting
 `ANALYTICS_ANON_SIGNING_KEY` (dev/test may fall back to `SECRET_KEY`).

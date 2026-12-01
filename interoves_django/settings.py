@@ -399,6 +399,9 @@ MIDDLEWARE = [
 
     'django.middleware.security.SecurityMiddleware',
     'games.site.http.middleware.oauth_host.OAuthHostMiddleware',
+    # Outside SessionMiddleware and AnonymousIdentityMiddleware: rewrites the
+    # cookies they read and scopes the ones they write.
+    'games.site.http.middleware.shared_cookies.SharedCookieMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'games.site.http.middleware.auth_session_observability.AuthSessionDiagnosticMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -819,6 +822,13 @@ STATICFILES_FINDERS = (
 # Django to trust the origin-side (HTTP) X-Forwarded-Proto value.
 SESSION_COOKIE_SECURE = IS_PROD
 CSRF_COOKIE_SECURE = IS_PROD
+
+# The session and the anonymous identity are shared by interoves.com and
+# ru.interoves.com: SharedCookieMiddleware scopes them to this parent domain
+# when the request host is under it (host-only elsewhere) and migrates the
+# legacy host-only ``sessionid`` cookie to the new name.
+SHARED_COOKIE_DOMAIN = 'interoves.com' if IS_PROD else ''
+SESSION_COOKIE_NAME = 'interoves_session'
 
 # Sliding sessions: a player stays logged in while they visit at least once
 # per SESSION_COOKIE_AGE. SlidingSessionRefreshMiddleware re-saves an

@@ -32,7 +32,7 @@
     var key = root && root.getAttribute('data-anon-key');
     if (key) return key;
     try {
-      var match = document.cookie.match(/(?:^|;\s*)interoves_anon=([^;]+)/);
+      var match = document.cookie.match(/(?:^|;\s*)interoves_browser=([^;]+)/);
       if (match) return decodeURIComponent(match[1]);
       return localStorage.getItem('interoves_anon_key') || '';
     } catch (e) {

@@ -16,7 +16,7 @@
   var hintConfirm = window.InterovesHintConfirm.create();
   function readAnonCookie() {
     try {
-      var m = document.cookie.match(/(?:^|;\s*)interoves_anon=([^;]+)/);
+      var m = document.cookie.match(/(?:^|;\s*)interoves_browser=([^;]+)/);
       return m ? decodeURIComponent(m[1]) : '';
     } catch (e) { return ''; }
   }

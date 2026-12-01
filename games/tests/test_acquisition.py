@@ -22,7 +22,7 @@ from games.ops.analytics.acquisition import (
     release_first_touch,
 )
 from games.ops.analytics.events import register_started_game
-from games.ops.analytics.identity import ANON_COOKIE_NAME, stamp_anon_identity
+from games.ops.analytics.identity import ANON_COOKIE_NAME, ANON_SIG_COOKIE_NAME, stamp_anon_identity
 from games.ops.analytics.persistence import merge_analytics_state_rows
 from games.site.http.middleware.anonymous_identity import AnonymousIdentityMiddleware
 
@@ -80,7 +80,7 @@ class FirstTouchMiddlewareTests(TestCase):
         follow = self.rf.get('/ladder/?utm_source=other')
         follow.COOKIES[FIRST_TOUCH_COOKIE_NAME] = response.cookies[FIRST_TOUCH_COOKIE_NAME].value
         follow.COOKIES[ANON_COOKIE_NAME] = response.cookies[ANON_COOKIE_NAME].value
-        follow.COOKIES['interoves_anon_sig'] = response.cookies['interoves_anon_sig'].value
+        follow.COOKIES[ANON_SIG_COOKIE_NAME] = response.cookies[ANON_SIG_COOKIE_NAME].value
         second = self.middleware(follow)
         self.assertNotIn(FIRST_TOUCH_COOKIE_NAME, second.cookies)
         self.assertEqual(self.seen[1]['us'], 'yandex')

@@ -222,7 +222,7 @@ class RealtimeTwoBrowserTests(ChannelsLiveServerTestCase):
                 session = client.session
                 session['play_mode_main'] = 'personal'
                 session.save()
-            self.session_ids[user.pk] = client.cookies['sessionid'].value
+            self.session_ids[user.pk] = client.cookies[settings.SESSION_COOKIE_NAME].value
         self.start_browser()
 
     def browser_page_for(self, user, session_id=None):
@@ -233,7 +233,7 @@ class RealtimeTwoBrowserTests(ChannelsLiveServerTestCase):
             "try { localStorage.setItem('interoves_repl_line_confirm_skip', '1'); } catch (e) {}"
         )
         context.add_cookies([{
-            'name': 'sessionid',
+            'name': settings.SESSION_COOKIE_NAME,
             'value': session_id or self.session_ids[user.pk],
             'url': self.live_server_url,
         }])
@@ -906,7 +906,7 @@ class RealtimeTwoBrowserTests(ChannelsLiveServerTestCase):
         )
         self.browser_contexts.append(context)
         context.add_cookies([{
-            'name': 'sessionid',
+            'name': settings.SESSION_COOKIE_NAME,
             'value': self.session_ids[self.personal_user.pk],
             'url': self.live_server_url,
         }])

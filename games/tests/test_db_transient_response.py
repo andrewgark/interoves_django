@@ -3,6 +3,7 @@ import json
 from unittest import TestCase
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.sessions.backends.db import SessionStore
 from django.core.handlers.asgi import ASGIHandler
 from django.core.signals import got_request_exception
@@ -274,7 +275,7 @@ class TransientDatabaseResponseTests(TestCase):
     )
     def test_actual_django_session_middleware_failure_becomes_503(self):
         client = Client(raise_request_exception=False)
-        client.cookies['sessionid'] = 'valid-looking-session-key'
+        client.cookies[settings.SESSION_COOKIE_NAME] = 'valid-looking-session-key'
         with patch.object(SessionStore, 'load', side_effect=OperationalError(1040, 'Too many connections')):
             response = client.get('/session-probe/')
         self.assertEqual(response.status_code, 503)
