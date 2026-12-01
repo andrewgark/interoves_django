@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -1016,7 +1017,37 @@ def _guess_matches(
 MINIMAL_ATTEMPTS_MAX_LEMMAS = 12
 
 
+_minimal_attempts_memo: OrderedDict = OrderedDict()
+
+
 def minimal_title_attempts(payload: dict[str, Any], *, task: Task | None = None) -> int | None:
+    """Fewest guesses that open every hidden title lemma (memoized).
+
+    The answer depends only on the article's tokens, the lexical data (which
+    changes only with a deploy) and the open-pronouns switch; ``task`` only
+    names the matcher's cache. Each statistics build used to recompute it,
+    re-analysing the article (the worker keeps 4 analyses for dozens of
+    Цензурка days): 2-3 s of a 3-6 s build on the 0.25 vCPU worker.
+    """
+    import hashlib
+
+    from games.puzzles.censorly.article.redact import _memo
+    from games.puzzles.censorly.text.flags import open_pronouns_enabled
+
+    tokens = json.dumps(
+        [payload.get('title_tokens') or [], payload.get('body_tokens') or []],
+        ensure_ascii=False, sort_keys=True, default=str,
+    )
+    digest = hashlib.blake2b(tokens.encode('utf-8'), digest_size=16).hexdigest()
+    (value,) = _memo(
+        _minimal_attempts_memo,
+        ('minimal-attempts', digest, open_pronouns_enabled()),
+        lambda: (_minimal_title_attempts(payload, task=task),),
+    )
+    return value
+
+
+def _minimal_title_attempts(payload: dict[str, Any], *, task: Task | None = None) -> int | None:
     """Fewest guesses that open every hidden title lemma, or None if unknown.
 
     One guess opens every lemma it matches (one-root words with the lexical
