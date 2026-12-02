@@ -258,6 +258,38 @@ def send_photo(
     return body.get('result') or {}
 
 
+def send_media_group(
+    chat_id,
+    photos: list[bytes],
+    *,
+    caption: str = '',
+    parse_mode: str = 'HTML',
+    filename: str = 'photo{}.png',
+) -> list[dict] | None:
+    """Send 2-10 photos as one album; the caption goes under the first one.
+
+    Returns the sent messages, or None on failure.
+    """
+    import json
+
+    media = []
+    files = {}
+    for index, photo in enumerate(photos):
+        name = filename.format(index)
+        files['p{}'.format(index)] = (name, photo, _photo_content_type(name))
+        item: dict[str, Any] = {'type': 'photo', 'media': 'attach://p{}'.format(index)}
+        if index == 0 and caption:
+            item['caption'] = caption
+            item['parse_mode'] = parse_mode
+        media.append(item)
+    body = _post_multipart(
+        'sendMediaGroup', {'chat_id': chat_id, 'media': json.dumps(media)}, files,
+    )
+    if not body:
+        return None
+    return body.get('result') or []
+
+
 def answer_callback_query(callback_query_id: str, text: str = '', *, show_alert: bool = False) -> bool:
     payload = {
         'callback_query_id': callback_query_id,

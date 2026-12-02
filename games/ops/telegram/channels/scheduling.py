@@ -691,6 +691,14 @@ def process_game_announcements(now=None) -> dict[str, int]:
         logger.exception('Daily admin review tick failed')
         stats['daily_review_sent'] = 0
 
+    stats['month_top'] = {}
+    try:
+        from games.ops.telegram.channels.month_top import process_month_top_tick
+
+        stats['month_top'] = process_month_top_tick(now=now)
+    except Exception:
+        logger.exception('Month top channel tick failed')
+
     # Алфавитка: около полуночи МСК досэмплить буфер. Задания недели больше
     # не генерируются: раздел убран из интерфейса.
     stats['alphabetty_buffer_added'] = 0

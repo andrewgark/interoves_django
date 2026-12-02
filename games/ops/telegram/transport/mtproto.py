@@ -129,6 +129,51 @@ def schedule_channel_photo_sync(**kwargs) -> dict[str, Any]:
     return run_sync(lambda: schedule_channel_photo(**kwargs))
 
 
+async def schedule_channel_album(
+    *,
+    chat: str,
+    photos: list[bytes],
+    caption: str,
+    schedule_at: datetime | None,
+    filename: str = 'photo{}.png',
+) -> dict[str, Any]:
+    """Post 2-10 photos to a channel as one album via user MTProto.
+
+    With ``schedule_at`` the album lands in the channel's «Отложенные».
+    The caption (HTML) goes under the first photo.
+    """
+    if not telegram_user_configured():
+        raise RuntimeError('TELEGRAM_API_ID / TELEGRAM_API_HASH / TELEGRAM_USER_SESSION not configured')
+
+    client = _build_client()
+    async with client:
+        me = await client.get_me()
+        if me is None or getattr(me, 'bot', False):
+            raise RuntimeError('Session must be a user account (not a bot)')
+        entity = await client.get_entity(chat)
+        files = [_named_photo(photo, filename.format(index)) for index, photo in enumerate(photos)]
+        messages = await client.send_file(
+            entity,
+            file=files,
+            caption=caption or None,
+            parse_mode='html',
+            force_document=False,
+            schedule=schedule_at,
+        )
+        if not isinstance(messages, list):
+            messages = [messages] if messages is not None else []
+        if not messages:
+            raise RuntimeError('send_file returned empty result')
+        return {
+            'message_ids': [message.id for message in messages],
+            'scheduled': schedule_at is not None,
+        }
+
+
+def schedule_channel_album_sync(**kwargs) -> dict[str, Any]:
+    return run_sync(lambda: schedule_channel_album(**kwargs))
+
+
 async def delete_channel_messages(*, chat: str, message_ids: list[int]) -> int:
     """Delete published channel messages; scheduled ones need
     ``delete_scheduled_channel_messages``."""

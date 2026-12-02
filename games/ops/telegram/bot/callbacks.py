@@ -49,6 +49,10 @@ def handle_callback_query(callback_query: dict) -> None:
         _handle_ticket(action, obj_id, callback_id, chat_id, message_id)
     elif domain == 'abdict':
         _handle_abdict(action, obj_id, callback_id, chat_id, message_id)
+    elif domain == 'monthtop':
+        from games.ops.telegram.channels.month_top import handle_month_top_callback
+
+        handle_month_top_callback(action, obj_id, callback_id, chat_id, message_id)
     elif domain == 'offer':
         from games.ops.telegram.bot.offers import handle_offer_callback
 
