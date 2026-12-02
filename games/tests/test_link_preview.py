@@ -17,7 +17,17 @@ class PageOgTests(SimpleTestCase):
         og = self.og('/ladder/')
         self.assertEqual(og['title'], 'Лесенки — Inter Oves')
         self.assertIn('цепочку слов', og['description'])
-        self.assertIn('каждый день', og['description'])
+
+    def test_section_descriptions_do_not_repeat_schedule(self):
+        from games.sections.hub import SECTION_HUB_META
+        from games.sections.paths import ROOT_SECTION_GAME_IDS
+
+        for game_id in ROOT_SECTION_GAME_IDS:
+            for path in ('/{}/'.format(game_id), '/{}/2/'.format(game_id)):
+                description = self.og(path)['description']
+                self.assertEqual(description, SECTION_HUB_META[game_id]['preview_description'])
+                self.assertNotIn('каждый день', description)
+                self.assertNotIn('в день', description)
 
     def test_numbered_edition_is_named_not_described(self):
         self.assertEqual(self.og('/salad/123/')['title'], 'Салатик №123 — Inter Oves')

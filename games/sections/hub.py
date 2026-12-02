@@ -110,9 +110,12 @@ ONBOARDING_GAME_META = {
 }
 
 # ph_icon — имя Phosphor без префикса (класс: `ph ph-{name}`); emoji icon — legacy/share.
+# preview_description — текст превью ссылки в мессенджерах; без «каждый день»:
+# превью показывают и у ссылки на конкретный выпуск.
 SECTION_HUB_META = {
     'ladder': {
         'icon': '🪜',
+        'preview_description': 'Восстановите цепочку слов: подсказки перемешаны, каждая связывает два соседних слова.',
         'ph_icon': 'ladder',
         'title': 'Лесенки',
         'description': 'Разгадайте цепочку слов по перемешанным подсказкам, связывающим соседние слова',
@@ -129,6 +132,7 @@ SECTION_HUB_META = {
     },
     WORD_SALAD_GAME_ID: {
         'icon': '🥗',
+        'preview_description': 'Найдите в сетке 4×4 все слова на одну тему, проводя дорожки по соседним буквам.',
         'ph_icon': 'bowl-food',
         'title': 'Салатики',
         'pager_label': 'Салатик',
@@ -145,6 +149,7 @@ SECTION_HUB_META = {
     },
     'alphabetty': {
         'icon': '🔤',
+        'preview_description': 'Угадайте существительное: после каждой догадки видно, раньше оно по алфавиту или позже.',
         'ph_icon': 'text-aa',
         'title': 'Алфавитки',
         'description': 'Угадайте существительное, выясняя, раньше или позже оно по алфавиту, чем ваши догадки',
@@ -160,6 +165,7 @@ SECTION_HUB_META = {
     },
     'censorly': {
         'icon': '📰',
+        'preview_description': 'Угадайте статью русской Википедии, в которой скрыты все слова: называйте слова, и они проявляются.',
         'ph_icon': 'newspaper',
         'title': 'Цензурки',
         'description': 'Угадайте статью русской Википедии слово за словом',
@@ -175,6 +181,7 @@ SECTION_HUB_META = {
     },
     'replacements': {
         'icon': '🔄',
+        'preview_description': 'В тексте некоторые слова заменены другими. Восстановите исходные.',
         'ph_icon': 'swap',
         'title': 'Замены',
         'description': 'Восстановите заменённые слова в тексте',
@@ -184,6 +191,7 @@ SECTION_HUB_META = {
     },
     'walls': {
         'icon': '🧱',
+        'preview_description': 'Разделите 16 объектов на 4 категории по 4 объекта.',
         'ph_icon': 'wall',
         'title': 'Стены',
         'description': 'Поделите 16 объектов на 4 категории по 4 объекта',
@@ -192,6 +200,7 @@ SECTION_HUB_META = {
     },
     'palindromes': {
         'icon': '🪞',
+        'preview_description': 'Восстановите фразу, которая одинаково читается слева направо и справа налево.',
         'ph_icon': 'arrows-in-line-horizontal',
         'title': 'Палиндромы',
         'description': 'Восстановите палиндром',
@@ -200,6 +209,7 @@ SECTION_HUB_META = {
     },
     'week_task': {
         'icon': '⭐',
+        'preview_description': 'Избранное сложное задание из одной из прошлых Десяточек.',
         'ph_icon': 'star',
         'title': 'Задание недели',
         'description': 'Избранное сложное задание из одной из предыдущих Десяточек',
@@ -213,6 +223,7 @@ SECTION_HUB_META = {
     # (Game.name, Game.tags['section_description']); здесь только запасные.
     'advent': {
         'icon': '🌲',
+        'preview_description': 'Новогодний puzzle hunt: сложные головоломки, в которых можно пользоваться интернетом.',
         'ph_icon': 'tree-evergreen',
         'title': 'New Year Hunt',
         'nav_title': 'New Year Hunt',
@@ -227,6 +238,7 @@ SECTION_HUB_META = {
     },
     'cryptic': {
         'icon': '🔑',
+        'preview_description': 'Хитрая словесная загадка: в подсказке спрятаны и определение слова, и способ его собрать.',
         'ph_icon': 'key',
         'title': 'Криптики',
         'nav_title': 'Криптик',

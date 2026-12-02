@@ -65,9 +65,7 @@ def _page_title_and_description(path):
     meta = SECTION_HUB_META.get(game_id)
     if meta is None or game_id not in ROOT_SECTION_GAME_IDS:
         return '', ''
-    description = meta['description'].rstrip('.') + '.'
-    if meta.get('soon_text'):
-        description += ' ' + meta['soon_text']
+    description = meta['preview_description']
     if len(parts) == 1:
         return '{} — {}'.format(meta['title'], SITE_TITLE), description
     name = (
