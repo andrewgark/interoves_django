@@ -81,6 +81,14 @@ def get_item(dictionary, key):
 
 
 @register.filter
+def has_multi_task_group(task_group_to_tasks):
+    """True when some group holds more than one task, so the results table
+    needs its second header row of task numbers."""
+    groups = task_group_to_tasks.values() if hasattr(task_group_to_tasks, 'values') else ()
+    return any(len(tasks or ()) > 1 for tasks in groups)
+
+
+@register.filter
 def currency_symbol(currency):
     """Use familiar symbols in UI while keeping ISO codes in payment data."""
     return {

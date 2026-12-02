@@ -124,7 +124,7 @@
                 {% endfor %}
               {% endif %}
             </tr>
-            {% if results_variant != 'ladder' and results_variant != 'alphabetty' and results_variant != 'ladder_words' and results_variant != 'salad_words' %}
+            {% if results_variant != 'ladder' and results_variant != 'alphabetty' and results_variant != 'ladder_words' and results_variant != 'salad_words' and task_group_to_tasks|has_multi_task_group %}
             <tr>
               <th class="is-sticky-left is-sticky-top-2"></th>
               <th class="is-sticky-left-2 is-sticky-top-2"></th>
