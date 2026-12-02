@@ -403,6 +403,111 @@ class SocialPublishRetryTests(TestCase):
 
 
 @override_settings(
+    TELEGRAM_CHANNEL_CHAT_ID='@interoves',
+    TELEGRAM_API_ID=12345,
+    TELEGRAM_API_HASH='hash',
+    TELEGRAM_USER_SESSION='session-string',
+)
+class TelegramForceReplaceTests(TestCase):
+    """A forced re-send removes the message it replaces, by the right id space."""
+
+    def setUp(self):
+        self.post = SocialQueuePost.objects.create(
+            source=SocialQueuePost.SOURCE_CENSORLY,
+            caption='new caption',
+            telegram_status=SocialQueuePost.STATUS_SCHEDULED,
+            telegram_external_id='438',
+            telegram_scheduled_for=datetime(2026, 12, 2, 18, 30, tzinfo=ZoneInfo('Europe/Moscow')),
+        )
+        self.post.image.save('t.png', ContentFile(_tiny_png_bytes()), save=True)
+        self.schedule_at = datetime(2026, 12, 2, 18, 30, tzinfo=ZoneInfo('Europe/Moscow'))
+
+    @patch('games.ops.social.publish.schedule_channel_photo_sync', return_value={'message_id': 439})
+    @patch('games.ops.social.publish.delete_channel_messages_sync')
+    @patch('games.ops.social.publish.delete_scheduled_channel_messages_sync', return_value=1)
+    def test_scheduled_post_is_deleted_from_scheduled_queue(self, scheduled_mock, delete_mock, _send):
+        from games.ops.social.publish import publish_telegram
+
+        post = publish_telegram(self.post, schedule_at=self.schedule_at, force=True)
+
+        scheduled_mock.assert_called_once_with(chat='@interoves', message_ids=[438])
+        delete_mock.assert_not_called()
+        self.assertEqual(post.telegram_external_id, '439')
+        self.assertEqual(post.telegram_status, SocialQueuePost.STATUS_SCHEDULED)
+
+    @patch('games.ops.social.publish.schedule_channel_photo_sync', return_value={'message_id': 439})
+    @patch('games.ops.social.publish.delete_channel_messages_sync')
+    @patch('games.ops.social.publish.delete_scheduled_channel_messages_sync', return_value=0)
+    def test_already_published_scheduled_post_is_not_deleted_by_old_id(
+        self, scheduled_mock, delete_mock, _send,
+    ):
+        from games.ops.social.publish import publish_telegram
+
+        with self.assertLogs('application', level='WARNING') as logs:
+            publish_telegram(self.post, schedule_at=self.schedule_at, force=True)
+
+        scheduled_mock.assert_called_once()
+        delete_mock.assert_not_called()
+        self.assertIn('telegram_force_previous_not_scheduled', '\n'.join(logs.output))
+
+    @patch('games.ops.social.publish.schedule_channel_photo_sync', return_value={'message_id': 900})
+    @patch('games.ops.social.publish.delete_channel_messages_sync')
+    @patch('games.ops.social.publish.delete_scheduled_channel_messages_sync')
+    def test_immediately_sent_post_is_deleted_as_published(self, scheduled_mock, delete_mock, _send):
+        from games.ops.social.publish import publish_telegram
+
+        self.post.telegram_status = SocialQueuePost.STATUS_SENT
+        self.post.telegram_scheduled_for = None
+        self.post.save(update_fields=['telegram_status', 'telegram_scheduled_for'])
+
+        post = publish_telegram(self.post, immediate=True, force=True)
+
+        delete_mock.assert_called_once_with(chat='@interoves', message_ids=[438])
+        scheduled_mock.assert_not_called()
+        self.assertEqual(post.telegram_status, SocialQueuePost.STATUS_SENT)
+        self.assertIsNone(post.telegram_scheduled_for)
+
+    def test_transport_deletes_only_ids_still_scheduled(self):
+        import asyncio
+        from types import SimpleNamespace
+
+        from telethon.tl.functions.messages import (
+            DeleteScheduledMessagesRequest,
+            GetScheduledMessagesRequest,
+        )
+
+        from games.ops.telegram.transport import mtproto
+
+        requests = []
+
+        class FakeClient:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                return False
+
+            async def get_entity(self, chat):
+                return 'peer'
+
+            async def __call__(self, request):
+                requests.append(request)
+                if isinstance(request, GetScheduledMessagesRequest):
+                    return SimpleNamespace(messages=[SimpleNamespace(id=438)])
+                return None
+
+        with patch.object(mtproto, '_build_client', return_value=FakeClient()):
+            removed = asyncio.run(mtproto.delete_scheduled_channel_messages(
+                chat='@interoves', message_ids=[438, 500],
+            ))
+
+        self.assertEqual(removed, 1)
+        deletes = [r for r in requests if isinstance(r, DeleteScheduledMessagesRequest)]
+        self.assertEqual(len(deletes), 1)
+        self.assertEqual(deletes[0].id, [438])
+
+
+@override_settings(
     TELEGRAM_BOT_TOKEN='test-token',
     TELEGRAM_ADMIN_CHAT_ID='12345',
     TELEGRAM_CHANNEL_CHAT_ID='@interoves',

@@ -130,7 +130,8 @@ def schedule_channel_photo_sync(**kwargs) -> dict[str, Any]:
 
 
 async def delete_channel_messages(*, chat: str, message_ids: list[int]) -> int:
-    """Delete channel messages (including items in the scheduled queue)."""
+    """Delete published channel messages; scheduled ones need
+    ``delete_scheduled_channel_messages``."""
     if not message_ids:
         return 0
     if not telegram_user_configured():
@@ -147,6 +148,41 @@ async def delete_channel_messages(*, chat: str, message_ids: list[int]) -> int:
 
 def delete_channel_messages_sync(*, chat: str, message_ids: list[int]) -> int:
     return run_sync(lambda: delete_channel_messages(chat=chat, message_ids=message_ids))
+
+
+async def delete_scheduled_channel_messages(*, chat: str, message_ids: list[int]) -> int:
+    """Delete messages from the channel's scheduled («Отложенные») queue.
+
+    Scheduled messages have their own ids, and ``delete_messages`` does not
+    reach them. Returns how many of ``message_ids`` were still scheduled;
+    an id already published (it then has a new id) or deleted counts 0.
+    """
+    if not message_ids:
+        return 0
+    if not telegram_user_configured():
+        raise RuntimeError('TELEGRAM_API_ID / TELEGRAM_API_HASH / TELEGRAM_USER_SESSION not configured')
+
+    from telethon.tl.functions.messages import (
+        DeleteScheduledMessagesRequest,
+        GetScheduledMessagesRequest,
+    )
+
+    ids = [int(message_id) for message_id in message_ids]
+    client = _build_client()
+    async with client:
+        entity = await client.get_entity(chat)
+        scheduled = await client(GetScheduledMessagesRequest(peer=entity, id=ids))
+        found = sorted({
+            candidate.id for candidate in (getattr(scheduled, 'messages', None) or [])
+            if getattr(candidate, 'id', None) in ids
+        })
+        if found:
+            await client(DeleteScheduledMessagesRequest(peer=entity, id=found))
+        return len(found)
+
+
+def delete_scheduled_channel_messages_sync(*, chat: str, message_ids: list[int]) -> int:
+    return run_sync(lambda: delete_scheduled_channel_messages(chat=chat, message_ids=message_ids))
 
 
 async def fetch_scheduled_message(*, chat: str, message_id: int) -> dict[str, Any] | None:

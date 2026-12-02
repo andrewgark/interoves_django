@@ -30,6 +30,7 @@ from games.ops.social.twitter.api import (
 from games.ops.telegram.transport.config import channel_chat_id, telegram_channel_configured
 from games.ops.telegram.transport.mtproto import (
     delete_channel_messages_sync,
+    delete_scheduled_channel_messages_sync,
     schedule_channel_photo_sync,
     telegram_user_configured,
 )
@@ -321,6 +322,32 @@ def _restore_game_announce_image(post: SocialQueuePost) -> bool:
     return True
 
 
+def _delete_previous_telegram_message(post: SocialQueuePost) -> None:
+    """Remove the message a forced re-send replaces.
+
+    A scheduled message has an id in the «Отложенные» queue, which plain
+    ``delete_messages`` does not reach; sent there, that id could hit an
+    unrelated published post. Once Telegram publishes a scheduled message it
+    gets a new id we never stored, so that post is left alone.
+    """
+    message_id = int(post.telegram_external_id)
+    chat = channel_chat_id()
+    try:
+        if post.telegram_scheduled_for is None:
+            delete_channel_messages_sync(chat=chat, message_ids=[message_id])
+            return
+        removed = delete_scheduled_channel_messages_sync(chat=chat, message_ids=[message_id])
+    except Exception:
+        logger.exception('Failed to delete previous telegram message_id=%s', message_id)
+        return
+    if not removed:
+        logger.warning(
+            'event=telegram_force_previous_not_scheduled post=%s message_id=%s: '
+            'already published or deleted; the published copy is not removed',
+            post.pk, message_id,
+        )
+
+
 def publish_telegram(
     post: SocialQueuePost,
     *,
@@ -380,16 +407,7 @@ def publish_telegram(
         return post
 
     if force and post.telegram_external_id:
-        try:
-            delete_channel_messages_sync(
-                chat=channel_chat_id(),
-                message_ids=[int(post.telegram_external_id)],
-            )
-        except Exception:
-            logger.exception(
-                'Failed to delete previous telegram message_id=%s',
-                post.telegram_external_id,
-            )
+        _delete_previous_telegram_message(post)
 
     use_schedule = None if immediate else schedule_at
     if not _begin_telegram_attempt(post.pk, claim_token):
