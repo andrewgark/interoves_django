@@ -10953,6 +10953,15 @@ button.new-proportions-pool-return-link:focus-visible {
   min-width: min(12rem, 100vw - 1rem);
 }
 
+/* popover_fallback.js: browsers without the popover attribute (iOS 16 and older). */
+html.no-native-popover [popover]:not(.is-popover-open) {
+  display: none !important;
+}
+
+html.no-native-popover [popover].is-popover-open {
+  z-index: 2147483000;
+}
+
 .new-proportions-attempts-popover::backdrop {
   background: color-mix(in srgb, var(--text) 12%, transparent);
 }
