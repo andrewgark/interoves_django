@@ -178,6 +178,9 @@ def _task_group_rows_skeleton(task_groups, game, *, project_base=''):
     difficulties = get_cached_game_difficulties(task_groups)
     from games.task_group.likes_meta import like_totals_by_task_group_id
     like_totals = like_totals_by_task_group_id(p.task_group_id for p in task_groups)
+    # Advent days are named «Day N: …» already; a leading «N.» would repeat it.
+    from games.daily.catalog.advent import ADVENT_GAME_ID
+    unnumbered = str(game.pk) == ADVENT_GAME_ID
     return [
         {
             'task_group': p.task_group,
@@ -189,7 +192,7 @@ def _task_group_rows_skeleton(task_groups, game, *, project_base=''):
             'results_url': _task_group_results_url(game, p.number, project_base=project_base),
             'is_fully_solved': False,
             'row_class': '',
-            'title': '{}. {}'.format(p.number, p.name),
+            'title': p.name if unnumbered else '{}. {}'.format(p.number, p.name),
             'progress_text': None,
             'difficulty': difficulties.get(p.pk),
             'like_totals': like_totals.get(p.task_group_id),

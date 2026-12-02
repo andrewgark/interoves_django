@@ -411,6 +411,11 @@ class PublicPagesTests(TestCase):
         game.save(update_fields=['tags'])
         self.assertEqual(client.get('/advent/1/').status_code, 200)
         self.assertEqual(client.get('/advent/last/').status_code, 302)
+        link.name = 'Day 1: Red flags'
+        link.save(update_fields=['name'])
+        hub = client.get('/advent/')
+        self.assertContains(hub, '<strong>Day 1: Red flags</strong>', html=False)
+        self.assertNotContains(hub, '1. Day 1')
 
     def test_solved_advent_day_shows_the_result_card(self):
         _advent_game(start='2020-12-01T00:00:00+03:00')
