@@ -11,12 +11,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from games.daily.page.section import (
+    ADVENT_SCHEDULE,
     ALPHABETTY_SCHEDULE,
     CENSORLY_SCHEDULE,
+    CRYPTIC_SCHEDULE,
     LADDER_SCHEDULE,
     WORD_SALAD_SCHEDULE,
     DailySchedule,
 )
+
+# A game with its own task type, page and adapters (Лесенка, Салатик…).
+MECHANICS_OWN = 'own'
+# One ordinary task a day with a single answer (адвент, Криптики): shared
+# pages and the simple-daily share card, no game-specific adapters.
+MECHANICS_SINGLE_ANSWER = 'single_answer'
 
 
 @dataclass(frozen=True)
@@ -28,6 +36,8 @@ class DailyGameCapabilities:
     statistics: bool = True
     share_card: bool = True
     aggregate_results: bool = True
+    # Once a release is out, delete progress made before it (testers).
+    release_reset: bool = True
 
 
 @dataclass(frozen=True)
@@ -35,17 +45,20 @@ class DailyGameDefinition:
     """Stable identity and shared capabilities of one daily game."""
 
     game_id: str
-    task_type: str
+    task_type: str | None
     title: str
     short_title: str
     pager_label: str
     schedule: DailySchedule
+    mechanics: str = MECHANICS_OWN
     title_en: str = ''
     difficulty_adapter_key: str | None = None
     difficulty_solo_refresh: bool = False
     leaderboard_metric: str = 'time'
     heavy_payload: bool = False
     channel_post_key: str | None = None
+    # /support console page; default /support/<game_id>/.
+    support_path: str = ''
     capabilities: DailyGameCapabilities = DailyGameCapabilities()
     results_adapter_key: str | None = None
     projection_adapter_key: str | None = None
@@ -55,8 +68,18 @@ class DailyGameDefinition:
     share_adapter_key: str | None = None
     statistics_adapter_key: str | None = None
 
+    @property
+    def support_url_path(self) -> str:
+        return self.support_path or '/support/{}/'.format(self.game_id)
+
     def __post_init__(self):
         """Reject definitions that advertise unsupported shared features."""
+        if self.mechanics == MECHANICS_SINGLE_ANSWER:
+            if self.task_type is not None:
+                raise ValueError('single-answer daily game {} has no task type'.format(self.game_id))
+            return
+        if not self.task_type:
+            raise ValueError('daily game {} needs a task type'.format(self.game_id))
         required_keys = (
             ('statistics', self.capabilities.statistics, self.statistics_adapter_key),
             ('results', self.capabilities.aggregate_results, self.results_adapter_key),
@@ -86,14 +109,17 @@ class DailyGameRegistry:
         by_id = {definition.game_id: definition for definition in definitions}
         if len(by_id) != len(definitions):
             raise ValueError('daily game ids must be unique')
-        task_types = {definition.task_type for definition in definitions}
-        if len(task_types) != len(definitions):
+        task_types = [definition.task_type for definition in definitions if definition.task_type]
+        if len(set(task_types)) != len(task_types):
             raise ValueError('daily task types must be unique')
         self._definitions = tuple(definitions)
         self._by_id = by_id
 
     def all(self) -> tuple[DailyGameDefinition, ...]:
         return self._definitions
+
+    def single_answer(self) -> tuple[DailyGameDefinition, ...]:
+        return tuple(d for d in self._definitions if d.mechanics == MECHANICS_SINGLE_ANSWER)
 
     def get(self, game_id: str | None) -> DailyGameDefinition | None:
         if not game_id:
@@ -107,6 +133,8 @@ class DailyGameRegistry:
         return definition
 
 
+# In the order of the home page cards: reports, reminders and reviews list
+# the games in this order.
 DAILY_GAME_REGISTRY = DailyGameRegistry((
     DailyGameDefinition(
         game_id=LADDER_SCHEDULE.game_id,
@@ -125,23 +153,25 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         recheck_adapter_key='chain',
         difficulty_adapter_key='ladder',
         channel_post_key='ladder',
+        support_path='/support/ladders/',
     ),
     DailyGameDefinition(
-        game_id=ALPHABETTY_SCHEDULE.game_id,
-        task_type='alphabetty',
-        title='Алфавитка',
-        title_en='Alphabetty',
-        short_title='Алфавитка',
-        pager_label='алфавитками',
-        schedule=ALPHABETTY_SCHEDULE,
-        capabilities=DailyGameCapabilities(share_card=False),
-        statistics_adapter_key='alphabet',
-        results_adapter_key='alphabetty',
-        projection_adapter_key='attempts_info',
+        game_id=WORD_SALAD_SCHEDULE.game_id,
+        task_type='word_salad',
+        title='Салатик',
+        title_en='Salad',
+        short_title='Салатик',
+        pager_label='салатиками',
+        schedule=WORD_SALAD_SCHEDULE,
+        board_adapter_key='word_salad',
+        share_adapter_key='salad',
+        statistics_adapter_key='salad',
+        results_adapter_key='salad',
+        projection_adapter_key='salad_state',
         completion_adapter_key='standard',
-        recheck_adapter_key='chain',
-        difficulty_adapter_key='alphabetty',
-        leaderboard_metric='attempts',
+        recheck_adapter_key='word_salad',
+        difficulty_adapter_key='salad',
+        channel_post_key='salad',
     ),
     DailyGameDefinition(
         game_id=CENSORLY_SCHEDULE.game_id,
@@ -168,22 +198,51 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         channel_post_key='censorly',
     ),
     DailyGameDefinition(
-        game_id=WORD_SALAD_SCHEDULE.game_id,
-        task_type='word_salad',
-        title='Салатик',
-        title_en='Salad',
-        short_title='Салатик',
-        pager_label='салатиками',
-        schedule=WORD_SALAD_SCHEDULE,
-        board_adapter_key='word_salad',
-        share_adapter_key='salad',
-        statistics_adapter_key='salad',
-        results_adapter_key='salad',
-        projection_adapter_key='salad_state',
+        game_id=ALPHABETTY_SCHEDULE.game_id,
+        task_type='alphabetty',
+        title='Алфавитка',
+        title_en='Alphabetty',
+        short_title='Алфавитка',
+        pager_label='алфавитками',
+        schedule=ALPHABETTY_SCHEDULE,
+        capabilities=DailyGameCapabilities(share_card=False),
+        statistics_adapter_key='alphabet',
+        results_adapter_key='alphabetty',
+        projection_adapter_key='attempts_info',
         completion_adapter_key='standard',
-        recheck_adapter_key='word_salad',
-        difficulty_adapter_key='salad',
-        channel_post_key='salad',
+        recheck_adapter_key='chain',
+        difficulty_adapter_key='alphabetty',
+        leaderboard_metric='attempts',
+    ),
+    DailyGameDefinition(
+        game_id=ADVENT_SCHEDULE.game_id,
+        task_type=None,
+        mechanics=MECHANICS_SINGLE_ANSWER,
+        title='New Year Hunt',
+        title_en='New Year Hunt',
+        short_title='New Year Hunt',
+        pager_label='заданиями',
+        schedule=ADVENT_SCHEDULE,
+        capabilities=DailyGameCapabilities(aggregate_results=False, release_reset=False),
+        statistics_adapter_key='cryptic',
+        projection_adapter_key='attempts_info',
+        completion_adapter_key='standard',
+        recheck_adapter_key='chain',
+        channel_post_key='advent',
+    ),
+    DailyGameDefinition(
+        game_id=CRYPTIC_SCHEDULE.game_id,
+        task_type=None,
+        mechanics=MECHANICS_SINGLE_ANSWER,
+        title='Криптик',
+        short_title='Криптик',
+        pager_label='криптиками',
+        schedule=CRYPTIC_SCHEDULE,
+        capabilities=DailyGameCapabilities(aggregate_results=False, release_reset=False),
+        statistics_adapter_key='cryptic',
+        projection_adapter_key='attempts_info',
+        completion_adapter_key='standard',
+        recheck_adapter_key='chain',
     ),
 ))
 

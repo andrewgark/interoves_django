@@ -1,4 +1,4 @@
-"""Простые ежедневные игры: адвент-календарь и криптики.
+"""Простые ежедневные игры (адвент-календарь, криптики): в реестре с mechanics=single_answer.
 
 Каждый день — одна группа с одним обычным заданием (HTML-условие и ответ).
 Настройки раздела лежат на игре: название в ``Game.name`` /
@@ -7,11 +7,11 @@
 
 from __future__ import annotations
 
-from games.daily.page.section import ADVENT_SCHEDULE, CRYPTIC_SCHEDULE, BoundedDailySchedule
+from games.daily.page.section import BoundedDailySchedule
+from games.daily.registry import DAILY_GAME_REGISTRY
 
 SIMPLE_DAILY_SCHEDULES: dict[str, BoundedDailySchedule] = {
-    ADVENT_SCHEDULE.game_id: ADVENT_SCHEDULE,
-    CRYPTIC_SCHEDULE.game_id: CRYPTIC_SCHEDULE,
+    definition.game_id: definition.schedule for definition in DAILY_GAME_REGISTRY.single_answer()
 }
 # Generic tag read by the section pages for their tagline.
 SECTION_DESCRIPTION_TAG = 'section_description'

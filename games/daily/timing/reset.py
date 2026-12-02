@@ -30,11 +30,13 @@ from games.models import (
     Team,
 )
 
-DAILY_RESET_GAME_IDS = tuple(definition.game_id for definition in DAILY_GAME_REGISTRY.all())
+DAILY_RESET_GAME_IDS = tuple(
+    definition.game_id for definition in DAILY_GAME_REGISTRY.all() if definition.capabilities.release_reset
+)
 CHAIN_TYPES = {
     'wall',
     'replacements_lines',
-    *(definition.task_type for definition in DAILY_GAME_REGISTRY.all()),
+    *(definition.task_type for definition in DAILY_GAME_REGISTRY.all() if definition.task_type),
 }
 MYSQL_DEADLOCK_ERRNO = 1213
 RESET_DEADLOCK_ATTEMPTS = 3

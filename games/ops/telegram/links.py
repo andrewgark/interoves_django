@@ -3,6 +3,8 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from django.conf import settings
 
+from games.daily.registry import DAILY_GAME_REGISTRY
+
 
 def site_base_url() -> str:
     return getattr(settings, 'SITE_BASE_URL', 'https://interoves.com').rstrip('/')
@@ -95,10 +97,7 @@ def task_play_url(game, task) -> str:
 
 
 SECTION_SUPPORT_PATHS = {
-    'ladder': '/support/ladders/',
-    'alphabetty': '/support/alphabetty/',
-    'salad': '/support/salad/',
-    'censorly': '/support/censorly/',
+    definition.game_id: definition.support_url_path for definition in DAILY_GAME_REGISTRY.all()
 }
 
 

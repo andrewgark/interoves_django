@@ -7,13 +7,8 @@ from datetime import date, datetime, timedelta
 from django.db import IntegrityError
 from django.utils import timezone
 
-from games.daily.page.section import (
-    ALPHABETTY_SCHEDULE,
-    CENSORLY_SCHEDULE,
-    LADDER_SCHEDULE,
-    MOSCOW,
-    WORD_SALAD_SCHEDULE,
-)
+from games.daily.page.section import MOSCOW
+from games.daily.registry import DAILY_GAME_REGISTRY
 from games.models import Game, GameTaskGroup
 from games.ops.telegram.bot.notify import send_admin_message
 from games.ops.telegram.channels.puzzle_text import (
@@ -21,18 +16,12 @@ from games.ops.telegram.channels.puzzle_text import (
     author_html,
     escape,
     first_task,
+    single_answer_lines,
 )
-from games.ops.telegram.links import SECTION_SUPPORT_PATHS, support_url
+from games.ops.telegram.links import support_url
 from games.ops.telegram.models import TelegramDailyReview
 
 REVIEW_HOUR = 22
-DAILY_SCHEDULES = (
-    LADDER_SCHEDULE,
-    ALPHABETTY_SCHEDULE,
-    WORD_SALAD_SCHEDULE,
-    CENSORLY_SCHEDULE,
-)
-
 MONTHS_RU = (
     '', 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
     'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
@@ -42,13 +31,14 @@ WEEKDAYS_RU = (
     'пятница', 'суббота', 'воскресенье',
 )
 
-# game id -> (emoji, title, task type)
-SECTION_META = {
-    LADDER_SCHEDULE.game_id: ('🪜', 'Лесенка', 'raddle'),
-    ALPHABETTY_SCHEDULE.game_id: ('🔤', 'Алфавитка', 'alphabetty'),
-    WORD_SALAD_SCHEDULE.game_id: ('🥗', 'Салатик', 'word_salad'),
-    CENSORLY_SCHEDULE.game_id: ('📰', 'Цензурка', 'censorly'),
-}
+def _icon(definition) -> str:
+    from games.sections.hub import section_icon
+
+    return section_icon(definition.game_id)
+
+
+def _label(definition) -> str:
+    return '{} {}'.format(_icon(definition), definition.title).strip()
 
 
 def _date_label(target_date: date) -> str:
@@ -58,6 +48,22 @@ def _date_label(target_date: date) -> str:
         MONTHS_RU[target_date.month],
         target_date.year,
     )
+
+
+def _runs_on(schedule, game, target_date: date) -> bool:
+    """False outside a seasonal section's days (advent, Криптики).
+
+    A seasonal section without a first day is between seasons; an everyday
+    game without one is misconfigured and gets a warning instead.
+    """
+    end_date = getattr(schedule, 'end_date', None)
+    start = schedule.publish_start(game)
+    if start is None:
+        return end_date is None
+    if target_date < start.astimezone(MOSCOW).date():
+        return False
+    end = end_date(game) if end_date else None
+    return end is None or target_date <= end
 
 
 def _resolve_edition(schedule, target_date: date):
@@ -78,40 +84,55 @@ def _resolve_edition(schedule, target_date: date):
     return game, number, link, ''
 
 
-def edition_section(schedule, number: int, link: GameTaskGroup) -> tuple[list[str], bool]:
+def edition_section(definition, number: int, link: GameTaskGroup) -> tuple[list[str], bool]:
     """One edition: title, author, the puzzle with spoilers, a link to its /support page."""
-    emoji, title, task_type = SECTION_META[schedule.game_id]
-    header = '{} <b>{} №{}</b>'.format(emoji, title, number)
-    task = first_task(link.task_group_id, task_type)
+    header = '{} <b>{} №{}</b>'.format(_icon(definition), escape(definition.title), number)
+    task = first_task(link.task_group_id, definition.task_type or '')
     if task is None:
         return [header, '⚠️ Нет задания в выпуске.'], False
-    body, ready = PUZZLE_LINES[task_type](task)
+    body, ready = PUZZLE_LINES.get(definition.task_type, single_answer_lines)(task)
     lines = [
         header,
         'Автор: {}'.format(author_html(task_group_id=link.task_group_id, link_id=link.pk, task=task)),
         *body,
         '',
-        '<a href="{}">Открыть в /support</a>'.format(escape(support_url(SECTION_SUPPORT_PATHS[schedule.game_id]))),
+        '<a href="{}">Открыть в /support</a>'.format(escape(support_url(definition.support_url_path))),
     ]
     return lines, ready
+
+
+def _running(target_date: date):
+    """Registry games with an edition due on ``target_date``, in registry order."""
+    games = {game.pk: game for game in Game.objects.filter(pk__in=[d.game_id for d in DAILY_GAME_REGISTRY.all()])}
+    return [
+        definition for definition in DAILY_GAME_REGISTRY.all()
+        if definition.game_id in games and _runs_on(definition.schedule, games[definition.game_id], target_date)
+    ]
+
+
+def _editions_word(count: int) -> str:
+    if count % 10 == 1 and count % 100 != 11:
+        return 'выпуск'
+    if count % 10 in (2, 3, 4) and count % 100 not in (12, 13, 14):
+        return 'выпуска'
+    return 'выпусков'
 
 
 def build_daily_review(target_date: date) -> tuple[str, dict]:
     """Return an HTML review and editor keyboard for one Moscow calendar date."""
     sections: list[list[str]] = []
     ready_count = 0
-    schedules = list(DAILY_SCHEDULES)
+    definitions = _running(target_date)
 
-    for schedule in schedules:
-        emoji, title, _task_type = SECTION_META[schedule.game_id]
-        _game, number, link, error = _resolve_edition(schedule, target_date)
+    for definition in definitions:
+        _game, number, link, error = _resolve_edition(definition.schedule, target_date)
         if error:
             sections.append([
-                '{} <b>{}</b>'.format(emoji, title),
+                '{} <b>{}</b>'.format(_icon(definition), escape(definition.title)),
                 '⚠️ {}'.format(escape(error)),
             ])
             continue
-        lines, ready = edition_section(schedule, number, link)
+        lines, ready = edition_section(definition, number, link)
         sections.append(lines)
         ready_count += int(ready)
 
@@ -125,20 +146,18 @@ def build_daily_review(target_date: date) -> tuple[str, dict]:
         lines.extend(['', '──────────', ''])
         lines.extend(section)
     lines.extend(['', '──────────', ''])
-    if ready_count == len(schedules):
-        lines.append('✅ Все {} выпуска на месте.'.format(len(schedules)))
+    if ready_count == len(definitions):
+        lines.append('✅ Все {} {} на месте.'.format(len(definitions), _editions_word(len(definitions))))
     else:
         lines.append('⚠️ Готово выпусков: {} из {}. Проверьте предупреждения выше.'.format(
-            ready_count, len(schedules),
+            ready_count, len(definitions),
         ))
 
-    keyboard = {'inline_keyboard': [[
-        {
-            'text': '{} {}'.format(SECTION_META[s.game_id][0], SECTION_META[s.game_id][1]),
-            'url': support_url(SECTION_SUPPORT_PATHS[s.game_id]),
-        }
-        for s in schedules
-    ]]}
+    buttons = [
+        {'text': _label(definition), 'url': support_url(definition.support_url_path)}
+        for definition in definitions
+    ]
+    keyboard = {'inline_keyboard': [buttons[i:i + 3] for i in range(0, len(buttons), 3)]}
     return '\n'.join(lines), keyboard
 
 

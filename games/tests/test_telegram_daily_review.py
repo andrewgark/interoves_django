@@ -134,9 +134,9 @@ class TelegramDailyReviewTests(TestCase):
         self.assertIn('✅ Все 4 выпуска на месте.', text)
         self.assertLessEqual(len(text), 4096)
 
-        buttons = keyboard['inline_keyboard'][0]
+        buttons = [button for row in keyboard['inline_keyboard'] for button in row]
         self.assertEqual([button['text'] for button in buttons], [
-            '🪜 Лесенка', '🔤 Алфавитка', '🥗 Салатик', '📰 Цензурка',
+            '🪜 Лесенка', '🥗 Салатик', '📰 Цензурка', '🔤 Алфавитка',
         ])
         self.assertEqual(buttons[0]['url'], 'https://interoves.com/support/ladders/')
 
@@ -186,7 +186,7 @@ class TelegramDailyReviewTests(TestCase):
         monday_text, monday_keyboard = build_daily_review(self.now.date().replace(day=31))
 
         self.assertNotIn('Задание недели', monday_text)
-        self.assertEqual(len(monday_keyboard['inline_keyboard']), 1)
+        self.assertEqual(sum(len(row) for row in monday_keyboard['inline_keyboard']), 4)
 
     def test_author_of_an_accepted_offer_is_named_with_profile_link_and_handle(self):
         from django.contrib.auth.models import User
@@ -215,3 +215,37 @@ class TelegramDailyReviewTests(TestCase):
 
         self.assertEqual(result, {'sent': 0, 'skipped': 1})
         send_mock.assert_not_called()
+
+    def _advent(self, *, end='2026-08-29'):
+        return self._create_edition(
+            game_id='advent',
+            game_name='New Year Advent Puzzle Hunt',
+            start_tag='advent_publish_start',
+            start='2026-08-28T00:00:00+03:00',
+            task_type='default',
+            checker_data='',
+            answer='ЁЛКА',
+            text='<p>Day 1: <b>Зелёная</b> и колючая</p>',
+        ), Game.objects.filter(pk='advent').update(tags={
+            'advent_publish_start': '2026-08-28T00:00:00+03:00', 'advent_end_date': end,
+        })
+
+    def test_single_answer_games_come_from_the_registry(self):
+        self._advent()
+
+        text, keyboard = build_daily_review(self.now.date().replace(day=28))
+
+        self.assertIn('🎄 <b>New Year Hunt №1</b>', text)
+        self.assertIn('Day 1: Зелёная и колючая', text)
+        self.assertIn('Ответ: <tg-spoiler>ЁЛКА</tg-spoiler>', text)
+        self.assertIn('✅ Все 5 выпусков на месте.', text)
+        buttons = [button for row in keyboard['inline_keyboard'] for button in row]
+        self.assertEqual(buttons[-1]['url'], 'https://interoves.com/support/advent/')
+
+    def test_seasonal_game_is_left_out_before_its_first_and_after_its_last_day(self):
+        self._advent(end='2026-08-28')
+        Game.objects.filter(pk='advent').update(tags={
+            'advent_publish_start': '2026-08-29T00:00:00+03:00', 'advent_end_date': '2026-08-30',
+        })
+        self.assertNotIn('New Year Hunt', build_daily_review(self.now.date().replace(day=28))[0])
+        self.assertNotIn('New Year Hunt', build_daily_review(self.now.date().replace(day=31))[0])

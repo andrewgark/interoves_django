@@ -35,34 +35,58 @@ STALE_AFTER = timedelta(minutes=30)
 SWEEP_LIMIT = 200
 PHOTO_FILE_ID_TTL = 2 * 24 * 3600
 
-GAME_EMOJI = {'ladder': '🪜', 'salad': '🥗', 'censorly': '🤐', 'alphabetty': '🔤'}
-
 
 def _definitions():
     from games.daily.registry import DAILY_GAME_REGISTRY
 
-    return [definition for definition in DAILY_GAME_REGISTRY.all() if definition.game_id in GAME_EMOJI]
+    return DAILY_GAME_REGISTRY.all()
 
 
 def _definition(game_id):
-    from games.daily.registry import DAILY_GAME_REGISTRY
+    from games.daily.registry import get_daily_game
 
-    return DAILY_GAME_REGISTRY.get(game_id)
+    return get_daily_game(game_id)
+
+
+def _emoji(game_id) -> str:
+    from games.sections.hub import section_icon
+
+    return section_icon(game_id) or '🧩'
+
+
+def _open_for_reminders(game, today) -> bool:
+    """Shown on the home page and not past its last day."""
+    from games.sections.hub import hidden_before_first_day
+
+    if hidden_before_first_day(game):
+        return False
+    end_date = getattr(_definition(game.id).schedule, 'end_date', None)
+    end = end_date(game) if end_date else None
+    return end is None or today <= end
 
 
 def reminder_games() -> list[tuple[str, str]]:
-    """(game_id, title) of games a player can be reminded about."""
-    return [(definition.game_id, definition.title) for definition in _definitions()]
+    """(game_id, title) of games a player can be reminded about now."""
+    from games.models import Game
+
+    definitions = _definitions()
+    games = {game.id: game for game in Game.objects.filter(id__in=[d.game_id for d in definitions])}
+    today = timezone.now().astimezone(MOSCOW).date()
+    return [
+        (d.game_id, d.title) for d in definitions
+        if d.game_id in games and _open_for_reminders(games[d.game_id], today)
+    ]
 
 
 def channel_clock(game_id: str, day=None) -> time:
     """The channel post time (MSK) for this game."""
-    definition = _definition(game_id)
-    if definition is not None and definition.channel_post_key:
-        from games.ops.telegram.channels.daily_post import load_channel_post
+    from games.ops.telegram.channels.daily_post import load_channel_post
 
+    definition = _definition(game_id)
+    key = definition.channel_post_key if definition is not None else None
+    if key:
         day = day or timezone.now().astimezone(MOSCOW).date()
-        return load_channel_post(definition.channel_post_key).publish_at(day).astimezone(MOSCOW).time()
+        return load_channel_post(key).publish_at(day).astimezone(MOSCOW).time()
     return CHANNEL_FALLBACK_CLOCK.get(game_id, DEFAULT_CHANNEL_CLOCK)
 
 
@@ -88,7 +112,7 @@ def next_send_after(reminder: DailyReminder, profile, after: datetime) -> dateti
 
 def set_reminder(user, game_id: str, mode: str | None, *, custom_time=None, skip_if_played=True, now=None):
     """Turn a reminder on (``mode``) or off (``mode=None``)."""
-    if _definition(game_id) is None or game_id not in GAME_EMOJI:
+    if _definition(game_id) is None:
         raise ValueError('unknown daily game: {}'.format(game_id))
     if mode is None:
         DailyReminder.objects.filter(user=user, game_id=game_id).delete()
@@ -207,7 +231,7 @@ def _keyboard(editions: list[Edition]) -> dict:
 
 def _line(edition: Edition) -> str:
     return '{} <b>{} №{}</b>'.format(
-        GAME_EMOJI.get(edition.game_id, '🧩'), html.escape(edition.title, quote=False), edition.number,
+        _emoji(edition.game_id), html.escape(edition.title, quote=False), edition.number,
     )
 
 

@@ -7,8 +7,6 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
-from games.daily.catalog.advent import ADVENT_GAME_ID
-from games.daily.catalog.cryptic import CRYPTIC_GAME_ID
 from games.daily.catalog.ladder import (
     LADDER_GAME_ID,
 )
@@ -651,14 +649,8 @@ def task_group_page(
         ),
         allow_unpublished=may_open_unpublished_number(request.user),
         fallback_label=section_nav_title(game.id) or None,
-        fallback_pager_label=(
-            'Лесенками' if game.id == LADDER_GAME_ID
-            else 'Салатиками' if game.id == WORD_SALAD_GAME_ID
-            else 'заданиями недели' if game.id == WEEK_TASK_GAME_ID
-            else 'заданиями' if game.id == ADVENT_GAME_ID
-            else 'криптиками' if game.id == CRYPTIC_GAME_ID
-            else 'кругами'
-        ),
+        # Daily games take it from the registry.
+        fallback_pager_label='заданиями недели' if game.id == WEEK_TASK_GAME_ID else 'кругами',
     )
     daily_results_allowed = bool(
         ladder_results_url

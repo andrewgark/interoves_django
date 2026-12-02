@@ -253,3 +253,71 @@ class SettingsPageTests(DailyFixture):
     def test_requires_login(self):
         self.client.logout()
         self.assertEqual(self.client.get(self.url).status_code, 302)
+
+
+@override_settings(SITE_BASE_URL='https://interoves.com')
+class SimpleDailySectionTests(DailyFixture):
+    """Advent and Криптики come from the section schedules, not a list of their own."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        for game_id, start, end in (
+            ('advent', '2026-11-01T00:00:00+03:00', '2026-11-25'),
+            ('cryptic', '2026-11-08T00:00:00+03:00', ''),
+        ):
+            game, _ = Game.objects.get_or_create(
+                id=game_id,
+                defaults={'name': game_id, 'author': 't', 'author_extra': '', 'project_id': 'main', 'is_ready': True},
+            )
+            game.tags = {'{}_publish_start'.format(game_id): start, '{}_end_date'.format(game_id): end}
+            game.save()
+            cls.games[game_id] = game
+            for number in (1, 2, 3):
+                task_group = TaskGroup.objects.create(label='{}-{}'.format(game_id, number))
+                GameTaskGroup.objects.create(game=game, task_group=task_group, number=str(number), name=str(number))
+
+    def offered(self, now):
+        with patch('django.utils.timezone.now', return_value=now):
+            return [game_id for game_id, _title in daily.reminder_games()]
+
+    def test_offered_while_the_section_is_on_the_home_page(self):
+        offered = self.offered(self.at(10))
+        self.assertIn('advent', offered)
+        # Криптики show their «Скоро!» card from 2026-12-01 only.
+        self.assertNotIn('cryptic', offered)
+        self.assertIn('cryptic', self.offered(datetime(2026, 12, 2, 10, tzinfo=MSK)))
+        # After the advent's last day it is gone from the settings.
+        self.assertNotIn('advent', self.offered(datetime(2026, 11, 26, 10, tzinfo=MSK)))
+
+    def test_order_follows_the_home_page(self):
+        from games.sections.hub import HUB_DAILY_SECTION_IDS
+
+        offered = self.offered(self.at(10))
+        self.assertEqual(offered[:2], ['ladder', 'salad'])
+        self.assertEqual(offered, [game_id for game_id in HUB_DAILY_SECTION_IDS if game_id in offered])
+
+    def test_advent_reminder_uses_the_hub_icon_and_title(self):
+        daily.set_reminder(self.user, 'advent', 'custom', custom_time=time(9, 0), now=self.at(6))
+        with patch(TEXT, return_value=SEND_OK) as send:
+            self.assertEqual(daily.sweep(now=self.at(9))['sent'], 1)
+        text = send.call_args.args[1]
+        self.assertIn('🎄 <b>New Year Hunt №3</b>', text)
+        self.assertEqual(
+            send.call_args.kwargs['reply_markup']['inline_keyboard'][0][0]['url'],
+            'https://interoves.com/advent/3/',
+        )
+
+    def test_censorly_uses_the_hub_icon(self):
+        self.assertEqual(daily._emoji('censorly'), '📰')
+        self.assertEqual(daily._emoji('cryptic'), '🔑')
+
+    def test_advent_channel_time_is_its_channel_post(self):
+        self.assertEqual(daily.channel_clock('advent'), time(12, 30))
+        self.assertEqual(daily.channel_clock('cryptic'), daily.DEFAULT_CHANNEL_CLOCK)
+
+    def test_nothing_after_the_last_day(self):
+        daily.set_reminder(self.user, 'advent', 'custom', custom_time=time(9, 0), now=datetime(2026, 11, 26, 6, tzinfo=MSK))
+        with patch(TEXT) as send:
+            daily.sweep(now=datetime(2026, 11, 26, 9, tzinfo=MSK))
+        send.assert_not_called()

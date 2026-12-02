@@ -115,6 +115,13 @@ breakpoints и границы legacy Bootstrap. Новый UI не должен 
 - `games/site/ui/*`, Alphabetty play и partial renderer используют общий lifecycle
   context/URL builder;
 - reset и statistics endpoints используют registry вместо отдельных списков игр;
+- адвент и Криптики тоже в registry (`mechanics=single_answer`: одно обычное
+  задание в день, без своих adapters); из него же читают карточки главной,
+  напоминания, проверка выпусков в 22:00, отчёты админу, ссылки в /support и
+  посты в канале (`channel_post_key`);
+- `games/tests/test_daily_registry_wiring.py` — чеклист подсистем, которые ещё
+  держат свой список: новая игра в registry роняет его, пока каждая не
+  настроена или не помечена в `NOT_WIRED` с причиной;
 - старые module paths остаются compatibility facades.
 
 Следующий цикл делать в таком порядке:

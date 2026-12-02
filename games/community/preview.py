@@ -52,7 +52,7 @@ def page_og(request):
 
 
 def _page_title_and_description(path):
-    from games.sections.hub import ONBOARDING_GAME_META, SECTION_HUB_META
+    from games.sections.hub import ONBOARDING_GAME_META, SECTION_HUB_META, section_nav_title
     from games.sections.paths import ROOT_SECTION_GAME_IDS
     from games.task_group.titles import NUMBERED_EDITION_GAME_IDS
 
@@ -68,10 +68,7 @@ def _page_title_and_description(path):
     description = meta['preview_description']
     if len(parts) == 1:
         return '{} — {}'.format(meta['title'], SITE_TITLE), description
-    name = (
-        ONBOARDING_GAME_META.get(game_id, {}).get('title') or meta.get('nav_title')
-        or meta.get('pager_label') or meta['title']
-    )
+    name = ONBOARDING_GAME_META.get(game_id, {}).get('title') or section_nav_title(game_id)
     edition = parts[1]
     if _EDITION_RE.match(edition) and game_id in NUMBERED_EDITION_GAME_IDS:
         return '{} №{} — {}'.format(name, edition, SITE_TITLE), description

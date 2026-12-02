@@ -29,6 +29,7 @@ from games.daily.page.section import (
     filter_published_links,
     is_scheduled_game,
 )
+from games.daily.registry import DAILY_GAME_REGISTRY
 from games.sections.paths import section_hub_path, section_last_path
 
 _DES_GAME_ID_RE = re.compile(r'^des(\d+)$')
@@ -39,12 +40,11 @@ MOSCOW = ZoneInfo('Europe/Moscow')
 # inserts the separate «Десяточки» item between the two slices below.
 SECTION_HUB_ORDER = (WORD_SALAD_GAME_ID, 'alphabetty', 'ladder', 'week_task', 'replacements', 'walls', 'palindromes')
 
-# Порядок карточек ежедневных игр на главной, в две колонки. Адвент-календарь
-# и Криптики показываются не всегда (``hide_before_start`` / ``visible_from``
-# в SECTION_HUB_META); при нечётном числе карточек последняя на всю ширину.
-HUB_DAILY_SECTION_IDS = (
-    LADDER_GAME_ID, WORD_SALAD_GAME_ID, 'censorly', 'alphabetty', 'advent', 'cryptic',
-)
+# Карточки ежедневных игр на главной, в две колонки: все игры реестра в его
+# порядке. Адвент-календарь и Криптики показываются не всегда
+# (``hide_before_start`` / ``visible_from`` в SECTION_HUB_META); при нечётном
+# числе карточек последняя на всю ширину.
+HUB_DAILY_SECTION_IDS = tuple(definition.game_id for definition in DAILY_GAME_REGISTRY.all())
 # «Задание недели» пока оставляем в полном каталоге и support-консоли, но
 # скрываем из публичного хаба и верхней навигации. Это позволяет вернуть блок
 # без миграций и не затрагивает уже опубликованные задания.
@@ -222,11 +222,10 @@ SECTION_HUB_META = {
     # Название и описание задаются в support-консоли и хранятся на игре
     # (Game.name, Game.tags['section_description']); здесь только запасные.
     'advent': {
-        'icon': '🌲',
+        'icon': '🎄',
         'preview_description': 'Новогодний puzzle hunt: сложные головоломки, в которых можно пользоваться интернетом.',
         'ph_icon': 'tree-evergreen',
         'title': 'New Year Hunt',
-        'nav_title': 'New Year Hunt',
         'description': 'Одно задание каждый день',
         'cta_today': 'Задание дня',
         'cta_latest': 'Последнее задание',
@@ -241,8 +240,6 @@ SECTION_HUB_META = {
         'preview_description': 'Хитрая словесная загадка: в подсказке спрятаны и определение слова, и способ его собрать.',
         'ph_icon': 'key',
         'title': 'Криптики',
-        'nav_title': 'Криптик',
-        'archive_item_label': 'Криптик',
         'description': 'Одна хитрая словесная загадка в день',
         'cta_today': 'Сегодняшний криптик',
         'cta_latest': 'Последний криптик',
@@ -294,6 +291,11 @@ DESYATOCHKI_HUB_META = {
     'cta_latest': 'Последняя Десяточка',
     'all_link_label': 'Все десяточки →',
 }
+
+
+def section_icon(section_id):
+    """Emoji of a hub section (Telegram messages, share lines), or empty string."""
+    return (SECTION_HUB_META.get(section_id) or {}).get('icon') or ''
 
 
 def section_ph_icon(section_id):

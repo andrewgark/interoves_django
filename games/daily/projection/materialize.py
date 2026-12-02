@@ -16,7 +16,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import F, Max, Min
 from django.utils import timezone
 
-from games.daily.registry import get_daily_game
+from games.daily.registry import DAILY_GAME_REGISTRY, get_daily_game
 from games.models import (
     Attempt,
     DailyResultProjection,
@@ -45,7 +45,10 @@ TASK_PROJECTION_COMPARE_SAMPLE_RATE = getattr(
 # default; Word Salad and tournament modes remain outside this read model.
 TASK_PROJECTION_READ_GAME_IDS = getattr(
     settings, 'DAILY_TASK_RESULT_PROJECTION_READ_GAME_IDS',
-    frozenset(('ladder', 'alphabetty', 'censorly')),
+    frozenset(
+        definition.game_id for definition in DAILY_GAME_REGISTRY.all()
+        if definition.projection_adapter_key == 'attempts_info'
+    ),
 )
 
 # Bump when canonical score adaptation semantics change; old releases then

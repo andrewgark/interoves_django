@@ -9,20 +9,32 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from games.club.metrics import PROVIDER_TRIBUTE, PROVIDER_YOOKASSA, club_period_stats, club_snapshot
-from games.daily.catalog.censorly import CENSORLY_GAME_ID
 from games.models import PlayerCompletedGame, PlayerStartedGame
 from games.ops.telegram.bot.notify import _join_lines, send_admin_message, telegram_admin_configured
 from games.ops.telegram.models import TelegramAdminReport
 
 logger = logging.getLogger('application')
 
-GAMES = (
-    # report key, emoji + title, game kind in the votes helper
-    ('ladder', '🪜 Лесенка', 'ladder'),
-    ('salad', '🥗 Салатик', 'salad'),
-    ('alphabet', '🔤 Алфавитка', 'alphabet'),
-    ('censorly', '📰 Цензурка', 'censorly'),
-)
+# Older rows of a daily game kept its task type as the game kind.
+LEGACY_GAME_KINDS = {'ladder': ('raddle',), 'salad': ('word_salad',)}
+
+
+def report_games():
+    """(analytics kind, emoji + title, seasonal) of every daily game in the registry.
+
+    A seasonal game (advent, Криптики: a schedule with a last day) is left out
+    of a report where neither it nor its comparison periods had players.
+    """
+    from games.daily.registry import DAILY_GAME_REGISTRY
+    from games.ops.analytics.events import daily_game_kinds
+    from games.sections.hub import section_icon
+
+    games = []
+    for kind, game_id in daily_game_kinds():
+        definition = DAILY_GAME_REGISTRY.require(game_id)
+        label = '{} {}'.format(section_icon(game_id), definition.title).strip()
+        games.append((kind, label, hasattr(definition.schedule, 'end_date')))
+    return games
 MONTHS_RU = (
     '', 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
     'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
@@ -79,14 +91,10 @@ def collect_report_stats(since, until):
         'completed': completed.count(),
         'new_users': User.objects.filter(date_joined__gte=since, date_joined__lt=until).count(),
     }
-    # ``ladder``/``salad`` are canonical.  Include the legacy aliases so
-    # historical rows remain visible in comparisons after the naming change.
-    for key, game_kinds in (
-        ('ladder', ('ladder', 'raddle')),
-        ('salad', ('salad', 'word_salad')),
-        ('alphabet', ('alphabet',)),
-        ('censorly', (CENSORLY_GAME_ID,)),
-    ):
+    # Include the legacy kinds so historical rows remain visible in
+    # comparisons after the naming change.
+    for key, _label, _seasonal in report_games():
+        game_kinds = (key, *LEGACY_GAME_KINDS.get(key, ()))
         reg, anon = _actor_counts(started.filter(game_kind__in=game_kinds))
         result[key] = reg + anon
         result[key + '_registered'] = reg
@@ -230,10 +238,12 @@ def build_admin_report(*, now=None):
         '<b>🎮 По играм</b>',
     ]
     votes = _votes_by_game(current, weekly)
-    for key, label, vote_kind in GAMES:
+    for key, label, seasonal in report_games():
+        if seasonal and not stats[key] and not any(baseline[key] for baseline in baselines):
+            continue  # off season
         line = '{}: {} · {}'.format(label, _number(stats[key]), _deltas(key, stats, baselines))
-        if votes.get(vote_kind):
-            line += ' · ' + ', '.join(votes[vote_kind])
+        if votes.get(key):
+            line += ' · ' + ', '.join(votes[key])
         lines.append(line)
     if weekly and votes:
         lines.append('🔴 — меньше половины лайков среди 10+ оценок')

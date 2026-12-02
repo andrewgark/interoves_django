@@ -15,8 +15,18 @@ class DailyGameRegistryTests(TestCase):
     def test_existing_daily_games_are_registered(self):
         self.assertEqual(
             [definition.game_id for definition in DAILY_GAME_REGISTRY.all()],
-            ['ladder', 'alphabetty', 'censorly', 'salad'],
+            ['ladder', 'salad', 'censorly', 'alphabetty', 'advent', 'cryptic'],
         )
+
+    def test_single_answer_games_have_no_task_type_or_own_adapters(self):
+        from games.daily.catalog.simple_daily import SIMPLE_DAILY_SCHEDULES
+
+        self.assertEqual([d.game_id for d in DAILY_GAME_REGISTRY.single_answer()], ['advent', 'cryptic'])
+        self.assertEqual(set(SIMPLE_DAILY_SCHEDULES), {'advent', 'cryptic'})
+        for definition in DAILY_GAME_REGISTRY.single_answer():
+            self.assertIsNone(definition.task_type)
+            self.assertFalse(definition.capabilities.release_reset)
+            self.assertFalse(definition.capabilities.aggregate_results)
 
     def test_definition_connects_identity_to_schedule(self):
         salad = get_daily_game('salad')

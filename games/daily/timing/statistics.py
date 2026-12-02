@@ -16,7 +16,6 @@ from django.core.cache import caches
 from django.db import connection, transaction
 from django.db.models import Min, Q
 
-from games.daily.page.section import ADVENT_SCHEDULE, CRYPTIC_SCHEDULE
 from games.daily.registry import DAILY_GAME_REGISTRY
 from games.models import Attempt, ChainTaskState, DailySolveTiming, PlayerCompletedGame, Task
 from games.puzzles.alphabetty.core import normalize_word
@@ -35,10 +34,10 @@ from games.puzzles.salad.rules import (
 )
 
 CACHE_VERSION = 25
-CRYPTIC_GAME_ID = CRYPTIC_SCHEDULE.game_id
-# Simple daily games, one ordinary task a day: Криптики and the advent hunt
-# share the cryptic statistics (attempts, hints, popular wrong answers).
-SINGLE_ANSWER_GAME_IDS = frozenset({CRYPTIC_GAME_ID, ADVENT_SCHEDULE.game_id})
+# Simple daily games, one ordinary task a day (Криптики, the advent hunt):
+# their registry rows name the cryptic statistics (attempts, hints, popular
+# wrong answers).
+SINGLE_ANSWER_GAME_IDS = frozenset(d.game_id for d in DAILY_GAME_REGISTRY.single_answer())
 CACHE_TIMEOUT = 10 * 60
 # The newest built generation is what a page shows while the background
 # refresh rebuilds after a completion. It used to expire with the exact
@@ -1555,14 +1554,15 @@ def _build_daily_statistics_payload(game, task_group, *, published_at=None):
     supported_task_types = tuple(
         definition.task_type
         for definition in DAILY_GAME_REGISTRY.all()
-        if definition.capabilities.statistics and definition.statistics_adapter_key
+        if definition.capabilities.statistics and definition.statistics_adapter_key and definition.task_type
     )
     if game.id in SINGLE_ANSWER_GAME_IDS:
-        # A simple daily game outside the registry: one ordinary task a day.
+        # One ordinary task a day, whatever its task type.
         task = Task.objects.filter(task_group=task_group).order_by('id').first()
         if task is None:
             return {'kind': None, 'solved': len(actors), 'summary': {'solved': len(actors)}}
-        return DAILY_STATISTICS_ADAPTERS['cryptic'].build(task, game, actors)
+        adapter_key = DAILY_GAME_REGISTRY.require(game.id).statistics_adapter_key
+        return DAILY_STATISTICS_ADAPTERS[adapter_key].build(task, game, actors)
     task = Task.objects.filter(
         task_group=task_group,
         task_type__in=supported_task_types,

@@ -46,8 +46,6 @@ logger = logging.getLogger('application')
 
 # Tick order is the historical cron order, which is not the registry order.
 CHANNEL_TICK_ORDER = ('ladder', 'salad', 'censorly', 'advent')
-# Posters of scheduled sections outside the daily game registry (the advent).
-SECTION_CHANNEL_POSTS = ('advent',)
 
 
 @dataclass(frozen=True)
@@ -123,7 +121,7 @@ def iter_channel_posts() -> tuple[ChannelPostSpec, ...]:
         for definition in DAILY_GAME_REGISTRY.all()
         if definition.channel_post_key
     }
-    if declared != set(CHANNEL_TICK_ORDER) - set(SECTION_CHANNEL_POSTS):
+    if declared != set(CHANNEL_TICK_ORDER):
         raise ValueError(
             'daily channel posts {} do not match the tick order {}'.format(
                 sorted(declared),

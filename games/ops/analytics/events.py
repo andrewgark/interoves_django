@@ -165,6 +165,16 @@ def consume_pending_goals(request):
     return goals
 
 
+def daily_game_kinds() -> list[tuple[str, str]]:
+    """(analytics kind, game id) of every registered daily game, in registry order."""
+    from games.daily.registry import DAILY_GAME_REGISTRY
+
+    return [
+        (GAME_KIND_BY_ID.get(definition.game_id) or definition.game_id, definition.game_id)
+        for definition in DAILY_GAME_REGISTRY.all()
+    ]
+
+
 def supported_game_kind(game):
     if game is None:
         return None

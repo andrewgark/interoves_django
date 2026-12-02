@@ -102,6 +102,21 @@ def censorly_lines(task) -> tuple[list[str], bool]:
     return lines, bool(title and body and payload.get('title_tokens') is not None)
 
 
+# A long advent puzzle is cut in the admin chat; the /support link shows it whole.
+SINGLE_ANSWER_TEXT_LIMIT = 700
+
+
+def single_answer_lines(task) -> tuple[list[str], bool]:
+    """One ordinary task with one answer (advent, Криптики): its text and the answer."""
+    text = plain_text(task.text)
+    if len(text) > SINGLE_ANSWER_TEXT_LIMIT:
+        text = text[:SINGLE_ANSWER_TEXT_LIMIT - 1].rstrip() + '…'
+    answer = (task.answer or '').strip()
+    lines = [escape(text) if text else '⚠️ Нет текста задания.']
+    lines.append('Ответ: {}'.format(spoiler(answer) if answer else '⚠️ не заполнен'))
+    return lines, bool(text and answer)
+
+
 PUZZLE_LINES = {
     'raddle': ladder_lines,
     'alphabetty': alphabetty_lines,

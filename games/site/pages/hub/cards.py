@@ -321,7 +321,7 @@ def _daily_archive_context(request, game, links, *, completed_numbers=(), status
     definition = get_daily_game(game.id)
     game_label = (
         definition.title if definition is not None
-        else meta.get('archive_item_label') or meta.get('title') or game.name
+        else meta.get('title') or game.name
     )
     items = build_daily_archive_items(
         links,

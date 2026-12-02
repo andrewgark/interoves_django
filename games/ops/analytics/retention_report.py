@@ -25,7 +25,9 @@ from django.db.models import Count, Min, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
+from games.daily.registry import DAILY_GAME_REGISTRY
 from games.models import Like, PlayerAnalyticsState, PlayerStartedGame
+from games.ops.analytics.events import daily_game_kinds
 from games.ops.analytics.metrics import TRUSTED_IDENTITY_CUTOVER
 
 logger = logging.getLogger('games.analytics.retention_report')
@@ -33,12 +35,8 @@ logger = logging.getLogger('games.analytics.retention_report')
 REGULAR_MIN_DAYS = 3
 WINDOW = timedelta(days=7)
 RETURN_DAYS = 7
-DAILY_GAME_LABELS = {
-    'salad': 'Салатик',
-    'ladder': 'Лесенка',
-    'alphabet': 'Алфавитка',
-    'censorly': 'Цензурка',
-}
+# analytics kind -> title, for every daily game in the registry.
+DAILY_GAME_LABELS = {kind: DAILY_GAME_REGISTRY.require(game_id).title for kind, game_id in daily_game_kinds()}
 LOW_LIKE_SHARE = 0.5
 LOW_LIKE_MIN_VOTES = 10
 TOP_SOURCES = 4

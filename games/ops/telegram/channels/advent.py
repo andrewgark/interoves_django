@@ -29,6 +29,7 @@ from games.ops.telegram.channels.daily_post import (
 from games.ops.telegram.links import admin_url
 from games.ops.telegram.transport.api import send_message, send_photo
 from games.ops.telegram.transport.config import telegram_admin_configured
+from games.sections.hub import section_icon
 from games.sections.paths import section_play_path
 
 logger = logging.getLogger('application')
@@ -119,7 +120,7 @@ def resolve_today_advent(now: datetime | None = None) -> TodayAdvent | None:
 
 def build_caption(edition: TodayAdvent) -> str:
     return '\n'.join((
-        '🎄 <b>Advent Puzzle Hunt, Day {}</b>'.format(edition.number),
+        '{} <b>Advent Puzzle Hunt, Day {}</b>'.format(section_icon(ADVENT_GAME_ID), edition.number),
         '',
         '<b>{}</b>'.format(_escape(puzzle_title(edition.link))),
         '',

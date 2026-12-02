@@ -426,7 +426,7 @@ class PublicPagesTests(TestCase):
         client.post('/send_attempt/{}/'.format(task.pk), {'text': 'Ёлка', 'game_id': 'advent'})
         page = client.get('/advent/1/')
         self.assertContains(page, 'Ваш результат')
-        self.assertContains(page, '🌲 New Year Hunt №1')
+        self.assertContains(page, '🎄 New Year Hunt №1')
         self.assertContains(page, '/advent/1</div>')
         self.assertContains(page, '🔄 1 попытка')
         self.assertContains(page, 'data-share-copy-image')
