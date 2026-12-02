@@ -1937,9 +1937,12 @@ html.new-ui-dark .daily-archive__day--locked > a { color: #17130a; font-weight: 
 .new-task__body.is-archive-locked { cursor: pointer; }
 .new-daily-game-header__nav-button.is-archive-locked { color: #6b5500; background: color-mix(in srgb, var(--warning) 24%, var(--surface)); }
 .new-tg-pager__link:has(.ph-lock-key) { color: #6b5500; }
-.new-hub-group__heading-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.new-hub-group__heading-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .new-hub-group__heading-row .new-hub-group__title { margin-bottom: .85rem; }
-.new-hub-group__title-wrap { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .75rem; min-width: 0; }
+.new-hub-group__title-wrap { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .75rem; min-width: 0; flex: 1 1 auto; }
+/* Title and timer wrap inside their own box; the lock button stays to their right.
+   The top margin offsets the title's 1.5rem top margin so the button centres on the text. */
+.new-hub-group__heading-row .club-subscription-cta { margin-top: .65rem; }
 .new-hub-next-release {
   display: inline-flex;
   align-items: center;
