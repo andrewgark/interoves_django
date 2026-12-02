@@ -9,8 +9,10 @@
  * togglePopover, beforetoggle/toggle events with newState, light dismiss by
  * an outside click or Escape, and `matches(':popover-open')`.
  *
- * Open state is the `is-popover-open` class; base.html hides closed popovers
- * and raises open ones under html.no-native-popover.
+ * Open state is the `is-popover-open` class; new.css hides closed popovers
+ * and raises open ones under html.no-native-popover. There is no top layer:
+ * an open popover stays inside its ancestors' stacking context (the task
+ * card), so it covers the game but not the sticky site header.
  */
 (function () {
   'use strict';
@@ -88,21 +90,39 @@
     };
   }
 
+  function elementOf(node) {
+    if (!node) return null;
+    return node.nodeType === 1 ? node : node.parentElement;
+  }
+
   document.addEventListener('click', function (e) {
-    var target = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
-    if (!target) return;
-    var invoker = target.closest('[popovertarget]');
-    if (invoker && !invoker.disabled) {
-      var pop = document.getElementById(invoker.getAttribute('popovertarget'));
-      if (isPopover(pop)) {
-        var action = (invoker.getAttribute('popovertargetaction') || 'toggle').toLowerCase();
-        if (action === 'show') show(pop);
-        else if (action === 'hide') hide(pop);
-        else toggle(pop);
-        return;
-      }
-    }
-    // Light dismiss: a click outside closes open auto popovers.
+    var target = elementOf(e.target);
+    var invoker = target && target.closest('[popovertarget]');
+    if (!invoker || invoker.disabled) return;
+    var pop = document.getElementById(invoker.getAttribute('popovertarget'));
+    if (!isPopover(pop)) return;
+    var action = (invoker.getAttribute('popovertargetaction') || 'toggle').toLowerCase();
+    if (action === 'show') show(pop);
+    else if (action === 'hide') hide(pop);
+    else toggle(pop);
+  }, true);
+
+  // Light dismiss, as native: pointerdown and pointerup on the same element.
+  // Not on click: iOS Safari sends no click to document for a tap on a plain
+  // element. A scroll ends in pointercancel, so it does not close anything.
+  // Invokers are left to the click handler, or a tap would close and reopen.
+  var downTarget = null;
+  document.addEventListener('pointerdown', function (e) {
+    downTarget = elementOf(e.target);
+  }, true);
+  document.addEventListener('pointercancel', function () {
+    downTarget = null;
+  }, true);
+  document.addEventListener('pointerup', function (e) {
+    var target = elementOf(e.target);
+    var same = target && target === downTarget;
+    downTarget = null;
+    if (!same || target.closest('[popovertarget]')) return;
     closeAutoOutside(target.closest('[popover]') ? target : null);
   }, true);
 

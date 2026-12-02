@@ -10973,13 +10973,20 @@ html.new-ui-dark .new-proportions-attempts-popover::backdrop {
   background: rgba(0, 0, 0, 0.45);
 }
 
+/* Sticky: the list opens scrolled to the newest attempt, and the close
+   button must stay in view. The negative top/margin cover the popover's
+   top padding so rows do not show above the header while scrolling. */
 .new-proportions-attempts-popover__header {
+  position: sticky;
+  top: -0.5rem;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 0.4rem;
-  padding-bottom: 0.35rem;
+  margin: -0.5rem 0 0.4rem;
+  padding: 0.5rem 0 0.35rem;
   border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .new-proportions-attempts-popover__title {
