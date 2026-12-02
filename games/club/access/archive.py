@@ -11,6 +11,8 @@ from django.utils import timezone
 from games.club.billing.tribute.config import club_archive_gating_enabled
 from games.daily.page.section import WORD_SALAD_GAME_ID, current_number_for
 
+# The New Year Hunt (advent) is left out on purpose: every day of the hunt
+# stays free for good.
 CLUB_ARCHIVE_GAME_IDS = frozenset({
     'ladder',
     'alphabetty',
@@ -19,6 +21,7 @@ CLUB_ARCHIVE_GAME_IDS = frozenset({
     'replacements',
     'walls',
     'palindromes',
+    'cryptic',
 })
 # Without a club subscription, the newest this many published numbers stay free.
 FREE_ARCHIVE_COUNT = 7
@@ -267,6 +270,7 @@ LOCKED_EDITION_NAMES = {
     'replacements': ('Замены', 'Все Замены', 'lines'),
     'walls': ('Стена', 'Все Стены', 'grid'),
     'palindromes': ('Палиндромы', 'Все Палиндромы', 'lines'),
+    'cryptic': ('Криптик', 'Все криптики', 'lines'),
 }
 
 

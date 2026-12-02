@@ -581,3 +581,60 @@ class NewLabelTests(TestCase):
         self.assertEqual(cards[ADVENT_GAME_ID].get('new_label'), 'NEW')
         if 'censorly' in cards:
             self.assertNotIn('new_label', cards['censorly'])
+
+
+class AdventStaysOutOfClubArchiveTests(TestCase):
+    """Every advent day stays free: the hunt never goes into the Club archive."""
+
+    @override_settings(CLUB_ARCHIVE_GATING_ENABLED=True)
+    def test_old_advent_day_is_open_without_club(self):
+        from django.contrib.auth.models import AnonymousUser
+
+        from games.club.access.archive import (
+            scheduled_number_requires_club,
+            user_can_access_scheduled_number,
+        )
+        from games.daily.page.section import MOSCOW
+        from games.models import Game, Project
+
+        project, _ = Project.objects.get_or_create(id='sections')
+        game, _ = Game.objects.update_or_create(
+            id='advent',
+            defaults={
+                'name': 'New Year Hunt', 'project': project,
+                'tags': {'advent_publish_start': '2026-12-01T00:00:00+03:00'},
+            },
+        )
+        late = datetime(2026, 12, 25, 12, tzinfo=MOSCOW)
+        self.assertFalse(scheduled_number_requires_club(game, '1', now=late))
+        self.assertTrue(user_can_access_scheduled_number(AnonymousUser(), game, '1', now=late))
+
+
+class CrypticClubArchiveTests(TestCase):
+    """Криптики go into the Club archive like the other daily sections."""
+
+    @override_settings(CLUB_ARCHIVE_GATING_ENABLED=True)
+    def test_only_the_last_seven_cryptics_stay_free(self):
+        from django.contrib.auth.models import AnonymousUser
+
+        from games.club.access.archive import (
+            FREE_ARCHIVE_COUNT,
+            scheduled_number_requires_club,
+            user_can_access_scheduled_number,
+        )
+        from games.daily.page.section import MOSCOW
+
+        project, _ = Project.objects.get_or_create(id='sections')
+        game, _ = Game.objects.update_or_create(
+            id=CRYPTIC_GAME_ID,
+            defaults={
+                'name': 'Криптики', 'project': project,
+                'tags': {CRYPTIC_PUBLISH_START_TAG: '2026-12-01T00:00:00+03:00'},
+            },
+        )
+        now = datetime(2026, 12, 20, 12, tzinfo=MOSCOW)  # №20 is today
+        oldest_free = str(20 - FREE_ARCHIVE_COUNT + 1)
+        older = str(20 - FREE_ARCHIVE_COUNT)
+        self.assertFalse(scheduled_number_requires_club(game, oldest_free, now=now))
+        self.assertTrue(scheduled_number_requires_club(game, older, now=now))
+        self.assertFalse(user_can_access_scheduled_number(AnonymousUser(), game, older, now=now))
