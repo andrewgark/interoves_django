@@ -13,15 +13,22 @@ _MASKED_TITLE_SCRIPT = r'''() => {
   if (!title) return '';
   const maskWords = (text) => (text || '').replace(/[\p{L}\p{N}]+/gu, word => '█'.repeat(Array.from(word).length));
   return Array.from(title.childNodes).map(node => {
-    if (node.nodeType !== Node.ELEMENT_NODE) return maskWords(node.textContent);
+    if (node.nodeType !== Node.ELEMENT_NODE) return node.textContent || '';
     const element = node;
     if (element.classList.contains('censorly-tok--mask')) {
-      return '█'.repeat(Math.max(1, Number(element.dataset.len) || 1));
+      const len = Math.max(1, Number(element.dataset.len) || 1);
+      const ending = element.dataset.ending || '';
+      const stem = Math.max(1, len - Array.from(ending).length);
+      return '█'.repeat(stem) + ending;
     }
-    if (element.classList.contains('censorly-tok--revealed')) {
+    // A word this browser opened by guessing would spoil the title.
+    if (element.classList.contains('censorly-tok--guessed')) {
       return maskWords(element.dataset.surface || element.textContent);
     }
-    return maskWords(element.textContent);
+    if (element.classList.contains('censorly-tok--revealed')) {
+      return element.dataset.surface || element.textContent;
+    }
+    return element.textContent;
   }).join('');
 }'''
 

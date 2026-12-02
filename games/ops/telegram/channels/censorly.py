@@ -74,27 +74,36 @@ def _trim_teaser_title(text: str, *, max_chars: int = 120) -> str:
     return text
 
 
+def masked_title_word(length: int, ending: str = '') -> str:
+    """A hidden word as the player sees it: blocks, then its shown ending."""
+    ending = ending or ''
+    stem = max(1, length) - len(ending) if ending else max(1, length)
+    return '█' * max(1, stem) + ending
+
+
 def teaser_title_for_task(task: Task) -> str:
-    """Mask the words in the article title while preserving its punctuation."""
+    """The article title as a new player first sees it, with endings shown.
+
+    Words open from the start (stop words, pronouns, numerals) stay as text,
+    and hidden words keep their grey ending, as on the post's screenshot.
+    """
+    from games.puzzles.censorly.article.redact import build_public_view
     from games.puzzles.censorly.play import puzzle_from_task
 
     payload = puzzle_from_task(task)
     if not payload:
         return ''
+    view = build_public_view(payload, show_endings=True)
     pieces = []
-    for token in payload.get('title_tokens') or []:
-        kind = token.get('kind')
-        surface = str(token.get('surface') or '')
-        if kind in ('content', 'stop'):
-            try:
-                length = int(token.get('length') or 0)
-            except (TypeError, ValueError):
-                length = 0
-            pieces.append('█' * max(1, length))
-        elif kind in ('heading', 'legacy_heading'):
-            pieces.append(re.sub(r'[^\W_]+', lambda match: '█' * len(match.group(0)), surface))
-        else:
-            pieces.append(surface)
+    for token in view['title_tokens']:
+        if token.get('revealed'):
+            pieces.append(str(token.get('text') or ''))
+            continue
+        try:
+            length = int(token.get('length') or 0)
+        except (TypeError, ValueError):
+            length = 0
+        pieces.append(masked_title_word(length, str(token.get('ending') or '')))
     return _trim_teaser_title(''.join(pieces))
 
 
