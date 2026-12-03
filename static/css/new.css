@@ -4806,9 +4806,13 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
   font-weight: 700;
 }
 
+/* The board blurs itself: a browser that does not paint the overlay's
+   backdrop-filter (headless Firefox) left the puzzle readable under the
+   pause. */
 .new-daily-solve[data-daily-paused] [data-daily-solve-board] {
   pointer-events: none;
   user-select: none;
+  filter: blur(6px);
 }
 
 .new-difficulty {
