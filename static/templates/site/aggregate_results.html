@@ -105,7 +105,7 @@
     </table>
 
     <div class="results-load-more aggregate-pagination" data-results-progressive data-results-tbody=".aggregate-results-table tbody" data-snapshot="{{ aggregate_snapshot_id|default:'' }}" data-snapshot-view="{{ aggregate_snapshot_view|default:'' }}" data-next-page="{% if aggregate_page.has_next %}{{ aggregate_page.next_page_number }}{% else %}0{% endif %}" data-total="{{ aggregate_page.paginator.count|default:0 }}" data-subject-one="участник" data-subject-few="участника" data-subject-many="участников"{% if not aggregate_page.has_next %} hidden{% endif %}>
-      <span class="results-load-more__status" data-aggregate-load-more-status aria-live="polite"{% if not aggregate_page.has_next %} hidden{% endif %}>Показаны {{ aggregate_page.start_index|default:0 }}–{{ aggregate_page.end_index|default:0 }} из {{ aggregate_page.paginator.count|default:0 }}</span>
+      <span class="results-load-more__status" data-results-load-more-status aria-live="polite"{% if not aggregate_page.has_next %} hidden{% endif %}>Показаны {{ aggregate_page.start_index|default:0 }}–{{ aggregate_page.end_index|default:0 }} из {{ aggregate_page.paginator.count|default:0 }}</span>
       <button type="button" class="new-btn new-btn--ghost new-btn--mini" data-results-load-more-button{% if not aggregate_page.has_next %} hidden{% endif %}>Загрузить ещё</button>
     </div>
     <noscript class="results-noscript-pager">
