@@ -3,7 +3,13 @@ import os
 import sys
 
 if __name__ == '__main__':
-    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'interoves_django.settings')
+    # Tests default to their own settings (no real Telegram, no site-author
+    # fallback for user id 1); --settings or the env variable still win.
+    default_settings = (
+        'interoves_django.test_settings' if sys.argv[1:2] == ['test']
+        else 'interoves_django.settings'
+    )
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', default_settings)
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:

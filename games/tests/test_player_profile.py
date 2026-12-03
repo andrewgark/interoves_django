@@ -4,7 +4,7 @@ from unittest.mock import patch
 from allauth.socialaccount.models import SocialApp
 from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -183,6 +183,9 @@ class ResultsLinkTests(TestCase):
             self.assertEqual(player_urls_for_users([]), {})
 
 
+# ps_me is often user 1: as the site's author it would get every unauthored
+# release as an extra game tab.
+@override_settings(DAILY_DEFAULT_AUTHOR_USER_ID=None)
 class PlayerStatsTests(TestCase):
     @classmethod
     def setUpTestData(cls):
