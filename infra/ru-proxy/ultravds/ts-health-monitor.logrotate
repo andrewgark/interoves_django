@@ -1,0 +1,9 @@
+# /etc/logrotate.d/interoves-ts-health: ~2 900 lines a day.
+/var/log/interoves/ts-health.log {
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+}

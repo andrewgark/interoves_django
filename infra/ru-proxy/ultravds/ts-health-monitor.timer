@@ -1,0 +1,12 @@
+# /etc/systemd/system/ts-health-monitor.timer
+[Unit]
+Description=Check the Tailscale path to the AWS gateway every 30 s
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=30s
+AccuracySec=1s
+Unit=ts-health-monitor.service
+
+[Install]
+WantedBy=timers.target

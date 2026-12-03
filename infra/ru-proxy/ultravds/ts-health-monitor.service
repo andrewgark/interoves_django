@@ -1,0 +1,8 @@
+# /etc/systemd/system/ts-health-monitor.service (run by ts-health-monitor.timer)
+[Unit]
+Description=Check the Tailscale path from ru.interoves.com to the AWS gateway
+After=tailscaled.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ts-health-monitor.sh
