@@ -8196,6 +8196,24 @@ a.new-btn.new-hub-next-game-vote__btn {
   margin-top: 0.35rem;
 }
 
+/*
+  An answer comment is author HTML. A table wider than the column scrolls on
+  its own (as in Censorly articles), so the page never does.
+*/
+.new-taskcard__answer-comment table,
+.new-answer-comment table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.new-taskcard__answer-comment img,
+.new-answer-comment img {
+  max-width: 100%;
+  height: auto;
+}
+
 .new-hint-gate-note {
   margin: 0.25rem 0 0;
 }
