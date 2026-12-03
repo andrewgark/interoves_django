@@ -10,6 +10,7 @@
  */
 (function () {
   'use strict';
+  var T = function (text) { return typeof window !== 'undefined' && window.interovesUi ? window.interovesUi.t(text) : text; };
   if (window.InterovesTaskVotes) return;
 
   var config = null;
@@ -62,7 +63,7 @@
   function showError(taskId) {
     clearError(taskId);
     all('[data-like-status="' + taskId + '"]', function (status) {
-      status.textContent = 'Не удалось сохранить. Попробуйте ещё раз.';
+      status.textContent = T('Не удалось сохранить. Попробуйте ещё раз.');
       status.hidden = false;
     });
     statusTimers[taskId] = setTimeout(function () { clearError(taskId); }, 5000);

@@ -57,6 +57,7 @@ from games.sections.paths import section_last_path
 from games.sections.placement_share import may_open_unpublished_number
 from games.sections.week_task_pool import source_play_path_from_tags, source_summary_from_tags
 from games.site.pages import (
+    ADVENT_RULES_TYPE,
     NEW_UI_PROJECT,
     NEW_UI_SECTIONS_PROJECT,
     PALINDROMES_GAME_ID,
@@ -498,6 +499,10 @@ def task_group_page(
             section_rules_type = None
             section_tutorial_html = None
             show_palindrome_rules = False
+    if game.id == ADVENT_RULES_TYPE:
+        section_rules_type = ADVENT_RULES_TYPE
+        section_tutorial_html = None
+        show_palindrome_rules = False
     # A salad in a Десяточка: the salad's rules behind «?», never opened unasked.
     borrowed_section_rules = False
     if not section_rules_type and not section_tutorial_html and not (

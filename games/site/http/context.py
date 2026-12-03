@@ -259,6 +259,15 @@ def ui_section_games(request):
     }
 
 
+def ui_language(request):
+    """Interface language of the page: English on the New Year Hunt, else Russian."""
+    from games.site.ui_copy import ui_lang_for_game
+
+    match = getattr(request, 'resolver_match', None)
+    game_id = (match.kwargs or {}).get('game_id') if match else None
+    return {'ui_lang': ui_lang_for_game(game_id)}
+
+
 def feedback_nav(request):
     """Unread admin replies for the profile icon badge (not realtime)."""
     match = getattr(request, 'resolver_match', None)

@@ -437,6 +437,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'games.site.http.context.ui_section_games',
+                'games.site.http.context.ui_language',
                 'games.site.http.context.site_deploy_version',
                 'games.site.http.context.offline_actor',
                 'games.site.http.context.analytics_bootstrap',

@@ -25,19 +25,19 @@
 {% endblock %}
 {% block content %}
 <p class="new-tg-back">
-  <a href="{{ back_url }}" class="new-tg-back__link new-back"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ back_label|default:"Все задания" }}</a>
+  <a href="{{ back_url }}" class="new-tg-back__link new-back"><i class="ph ph-arrow-left" aria-hidden="true"></i> {% if back_label %}{% ui back_label %}{% else %}{% ui "Все задания" %}{% endif %}</a>
 </p>
 
 {% if is_daily_single_task %}
 {% include "site/partials/daily_game_header.html" %}
 {% if anon_offer_login_hint %}
-<p class="new-login-hint new-stack-gap">Войдите, чтобы решение сохранилось между окнами. <a class="new-link-dotted" href="/accounts/login/?next={{ request.get_full_path|urlencode }}">Войти</a></p>
+<p class="new-login-hint new-stack-gap">{% ui "Войдите, чтобы решение сохранилось между окнами." %} <a class="new-link-dotted" href="/accounts/login/?next={{ request.get_full_path|urlencode }}">{% ui "Войти" %}</a></p>
 {% endif %}
 {% if author_auto_completed %}
 <div class="new-author-completion-note" role="status">
-  <div class="new-author-completion-note__title"><i class="ph ph-check-circle" aria-hidden="true"></i> Вы автор этого задания</div>
-  <p>Задание автоматически засчитано вам за этот день и учитывается в серии. В статистике и таблице результатов авторы не участвуют.</p>
-  <p class="new-author-completion-note__hint">Его можно решить для себя — это не изменит ваш авторский зачёт.</p>
+  <div class="new-author-completion-note__title"><i class="ph ph-check-circle" aria-hidden="true"></i> {% ui "Вы автор этого задания" %}</div>
+  <p>{% ui "Задание автоматически засчитано вам за этот день и учитывается в серии. В статистике и таблице результатов авторы не участвуют." %}</p>
+  <p class="new-author-completion-note__hint">{% ui "Его можно решить для себя — это не изменит ваш авторский зачёт." %}</p>
 </div>
 {% endif %}
 {% else %}
@@ -78,18 +78,23 @@
 {% endif %}
 
 {% if task_group.rules and task_group.rules.html or section_tutorial_html or show_palindrome_rules or section_rules_type %}
-<div id="rules-modal" data-storage-key="section_rules_seen_{{ game.id|escapejs }}"{% if ladder_tutorial or ladder_tutorial_offer or rules_no_autoopen %} data-rules-autoopen="0"{% endif %} class="new-rules-modal" role="dialog" {% if task_group.rules and task_group.rules.html or section_tutorial_html or show_palindrome_rules or section_rules_type %}aria-labelledby="rules-modal-title"{% else %}aria-label="Правила"{% endif %} aria-modal="true" hidden>
+<div id="rules-modal" data-storage-key="section_rules_seen_{{ game.id|escapejs }}"{% if ladder_tutorial or ladder_tutorial_offer or rules_no_autoopen %} data-rules-autoopen="0"{% endif %} class="new-rules-modal" role="dialog" {% if task_group.rules and task_group.rules.html or section_tutorial_html or show_palindrome_rules or section_rules_type %}aria-labelledby="rules-modal-title"{% else %}aria-label="{% ui "Правила" %}"{% endif %} aria-modal="true" hidden>
   <div class="new-rules-overlay" data-rules-close></div>
   <div class="new-rules-modal__box pal-card">
-    {% if task_group.rules and task_group.rules.html %}
-    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
-    <h2 id="rules-modal-title" class="pal-title">Правила</h2>
+    {% if section_rules_type == 'advent' %}
+    <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <p class="pal-kicker">Advent Puzzle Hunt 2026</p>
+    <h2 id="rules-modal-title" class="pal-title">{% ui "Правила" %}</h2>
+    {% include "site/_advent_rules_body.html" %}
+    {% elif task_group.rules and task_group.rules.html %}
+    <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <h2 id="rules-modal-title" class="pal-title">{% ui "Правила" %}</h2>
     {% autoescape off %}{{ task_group.rules.html }}{% endautoescape %}
     {% elif section_tutorial_html %}
-    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
       {% autoescape off %}{{ section_tutorial_html }}{% endautoescape %}
     {% elif show_palindrome_rules %}
-    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
     <p class="pal-kicker">Палиндромы</p>
     <h2 id="rules-modal-title" class="pal-title">почти палиндром</h2>
     <p class="pal-lead">
@@ -145,7 +150,7 @@
       </div>
     </div>
     {% elif section_rules_type == 'replacements' %}
-    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
     <p class="pal-kicker">Замены</p>
     <h2 id="rules-modal-title" class="pal-title">как играть</h2>
     <p class="pal-lead">
@@ -172,12 +177,12 @@
       </div>
     </div>
     {% elif section_rules_type == 'cryptic' %}
-    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
     <p class="pal-kicker">Криптики</p>
     <h2 id="rules-modal-title" class="pal-title">как решать</h2>
     {% include "site/_cryptic_rules_body.html" %}
     {% elif section_rules_type == 'walls' %}
-    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
     <p class="pal-kicker">Стены</p>
     <h2 id="rules-modal-title" class="pal-title">как играть</h2>
     <p class="pal-lead">
@@ -219,7 +224,7 @@
       </div>
     </div>
     {% else %}
-    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
     {% endif %}
   </div>
 </div>
@@ -247,8 +252,8 @@
 <div id="new-answer-modal" class="new-rules-modal" role="dialog" aria-labelledby="new-answer-title" aria-modal="true" hidden>
   <div class="new-rules-overlay" data-answer-close></div>
   <div class="new-rules-modal__box pal-card">
-    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-answer-close><i class="ph ph-x" aria-hidden="true"></i></button>
-    <h2 id="new-answer-title" class="pal-title">Ответ</h2>
+    <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-answer-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <h2 id="new-answer-title" class="pal-title">{% ui "Ответ" %}</h2>
     <div id="new-answer-box"></div>
   </div>
 </div>
@@ -258,8 +263,8 @@
 <div id="new-repl-line-confirm-modal" class="new-rules-modal" role="dialog" aria-labelledby="new-repl-line-confirm-title" aria-describedby="new-repl-line-confirm-preview-block" aria-modal="true" hidden>
   <div class="new-rules-overlay" data-repl-line-confirm-close></div>
   <div class="new-rules-modal__box pal-card">
-    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-repl-line-confirm-close><i class="ph ph-x" aria-hidden="true"></i></button>
-    <h2 id="new-repl-line-confirm-title" class="pal-title">Отправить строку?</h2>
+    <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-repl-line-confirm-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <h2 id="new-repl-line-confirm-title" class="pal-title">{% ui "Отправить строку?" %}</h2>
     <p class="new-login-hint new-modal-lead">Сейчас будет отправлена <strong>вся строка целиком</strong>. Если заполнены не все поля, пустые уйдут как пустые ответы. Продолжить?</p>
     <div id="new-repl-line-confirm-preview-block" class="new-login-hint new-repl-confirm-preview">
       <span class="new-repl-confirm-preview__label">Будет отправлено:</span>
@@ -279,15 +284,15 @@
 <div id="new-bug-report-modal" data-bug-report-url-template="{% url 'new_bug_report' 0 %}" data-bug-report-game-id="{{ game.id }}" class="new-rules-modal" role="dialog" aria-labelledby="new-bug-report-title" aria-modal="true" hidden>
   <div class="new-rules-overlay" data-bug-report-close></div>
   <div class="new-rules-modal__box pal-card">
-    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-bug-report-close><i class="ph ph-x" aria-hidden="true"></i></button>
-    <h2 id="new-bug-report-title" class="pal-title">Сообщить о проблеме</h2>
-    <p class="new-login-hint new-bug-report-lead"><strong id="new-bug-report-task-label"></strong>. Опишите, что не так: опечатка, баг в проверке, непонятная формулировка и т.п.</p>
-    <textarea id="new-bug-report-text" class="new-bug-report-textarea" rows="5" maxlength="5000" placeholder="Что именно пошло не так?"></textarea>
+    <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-bug-report-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <h2 id="new-bug-report-title" class="pal-title">{% ui "Сообщить о проблеме" %}</h2>
+    <p class="new-login-hint new-bug-report-lead"><strong id="new-bug-report-task-label"></strong>. {% ui "Опишите, что не так: опечатка, баг в проверке, непонятная формулировка и т.п." %}</p>
+    <textarea id="new-bug-report-text" class="new-bug-report-textarea" rows="5" maxlength="5000" placeholder="{% ui "Что именно пошло не так?" %}"></textarea>
     <p id="new-bug-report-error" class="new-bug-report-error" hidden></p>
-    <p id="new-bug-report-success" class="new-bug-report-success" hidden>Спасибо! Репорт отправлен. <a id="new-bug-report-success-link" href="{{ ui_project_reports_url|default:'/profile/reports/' }}">Мои обращения</a></p>
+    <p id="new-bug-report-success" class="new-bug-report-success" hidden>{% ui "Спасибо! Репорт отправлен." %} <a id="new-bug-report-success-link" href="{{ ui_project_reports_url|default:'/profile/reports/' }}">{% ui "Мои обращения" %}</a></p>
     <div class="new-rules-modal__actions">
-      <button type="button" class="new-btn" data-bug-report-submit>Отправить</button>
-      <button type="button" class="new-btn new-btn--text" data-bug-report-close>Отмена</button>
+      <button type="button" class="new-btn" data-bug-report-submit>{% ui "Отправить" %}</button>
+      <button type="button" class="new-btn new-btn--text" data-bug-report-close>{% ui "Отмена" %}</button>
     </div>
   </div>
 </div>

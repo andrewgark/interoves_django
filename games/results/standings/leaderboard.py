@@ -108,8 +108,20 @@ def viewer_results_exclusion_reasons(actor, *, task_group, user=None):
     return reasons
 
 
-def results_exclusion_notice(reasons, *, surface):
+def results_exclusion_notice(reasons, *, surface, lang=None):
     """Short explanation for the results table or the statistics block."""
+    if lang == 'en':
+        because = []
+        if 'hidden' in reasons:
+            because.append('your profile is excluded from statistics')
+        if 'author' in reasons:
+            because.append('you are the author of this puzzle')
+        if 'team_author' in reasons:
+            because.append('your team includes the author of this puzzle')
+        if not because:
+            return ''
+        lead = 'You are not shown in the results' if surface == 'results' else 'You are not counted in the statistics'
+        return '{}, because {}.'.format(lead, ' and '.join(because))
     because = []
     if 'hidden' in reasons:
         because.append('ваш профиль отключен от статистики')

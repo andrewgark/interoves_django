@@ -17,7 +17,7 @@
 
 {% block content %}
   <div class="new-ui new-ui--section">
-    <p class="new-tg-back"><a href="{{ back_url|default:'/' }}" class="new-tg-back__link new-back"><i class="ph ph-arrow-left" aria-hidden="true"></i> Все игры</a></p>
+    <p class="new-tg-back"><a href="{{ back_url|default:'/' }}" class="new-tg-back__link new-back"><i class="ph ph-arrow-left" aria-hidden="true"></i> {% ui "Все игры" %}</a></p>
 
     {% if is_main_game %}
       <div class="new-section-header new-section-header--main-game">
@@ -116,7 +116,7 @@
       {% endif %}
       {% if section_today_play_url %}
         <p class="new-stack-gap">
-          <a class="new-btn" href="{{ section_today_play_url }}">{{ section_today_cta_label }}</a>
+          <a class="new-btn" href="{{ section_today_play_url }}">{% ui section_today_cta_label %}</a>
         </p>
       {% endif %}
       {% if section_create_link.create_url %}
@@ -129,16 +129,26 @@
         <div id="rules-modal" data-storage-key="section_rules_seen_{{ game.id|escapejs }}" class="new-rules-modal" role="dialog" aria-labelledby="rules-modal-title" aria-modal="true" hidden>
           <div class="new-rules-overlay" data-rules-close></div>
           <div class="new-rules-modal__box pal-card">
-            <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
-            <h2 id="rules-modal-title" class="pal-title">Правила</h2>
+            <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+            <h2 id="rules-modal-title" class="pal-title">{% ui "Правила" %}</h2>
             {{ section_task_groups_rules_html }}
+          </div>
+        </div>
+      {% elif section_rules_type == 'advent' %}
+        <div id="rules-modal" data-storage-key="section_rules_seen_{{ game.id|escapejs }}" class="new-rules-modal" role="dialog" aria-labelledby="rules-modal-title" aria-modal="true" hidden>
+          <div class="new-rules-overlay" data-rules-close></div>
+          <div class="new-rules-modal__box pal-card">
+            <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+            <p class="pal-kicker">Advent Puzzle Hunt 2026</p>
+            <h2 id="rules-modal-title" class="pal-title">{% ui "Правила" %}</h2>
+            {% include "site/_advent_rules_body.html" %}
           </div>
         </div>
       {% elif section_tutorial_html %}
         <div id="rules-modal" data-storage-key="section_rules_seen_{{ game.id|escapejs }}" class="new-rules-modal" role="dialog" aria-labelledby="rules-modal-title" aria-modal="true" hidden>
           <div class="new-rules-overlay" data-rules-close></div>
           <div class="new-rules-modal__box pal-card">
-            <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+            <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
             {% autoescape off %}{{ section_tutorial_html }}{% endautoescape %}
           </div>
         </div>
@@ -146,7 +156,7 @@
         <div id="rules-modal" data-storage-key="section_rules_seen_{{ game.id|escapejs }}" class="new-rules-modal" role="dialog" aria-labelledby="rules-modal-title" aria-modal="true" hidden>
           <div class="new-rules-overlay" data-rules-close></div>
           <div class="new-rules-modal__box pal-card">
-            <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+            <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
             <p class="pal-kicker">Палиндромы</p>
             <h2 id="rules-modal-title" class="pal-title">почти палиндром</h2>
             <p class="pal-lead">
@@ -207,7 +217,7 @@
         <div id="rules-modal" data-storage-key="section_rules_seen_{{ game.id|escapejs }}" class="new-rules-modal" role="dialog" aria-labelledby="rules-modal-title" aria-modal="true" hidden>
           <div class="new-rules-overlay" data-rules-close></div>
           <div class="new-rules-modal__box pal-card">
-            <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+            <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
             <p class="pal-kicker">Замены</p>
             <h2 id="rules-modal-title" class="pal-title">как играть</h2>
             <p class="pal-lead">
@@ -239,7 +249,7 @@
         <div id="rules-modal" data-storage-key="section_rules_seen_{{ game.id|escapejs }}" class="new-rules-modal" role="dialog" aria-labelledby="rules-modal-title" aria-modal="true" hidden>
           <div class="new-rules-overlay" data-rules-close></div>
           <div class="new-rules-modal__box pal-card">
-            <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+            <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
             <p class="pal-kicker">Стены</p>
             <h2 id="rules-modal-title" class="pal-title">как играть</h2>
             <p class="pal-lead">
@@ -295,7 +305,7 @@
 
     {% if section_results_url and game|access_see_results:team %}
       <p class="new-tg-results-link">
-        <a href="{% if daily_archive and daily_archive_month %}{{ section_results_url }}?month={{ daily_archive_month }}{% else %}{{ section_results_url }}{% endif %}" class="new-btn new-btn--ghost new-btn--mini">Результаты</a>
+        <a href="{% if daily_archive and daily_archive_month %}{{ section_results_url }}?month={{ daily_archive_month }}{% else %}{{ section_results_url }}{% endif %}" class="new-btn new-btn--ghost new-btn--mini">{% ui "Результаты" %}</a>
       </p>
     {% endif %}
 

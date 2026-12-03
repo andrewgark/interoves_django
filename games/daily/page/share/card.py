@@ -689,7 +689,10 @@ def build_advent_share_payload(
         brand_host=brand_host,
         extra_stats=(_hints_label(hint_count, loc),) if hint_count else (),
         seed=number,
-        title_override='{} №{}'.format(title, display_number) if display_number else title,
+        title_override=(
+            '{} {}{}'.format(title, '#' if loc == 'en' else '№', display_number)
+            if display_number else title
+        ),
         play_path=play_path,
     )
     payload['attempts'] = attempt_count

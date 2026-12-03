@@ -1,9 +1,10 @@
 {% load static socialaccount filters %}
 <!DOCTYPE html>
-<html lang="ru" data-site-deploy-version="{{ site_deploy_version|default:''|escape }}">
+<html lang="{% if ui_lang == 'en' %}en{% else %}ru{% endif %}" data-ui-lang="{% if ui_lang == 'en' %}en{% else %}ru{% endif %}" data-site-deploy-version="{{ site_deploy_version|default:''|escape }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="{% static "js/ui_lang.js" %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
   {% include "partials/deploy_version_meta.html" %}
   <script src="{% static "js/deploy_version_check.js" %}?v={{ site_deploy_version|default:'0'|urlencode }}" defer></script>
   <script src="{% static "js/game_bfcache.js" %}?v={{ site_deploy_version|default:'0'|urlencode }}" defer></script>
@@ -967,7 +968,8 @@
         play.type = 'button';
         play.className = 'new-btn';
         play.setAttribute('data-rules-play', '');
-        play.textContent = firstMove ? 'Играть' : 'Понятно';
+        var tUi = window.interovesUi ? window.interovesUi.t : function (text) { return text; };
+        play.textContent = firstMove ? tUi('Играть') : tUi('Понятно');
         play.addEventListener('click', function () {
           closeRules();
           if (firstMove && firstMove.focus) firstMove.focus();

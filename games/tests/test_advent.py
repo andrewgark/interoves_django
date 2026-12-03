@@ -335,7 +335,8 @@ class PuzzlehuntCheckerTests(TestCase):
         attempt = Attempt.manager.get(task=task)
         self.assertEqual(attempt.state, KEEP_GOING_STATE)
         page = client.get('/advent/1/')
-        self.assertContains(page, 'продолжайте')
+        self.assertContains(page, 'keep going')
+        self.assertNotContains(page, 'продолжайте')
 
 
 class CrypticTests(TestCase):
@@ -381,6 +382,8 @@ class CrypticTests(TestCase):
         page = client.get('/cryptic/1/')
         self.assertContains(page, 'Ваш результат')
         self.assertContains(page, '🔑 Криптик №1')
+        self.assertContains(page, '<html lang="ru" data-ui-lang="ru"')
+        self.assertNotContains(page, 'Your result')
         self.assertNotContains(page, 'data-answer-format')
 
     def test_mask_format(self):
@@ -425,11 +428,63 @@ class PublicPagesTests(TestCase):
         client.force_login(_user('advent_solver'))
         client.post('/send_attempt/{}/'.format(task.pk), {'text': 'Ёлка', 'game_id': 'advent'})
         page = client.get('/advent/1/')
-        self.assertContains(page, 'Ваш результат')
-        self.assertContains(page, '🎄 New Year Hunt №1')
+        self.assertContains(page, 'Your result')
+        self.assertNotContains(page, 'Ваш результат')
+        self.assertContains(page, '🎄 New Year Hunt #1')
         self.assertContains(page, '/advent/1</div>')
-        self.assertContains(page, '🔄 1 попытка')
+        self.assertContains(page, '🔄 1 attempt')
         self.assertContains(page, 'data-share-copy-image')
+
+
+class EnglishInterfaceTests(TestCase):
+    """The hunt shows an English interface; the other sections stay Russian."""
+
+    def test_ui_falls_back_to_russian_without_a_translation(self):
+        from games.site.ui_copy import ui
+
+        self.assertEqual(ui('Проверить', 'en'), 'Check')
+        self.assertEqual(ui('Проверить', 'ru'), 'Проверить')
+        self.assertEqual(ui('Проверить'), 'Проверить')
+        self.assertEqual(ui('Строка без перевода', 'en'), 'Строка без перевода')
+
+    def test_hunt_pages_are_english(self):
+        _advent_game(start='2020-12-01T00:00:00+03:00')
+        item = _advent_day(1, answers='ёлка')
+        task = Task.objects.get(task_group_id=item['task_group_id'])
+        client = Client()
+        client.force_login(_user('advent_english'))
+        hub = client.get('/advent/')
+        self.assertContains(hub, '<html lang="en" data-ui-lang="en"')
+        self.assertContains(hub, 'Rules')
+        self.assertContains(hub, 'Use the hints!')
+        self.assertContains(hub, 'Hide solved')
+        self.assertNotContains(hub, 'Скрывать решённые')
+        # The rules template wins over the stored HTMLPage, so no Russian paragraph is left.
+        self.assertNotContains(hub, 'Пазл-хант')
+        day = client.get('/advent/1/')
+        self.assertContains(day, 'Check')
+        self.assertContains(day, 'Give up')
+        self.assertContains(day, 'All puzzles')
+        self.assertNotContains(day, 'Сдаться')
+        self.assertNotContains(day, 'Проверить')
+        client.post('/send_attempt/{}/'.format(task.pk), {'text': 'Ёлка', 'game_id': 'advent'})
+        results = client.get('/advent/1/results/')
+        self.assertEqual(results.status_code, 200)
+        self.assertContains(results, '<html lang="en" data-ui-lang="en"')
+        self.assertContains(results, 'Results')
+        self.assertNotContains(results, 'Таблица результатов')
+        aggregate = client.get('/advent/results/')
+        self.assertEqual(aggregate.status_code, 200)
+        self.assertContains(aggregate, 'Results filters')
+
+    def test_cryptic_hub_stays_russian(self):
+        _cryptic_game(start='2020-12-04T00:00:00+03:00')
+        client = Client()
+        client.force_login(_user('cryptic_russian'))
+        hub = client.get('/cryptic/')
+        self.assertContains(hub, '<html lang="ru" data-ui-lang="ru"')
+        self.assertContains(hub, 'Правила')
+        self.assertNotContains(hub, 'Hide solved')
 
 
 class HubAndNavTests(TestCase):

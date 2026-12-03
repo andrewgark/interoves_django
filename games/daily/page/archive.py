@@ -8,6 +8,8 @@ from urllib.parse import urlencode
 
 from django.utils import timezone
 
+from games.site.ui_copy import EN_MONTH_NAMES, ui_lang_for_game
+
 MONTH_NAMES = (
     '', 'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
     'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
@@ -111,6 +113,7 @@ def prepare_daily_archive(request, links, *, game_id, publish_at_for_number,
         game_label=game_label,
         archive_query=archive_query_string(request.GET),
         calendar_id=calendar_id or 'daily-archive-{}'.format(game_id),
+        lang=ui_lang_for_game(game_id),
     )
     return items, _with_remembered_month(
         context, requested_month=requested_month, today=today, game_id=game_id,
@@ -151,6 +154,7 @@ def refresh_daily_archive_context(request, *, items, game_label, game_id,
         completed_keys=completed_keys,
         status_by_key=status_by_key,
         locked_keys=locked_keys,
+        lang=ui_lang_for_game(game_id),
     )
     return _with_remembered_month(
         context, requested_month=requested_month, today=today, game_id=game_id,
@@ -176,9 +180,11 @@ def build_daily_archive_context(*, items, requested_month=None, today=None,
                                 completed_keys=(), archive_query='',
                                 status_by_key=None, locked_keys=(),
                                 subscription_url='/subscription/',
-                                calendar_id='daily-archive'):
+                                calendar_id='daily-archive', lang=None):
     """Build calendar/navigation context from neutral dated archive items."""
     today = today or date.today()
+    english = lang == 'en'
+    month_names = EN_MONTH_NAMES if english else MONTH_NAMES
     completed_keys = {str(key) for key in completed_keys}
     status_by_key = {str(key): value for key, value in (status_by_key or {}).items()}
     locked_keys = {str(key) for key in locked_keys}
@@ -204,7 +210,7 @@ def build_daily_archive_context(*, items, requested_month=None, today=None,
     following = date(*months[month_index + 1], 1) if month_index + 1 < len(months) else None
 
     def month_label(month_value):
-        return '{} {}'.format(MONTH_NAMES[month_value.month], month_value.year)
+        return '{} {}'.format(month_names[month_value.month], month_value.year)
 
     weeks = []
     for week in calendar.Calendar(firstweekday=0).monthdatescalendar(year, month):
@@ -216,15 +222,18 @@ def build_daily_archive_context(*, items, requested_month=None, today=None,
             archive_status = status_by_key.get(str(item.get('key'))) if available else None
             if completed:
                 archive_status = 'solved'
-            label = '{} {} {}, {}'.format(day.day, MONTH_NAMES[day.month].lower(), day.year, game_label)
-            if item and item.get('number'):
-                label += ' №{}'.format(item['number'])
-            if completed:
-                label += ', выполнено'
-            elif available:
-                label += ', не выполнено'
+            if english:
+                label = '{} {}, {}, {}'.format(month_names[day.month], day.day, day.year, game_label)
             else:
-                label += ', задания нет'
+                label = '{} {} {}, {}'.format(day.day, MONTH_NAMES[day.month].lower(), day.year, game_label)
+            if item and item.get('number'):
+                label += ' #{}'.format(item['number']) if english else ' №{}'.format(item['number'])
+            if completed:
+                label += ', completed' if english else ', выполнено'
+            elif available:
+                label += ', not completed' if english else ', не выполнено'
+            else:
+                label += ', no puzzle' if english else ', задания нет'
             cells.append({
                 'date': day,
                 'number': day.day,
@@ -245,19 +254,22 @@ def build_daily_archive_context(*, items, requested_month=None, today=None,
     return {
         'daily_archive': True,
         'daily_archive_month': month_key(month_date),
-        'daily_archive_month_label': '{} {}'.format(MONTH_NAMES[month], year),
-        'daily_archive_archive_label': '{} {}'.format(MONTH_NAMES_GENITIVE[month], year),
+        'daily_archive_month_label': '{} {}'.format(month_names[month], year),
+        'daily_archive_archive_label': (
+            '{} {}'.format(EN_MONTH_NAMES[month], year) if english
+            else '{} {}'.format(MONTH_NAMES_GENITIVE[month], year)
+        ),
         'daily_archive_months': [
-            {'key': '{}-{:02d}'.format(y, m), 'label': '{} {}'.format(MONTH_NAMES[m], y),
+            {'key': '{}-{:02d}'.format(y, m), 'label': '{} {}'.format(month_names[m], y),
              'href': url_for(date(y, m, 1)), 'is_selected': (y, m) == selected}
             for y, m in months
         ],
         'daily_archive_previous': {
-            'label': 'Предыдущий месяц', 'month_label': month_label(previous),
+            'label': 'Previous month' if english else 'Предыдущий месяц', 'month_label': month_label(previous),
             'href': url_for(previous)
         } if previous else None,
         'daily_archive_next': {
-            'label': 'Следующий месяц', 'month_label': month_label(following),
+            'label': 'Next month' if english else 'Следующий месяц', 'month_label': month_label(following),
             'href': url_for(following)
         } if following else None,
         'daily_archive_weeks': weeks,

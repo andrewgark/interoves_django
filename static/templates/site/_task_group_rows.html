@@ -3,11 +3,11 @@
 
 {% if task_group_rows %}
   {% if heading is not False %}
-  <h2 class="new-heading new-stack-gap--lg">{{ heading|default:"Задания" }}</h2>
+  <h2 class="new-heading new-stack-gap--lg">{% if heading %}{{ heading }}{% else %}{% ui "Задания" %}{% endif %}</h2>
   {% endif %}
   {% for row in task_group_rows %}
     <div id="{{ game.id }}-{{ row.number }}" class="new-task daily-archive__card {{ row.row_class|default:'' }}{% if row.is_today %} new-task--today{% endif %}" data-task-group-number="{{ row.number }}" data-fully-solved="{% if row.is_fully_solved %}1{% else %}0{% endif %}">
-      <a class="new-task__body{% if row.is_archive_locked %} is-archive-locked{% endif %}" href="{{ row.play_url }}"{% if row.is_archive_locked %} data-tooltip="Для доступа к архиву оплатите клубную подписку. Первый месяц — 420 ₽."{% endif %}>
+      <a class="new-task__body{% if row.is_archive_locked %} is-archive-locked{% endif %}" href="{{ row.play_url }}"{% if row.is_archive_locked %} data-tooltip="{% ui "Для доступа к архиву оплатите клубную подписку. Первый месяц — 420 ₽." %}"{% endif %}>
         {% if row.title %}
           <strong>{% autoescape off %}{{ row.title }}{% endautoescape %}</strong>
         {% elif row.name %}
@@ -35,11 +35,11 @@
         {% endif %}
       </a>
       <span class="new-task__actions">
-        {% if row.is_archive_locked %}<span class="club-lock-badge" data-tooltip="Для доступа к архиву оплатите клубную подписку. Первый месяц — 420 ₽." aria-label="Задание доступно по клубной подписке"><i class="ph ph-lock-key" aria-hidden="true"></i></span>{% endif %}
+        {% if row.is_archive_locked %}<span class="club-lock-badge" data-tooltip="{% ui "Для доступа к архиву оплатите клубную подписку. Первый месяц — 420 ₽." %}" aria-label="{% ui "Задание доступно по клубной подписке" %}"><i class="ph ph-lock-key" aria-hidden="true"></i></span>{% endif %}
         <span class="new-task__action" data-task-action>
           {% if row.is_fully_solved or row.is_solved %}
             {% include "site/partials/daily_solve_flame.html" with status=row.daily_completion_status %}
-            <span class="new-pill new-pill--ok" data-tooltip="Решено">ок</span>
+            <span class="new-pill new-pill--ok" data-tooltip="{% ui "Решено" %}">{% ui "ок" %}</span>
           {% endif %}
         </span>
         {% include "site/partials/like_totals_badge.html" with like_totals=row.like_totals %}
@@ -47,13 +47,13 @@
           {% include "site/partials/difficulty_badge.html" with difficulty=row.difficulty %}
         {% endif %}
         {% if row.results_url and game|access_see_results:team %}
-          <a class="new-task__results" href="{{ row.results_url }}"{% if row.is_archive_locked %} data-tooltip="Для доступа к архиву оплатите клубную подписку. Первый месяц — 420 ₽."{% endif %}>Результаты{% if row.is_archive_locked %} <i class="ph ph-lock-key" aria-hidden="true"></i>{% endif %}</a>
+          <a class="new-task__results" href="{{ row.results_url }}"{% if row.is_archive_locked %} data-tooltip="{% ui "Для доступа к архиву оплатите клубную подписку. Первый месяц — 420 ₽." %}"{% endif %}>{% ui "Результаты" %}{% if row.is_archive_locked %} <i class="ph ph-lock-key" aria-hidden="true"></i>{% endif %}</a>
         {% endif %}
       </span>
     </div>
   {% endfor %}
 {% else %}
   <div class="new-empty">
-    <p class="new-empty__text">{{ empty_text|default:"Здесь пока нет групп заданий." }}</p>
+    <p class="new-empty__text">{% if empty_text %}{{ empty_text }}{% else %}{% ui "Здесь пока нет групп заданий." %}{% endif %}</p>
   </div>
 {% endif %}

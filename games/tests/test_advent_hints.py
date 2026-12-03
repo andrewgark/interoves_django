@@ -143,8 +143,8 @@ class AdventHintsPlayerTests(TestCase):
         client = Client()
         client.force_login(_user('advent_hint_player'))
         page = client.get('/advent/1/')
-        self.assertContains(page, 'Подсказка #1 (что это)')
-        self.assertContains(page, 'Доступна только после')
+        self.assertContains(page, 'Hint #1 (что это)')
+        self.assertContains(page, 'Available only after')
         self.assertNotContains(page, 'Это дерево')
 
         response = client.post('/send_hint_attempt/{}/'.format(task.pk), {'hint_number': '2', 'game_id': 'advent'})
@@ -167,7 +167,7 @@ class AdventHintsPlayerTests(TestCase):
         # «Ваш результат»: the text and the picture both count the taken hint.
         page = client.get('/advent/1/')
         self.assertContains(page, '💡')
-        self.assertContains(page, '1 подсказка')
+        self.assertContains(page, '1 hint used')
 
     def test_hint_after_solving_just_shows_its_text(self):
         _advent_game(start='2020-12-01T00:00:00+03:00')

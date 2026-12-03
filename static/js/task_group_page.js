@@ -4,6 +4,7 @@
  * window.interovesTaskGroupPage, set right before this file is loaded.
  */
 (function () {
+  var T = function (text) { return typeof window !== 'undefined' && window.interovesUi ? window.interovesUi.t(text) : text; };
   // Page values from the template (task_group.html): this file is static so
   // that browsers cache it instead of downloading it with every page.
   var PAGE = window.interovesTaskGroupPage || {};
@@ -82,8 +83,8 @@
   function showGameplayContextMismatch(msg, error) {
     if (msg) {
       msg.textContent = error === 'gameplay_actor_context_mismatch'
-        ? 'Аккаунт изменился в другой вкладке. Игра будет перезагружена.'
-        : 'Страница устарела. Игра будет перезагружена.';
+        ? T('Аккаунт изменился в другой вкладке. Игра будет перезагружена.')
+        : T('Страница устарела. Игра будет перезагружена.');
     }
     window.setTimeout(function () { window.location.reload(); }, 250);
   }
@@ -286,7 +287,7 @@
         if (msg.classList && msg.classList.contains('new-raddle-word-msg')) {
           msg.style.display = 'block';
         }
-        msg.textContent = 'Пустой ответ.';
+        msg.textContent = T('Пустой ответ.');
       }
       return false;
     }
@@ -382,7 +383,7 @@
     if (msg && msg.classList && (msg.classList.contains('new-replacements-line-msg') || msg.classList.contains('new-raddle-word-msg'))) {
       msg.style.display = 'block';
     }
-    if (msg) msg.textContent = 'Проверяем…';
+    if (msg) msg.textContent = T('Проверяем…');
     // An answer the page checked itself, for the queue if the network is gone.
     var ordinarySent = null;
     ordinaryClientVerdict(isOrdinaryAttemptForm ? form : null, submittedAttemptText)
@@ -412,7 +413,7 @@
         if (form && form.dataset) form.dataset.submitting = '0';
         if (submitBtn) submitBtn.disabled = false;
         if (!data || !data.status) {
-          if (msg) msg.textContent = 'Ошибка: пустой ответ.';
+          if (msg) msg.textContent = T('Ошибка: пустой ответ.');
           return;
         }
         if (data.context_mismatch) {
@@ -420,11 +421,11 @@
           return;
         }
         if (data.error === 'replay_required') {
-          if (msg) msg.textContent = 'Игра уже завершена. Нажмите «Сыграть заново», чтобы продолжить.';
+          if (msg) msg.textContent = T('Игра уже завершена. Нажмите «Сыграть заново», чтобы продолжить.');
           return;
         }
         if (data.error === 'stale_replay') {
-          if (msg) msg.textContent = 'Сессия повторной игры устарела. Страница будет обновлена.';
+          if (msg) msg.textContent = T('Сессия повторной игры устарела. Страница будет обновлена.');
           window.setTimeout(function () { window.location.reload(); }, 250);
           return;
         }
@@ -510,35 +511,35 @@
           return;
         }
         if (data.status === 'no_profile') {
-          if (msg) msg.textContent = 'Нужно заполнить профиль.';
+          if (msg) msg.textContent = T('Нужно заполнить профиль.');
           return;
         }
         if (data.status === 'no_team') {
-          if (msg) msg.textContent = 'Для командного режима нужна команда.';
+          if (msg) msg.textContent = T('Для командного режима нужна команда.');
           return;
         }
         if (data.status === 'no_anon') {
-          if (msg) msg.textContent = 'Не удалось отправить ответ. Обновите страницу и попробуйте ещё раз.';
+          if (msg) msg.textContent = T('Не удалось отправить ответ. Обновите страницу и попробуйте ещё раз.');
           return;
         }
         // Ниже — только не-raddle формы: Лесенка вышла из этого потока выше.
         if (data.status === 'duplicate') {
-          if (msg) msg.textContent = 'Вы уже отправляли такой ответ.';
+          if (msg) msg.textContent = T('Вы уже отправляли такой ответ.');
           if (!skipsAttemptsPopover(form)) {
             openAttemptsPopoverForTask(data.task_id || attemptFeedbackTaskId, data.attempt_id);
           }
           return;
         }
         if (data.status === 'give_up_unavailable') {
-          if (msg) msg.textContent = 'Сдаться можно, когда взяты все подсказки.';
+          if (msg) msg.textContent = T('Сдаться можно, когда взяты все подсказки.');
           return;
         }
         if (data.status === 'not_all_required_hints_taken') {
-          if (msg) msg.textContent = 'Сначала возьмите требуемые подсказки.';
+          if (msg) msg.textContent = T('Сначала возьмите требуемые подсказки.');
           return;
         }
         if (data.status === 'attempt_limit_exceeded') {
-          if (msg) msg.textContent = 'Попытки закончились.';
+          if (msg) msg.textContent = T('Попытки закончились.');
           return;
         }
         if (data.status === 'empty') {
@@ -546,14 +547,14 @@
           return;
         }
         if (data.status === 'invalid_form') {
-          if (msg) msg.textContent = 'Не удалось отправить ответ (проверьте поле и попробуйте ещё раз).';
+          if (msg) msg.textContent = T('Не удалось отправить ответ (проверьте поле и попробуйте ещё раз).');
           return;
         }
         if (data.status === 'no_access') {
-          if (msg) msg.textContent = 'Нет доступа к отправке.';
+          if (msg) msg.textContent = T('Нет доступа к отправке.');
           return;
         }
-        if (msg) msg.textContent = 'Не удалось отправить: ' + data.status;
+        if (msg) msg.textContent = T('Не удалось отправить: ') + data.status;
       })
       .catch(function (err) {
         if (form && form.dataset) form.dataset.submitting = '0';
@@ -569,8 +570,8 @@
         }
         if (msg) {
           msg.textContent = (err && err.httpStatus === 403)
-            ? 'Сессия устарела. Обновите страницу.'
-            : 'Ошибка сети.';
+            ? T('Сессия устарела. Обновите страницу.')
+            : T('Ошибка сети.');
         }
       });
   }
@@ -1193,8 +1194,8 @@
         if (msg) {
           msg.style.display = 'block';
           msg.textContent = (err && err.httpStatus === 403)
-            ? 'Сессия устарела. Обновите страницу.'
-            : 'Ошибка сети.';
+            ? T('Сессия устарела. Обновите страницу.')
+            : T('Ошибка сети.');
         }
       });
   }
@@ -1202,16 +1203,16 @@
   function raddleStatusText(status) {
     var texts = {
       duplicate: 'Вы уже отправляли это слово.',
-      empty: 'Пустой ответ.',
-      no_team: 'Для командного режима нужна команда.',
-      no_profile: 'Нужно заполнить профиль.',
-      no_anon: 'Не удалось отправить ответ. Обновите страницу и попробуйте ещё раз.',
-      no_access: 'Нет доступа к отправке.',
-      invalid_form: 'Не удалось отправить ответ (проверьте поле и попробуйте ещё раз).',
+      empty: T('Пустой ответ.'),
+      no_team: T('Для командного режима нужна команда.'),
+      no_profile: T('Нужно заполнить профиль.'),
+      no_anon: T('Не удалось отправить ответ. Обновите страницу и попробуйте ещё раз.'),
+      no_access: T('Нет доступа к отправке.'),
+      invalid_form: T('Не удалось отправить ответ (проверьте поле и попробуйте ещё раз).'),
       attempt_limit_exceeded: 'Попытки по этому слову закончились.',
-      not_all_required_hints_taken: 'Сначала возьмите требуемые подсказки.',
+      not_all_required_hints_taken: T('Сначала возьмите требуемые подсказки.'),
     };
-    return texts[status] || 'Не удалось отправить ответ. Обновите страницу и попробуйте ещё раз.';
+    return texts[status] || T('Не удалось отправить ответ. Обновите страницу и попробуйте ещё раз.');
   }
 
   function syncRaddleStickyPinRowState(taskRoot) {
@@ -2383,7 +2384,7 @@
       var msg = document.querySelector(
         'form.new-attempt-form[data-task-id="' + entry.scope + '"][data-offline-spec] .new-attempt-msg'
       );
-      if (msg) msg.textContent = 'Ответ сохранён на этом устройстве, но страница устарела. Обновите её, и он отправится.';
+      if (msg) msg.textContent = T('Ответ сохранён на этом устройстве, но страница устарела. Обновите её, и он отправится.');
     });
   }
 
@@ -2642,14 +2643,14 @@
     if (!msg) return;
     msg.style.display = 'block';
     if (failure && failure.messageKey === 'stale_session') {
-      msg.textContent = 'Сессия устарела. Обновите страницу.';
+      msg.textContent = T('Сессия устарела. Обновите страницу.');
       return;
     }
-    msg.textContent = 'Ошибка сети. ';
+    msg.textContent = T('Ошибка сети. ');
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'new-raddle-retry-btn';
-    btn.textContent = 'Повторить';
+    btn.textContent = T('Повторить');
     btn.addEventListener('click', function () {
       var value = getRaddleInputLetters(input) || raddleInputValue(input);
       releaseRaddleSubmitLock(input);
@@ -3124,11 +3125,11 @@
   }
   var ordinaryWrongFeedbackByTask = {};
   var ordinaryAttemptFeedback = {
-    Wrong: { text: 'Неверно.', css: 'new-attempt-msg--wrong' },
-    Partial: { text: 'Частично верно.', css: 'new-attempt-msg--partial' },
-    Pending: { text: 'Отправлено на проверку.', css: 'new-attempt-msg--pending' },
+    Wrong: { text: T('Неверно.'), css: 'new-attempt-msg--wrong' },
+    Partial: { text: T('Частично верно.'), css: 'new-attempt-msg--partial' },
+    Pending: { text: T('Отправлено на проверку.'), css: 'new-attempt-msg--pending' },
     // Intermediate answer of the puzzlehunt checker; the server may send its own text.
-    KeepGoing: { text: 'Продолжайте!', css: 'new-attempt-msg--partial' },
+    KeepGoing: { text: T('Продолжайте!'), css: 'new-attempt-msg--partial' },
   };
   // Мгновенный вердикт обычного задания (docs/offline-play-plan.md, фаза 3):
   // the answer form carries the task's client spec when a rule allows it.
@@ -3143,7 +3144,7 @@
   // The server's answer still follows and replaces the card or this message.
   function showOrdinaryClientVerdict(msg, verdict) {
     if (!msg) return;
-    var display = verdict === 'Ok' ? { text: 'Верно!', css: '' } : ordinaryAttemptFeedback[verdict];
+    var display = verdict === 'Ok' ? { text: T('Верно!'), css: '' } : ordinaryAttemptFeedback[verdict];
     if (!display) return;
     msg.classList.remove('new-attempt-msg--wrong', 'new-attempt-msg--partial', 'new-attempt-msg--pending');
     msg.textContent = display.text;
@@ -3157,10 +3158,10 @@
     : null;
   var ordinaryOutboxFlushing = false;
   var ORDINARY_QUEUED_TEXT = {
-    Ok: 'Верно! Ответ засчитается, когда появится связь.',
-    Partial: 'Частично верно. Ответ засчитается, когда появится связь.',
-    Wrong: 'Неверно. Ответ сохранён и отправится, когда появится связь.',
-    unknown: 'Ответ сохранён и проверится, когда появится связь.',
+    Ok: T('Верно! Ответ засчитается, когда появится связь.'),
+    Partial: T('Частично верно. Ответ засчитается, когда появится связь.'),
+    Wrong: T('Неверно. Ответ сохранён и отправится, когда появится связь.'),
+    unknown: T('Ответ сохранён и проверится, когда появится связь.'),
   };
 
   function queueOrdinaryAnswer(form, body, verdict) {
@@ -3228,7 +3229,7 @@
     if (msg) {
       msg.classList.remove('new-attempt-msg--partial', 'new-attempt-msg--pending');
       msg.classList.add('new-attempt-msg--wrong');
-      msg.textContent = 'Сохранённый ответ не принят: аккаунт или игра изменились. Отправьте его ещё раз.';
+      msg.textContent = T('Сохранённый ответ не принят: аккаунт или игра изменились. Отправьте его ещё раз.');
     }
   }
 
@@ -3368,7 +3369,7 @@
           'new-attempt-msg--partial',
           'new-attempt-msg--pending'
         );
-        msg.textContent = feedback.message || display.text;
+        msg.textContent = feedback.message ? T(feedback.message) : display.text;
         msg.classList.add(display.css);
       }
     });
@@ -3508,9 +3509,9 @@
     hintConfirm.open({
       penalty: hintFormValue(form, '__ui_hint_penalty', '0'),
       pointsWord: hintFormValue(form, '__ui_hint_points_word', ''),
-      title: giveUp ? 'Сдаться?' : '',
+      title: giveUp ? T('Сдаться?') : '',
       message: giveUp ? form.getAttribute('data-give-up') : '',
-      yesLabel: giveUp ? 'Сдаться' : '',
+      yesLabel: giveUp ? T('Сдаться') : '',
       danger: giveUp,
       trigger: trigger || (form && form.querySelector('button[type="submit"], input[type="submit"]')),
       onConfirm: onConfirm,
@@ -5156,13 +5157,13 @@
   function wallErrorText(data) {
     var status = data && data.status;
     if (status === 'duplicate') return 'Такая попытка уже отправлялась.';
-    if (status === 'attempt_limit_exceeded') return 'Попытки закончились.';
+    if (status === 'attempt_limit_exceeded') return T('Попытки закончились.');
     if (status === 'invalid_form') return 'Не удалось отправить: проверьте выбранные слова или объяснение.';
     if (status === 'empty') return 'Введите объяснение категории.';
-    if (status === 'no_access') return 'Нет доступа к отправке.';
-    if (status === 'no_team') return 'Для командного режима нужна команда.';
-    if (status === 'no_profile') return 'Нужно заполнить профиль.';
-    if (status === 'no_anon') return 'Не удалось отправить ответ. Обновите страницу и попробуйте ещё раз.';
+    if (status === 'no_access') return T('Нет доступа к отправке.');
+    if (status === 'no_team') return T('Для командного режима нужна команда.');
+    if (status === 'no_profile') return T('Нужно заполнить профиль.');
+    if (status === 'no_anon') return T('Не удалось отправить ответ. Обновите страницу и попробуйте ещё раз.');
     return 'Не удалось отправить попытку.';
   }
 
@@ -5221,7 +5222,7 @@
     params.set('stage', 'cat_words');
     var msg = wallMessage(wall);
     if (wallRoot) wallRoot.dataset.submitting = '1';
-    if (msg) msg.textContent = 'Проверяем…';
+    if (msg) msg.textContent = T('Проверяем…');
     postWall(taskId, params, wallCsrf()).then(function (data) {
       if (wallRoot) wallRoot.dataset.submitting = '0';
       applyWallAttemptResponse(data, taskId, msg);
@@ -5229,7 +5230,7 @@
       if (wallRoot) wallRoot.dataset.submitting = '0';
       if (msg) {
         msg.textContent = (err && err.httpStatus === 403)
-          ? 'Сессия устарела. Обновите страницу.'
+          ? T('Сессия устарела. Обновите страницу.')
           : 'Ошибка сети. Выбор сохранён — попробуйте ещё раз.';
       }
     });
@@ -5247,7 +5248,7 @@
     var msg = wallMessage(form);
     form.dataset.submitting = '1';
     if (submit) submit.disabled = true;
-    if (msg) msg.textContent = 'Проверяем…';
+    if (msg) msg.textContent = T('Проверяем…');
     postWall(taskId, new URLSearchParams(new FormData(form)), wallCsrf()).then(function (data) {
       form.dataset.submitting = '0';
       if (submit) submit.disabled = false;
@@ -5257,7 +5258,7 @@
       if (submit) submit.disabled = false;
       if (msg) {
         msg.textContent = (err && err.httpStatus === 403)
-          ? 'Сессия устарела. Обновите страницу.'
+          ? T('Сессия устарела. Обновите страницу.')
           : 'Ошибка сети. Текст сохранён — попробуйте ещё раз.';
       }
     });

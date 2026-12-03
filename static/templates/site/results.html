@@ -2,7 +2,7 @@
 {% load filters tz static %}
 
 {% block title %}
-  Результаты ·
+  {% ui "Результаты" %} ·
   {% if page_title %}
     {{ page_title }}
   {% elif "html_in_title" in game.tags %}
@@ -19,11 +19,11 @@
 
 {% block content %}
   <div class="new-ui new-ui--section">
-    <p class="new-tg-back"><a href="{{ back_url }}" class="new-tg-back__link new-back"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ back_label|default:"Назад" }}</a></p>
+    <p class="new-tg-back"><a href="{{ back_url }}" class="new-tg-back__link new-back"><i class="ph ph-arrow-left" aria-hidden="true"></i> {% if back_label %}{% ui back_label %}{% else %}{% ui "Назад" %}{% endif %}</a></p>
 
     <div class="new-section-header new-section-header--results">
       <div>
-        <div class="new-login-hint new-meta-kicker">{% if section_results %}Результаты{% elif mode == 'tournament' %}Турнирная таблица{% else %}Общая таблица{% endif %}</div>
+        <div class="new-login-hint new-meta-kicker">{% if section_results %}{% ui "Результаты" %}{% elif mode == 'tournament' %}{% ui "Турнирная таблица" %}{% else %}{% ui "Общая таблица" %}{% endif %}</div>
         <h1 class="new-heading new-heading--page">
           {% if page_title %}
             {{ page_title }}
@@ -40,25 +40,25 @@
     </div>
 
     {% if mode != 'tournament' or show_alphabetty_detail or results_scope_options %}
-      <nav class="results-filter-panel" aria-label="Фильтры результатов">
+      <nav class="results-filter-panel" aria-label="{% ui "Фильтры результатов" %}">
         {# The scope also applies to tournament tables, so its chips must be visible there. #}
         {% if results_scope_options %}
           {% include "site/partials/results_scope_chips.html" with options=results_scope_options %}
         {% endif %}
         {% if mode != 'tournament' %}
           <div class="results-filter-group">
-            <span class="results-filter-label">Показывать</span>
+            <span class="results-filter-label">{% ui "Показывать" %}</span>
             <span class="results-filter-options">
-              {% for item in results_actor_filter_urls %}<a class="results-filter-chip{% if item.active %} is-active{% endif %}" href="{{ item.url }}" aria-current="{% if item.active %}true{% else %}false{% endif %}" data-tooltip="{{ item.title }}"><i class="ph {{ item.icon }}" aria-hidden="true"></i><span>{{ item.label }}</span></a>{% endfor %}
+              {% for item in results_actor_filter_urls %}<a class="results-filter-chip{% if item.active %} is-active{% endif %}" href="{{ item.url }}" aria-current="{% if item.active %}true{% else %}false{% endif %}" data-tooltip="{% ui item.title %}"><i class="ph {{ item.icon }}" aria-hidden="true"></i><span>{% ui item.label %}</span></a>{% endfor %}
             </span>
           </div>
         {% endif %}
         {% if show_alphabetty_detail %}
           <div class="results-filter-group">
-            <span class="results-filter-label">При равенстве баллов</span>
+            <span class="results-filter-label">{% ui "При равенстве баллов" %}</span>
             <span class="results-filter-options">
-              <a class="results-filter-chip{% if alphabetty_sort == 'attempts' %} is-active{% endif %}" href="{{ request.path }}?sort=attempts">По попыткам</a>
-              <a class="results-filter-chip{% if alphabetty_sort == 'time' %} is-active{% endif %}" href="{{ request.path }}?sort=time">По времени</a>
+              <a class="results-filter-chip{% if alphabetty_sort == 'attempts' %} is-active{% endif %}" href="{{ request.path }}?sort=attempts">{% ui "По попыткам" %}</a>
+              <a class="results-filter-chip{% if alphabetty_sort == 'time' %} is-active{% endif %}" href="{{ request.path }}?sort=time">{% ui "По времени" %}</a>
             </span>
           </div>
         {% endif %}
@@ -76,7 +76,7 @@
           Сюда попадают только команды (режим «В команде»). Личные посылки в турнир не входят{% if not game.is_tournament or not game|is_going_now %} — смотрите
           <a href="{{ ui_project_games_url|default:'/games/' }}{{ game.id }}/results/">общую таблицу результатов</a>{% endif %}.
         {% else %}
-          В общей таблице учитываются все посылки — и во время игры, и после.
+          {% ui "В общей таблице учитываются все посылки — и во время игры, и после." %}
         {% endif %}
       </div>
     </div>
@@ -89,18 +89,18 @@
   </div>
 
   <div class="new-results-fullbleed">
-    <div class="new-results-wrap" role="region" aria-label="Таблица результатов">
+    <div class="new-results-wrap" role="region" aria-label="{% ui "Таблица результатов" %}">
       <table class="new-results-table{% if is_ladder_results or results_variant == 'alphabetty' %} new-results-table--daily{% endif %}{% if results_variant == 'ladder_words' or results_variant == 'salad_words' or results_variant == 'alphabetty' %} new-results-table--word-answers{% endif %}{% if results_variant == 'alphabetty' %} new-results-table--alphabetty{% endif %}">
           <thead>
             <tr>
               <th scope="col" class="is-sticky-left is-sticky-top">#</th>
-              <th scope="col" class="is-sticky-left-2 is-sticky-top col-team">{% if section_results %}Участник{% elif mode == 'general' %}Команда / участник{% else %}Команда{% endif %}</th>
-              {% if results_variant != 'alphabetty' %}<th scope="col" class="is-sticky-left-3 is-sticky-top col-score" data-tooltip="Сумма баллов" aria-label="Сумма баллов"><i class="ph ph-sigma" aria-hidden="true"></i></th>{% endif %}
-              {% if show_alphabetty_detail %}<th scope="col" class="is-sticky-left-3 is-sticky-top results-attempts" data-tooltip="Попытки" aria-label="Попытки"><i class="ph ph-repeat" aria-hidden="true"></i></th>{% endif %}
+              <th scope="col" class="is-sticky-left-2 is-sticky-top col-team">{% if section_results %}{% ui "Участник" %}{% elif mode == 'general' %}{% ui "Команда / участник" %}{% else %}{% ui "Команда" %}{% endif %}</th>
+              {% if results_variant != 'alphabetty' %}<th scope="col" class="is-sticky-left-3 is-sticky-top col-score" data-tooltip="{% ui "Сумма баллов" %}" aria-label="{% ui "Сумма баллов" %}"><i class="ph ph-sigma" aria-hidden="true"></i></th>{% endif %}
+              {% if show_alphabetty_detail %}<th scope="col" class="is-sticky-left-3 is-sticky-top results-attempts" data-tooltip="{% ui "Попытки" %}" aria-label="{% ui "Попытки" %}"><i class="ph ph-repeat" aria-hidden="true"></i></th>{% endif %}
               {% if mode == 'tournament' %}
-                <th scope="col" class="is-sticky-left-4 is-sticky-top" data-tooltip="Время" aria-label="Время"><i class="ph ph-clock" aria-hidden="true"></i></th>
+                <th scope="col" class="is-sticky-left-4 is-sticky-top" data-tooltip="{% ui "Время" %}" aria-label="{% ui "Время" %}"><i class="ph ph-clock" aria-hidden="true"></i></th>
               {% elif show_solve_duration %}
-                <th scope="col" class="is-sticky-left-4 is-sticky-top" data-tooltip="Время решения" aria-label="Время решения"><i class="ph ph-clock" aria-hidden="true"></i></th>
+                <th scope="col" class="is-sticky-left-4 is-sticky-top" data-tooltip="{% ui "Время решения" %}" aria-label="{% ui "Время решения" %}"><i class="ph ph-clock" aria-hidden="true"></i></th>
               {% endif %}
             {% if results_variant == 'ladder_words' or results_variant == 'salad_words' %}
               {% for task_group in task_groups %}
@@ -145,21 +145,21 @@
           <tbody id="results-tbody">
             {% include "site/partials/results_rows.html" %}
             {% if not teams_sorted and results_scope_active %}
-              <tr><td colspan="{{ results_column_count|default:1 }}">Здесь пока никого. <a href="{% url 'new_friends' %}">Позовите друзей</a> или переключитесь на «Все».</td></tr>
+              <tr><td colspan="{{ results_column_count|default:1 }}">{% if ui_lang == 'en' %}Nobody here yet. <a href="{% url 'new_friends' %}">Invite friends</a> or switch to “All”.{% else %}Здесь пока никого. <a href="{% url 'new_friends' %}">Позовите друзей</a> или переключитесь на «Все».{% endif %}</td></tr>
             {% elif not teams_sorted and not progressive_results %}
-              <tr><td colspan="{{ results_column_count|default:1 }}">Пока нет результатов.</td></tr>
+              <tr><td colspan="{{ results_column_count|default:1 }}">{% ui "Пока нет результатов." %}</td></tr>
             {% endif %}
           </tbody>
         </table>
         {% if progressive_results %}
-          <div class="results-load-more" data-results-load-more-wrap data-results-progressive data-results-tbody="#results-tbody" data-next-page="{% if page_obj and page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}0{% endif %}" data-total="{{ page_total_rows|default:0 }}" data-subject-one="результат" data-subject-few="результата" data-subject-many="результатов"{% if not page_obj or not page_obj.has_next %} hidden{% endif %}>
+          <div class="results-load-more" data-results-load-more-wrap data-results-progressive data-results-tbody="#results-tbody" data-next-page="{% if page_obj and page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}0{% endif %}" data-total="{{ page_total_rows|default:0 }}" data-subject-one="{% if ui_lang == 'en' %}result{% else %}результат{% endif %}" data-subject-few="{% if ui_lang == 'en' %}results{% else %}результата{% endif %}" data-subject-many="{% if ui_lang == 'en' %}results{% else %}результатов{% endif %}"{% if not page_obj or not page_obj.has_next %} hidden{% endif %}>
             <span class="results-load-more__status" data-results-load-more-status aria-live="polite"{% if not page_obj or not page_obj.has_next %} hidden{% endif %}>
-              Показаны {{ page_obj.start_index|default:0 }}–{{ page_obj.end_index|default:0 }} из {{ page_total_rows|default:0 }}
+              {% ui "Показаны" %} {{ page_obj.start_index|default:0 }}–{{ page_obj.end_index|default:0 }} {% ui "из" %} {{ page_total_rows|default:0 }}
             </span>
-            <button type="button" class="new-btn new-btn--ghost new-btn--mini" data-results-load-more-button{% if not page_obj or not page_obj.has_next %} hidden{% endif %}>Загрузить ещё</button>
+            <button type="button" class="new-btn new-btn--ghost new-btn--mini" data-results-load-more-button{% if not page_obj or not page_obj.has_next %} hidden{% endif %}>{% ui "Загрузить ещё" %}</button>
           </div>
           <noscript class="results-noscript-pager">
-            {% if page_obj and page_obj.has_next %}<a class="new-btn new-btn--ghost new-btn--mini" href="{{ page_qs_prefix }}page={{ page_obj.next_page_number }}">Показать следующие результаты</a>{% else %}Показаны все результаты.{% endif %}
+            {% if page_obj and page_obj.has_next %}<a class="new-btn new-btn--ghost new-btn--mini" href="{{ page_qs_prefix }}page={{ page_obj.next_page_number }}">{% ui "Показать следующие результаты" %}</a>{% else %}{% ui "Показаны все результаты." %}{% endif %}
           </noscript>
         {% endif %}
       </div>

@@ -10,6 +10,7 @@ from games.daily.catalog.ladder import LADDER_GAME_ID, is_ladder_number_publishe
 from games.daily.page.section import publish_at_for, uses_daily_play_layout, visible_links
 from games.models import Attempt, Game, GameTaskGroup, Team
 from games.site.pages import (
+    ADVENT_RULES_TYPE,
     NEW_UI_SECTIONS_PROJECT,
     PALINDROMES_GAME_ID,
     SECTION_RULES_GAME_IDS,
@@ -211,6 +212,10 @@ def build_preview_task_group_context(game_id: str, task_group_number: str, spec:
             section_rules_type = None
             section_tutorial_html = None
             show_palindrome_rules = False
+    if game.id == ADVENT_RULES_TYPE:
+        section_rules_type = ADVENT_RULES_TYPE
+        section_tutorial_html = None
+        show_palindrome_rules = False
 
     ctx_dicts = build_task_group_task_context_dicts(
         game, task_group, tasks, team, user, anon_key, mode, placement=placement,

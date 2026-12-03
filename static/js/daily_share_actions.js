@@ -1,15 +1,19 @@
 'use strict';
 
 (function (root) {
-  var COPY_TEXT_LABEL = 'Скопировать результат';
-  var COPY_TEXT_DONE = 'Результат скопирован';
-  var COPY_IMAGE_LABEL = 'Скопировать картинку';
-  var COPY_IMAGE_DONE = 'Картинка скопирована';
-  var SHARE_LABEL = 'Поделиться';
-  var IMAGE_COPY_UNSUPPORTED = 'Этот браузер не умеет копировать картинки';
-  var IMAGE_COPY_FAILED = 'Не удалось скопировать картинку';
-  var SHARE_FAILED = 'Не удалось поделиться';
-  var SHARE_UNAVAILABLE = 'Не удалось поделиться — результат скопирован текстом';
+  function T(text) {
+    var ui = root && root.interovesUi;
+    return ui && ui.t ? ui.t(text) : text;
+  }
+  var COPY_TEXT_LABEL = T('Скопировать результат');
+  var COPY_TEXT_DONE = T('Результат скопирован');
+  var COPY_IMAGE_LABEL = T('Скопировать картинку');
+  var COPY_IMAGE_DONE = T('Картинка скопирована');
+  var SHARE_LABEL = T('Поделиться');
+  var IMAGE_COPY_UNSUPPORTED = T('Этот браузер не умеет копировать картинки');
+  var IMAGE_COPY_FAILED = T('Не удалось скопировать картинку');
+  var SHARE_FAILED = T('Не удалось поделиться');
+  var SHARE_UNAVAILABLE = T('Не удалось поделиться — результат скопирован текстом');
   var STATUS_HIDE_MS = 1800;
 
   function shareCardApi() {
@@ -348,7 +352,7 @@
       setStatus(block, COPY_TEXT_DONE);
       flashButton(btn, COPY_TEXT_DONE, COPY_TEXT_LABEL);
     }).catch(function () {
-      setStatus(block, 'Не удалось скопировать результат');
+      setStatus(block, T('Не удалось скопировать результат'));
     });
   }
 

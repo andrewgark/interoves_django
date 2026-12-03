@@ -32,6 +32,11 @@
   function message(value, explicitWord) {
     var amount = normalizeNumberString(value);
     var word = explicitWord || pointsWord(amount);
+    var ui = global.interovesUi;
+    if (ui && ui.isEnglish) {
+      var penaltyWord = explicitWord || (Number(amount) === 1 ? 'point' : 'points');
+      return amount + ' ' + penaltyWord + ' will be deducted. The task score will not drop below zero.';
+    }
     return 'Снимется ' + amount + ' ' + word +
       '. Баллы за задание не опустятся ниже нуля.';
   }

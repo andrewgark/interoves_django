@@ -2,16 +2,16 @@
   <button type="button"
           class="new-btn new-btn--ghost new-btn--icon new-btn--mini new-raddle-result__copy"
           data-share-copy-text
-          aria-label="Скопировать результат"
-          data-tooltip="Скопировать результат">
+          aria-label="{% ui "Скопировать результат" %}"
+          data-tooltip="{% ui "Скопировать результат" %}">
     <i class="ph ph-copy" aria-hidden="true"></i>
   </button>
   {% if not share_text_only %}
   <button type="button"
           class="new-btn new-btn--ghost new-btn--icon new-btn--mini"
           data-share-copy-image
-          aria-label="Скопировать картинку"
-          data-tooltip="Скопировать картинку">
+          aria-label="{% ui "Скопировать картинку" %}"
+          data-tooltip="{% ui "Скопировать картинку" %}">
     <span class="new-share-icon new-share-icon--copy-image" aria-hidden="true">
       <i class="ph ph-image-square"></i>
       <i class="ph ph-copy"></i>
@@ -21,10 +21,10 @@
   <button type="button"
           class="new-btn new-btn--mini"
           data-share-native
-          aria-label="Поделиться"
-          data-tooltip="Поделиться">
+          aria-label="{% ui "Поделиться" %}"
+          data-tooltip="{% ui "Поделиться" %}">
     <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
-    Поделиться
+    {% ui "Поделиться" %}
   </button>
 </div>
 <span class="new-raddle-result__status"

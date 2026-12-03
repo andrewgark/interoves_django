@@ -100,7 +100,7 @@ class AdventGiveUpTests(TestCase):
         self.assertEqual(res['status'], 'ok')
         self.assertEqual(Attempt.manager.get(task=self.task).text, 'секрет')
         page = self.client.get('/advent/1/')
-        self.assertContains(page, '🏳️ Пришлось сдаться')
+        self.assertContains(page, '🏳️ Gave up')
         self.assertEqual(_points(self.client, page, self.task, self.item['link_id']), 0)
 
     def test_give_up_after_all_hints(self):
@@ -113,7 +113,7 @@ class AdventGiveUpTests(TestCase):
         self.assertEqual(res['status'], 'ok')
         self.assertEqual(Attempt.manager.get(task=self.task).text, 'секрет')
         page = self.client.get('/advent/1/')
-        self.assertContains(page, '🏳️ Пришлось сдаться')
+        self.assertContains(page, '🏳️ Gave up')
         self.assertEqual(_points(self.client, page, self.task, self.item['link_id']), 0)
         # Редактор консоли не видит «сдаться» и не удаляет её, пересохраняя подсказки.
         self.console.update(self.item['link_id'], hints=[
@@ -184,7 +184,7 @@ class RecheckAfterAnswerChangeTests(TestCase):
         by_text = {a.text: a.status for a in Attempt.manager.filter(task=task)}
         # Сдача получила новый ответ и осталась решённой; чужой старый ответ — нет.
         self.assertEqual(by_text, {'старый': 'Wrong', 'догадка': 'Wrong', 'новый': 'Ok'})
-        self.assertContains(quitter.get('/advent/1/'), '🏳️ Пришлось сдаться')
+        self.assertContains(quitter.get('/advent/1/'), '🏳️ Gave up')
         row = next(r for r in console.rows() if r.link_id == item['link_id'])
         self.assertIn('Решили 1, сдались 1', row.summary)
 

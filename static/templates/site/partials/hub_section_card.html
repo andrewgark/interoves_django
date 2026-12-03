@@ -16,7 +16,7 @@
   {% if onboarding_hierarchy and card.onboarding_badge %}
     <p class="new-pill new-hub-section__onboarding-badge">{{ card.onboarding_badge }}</p>
   {% endif %}
-  <p class="new-hub-section__desc">{{ card.description }}</p>
+  <p class="new-hub-section__desc">{% ui card.description lang=card.ui_lang %}</p>
   {% if card.play_url %}
     <div class="new-hub-section__cta-row">
       <a class="new-btn new-hub-section__cta{% if highlight_daily_cta and card.is_today %} new-hub-section__cta--today{% elif card.cta_label %} new-hub-section__cta--latest{% endif %}{% if card.is_solved %} new-hub-section__cta--solved{% endif %}"
@@ -24,27 +24,27 @@
          data-hub-section-cta
          data-cta-number="{{ card.cta_number|default:'' }}"
          {% if card.load_task_group_progress and card.task_group_progress_url and not card.progress_embedded %}data-progress-url="{{ card.task_group_progress_url }}"{% endif %}{% if card.is_solved %} data-progress-embedded="1"{% endif %}>
-        {{ card.cta_label }}{% if card.id in daily_nav_fresh and not card.is_solved %}<span class="new-fresh-dot" data-hub-fresh-dot aria-hidden="true"></span>{% endif %}
+        {% ui card.cta_label lang=card.ui_lang %}{% if card.id in daily_nav_fresh and not card.is_solved %}<span class="new-fresh-dot" data-hub-fresh-dot aria-hidden="true"></span>{% endif %}
       </a>
-      <span class="new-hub-section__solved"{% if not card.is_solved %} hidden{% endif %} data-hub-solved-mark role="img" aria-label="Решено"{% if card.is_solved %} tabindex="0"{% endif %}>
+      <span class="new-hub-section__solved"{% if not card.is_solved %} hidden{% endif %} data-hub-solved-mark role="img" aria-label="{% ui 'Решено' lang=card.ui_lang %}"{% if card.is_solved %} tabindex="0"{% endif %}>
         <i class="ph ph-check-circle" aria-hidden="true"></i>
-        <span class="new-tooltip new-tooltip--above new-hub-section__solved-tip" role="tooltip">Решено</span>
+        <span class="new-tooltip new-tooltip--above new-hub-section__solved-tip" role="tooltip">{% ui 'Решено' lang=card.ui_lang %}</span>
       </span>
       {% if card.streak %}
-        <span class="new-hub-section__streak new-hub-section__streak--active" data-tooltip="{{ card.streak }} {{ card.streak|ru_day_word }} подряд" aria-label="{{ card.streak }} {{ card.streak|ru_day_word }} подряд">
+        <span class="new-hub-section__streak new-hub-section__streak--active" data-tooltip="{% if card.ui_lang == 'en' %}{{ card.streak }}-day streak{% else %}{{ card.streak }} {{ card.streak|ru_day_word }} подряд{% endif %}" aria-label="{% if card.ui_lang == 'en' %}{{ card.streak }}-day streak{% else %}{{ card.streak }} {{ card.streak|ru_day_word }} подряд{% endif %}">
           <i class="ph ph-fire" aria-hidden="true"></i><span>{{ card.streak }}</span>
         </span>
       {% endif %}
     </div>
   {% elif card.status == 'coming_soon' %}
     <p class="new-hub-section__soon{% if card.soon_emphasis %} new-hub-section__soon--announce{% endif %}">
-      {% if card.soon_text %}{{ card.soon_text }}
-      {% else %}Скоро здесь появится новое задание.{% endif %}
+      {% if card.soon_text %}{% ui card.soon_text lang=card.ui_lang %}
+      {% else %}{% ui 'Скоро здесь появится новое задание.' lang=card.ui_lang %}{% endif %}
     </p>
   {% endif %}
   {% if card.section_url and card.all_link_label %}
   <p class="new-hub-section__footer">
-    <a class="new-link-dotted" href="{{ card.section_url }}">{{ card.all_link_label }}</a>
+    <a class="new-link-dotted" href="{{ card.section_url }}">{% ui card.all_link_label lang=card.ui_lang %}</a>
     {% if card.create_url %}
       <br>{% include "site/partials/create_game_link.html" with create_url=card.create_url create_label=card.create_label %}
     {% endif %}

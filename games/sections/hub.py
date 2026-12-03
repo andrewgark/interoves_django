@@ -31,6 +31,7 @@ from games.daily.page.section import (
 )
 from games.daily.registry import DAILY_GAME_REGISTRY
 from games.sections.paths import section_hub_path, section_last_path
+from games.site.ui_copy import ui_lang_for_game
 
 _DES_GAME_ID_RE = re.compile(r'^des(\d+)$')
 
@@ -597,6 +598,7 @@ def get_scheduled_section_hub_card(game, *, published_numbers, now=None):
         'section_url': ctx.get(f'{prefix}_section_url'),
         'all_link_label': meta['all_link_label'],
         **create_game_link_context(game_id, game, now),
+        'ui_lang': ui_lang_for_game(game_id),
         'status': ctx.get(f'{prefix}_status', 'empty'),
         'today_label': ctx.get(f'{prefix}_today_label'),
         'soon_text': meta.get('soon_text', ''),

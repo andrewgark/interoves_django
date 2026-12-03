@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  var T = function (text) { return typeof window !== 'undefined' && window.interovesUi ? window.interovesUi.t(text) : text; };
 
   function russianCountNoun(count, one, few, many) {
     var value = Math.abs(Number(count) || 0);
@@ -65,12 +66,12 @@
       if (!status) return;
       status.hidden = !loadedMore && !nextPage && !loadError;
       status.textContent = reloadRequired
-        ? 'Версия таблицы больше не доступна. Обновите таблицу.'
+        ? T('Версия таблицы больше не доступна. Обновите таблицу.')
         : loadError
-        ? 'Не удалось загрузить следующую порцию.'
+        ? T('Не удалось загрузить следующую порцию.')
         : nextPage
-          ? 'Загружено ' + count + ' из ' + total
-          : 'Загружены все ' + count + ' ' + russianCountNoun(
+          ? T('Загружено') + ' ' + count + ' ' + T('из') + ' ' + total
+          : T('Загружены все') + ' ' + count + ' ' + russianCountNoun(
               count,
               root.getAttribute('data-subject-one') || 'результат',
               root.getAttribute('data-subject-few') || 'результата',
@@ -85,7 +86,7 @@
       button.disabled = true;
       button.setAttribute('aria-busy', 'true');
       root.setAttribute('aria-busy', 'true');
-      button.textContent = 'Загрузка…';
+      button.textContent = T('Загрузка…');
       var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       var timeoutId = controller ? window.setTimeout(function () { controller.abort(); }, 15000) : null;
       try {
@@ -134,7 +135,7 @@
         button.disabled = false;
         button.removeAttribute('aria-busy');
         root.removeAttribute('aria-busy');
-        button.textContent = reloadRequired ? 'Обновить таблицу' : loadError ? 'Повторить' : 'Загрузить ещё';
+        button.textContent = reloadRequired ? T('Обновить таблицу') : loadError ? T('Повторить') : T('Загрузить ещё');
         updateState();
       }
     }

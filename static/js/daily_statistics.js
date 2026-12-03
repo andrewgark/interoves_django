@@ -1,5 +1,7 @@
 (function () {
   'use strict';
+  var T = function (text) { return typeof window !== 'undefined' && window.interovesUi ? window.interovesUi.t(text) : text; };
+  var isEn = function () { return typeof window !== 'undefined' && window.interovesUi && window.interovesUi.isEnglish; };
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
@@ -15,11 +17,11 @@
     return '<div class="new-daily-statistics__metric"><strong>' + esc(value) + '</strong><span>' + esc(label) + '</span></div>';
   }
   function attemptsNumber(value) {
-    return value == null ? '—' : String(value).replace('.', ',');
+    return value == null ? '—' : String(value).replace('.', isEn() ? '.' : ',');
   }
   // One tile for the player's result against the median (lower is better).
   function achievementLabel(achievement) {
-    return '<span class="new-daily-statistics__achievement"><i class="ph-fill ph-' + esc(achievement.icon) + '" aria-hidden="true"></i> ' + esc(achievement.text) + '</span>';
+    return '<span class="new-daily-statistics__achievement"><i class="ph-fill ph-' + esc(achievement.icon) + '" aria-hidden="true"></i> ' + esc(T(achievement.text)) + '</span>';
   }
   function comparisonMetric(item, kind, format, achievement) {
     var isTime = kind === 'time';
@@ -28,19 +30,19 @@
     var tone = mine < median ? 'is-better' : mine > median ? 'is-worse' : 'is-equal';
     var sign = mine < median ? '<' : mine > median ? '>' : '=';
     var label;
-    if (achievement) label = achievement.text;
+    if (achievement) label = T(achievement.text);
     else if (item.better_percent != null) {
-      label = isTime ? 'Быстрее ' + item.better_percent + '% игроков' : 'Меньше попыток, чем у ' + item.better_percent + '%';
-    } else label = isTime ? 'Ваше время и медиана' : 'Ваши попытки и медиана';
-    var hint = (isTime ? 'Ваше время ' : 'Ваши попытки: ') + format(item.value) + ', медиана ' + format(item.median);
+      label = isTime ? T('Быстрее') + ' ' + item.better_percent + '% ' + T('игроков') : T('Меньше попыток, чем у') + ' ' + item.better_percent + '%';
+    } else label = isTime ? T('Ваше время и медиана') : T('Ваши попытки и медиана');
+    var hint = (isTime ? T('Ваше время') + ' ' : T('Ваши попытки:') + ' ') + format(item.value) + ', ' + T('медиана') + ' ' + format(item.median);
     return '<div class="new-daily-statistics__metric new-daily-statistics__metric--compare ' + tone + '" data-tooltip="' + esc(hint) + '" tabindex="0" aria-label="' + esc(hint + '. ' + label) + '">' +
       '<strong><span class="new-daily-statistics__mine">' + esc(format(item.value)) + '</span>' +
       '<span class="new-daily-statistics__versus"><i aria-hidden="true">' + sign + '</i>' + esc(format(item.median)) + '</span></strong>' +
       (achievement ? achievementLabel(achievement) : '<span>' + esc(label) + '</span>') + '</div>';
   }
   function perfectMetric(item, achievement) {
-    var label = achievement ? achievement.text : 'Без лишних попыток!';
-    var hint = 'Идеально! Меньше попыток не бывает';
+    var label = achievement ? T(achievement.text) : T('Без лишних попыток!');
+    var hint = T('Идеально! Меньше попыток не бывает');
     return '<div class="new-daily-statistics__metric new-daily-statistics__metric--compare is-perfect" data-tooltip="' + esc(hint) + '" tabindex="0" aria-label="' + esc(attemptsNumber(item.value) + ' ' + attemptWord(item.value) + '. ' + label + ' ' + hint) + '">' +
       '<strong><i class="ph-fill ph-target" aria-hidden="true"></i><span class="new-daily-statistics__mine">' + esc(attemptsNumber(item.value)) + '</span></strong>' +
       '<span>' + esc(label) + '</span></div>';
@@ -51,14 +53,14 @@
   function timeMetric(data, summary) {
     var item = (data.comparison || {}).time;
     if (item) return comparisonMetric(item, 'time', seconds, achievement(data, ['fastest']));
-    if (data.personal_time_seconds != null) return metric('Ваше время', seconds(data.personal_time_seconds));
-    return metric('Медиана времени', seconds(summary.median_time_seconds));
+    if (data.personal_time_seconds != null) return metric(T('Ваше время'), seconds(data.personal_time_seconds));
+    return metric(T('Медиана времени'), seconds(summary.median_time_seconds));
   }
   function attemptsMetric(data, summary) {
     var item = (data.comparison || {}).attempts;
     if (item && item.perfect) return perfectMetric(item, achievement(data, ['perfect']));
     if (item) return comparisonMetric(item, 'attempts', attemptsNumber, achievement(data, ['fewest_attempts']));
-    return metric('Медиана попыток', attemptsNumber(summary.median_attempts));
+    return metric(T('Медиана попыток'), attemptsNumber(summary.median_attempts));
   }
   function section(title, content) {
     return content ? '<section class="new-daily-statistics__section"><h3>' + esc(title) + '</h3>' + content + '</section>' : '';
@@ -69,11 +71,12 @@
   function decimal(value) {
     var n = Number(value);
     if (!Number.isFinite(n)) return '0';
-    return n.toFixed(1).replace(/\.0$/, '').replace('.', ',');
+    return n.toFixed(1).replace(/\.0$/, '').replace('.', isEn() ? '.' : ',');
   }
   function playerWord(value) {
     var n = Math.abs(Number(value)) % 100;
     var last = n % 10;
+    if (isEn()) return Math.abs(Number(value)) === 1 ? 'player' : 'players';
     if (n >= 11 && n <= 19) return 'игроков';
     if (last === 1) return 'игрок';
     if (last >= 2 && last <= 4) return 'игрока';
@@ -82,6 +85,7 @@
   function attemptWord(value) {
     var n = Math.abs(Number(value)) % 100;
     var last = n % 10;
+    if (isEn()) return Math.abs(Number(value)) === 1 ? 'attempt' : 'attempts';
     if (n >= 11 && n <= 19) return 'попыток';
     if (last === 1) return 'попытка';
     if (last >= 2 && last <= 4) return 'попытки';
@@ -158,7 +162,7 @@
       var count = Number(x.count) || 0;
       return '<li><span>' + esc(label) + '</span><span>' + esc(count + ' ' + playerWord(count) + ' (' + percent(x.percent) + ')') + '</span></li>';
     }).join('');
-    return '<div class="new-daily-statistics__histogram"><canvas data-attempts-chart role="img" aria-label="Распределение попыток"></canvas><div data-attempts-chart-fallback hidden></div><ul class="new-visually-hidden" data-attempts-chart-data>' + accessibleRows + '</ul></div>';
+    return '<div class="new-daily-statistics__histogram"><canvas data-attempts-chart role="img" aria-label="' + esc(T('Распределение попыток')) + '"></canvas><div data-attempts-chart-fallback hidden></div><ul class="new-visually-hidden" data-attempts-chart-data>' + accessibleRows + '</ul></div>';
   }
   function renderHistogramFallback(root, rows) {
     var canvas = root.querySelector('[data-attempts-chart]');
@@ -184,7 +188,7 @@
       return '<rect x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + width.toFixed(2) + '" height="' + height.toFixed(2) + '" rx="3" fill="' + esc(accent) + '"><title>' + esc(label + ': ' + count + ' ' + playerWord(count) + ' (' + percent(item.percent) + ')') + '</title></rect>' +
         (showLabel ? '<text x="' + (x + width / 2).toFixed(2) + '" y="210" text-anchor="middle" fill="' + esc(muted) + '">' + esc(label) + '</text>' : '');
     }).join('');
-    fallback.innerHTML = '<svg viewBox="0 0 ' + chartWidth + ' ' + chartHeight + '" preserveAspectRatio="none" role="img" aria-label="Распределение попыток">' +
+    fallback.innerHTML = '<svg viewBox="0 0 ' + chartWidth + ' ' + chartHeight + '" preserveAspectRatio="none" role="img" aria-label="' + esc(T('Распределение попыток')) + '">' +
       '<line x1="' + left + '" y1="' + bottom + '" x2="' + (chartWidth - left) + '" y2="' + bottom + '" stroke="' + esc(muted) + '" stroke-opacity=".35"></line>' + bars + '</svg>';
     canvas.hidden = true;
     fallback.hidden = false;
@@ -277,7 +281,7 @@
   }
   function render(root, data) {
     var summary = data.summary || {};
-    var html = '<h2 class="new-daily-statistics__title">Статистика</h2>';
+    var html = '<h2 class="new-daily-statistics__title">' + esc(T('Статистика')) + '</h2>';
     if (data.exclusion_notice) {
       html += '<p class="new-daily-statistics__exclusion" role="note">' + esc(data.exclusion_notice) + '</p>';
     }
@@ -285,12 +289,12 @@
     var noHints = isSingleAnswer(data) && summary.without_hints_percent == null;
     html += '<div class="new-daily-statistics__summary new-daily-statistics__summary--' + esc(data.kind || '') +
       (noHints ? ' new-daily-statistics__summary--no-hints' : '') + '">' +
-      metric('Решили', summary.solved || data.solved || 0) +
+      metric(T('Решили'), summary.solved || data.solved || 0) +
       timeMetric(data, summary);
     if (hasAttempts(data)) html += attemptsMetric(data, summary);
-    if (isSingleAnswer(data)) html += metric('С первой попытки', percent(summary.first_try_percent));
+    if (isSingleAnswer(data)) html += metric(T('С первой попытки'), percent(summary.first_try_percent));
     if (!noHints) {
-      html += metric('Без подсказок', percent(summary.without_hints_percent));
+      html += metric(T('Без подсказок'), percent(summary.without_hints_percent));
     }
     html += '</div>';
     if (data.kind === 'salad') {
@@ -316,7 +320,7 @@
         '</div>';
     } else if (data.kind === 'censorly') {
       html += '<div class="new-daily-statistics__body">' +
-        section('Распределение попыток', histogram(data.distribution)) +
+        section(T('Распределение попыток'), histogram(data.distribution)) +
         ((data.popular_words || []).length ? section('Популярные слова', '<ul class="new-daily-statistics__list new-daily-statistics__list--guesses">' + popularity(data.popular_words) + '</ul>') : '') +
         ((data.last_words || []).length ? section('Последняя догадка перед победой', '<ul class="new-daily-statistics__list new-daily-statistics__list--guesses">' + popularity(data.last_words) + '</ul>') : '') +
         '</div>';
@@ -337,7 +341,7 @@
     var actions = window.DailyShareActions;
     var block = resultBlock(root);
     if (!actions || typeof actions.setAchievements !== 'function' || !block) return;
-    actions.setAchievements(block, (data.achievements || []).map(function (x) { return x.emoji + ' ' + x.text; }));
+    actions.setAchievements(block, (data.achievements || []).map(function (x) { return x.emoji + ' ' + T(x.text); }));
   }
   function boot(root) {
     if (root.__dailyStatisticsBooted) return;

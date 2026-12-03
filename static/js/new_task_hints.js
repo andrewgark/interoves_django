@@ -5,6 +5,7 @@
  */
 (function (global) {
   'use strict';
+  var T = function (text) { return typeof window !== 'undefined' && window.interovesUi ? window.interovesUi.t(text) : text; };
 
   function rootDocument() {
     return global.document;
@@ -41,12 +42,12 @@
 
   function setButtonLabel(btn, open) {
     if (!btn) return;
-    var text = open ? 'скрыть подсказки' : 'подсказки';
+    var text = open ? T('скрыть подсказки') : T('подсказки');
     // Meta bar button: icon + label span (label hidden on the tightest fit).
     var label = btn.querySelector && btn.querySelector('.new-proportions-compact-textbtn__label');
     if (label) {
       label.textContent = text;
-      if (btn.setAttribute) btn.setAttribute('aria-label', open ? 'Скрыть подсказки' : 'Подсказки');
+      if (btn.setAttribute) btn.setAttribute('aria-label', open ? T('Скрыть подсказки') : T('Подсказки'));
     } else {
       btn.textContent = text;
     }

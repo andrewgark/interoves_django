@@ -46,6 +46,7 @@ from games.sections.hub import (
     section_tagline,
 )
 from games.site.pages import (
+    ADVENT_RULES_TYPE,
     NEW_UI_PROJECT,
     NEW_UI_SECTIONS_PROJECT,
     PALINDROMES_GAME_ID,
@@ -540,6 +541,11 @@ def _render_section_game_page(request, game_id):
         section_rules_type = game_id if game_id in SECTION_RULES_GAME_IDS else None
         section_tutorial_html = _section_tutorial_html_for_game(game)
         show_palindrome_rules = game_id == PALINDROMES_GAME_ID
+    if game_id == ADVENT_RULES_TYPE:
+        section_task_groups_rules_html = None
+        section_tutorial_html = None
+        show_palindrome_rules = False
+        section_rules_type = ADVENT_RULES_TYPE
     if game_id == LADDER_GAME_ID:
         tutorial_url = ladder_tutorial_url()
         section_task_groups_rules_html = with_ladder_tutorial_link(section_task_groups_rules_html, tutorial_url)

@@ -60,15 +60,24 @@
   // disagrees with the server; do not reload it again within this window.
   var RELOAD_GUARD_MS = 60000;
 
+  // Copy of the page's interface language (static/js/ui_lang.js); Russian without it.
+  function T(text) {
+    var ui = root.interovesUi;
+    return ui && ui.t ? ui.t(text) : text;
+  }
+
   function formatElapsed(ms) {
     var seconds = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
     var hours = Math.floor(seconds / 3600);
     var rem = seconds % 3600;
     var minutes = Math.floor(rem / 60);
     var secs = rem % 60;
-    if (hours) return hours + 'ч ' + minutes + 'м ' + secs + 'с';
-    if (minutes) return minutes + 'м ' + secs + 'с';
-    return secs + 'с';
+    var h = T('ч');
+    var m = T('м');
+    var sec = T('с');
+    if (hours) return hours + h + ' ' + minutes + m + ' ' + secs + sec;
+    if (minutes) return minutes + m + ' ' + secs + sec;
+    return secs + sec;
   }
 
   function formatClock(ms) {
@@ -382,21 +391,21 @@
       if (errorEl) {
         errorEl.hidden = !(startFailed || deliveryFailed || reloadRequired);
         errorEl.textContent = reloadRequired
-          ? 'Страница устарела. Обновите её, чтобы продолжить.'
+          ? T('Страница устарела. Обновите её, чтобы продолжить.')
           : startFailed
-          ? 'Не удалось запустить таймер. Время решения пока не записывается.'
+          ? T('Не удалось запустить таймер. Время решения пока не записывается.')
           : (deliveryFailed
-            ? 'Не удалось подтвердить сохранение времени. Проверьте соединение и обновите состояние таймера.'
+            ? T('Не удалось подтвердить сохранение времени. Проверьте соединение и обновите состояние таймера.')
             : '');
       }
       // The pause button turns into a labelled resume button while stopped.
       var stopped = manuallyPaused || resumeRequired;
-      if (toggleLabel) toggleLabel.textContent = stopped ? 'Продолжить' : '';
+      if (toggleLabel) toggleLabel.textContent = stopped ? T('Продолжить') : '';
       if (pauseBtn && pauseBtn.setAttribute) {
-        pauseBtn.setAttribute('aria-label', stopped ? 'Продолжить (Esc)' : 'Пауза (Esc)');
+        pauseBtn.setAttribute('aria-label', stopped ? T('Продолжить (Esc)') : T('Пауза (Esc)'));
       }
       if (pauseIcon) pauseIcon.className = stopped ? 'ph ph-play' : 'ph ph-pause';
-      if (pauseTip) pauseTip.textContent = stopped ? 'Продолжить (Esc)' : 'Пауза (Esc)';
+      if (pauseTip) pauseTip.textContent = stopped ? T('Продолжить (Esc)') : T('Пауза (Esc)');
       if (rootEl) {
         rootEl.hidden = completed;
         rootEl.classList.toggle('is-paused', manuallyPaused || (!authoritative && !completed && status !== 'running'));
@@ -436,15 +445,15 @@
       }
       if (overlayTitle) {
         overlayTitle.textContent = manuallyPaused
-          ? 'Пауза'
-          : (resumeRequired ? 'Таймер остановлен' : 'Игра открыта в другой вкладке');
+          ? T('Пауза')
+          : (resumeRequired ? T('Таймер остановлен') : T('Игра открыта в другой вкладке'));
       }
       if (overlayText) {
         overlayText.textContent = manuallyPaused
-          ? 'Время остановлено. Нажмите «Продолжить» или Esc, чтобы вернуться к заданию.'
+          ? T('Время остановлено. Нажмите «Продолжить» или Esc, чтобы вернуться к заданию.')
           : (resumeRequired
-            ? 'Вкладка долго не подтверждала активность. Время остановлено; нажмите «Продолжить» или Esc, чтобы снова начать его учитывать.'
-            : 'Это задание открыто в другом окне. Нажмите «Продолжить» или Esc, чтобы вести время здесь.');
+            ? T('Вкладка долго не подтверждала активность. Время остановлено; нажмите «Продолжить» или Esc, чтобы снова начать его учитывать.')
+            : T('Это задание открыто в другом окне. Нажмите «Продолжить» или Esc, чтобы вести время здесь.'));
       }
     }
 

@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  var T = function (text) { return typeof window !== 'undefined' && window.interovesUi ? window.interovesUi.t(text) : text; };
 
   var modal = document.getElementById('new-bug-report-modal');
   if (!modal) return;
@@ -100,7 +101,7 @@
     }).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (data) {
         if (!response.ok || data.ok === false) {
-          var error = new Error(data.error || 'Не удалось отправить репорт.');
+          var error = new Error(data.error || T('Не удалось отправить репорт.'));
           error.response = response;
           throw error;
         }
@@ -126,7 +127,7 @@
     event.stopPropagation();
     if (submitting || !currentTaskId) return;
     if (!textEl.value.trim()) {
-      showError('Опишите проблему.');
+      showError(T('Опишите проблему.'));
       textEl.focus();
       return;
     }
@@ -139,7 +140,7 @@
       successEl.hidden = false;
       submitEl.hidden = true;
     }).catch(function (error) {
-      showError(error.message || 'Не удалось отправить репорт.', error.response);
+      showError(error.message || T('Не удалось отправить репорт.'), error.response);
     }).finally(function () {
       submitting = false;
       if (!submitEl.hidden) submitEl.disabled = false;

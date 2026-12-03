@@ -64,6 +64,7 @@ from games.site.pages.results.compute import (
     _results_me_participants,
 )
 from games.site.session.play_mode import effective_play_mode, personal_play_mode_locked
+from games.site.ui_copy import EN_MONTH_NAMES, ui, ui_lang_for_game
 from games.task_group.result_details import (
     SaladResultHeader,
     SaladResultWord,
@@ -300,11 +301,18 @@ def section_results_page(request, game_id):
         'team': team,
         'me_personal': me_personal,
         'me_anon_participant': me_anon_participant,
-        'page_title': 'Результаты: {}'.format(game.get_no_html_name() if hasattr(game, 'get_no_html_name') else game.name),
+        'page_title': '{}: {}'.format(
+            ui('Результаты', ui_lang_for_game(game.id)),
+            game.get_no_html_name() if hasattr(game, 'get_no_html_name') else game.name,
+        ),
         'limit_urls': {limit: query_url(limit=limit, page=None) for limit in (10, 20, 30)},
         'aggregate_month_label': (
             '{} {}'.format(
-                MONTH_NAMES[data['aggregate_month'].month],
+                (
+                    EN_MONTH_NAMES[data['aggregate_month'].month]
+                    if ui_lang_for_game(game.id) == 'en'
+                    else MONTH_NAMES[data['aggregate_month'].month]
+                ),
                 data['aggregate_month'].year,
             ) if data.get('aggregate_month') else None
         ),

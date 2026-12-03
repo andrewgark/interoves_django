@@ -41,4 +41,6 @@ def public_exclusion_notice(request, game, task_group, *, surface, sections_proj
         task_group=task_group,
         user=user,
     )
-    return results_exclusion_notice(reasons, surface=surface)
+    from games.site.ui_copy import ui_lang_for_game
+
+    return results_exclusion_notice(reasons, surface=surface, lang=ui_lang_for_game(game))

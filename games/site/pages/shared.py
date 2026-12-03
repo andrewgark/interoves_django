@@ -90,6 +90,10 @@ SECTION_RULES_GAME_IDS = (
 )
 
 
+# The hunt's rules are an English template, whatever the stored HTMLPage says.
+ADVENT_RULES_TYPE = 'advent'
+
+
 def _section_tutorial_html_for_game(game):
     """Rules HTML for the ? modal on a section play page.
 
@@ -371,6 +375,7 @@ __all__ = [
     'NEW_UI_PROJECT',
     'NEW_UI_SECTIONS_PROJECT',
     'PALINDROMES_GAME_ID',
+    'ADVENT_RULES_TYPE',
     'SECTION_RULES_GAME_IDS',
     '_section_tutorial_html_for_game',
     '_borrowed_section_rules_html',

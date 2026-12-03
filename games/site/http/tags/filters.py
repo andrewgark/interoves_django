@@ -9,6 +9,18 @@ from games.models import GameTaskGroup, Registration
 
 
 @register.simple_tag(takes_context=True)
+def ui(context, text, lang=None):
+    """A Russian interface string, in English where the page is English.
+
+    ``{% ui "Правила" %}`` follows ``ui_lang`` of the page; ``lang=`` overrides
+    it for a block that carries its own language (a hub card).
+    """
+    from games.site.ui_copy import ui as translate
+
+    return translate(text, lang if lang is not None else context.get('ui_lang'))
+
+
+@register.simple_tag(takes_context=True)
 def auth_next(context):
     """Return a safe local post-login target, falling back to the current URL."""
     request = context.get('request')
@@ -285,6 +297,35 @@ def ru_player_word(n):
         return _ru_plural_form_int(int(n), 'игрок', 'игрока', 'игроков')
     except Exception:
         return 'игроков'
+
+
+def _en_plural(n, one, many):
+    try:
+        return one if abs(float(str(n).replace(',', '.'))) == 1 else many
+    except (TypeError, ValueError):
+        return many
+
+
+@register.filter
+def ui_points_word(points, lang=None):
+    """«балл» in Russian, «point» on a page in English: ``{{ n|ui_points_word:ui_lang }}``."""
+    if lang == 'en':
+        return _en_plural(points, 'point', 'points')
+    return ru_points_word(points)
+
+
+@register.filter
+def ui_attempt_word(n, lang=None):
+    if lang == 'en':
+        return _en_plural(n, 'attempt', 'attempts')
+    return ru_attempt_word(n)
+
+
+@register.filter
+def ui_player_word(n, lang=None):
+    if lang == 'en':
+        return _en_plural(n, 'player', 'players')
+    return ru_player_word(n)
 
 
 @register.simple_tag
@@ -709,22 +750,31 @@ def simple_daily_share(game, task, ai, tg_number, share_host):
         elapsed = ''
     if elapsed in ('0:00', '00:00'):
         elapsed = ''
+    from games.site.ui_copy import LANG_EN, ui_lang_for_game
+
+    english = ui_lang_for_game(game_id) == LANG_EN
     lines = []
     if attempt_count:
-        lines.append('🔄 {} {}'.format(attempt_count, ru_attempt_word(attempt_count)))
+        if english:
+            lines.append('🔄 {} {}'.format(attempt_count, 'attempt' if attempt_count == 1 else 'attempts'))
+        else:
+            lines.append('🔄 {} {}'.format(attempt_count, ru_attempt_word(attempt_count)))
     from games.gameplay.give_up import gave_up, taken_hint_numbers
 
     hint_total = len(task.get_hints()) if task is not None else 0
     taken = len(taken_hint_numbers(ai)) if hint_total else 0
     if taken:
-        lines.append(format_hints_label(taken))
+        if english:
+            lines.append('{} {} {}'.format('💡' * taken, taken, 'hint used' if taken == 1 else 'hints used'))
+        else:
+            lines.append(format_hints_label(taken))
     if gave_up(ai):
-        lines.append('🏳️ Пришлось сдаться')
+        lines.append('🏳️ Gave up' if english else '🏳️ Пришлось сдаться')
     if elapsed:
         lines.append('⏱️ {}'.format(elapsed))
     share = {
         'emoji': meta.get('icon') or '',
-        'title': '{} №{}'.format(edition_game_title(game), tg_number),
+        'title': '{} {}{}'.format(edition_game_title(game), '#' if english else '№', tg_number),
         'lines': lines,
         'link': '{}/{}/{}'.format(share_host or 'interoves.com', game_id, tg_number),
         'card_json': _simple_daily_share_card_json(
@@ -773,8 +823,11 @@ def _simple_daily_share_card_json(game, task, attempts, tg_number, share_host, *
                 **common,
             )
         else:
+            from games.site.ui_copy import ui_lang_for_game
+
             payload = build_advent_share_payload(
-                title=edition_game_title(game), hints=hints, gave_up=gave_up, **common,
+                title=edition_game_title(game), hints=hints, gave_up=gave_up,
+                locale=ui_lang_for_game(game), **common,
             )
     except Exception:
         # The text result still shows; only the picture button is gone.
