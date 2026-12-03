@@ -21,6 +21,7 @@ from games.models import (
     Attempt,
     BugReport,
     BugReportMessage,
+    CensorlyOffer,
     ChainTaskState,
     CrypticOffer,
     DailySolveTiming,
@@ -276,6 +277,7 @@ def build_account_merge_preview(target_user, source_user):
             + AlphabettyOffer.objects.filter(user=source_user).count()
             + WordSaladOffer.objects.filter(user=source_user).count()
             + CrypticOffer.objects.filter(user=source_user).count()
+            + CensorlyOffer.objects.filter(user=source_user).count()
         ),
         'conflicts': conflicts,
         'conflict_messages': [_conflict_message(code) for code in conflicts],
@@ -842,6 +844,7 @@ def _merge_accounts_atomic(*, target_user, source_user, provider, provider_uid):
         ('alphabetty_offers', AlphabettyOffer, 'user'),
         ('word_salad_offers', WordSaladOffer, 'user'),
         ('cryptic_offers', CrypticOffer, 'user'),
+        ('censorly_offers', CensorlyOffer, 'user'),
         ('next_game_vote_events', NextGameVoteEvent, 'matched_user'),
     ]
     # Payment models can be installed independently of account merging. When

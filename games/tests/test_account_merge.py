@@ -289,6 +289,23 @@ class AccountMergeTests(TestCase):
             ProfileTeamMembership.objects.filter(profile__user=self.source).exists(),
         )
 
+    def test_merge_moves_censorly_offers_to_target(self):
+        from games.models import CensorlyOffer, RandomCensorlyGame
+
+        party = RandomCensorlyGame.objects.create(
+            wiki_title='Слияние', share_hash='merge0censorly01', task_group=self.task_group,
+        )
+        offer = CensorlyOffer.objects.create(user=self.source, party=party)
+
+        merge = merge_accounts(
+            target_user=self.target, source_user=self.source,
+            provider='vk', provider_uid='vk-source',
+        )
+
+        offer.refresh_from_db()
+        self.assertEqual(offer.user_id, self.target.pk)
+        self.assertEqual(merge.summary['censorly_offers'], 1)
+
     def test_merge_moves_authorship_to_target(self):
         from games.models import GameAuthor
 
