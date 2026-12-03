@@ -201,7 +201,7 @@ class PreviewAndStatsRoundTests(FriendsExtrasFixture):
         invite = friends.new_invite(self.anna)
         body = Client().get('/friends/invite/{}/'.format(invite.token)).content.decode()
         self.assertIn('<meta property="og:title" content="Анна Петрова зовёт вас в друзья">', body)
-        self.assertIn('og-1200x630.png', body)
+        self.assertIn('avatar-400.png', body)
         self.assertNotIn('evil.example', body)
 
     def test_player_preview_uses_provider_avatar(self):

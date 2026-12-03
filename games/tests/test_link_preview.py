@@ -60,11 +60,11 @@ class BaseTemplateOgTests(TestCase):
         body = Client().get('/').content.decode()
         self.assertEqual(body.count('property="og:title"'), 1)
         self.assertIn('<meta property="og:title" content="{}">'.format(HUB_TITLE), body)
-        self.assertIn('og-1200x630.png', body)
+        self.assertIn('avatar-400.png', body)
 
     def test_hand_written_preview_is_not_duplicated(self):
         body = Client().get('/about/').content.decode()
         self.assertEqual(body.count('property="og:title"'), 1)
         self.assertEqual(body.count('name="description"'), 1)
         self.assertIn('<meta property="og:title" content="О нас — Inter Oves">', body)
-        self.assertIn('og-1200x630.png', body)
+        self.assertIn('avatar-400.png', body)

@@ -12,7 +12,9 @@ from django.templatetags.static import static
 from games.site.http.tags.filters import ru_plural
 from games.site.pages.shared import share_url
 
-FALLBACK_IMAGE = 'img/brand/exports/og-1200x630.png'
+# Square: Telegram shows the preview as a square thumbnail, so a wide card
+# gets cropped down to the middle of the wordmark.
+FALLBACK_IMAGE = 'img/brand/exports/avatar-400.png'
 
 
 def og(request, *, title, description, image_url=''):
