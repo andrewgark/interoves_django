@@ -32,6 +32,8 @@ from games.ops.workers.messages import (
     ANNOUNCEMENT_STALE_AFTER,
     INSTAGRAM_STALE_AFTER,
     INSTAGRAM_TOKEN_REFRESH,
+    RU_PROXY_HEALTH_CHECK,
+    RU_PROXY_HEALTH_STALE_AFTER,
     SOCIAL_PUBLISH,
     SOCIAL_REGENERATE_IMAGE,
     SOCIAL_REGENERATE_STALE_AFTER,
@@ -67,6 +69,7 @@ def integrations_worker(request):
         INSTAGRAM_TOKEN_REFRESH,
         SOCIAL_PUBLISH,
         SOCIAL_REGENERATE_IMAGE,
+        RU_PROXY_HEALTH_CHECK,
     ):
         return JsonResponse({'error': 'unsupported type'}, status=400)
 
@@ -113,6 +116,10 @@ def integrations_worker(request):
             result = run_instagram_token_refresh(worker=worker)
             if isinstance(result, dict):
                 result = {**result, 'threads': threads_result}
+        elif message['type'] == RU_PROXY_HEALTH_CHECK:
+            from games.ops.health.ru_proxy import run_ru_proxy_health_check
+
+            result = run_ru_proxy_health_check(now=message['scheduled_for'])
         elif message['type'] == SOCIAL_REGENERATE_IMAGE:
             from games.console.feed.social import run_regenerate_image_job
 
@@ -168,6 +175,8 @@ def _is_stale(message, *, now):
         return age > SOCIAL_STALE_AFTER
     if message['type'] == SOCIAL_REGENERATE_IMAGE:
         return age > SOCIAL_REGENERATE_STALE_AFTER
+    if message['type'] == RU_PROXY_HEALTH_CHECK:
+        return age > RU_PROXY_HEALTH_STALE_AFTER
     return age > timedelta(minutes=2)
 
 

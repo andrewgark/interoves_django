@@ -8,9 +8,10 @@
 # http/t     GET /health/live/ through the tunnel, status and seconds
 # fails      consecutive failed runs
 #
-# After $FAILS_TO_ALERT failed runs in a row it sends one Telegram message,
-# and one more when the path recovers, with the outage length. Telegram is
-# optional: without TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID it only logs.
+# After $FAILS_TO_ALERT failed runs in a row it can send one Telegram message,
+# and one more when the path recovers. api.telegram.org is unreachable from
+# UltraVDS (2026-12-03), so it runs without TELEGRAM_BOT_TOKEN and only logs;
+# alerts come from AWS instead (games/ops/health/ru_proxy.py).
 #
 # Install:
 #   install -m 755 ts-health-monitor.sh /usr/local/sbin/

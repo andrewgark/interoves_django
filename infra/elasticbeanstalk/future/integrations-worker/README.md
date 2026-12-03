@@ -20,6 +20,7 @@ Live since 26 Sep 2026.
 - `InactivityTimeout` 150, `VisibilityTimeout` 200, `ErrorVisibilityTimeout` 60, `MaxRetries` 3
 - schedule `interoves-telegram-announcements`, `cron(* * * * ? *)`, `Europe/Moscow`
 - schedule `interoves-telegram-admin-report`, `cron(25-29 0 * * ? *)`, `Europe/Moscow`
+- schedule `interoves-ru-proxy-health`, `cron(* * * * ? *)`, `Europe/Moscow`: `ru_proxy.health_check` probes https://ru.interoves.com/health/live/ from AWS and messages the admin chat after two failed minutes and on recovery (`games/ops/health/ru_proxy.py`). A probe older than 2 minutes is `skipped_stale`.
 
 The worker bundle must be prepared with `scripts/deploy_worker.sh`, which
 injects `playwright.config` for this environment.  It installs Chromium into

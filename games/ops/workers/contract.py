@@ -115,6 +115,7 @@ WORKER_REGISTRY = WorkerRegistry((
             "instagram.token_refresh",
             "social.publish",
             "social.regenerate_image",
+            "ru_proxy.health_check",
         ),
         allowed_modes=("eb", "ecs-fargate", "ecs-fargate-spot"),
         queue_url_env="INTEGRATIONS_SQS_QUEUE_URL",

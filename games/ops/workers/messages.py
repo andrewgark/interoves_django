@@ -23,6 +23,7 @@ ACCOUNT_MERGE = 'account.merge'
 INSTAGRAM_TOKEN_REFRESH = 'instagram.token_refresh'
 SOCIAL_PUBLISH = 'social.publish'
 SOCIAL_REGENERATE_IMAGE = 'social.regenerate_image'
+RU_PROXY_HEALTH_CHECK = 'ru_proxy.health_check'
 STALE_AFTER = timedelta(minutes=2)
 ANNOUNCEMENT_STALE_AFTER = timedelta(minutes=3)
 ADMIN_REPORT_STALE_AFTER = timedelta(minutes=20)
@@ -33,6 +34,8 @@ INSTAGRAM_STALE_AFTER = timedelta(hours=12)
 SOCIAL_STALE_AFTER = timedelta(minutes=3)
 # Matches the console's pending timeout: after that the button re-enqueues.
 SOCIAL_REGENERATE_STALE_AFTER = timedelta(minutes=5)
+# One probe a minute: a late one only repeats what the next one will tell.
+RU_PROXY_HEALTH_STALE_AFTER = timedelta(minutes=2)
 
 
 class InvalidBackgroundMessage(ValueError):

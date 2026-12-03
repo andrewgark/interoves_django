@@ -85,6 +85,26 @@ VPN), Preserve query string — вкл.
 (сутки) не даёт гонять посетителя по кругу, если Cloudflare и наш GeoIP
 разошлись в стране.
 
+## Мониторинг и уведомления (с 2026-12-03)
+
+- **Из AWS.** Воркер `integrations` раз в минуту (расписание EventBridge
+  `interoves-ru-proxy-health`, тип `ru_proxy.health_check`) запрашивает
+  `https://ru.interoves.com/health/live/` через публичный адрес UltraVDS, то
+  есть проходит всю цепочку AWS → UltraVDS → Tailscale → AWS. После двух
+  неудачных минут подряд пишет в админский чат, с вероятной причиной
+  (502/504: завис Tailscale; таймаут: сам UltraVDS или его баланс), и ещё раз
+  при восстановлении. Код: `games/ops/health/ru_proxy.py`.
+- **На UltraVDS.** `ts-health-monitor.timer` раз в 30 с пишет в
+  `/var/log/interoves/ts-health.log` релей DERP, `tailscale ping` и
+  `/health/live/` через туннель. Слать в Telegram отсюда нельзя:
+  `api.telegram.org` из UltraVDS недоступен.
+- Во время зависаний nginx отдаёт `errors/unavailable.html` (тот же статус,
+  автообновление через 15 с).
+- Замеры 2026-12-03: HTTPS из UltraVDS напрямую на ALB режется после ~16 КБ,
+  как и Cloudflare, так что запасного пути «напрямую в AWS» нет. Соединения,
+  которые открывает AWS к UltraVDS, не замедляются в обе стороны: на этом
+  держится план своего релея DERP на UltraVDS.
+
 ## Что проверено в AWS (read-only, 2026-10-31)
 
 | Что | Значение |
