@@ -280,6 +280,9 @@ def accept_offer(offer: AlphabettyOffer, *, at_number: int | None = None) -> Alp
     )
     if offer.status != AlphabettyOffer.STATUS_SENT:
         raise AlphabettyOfferError('Принять можно только отправленную алфавитку')
+    if offer.accepted_link_id:
+        # Отправленное предложение слота не держит: revision его снимает.
+        raise AlphabettyOfferError('Предложение уже стоит в расписании №{}'.format(offer.accepted_link.number))
     task = _task_for_offer(offer)
     if task is None:
         raise AlphabettyOfferError('Задание алфавитки не найдено')
@@ -290,11 +293,6 @@ def accept_offer(offer: AlphabettyOffer, *, at_number: int | None = None) -> Alp
     # submitter) both read TaskGroup.authors.
     if getattr(offer.user, 'profile', None) is not None:
         offer.task_group.authors.add(offer.user.profile)
-    if offer.accepted_link_id:
-        offer.status = AlphabettyOffer.STATUS_ACCEPTED
-        offer.accepted_at = timezone.now()
-        offer.save(update_fields=['status', 'accepted_at', 'updated_at'])
-        return offer
     if at_number is None:
         rows = GameTaskGroup.objects.filter(game=get_alphabetty_game())
         max_num = 0
@@ -324,6 +322,8 @@ def accept_offer(offer: AlphabettyOffer, *, at_number: int | None = None) -> Alp
 @notifies_author('offer.returned', 'alphabetty')
 @transaction.atomic
 def request_revision(offer: AlphabettyOffer, *, admin_note: str = '') -> AlphabettyOffer:
+    # Under the lock accept takes: a concurrent accept must not leave a draft with a slot.
+    offer = AlphabettyOffer.objects.select_for_update().select_related('accepted_link').get(pk=offer.pk)
     if offer.status not in (AlphabettyOffer.STATUS_SENT, AlphabettyOffer.STATUS_ACCEPTED):
         raise AlphabettyOfferError('На доработку можно отправить только отправленную или принятую')
     # Будущий выпуск уходит из расписания целиком: слот удаляется, следующие

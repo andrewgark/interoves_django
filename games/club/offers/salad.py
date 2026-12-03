@@ -488,6 +488,9 @@ def accept_offer(offer: WordSaladOffer, *, at_number: int | None = None) -> Word
     )
     if offer.status != WordSaladOffer.STATUS_SENT:
         raise WordSaladOfferError('Принять можно только отправленный салатик')
+    if offer.accepted_link_id:
+        # Отправленное предложение слота не держит: revision его снимает.
+        raise WordSaladOfferError('Предложение уже стоит в расписании №{}'.format(offer.accepted_link.number))
     if offer.kind == WordSaladOffer.KIND_IDEA:
         offer.status = WordSaladOffer.STATUS_ACCEPTED
         offer.accepted_at = timezone.now()
@@ -497,11 +500,6 @@ def accept_offer(offer: WordSaladOffer, *, at_number: int | None = None) -> Word
     # submitter) both read TaskGroup.authors, not the textual author tag.
     if getattr(offer.user, 'profile', None) is not None:
         offer.task_group.authors.add(offer.user.profile)
-    if offer.accepted_link_id:
-        offer.status = WordSaladOffer.STATUS_ACCEPTED
-        offer.accepted_at = timezone.now()
-        offer.save(update_fields=['status', 'accepted_at', 'updated_at'])
-        return offer
     task = _ensure_full_task(offer)
     try:
         grid, words = parse_task_data(task.checker_data, '')
@@ -534,6 +532,8 @@ def accept_offer(offer: WordSaladOffer, *, at_number: int | None = None) -> Word
 @notifies_author('offer.returned', 'salad')
 @transaction.atomic
 def request_revision(offer: WordSaladOffer, *, admin_note: str = '') -> WordSaladOffer:
+    # Under the lock accept takes: a concurrent accept must not leave a draft with a slot.
+    offer = WordSaladOffer.objects.select_for_update().select_related('accepted_link').get(pk=offer.pk)
     if offer.status not in (WordSaladOffer.STATUS_SENT, WordSaladOffer.STATUS_ACCEPTED):
         raise WordSaladOfferError('На доработку можно отправить только отправленный или принятый')
     # Будущий выпуск уходит из расписания целиком: слот удаляется, следующие

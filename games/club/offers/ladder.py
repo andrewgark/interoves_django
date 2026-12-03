@@ -373,16 +373,13 @@ def accept_offer(offer: LadderOffer, *, at_number: int | None = None) -> LadderO
     )
     if offer.status != LadderOffer.STATUS_SENT:
         raise LadderOfferError('Принять можно только отправленную лесенку')
+    if offer.accepted_link_id:
+        # Отправленное предложение слота не держит: revision его снимает.
+        raise LadderOfferError('Предложение уже стоит в расписании №{}'.format(offer.accepted_link.number))
     # Public results exclude TaskGroup.authors; without this relation the
     # submitter shows up in the standings of their own ladder.
     if getattr(offer.user, 'profile', None) is not None:
         offer.task_group.authors.add(offer.user.profile)
-    if offer.accepted_link_id:
-        # Уже в расписании (после доработки) — снова accepted.
-        offer.status = LadderOffer.STATUS_ACCEPTED
-        offer.accepted_at = timezone.now()
-        offer.save(update_fields=['status', 'accepted_at', 'updated_at'])
-        return offer
     rows = list_ladder_rows()
     max_num = max((r.number for r in rows), default=0)
     target = at_number if at_number is not None else (max_num + 1)
@@ -406,6 +403,8 @@ def accept_offer(offer: LadderOffer, *, at_number: int | None = None) -> LadderO
 @notifies_author('offer.returned', 'ladder')
 @transaction.atomic
 def request_revision(offer: LadderOffer, *, admin_note: str = '') -> LadderOffer:
+    # Under the lock accept takes: a concurrent accept must not leave a draft with a slot.
+    offer = LadderOffer.objects.select_for_update().select_related('accepted_link').get(pk=offer.pk)
     if offer.status not in (LadderOffer.STATUS_SENT, LadderOffer.STATUS_ACCEPTED):
         raise LadderOfferError('На доработку можно отправить только отправленную или принятую')
     # Вышедший выпуск остаётся принятым (withdraw бросает ошибку); правки в нём —
