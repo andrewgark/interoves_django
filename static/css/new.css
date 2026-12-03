@@ -11776,6 +11776,12 @@ tr.new-proportions-matrix__meta-row.is-solved-hidden {
 }
 .new-alphabetty__msg.is-error { color: var(--danger); }
 .new-alphabetty__msg.is-ok { color: var(--accent); }
+.new-alphabetty__timer-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.new-alphabetty__timer-note[hidden] { display: none; }
 .new-alphabetty__suggest {
   margin: 0;
   flex: 0 0 auto;

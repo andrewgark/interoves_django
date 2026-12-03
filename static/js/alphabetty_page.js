@@ -43,7 +43,15 @@
   }
   var anonKey = resolveAnonKey();
 
-  if (window.interovesDailySolveTimer) {
+  // A fresh solve starts its clock with the first submitted word or a hint
+  // (alphabetty_timer_gate.js); one already under way binds at once.
+  var TimerGate = window.AlphabettyTimerGate;
+  var timerBound = false;
+  function bindSolveTimer() {
+    if (timerBound || !window.interovesDailySolveTimer) return false;
+    timerBound = true;
+    var note = document.getElementById('ab-timer-note');
+    if (note) note.hidden = true;
     window.interovesDailySolveTimer.bindFromDocument(document, {
       teamMode: !!PAGE.dailyTimingTeamMode,
       getAnonKey: function () {
@@ -53,7 +61,20 @@
       },
       getCsrf: csrf
     });
+    return true;
   }
+  function whenTimerStarted(done) {
+    TimerGate.whenStarted(function () {
+      var timer = window.interovesDailySolveTimer && window.interovesDailySolveTimer.current;
+      return timer && timer.state ? timer.state() : null;
+    }, done);
+  }
+  function timingBootstrap() {
+    var el = document.getElementById('daily-timing-bootstrap');
+    if (!el) return null;
+    try { return JSON.parse(el.textContent || '{}'); } catch (e) { return null; }
+  }
+  if (!TimerGate.waitsForFirstWord(state, timingBootstrap())) bindSolveTimer();
 
   var RU = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
   var maxLen = state.max_word_length || 20;
@@ -790,12 +811,21 @@
     });
   });
 
-  function submitWord() {
+  function submitWord(heldWord) {
     if (busy || state.won) return;
-    var word = normalizeWord(input.value);
+    var word = heldWord || normalizeWord(input.value);
     if (!word) {
       showMsg('Введите слово', 'error');
       focusInput();
+      return;
+    }
+    if (bindSolveTimer()) {
+      busy = true;
+      // The word the player sent, even if they keep typing while it waits.
+      whenTimerStarted(function () {
+        busy = false;
+        submitWord(word);
+      });
       return;
     }
     var submitBtn = document.getElementById('ab-submit');
@@ -956,6 +986,7 @@
 
   function takeAlphabettyHint() {
     if (busy || state.won || !state.next_hint_letter || !hintUrl) return;
+    bindSolveTimer();
     busy = true;
     updateHintButton();
     showMsg('');

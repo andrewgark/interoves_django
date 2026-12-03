@@ -11,7 +11,7 @@ from games.ops.analytics.identity import attach_anon_cookie
 from games.puzzles.alphabetty.dicts import invalidate_approved_extras
 from games.puzzles.alphabetty.play import winning_word_spec
 from games.puzzles.core.client_spec import verify
-from games.tests.test_alphabetty import _ensure_alphabetty_game
+from games.tests.test_alphabetty import _ensure_alphabetty_game, _ensure_login_modal_deps
 
 ANON = 'alphabetty-instant-anon'
 
@@ -81,3 +81,37 @@ class AlphabettyWinningWordTests(TestCase):
         self.assertFalse(data['won'])
         self.assertIn('offline_verdict_divergence', ' '.join(logs.output))
         self.assertEqual(notify.call_args.kwargs['kind'], 'verdict_divergence')
+
+
+class AlphabettyTimerNoteTests(TestCase):
+    """A fresh Алфавитка says its clock waits for the first word."""
+
+    NOTE = 'Время начнёт считаться после ввода первого слова'
+
+    def setUp(self):
+        _ensure_login_modal_deps()
+        self.game = _ensure_alphabetty_game(**{ALPHABETTY_PUBLISH_START_TAG: '2020-01-01T00:00:00+03:00'})
+        checker = CheckerType.objects.get(id='alphabetty')
+        tg = TaskGroup.objects.create(label='alphabetty:1', checker=checker, points=10)
+        Task.objects.create(
+            task_group=tg, number='1', task_type='alphabetty', checker=checker,
+            checker_data='ЁЖИК', answer='ЁЖИК', points=10,
+        )
+        GameTaskGroup.objects.create(game=self.game, task_group=tg, number='1', name='Алфавитка #1')
+        self.client = Client()
+        attach_anon_cookie(self.client, ANON)
+
+    def test_note_until_the_clock_starts(self):
+        from uuid import uuid4
+
+        response = self.client.get('/alphabetty/1/')
+        self.assertContains(response, self.NOTE)
+        self.assertContains(response, 'js/alphabetty_timer_gate.js')
+
+        start = self.client.post(
+            '/alphabetty/1/timing/',
+            data=json.dumps({'action': 'start', 'session_id': str(uuid4()), 'event_id': 'e1', 'seq': 1}),
+            content_type='application/json', HTTP_X_INTEROVES_ANON=ANON,
+        )
+        self.assertEqual(start.status_code, 200, start.content)
+        self.assertNotContains(self.client.get('/alphabetty/1/'), self.NOTE)
