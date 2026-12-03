@@ -20,6 +20,7 @@ from games.puzzles.replacements.grid_puzzle import GridPuzzleDataError, public_g
 from games.puzzles.replacements.lines import (
     task_replacements_canonical_answer_row,
 )
+from games.site.author_html import prepare_author_html
 from games.site.http.request_util import get_public_task_or_404
 from games.site.pages import (
     _anon_key_from_request,
@@ -39,7 +40,7 @@ def _answer_popup_html(answer_text, answer_comment=None):
             '<div style="font-weight:700">{}</div>'
             '<div class="new-login-hint new-answer-comment new-author-html" style="margin-top:0.75rem">{}</div>',
             answer_text or '',
-            mark_safe(c),
+            prepare_author_html(c),
         )
     return format_html('<div style="font-weight:700">{}</div>', answer_text or '')
 

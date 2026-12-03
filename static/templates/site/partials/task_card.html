@@ -1,3 +1,4 @@
+{% load author_html %}
 {% load filters %}
 {% with ai=attempts_info_by_task_id|get_item:task.id %}
 {% with task_ui=task_ui_by_task_id|get_item:task.id %}
@@ -47,7 +48,7 @@
                 <span class="new-hint__penalty">−{{ hint.points_penalty|minimize_digits }}</span>
               </div>
               {% if ai|hint_was_taken:hint %}
-                <div class="new-hint__text new-author-html">{% autoescape off %}{{ hint.text }}{% endautoescape %}</div>
+                <div class="new-hint__text new-author-html">{{ hint.text|author_html }}</div>
               {% elif task.task_type == 'autohint' %}
                 <div class="new-login-hint new-hint-gate-note">Появятся после попыток</div>
               {% else %}

@@ -8201,20 +8201,43 @@ a.new-btn.new-hub-next-game-vote__btn {
 }
 
 /*
-  Author HTML (task and block text, hints, answer comments): a table wider than
-  the column scrolls on its own (as in Censorly articles), so neither the page
-  nor the whole card does.
+  Author HTML (task and block text, hints, answer comments). Each outermost
+  table sits in .new-author-table (games/site/author_html.py): a table wider
+  than the column scrolls on its own, as in Censorly articles, so neither the
+  page nor the whole card does. The table itself keeps the author's layout
+  (margin: auto, table-layout: fixed, widths).
+
+  The shadow at an edge says there is more table that way: the two «local»
+  covers ride with the content and hide a shadow once its edge is reached.
 */
-.new-author-html table {
-  display: block;
+.new-author-table {
+  --author-bg: var(--surface);
+  --author-shade: color-mix(in srgb, var(--text) 20%, transparent);
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  background:
+    linear-gradient(to right, var(--author-bg) 40%, transparent) left center / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--author-bg) 40%, transparent) right center / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--author-shade), transparent) left center / 0.75rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--author-shade), transparent) right center / 0.75rem 100% no-repeat scroll;
+}
+
+.new-hint__text .new-author-table {
+  --author-bg: color-mix(in srgb, var(--text) 4%, var(--surface));
 }
 
 .new-author-html img {
   max-width: 100%;
   height: auto;
+}
+
+/* In a table, a picture the author sized (width attribute or style) keeps that
+   size and the table scrolls; squeezed into a phone column it shrank to a
+   quarter. An unsized picture still fits the column. */
+.new-author-table img[width],
+.new-author-table img[style*="width"] {
+  max-width: none;
 }
 
 .new-hint-gate-note {

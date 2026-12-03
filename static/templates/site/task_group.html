@@ -1,5 +1,5 @@
 {% extends "site/base.html" %}
-{% load filters static %}
+{% load filters static author_html %}
 {% block title %}
   {% if is_daily_single_task and page_title %}
     {{ page_title }}
@@ -229,7 +229,7 @@
   {% include "site/task-content/task-proportions-sheet.html" %}
 {% elif task_group.text %}
 <div class="new-card new-author-html">
-  {% autoescape off %}{{ task_group.text }}{% endautoescape %}
+  {{ task_group.text|author_html }}
 </div>
 {% endif %}
 
