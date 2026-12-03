@@ -21,14 +21,15 @@
       <a class="new-rules-trigger new-rules-trigger--compact" href="{{ ladder_tutorial_entry_url }}" aria-label="Обучение" data-tooltip="Обучение"><i class="ph ph-student" aria-hidden="true"></i></a>
       {% endif %}
     </div>
+    {# The edition arrows come last, at the right edge: the timer and replay controls come and go with the solved state, and arrows after them moved, so a second click on «>» landed on the next edition's pause button. #}
     <div class="new-daily-game-header__controls">
+      {% if daily_timing_enabled %}{% include "site/partials/daily_solve_timer.html" %}{% endif %}
+      {% include "site/partials/replay_controls.html" with custom_reset_url=custom_reset_url custom_reset_enabled=custom_reset_enabled %}
       {% if not custom_daily_task and not hide_daily_navigation %}
       {% include "site/partials/daily_edition_nav.html" %}
       {# Plain, not deferred: it must run during parsing to see whether the result card was there before. #}
       <script src="{% static 'js/daily_edition_nav.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
       {% endif %}
-      {% if daily_timing_enabled %}{% include "site/partials/daily_solve_timer.html" %}{% endif %}
-      {% include "site/partials/replay_controls.html" with custom_reset_url=custom_reset_url custom_reset_enabled=custom_reset_enabled %}
     </div>
   </div>
   {% firstof tagline section_tagline game.theme as page_tagline %}

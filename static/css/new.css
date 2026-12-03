@@ -4638,13 +4638,27 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
   cursor: not-allowed;
 }
 
+/* The date and a hidden copy of the longest one («30 сентября», «30.12»)
+   share one grid cell: the label is as wide as the wider of the two, so the
+   arrows stay put from one edition to the next. */
 .new-daily-game-header__date {
+  display: inline-grid;
+  justify-items: center;
   padding: 0 0.25rem;
   color: var(--text);
   font-size: 0.9rem;
   font-weight: 650;
   white-space: nowrap;
 }
+
+.new-daily-game-header__date > * { grid-area: 1 / 1; }
+
+.new-daily-game-header__date-sizer {
+  display: grid;
+  visibility: hidden;
+}
+
+.new-daily-game-header__date-sizer > * { grid-area: 1 / 1; }
 
 .new-daily-game-header__date-compact { display: none; }
 
