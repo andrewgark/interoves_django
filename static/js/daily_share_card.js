@@ -23,6 +23,8 @@
     given: '#1F6F5E',
     givenFill: '#E4EFE8',
     empty: '#E7E1D8',
+    gaveUp: '#A39C93',
+    noticeFill: '#EFECE7',
     prize: '#C9A227',
     prizeFill: '#FBF1D2',
     prizeInk: '#7A5B0B',
@@ -272,27 +274,35 @@
     }
   }
 
-  // «⚡ Быстрее всех!»-style lines from the daily statistics, one pill each.
+  // «⚡ Быстрее всех!»-style lines from the daily statistics, one pill each;
+  // «🏳️ Пришлось сдаться» (payload.notice) is a grey pill above them.
   function achievementPills(payload, y, parts) {
-    var lines = (Array.isArray(payload.achievements) ? payload.achievements : [])
+    var pills = [];
+    if (typeof payload.notice === 'string' && payload.notice) {
+      pills.push({ line: payload.notice, fill: PALETTE.noticeFill, stroke: PALETTE.gaveUp, ink: PALETTE.muted });
+    }
+    (Array.isArray(payload.achievements) ? payload.achievements : [])
       .filter(function (line) { return typeof line === 'string' && line; })
-      .slice(0, 2);
-    lines.forEach(function (line) {
+      .slice(0, 2)
+      .forEach(function (line) {
+        pills.push({ line: line, fill: PALETTE.prizeFill, stroke: PALETTE.prize, ink: PALETTE.prizeInk });
+      });
+    pills.forEach(function (pill) {
       var fontSize = 38;
-      var width = Math.min(WIDTH - 160, Math.round(Array.from(line).length * fontSize * 0.6 + 96));
+      var width = Math.min(WIDTH - 160, Math.round(Array.from(pill.line).length * fontSize * 0.6 + 96));
       var height = 76;
       parts.push(roundedRect(
-        (WIDTH - width) / 2, y, width, height, height / 2, PALETTE.prizeFill,
-        'stroke="' + PALETTE.prize + '" stroke-width="3"'
+        (WIDTH - width) / 2, y, width, height, height / 2, pill.fill,
+        'stroke="' + pill.stroke + '" stroke-width="3"'
       ));
       parts.push(
         '<text x="' + (WIDTH / 2) + '" y="' + (y + height / 2 + fontSize * 0.36) +
         '" text-anchor="middle" font-family="' + FONT + '" font-size="' + fontSize +
-        '" font-weight="700" fill="' + PALETTE.prizeInk + '">' + esc(line) + '</text>'
+        '" font-weight="700" fill="' + pill.ink + '">' + esc(pill.line) + '</text>'
       );
       y += height + 18;
     });
-    return lines.length ? y + 14 : y;
+    return pills.length ? y + 14 : y;
   }
 
   function headerBlock(payload, accent) {
@@ -831,7 +841,9 @@
     return lines;
   }
 
-  function crypticCellFill(hints) {
+  function crypticCellFill(hints, gaveUp) {
+    // «Сдаться»: ответ не найден самим, клетки серые.
+    if (gaveUp) return PALETTE.gaveUp;
     var n = Math.max(0, Number(hints) || 0);
     if (n <= 0) return PALETTE.green;
     if (n === 1) return PALETTE.yellow;
@@ -865,7 +877,7 @@
       size = fitSize(rows);
     }
     var gap = gapFor(size);
-    var fill = crypticCellFill(payload.hint_count);
+    var fill = crypticCellFill(payload.hint_count, payload.gave_up);
     var parts = [];
     var rowY = y;
     rows.forEach(function (row) {

@@ -712,10 +712,14 @@ def simple_daily_share(game, task, ai, tg_number, share_host):
     lines = []
     if attempt_count:
         lines.append('🔄 {} {}'.format(attempt_count, ru_attempt_word(attempt_count)))
+    from games.gameplay.give_up import gave_up, taken_hint_numbers
+
     hint_total = len(task.get_hints()) if task is not None else 0
-    taken = len(ai.get_hint_numbers()) if hint_total else 0
+    taken = len(taken_hint_numbers(ai)) if hint_total else 0
     if taken:
         lines.append(format_hints_label(taken))
+    if gave_up(ai):
+        lines.append('🏳️ Пришлось сдаться')
     if elapsed:
         lines.append('⏱️ {}'.format(elapsed))
     share = {
@@ -725,14 +729,14 @@ def simple_daily_share(game, task, ai, tg_number, share_host):
         'link': '{}/{}/{}'.format(share_host or 'interoves.com', game_id, tg_number),
         'card_json': _simple_daily_share_card_json(
             game, task, attempts, tg_number, share_host,
-            attempt_count=attempt_count, hints=taken, hint_total=hint_total,
+            attempt_count=attempt_count, hints=taken, hint_total=hint_total, gave_up=gave_up(ai),
         ),
     }
     return share
 
 
 def _simple_daily_share_card_json(game, task, attempts, tg_number, share_host, *,
-                                  attempt_count, hints, hint_total):
+                                  attempt_count, hints, hint_total, gave_up=False):
     """Картинка «Ваш результат»: у криптика загадка и пустые клетки, у адвента попытки."""
     from games.daily.catalog.cryptic import task_enumeration
     from games.daily.page.share.card import (
@@ -763,13 +767,14 @@ def _simple_daily_share_card_json(game, task, attempts, tg_number, share_host, *
             payload = build_cryptic_share_payload(
                 hints=hints,
                 hint_total=hint_total,
+                gave_up=gave_up,
                 clue=str(tags.get('cryptic_clue') or ''),
                 enumeration=task_enumeration(task),
                 **common,
             )
         else:
             payload = build_advent_share_payload(
-                title=edition_game_title(game), hints=hints, **common,
+                title=edition_game_title(game), hints=hints, gave_up=gave_up, **common,
             )
     except Exception:
         # The text result still shows; only the picture button is gone.
@@ -805,7 +810,9 @@ def cryptic_hints(task, ai):
     )
     if htmls is None:
         return None
-    taken = set(ai.get_hint_numbers()) if ai is not None else set()
+    from games.gameplay.give_up import taken_hint_numbers
+
+    taken = set(taken_hint_numbers(ai))
     level = min(len([h for h in hints if h.number in taken]), len(htmls))
     nxt = next((h for h in hints if h.number not in taken), None)
     return {
@@ -815,6 +822,31 @@ def cryptic_hints(task, ai):
         'next': nxt,
         'button': HINT_BUTTONS[min(level, len(HINT_BUTTONS) - 1)],
     }
+
+
+@register.filter
+def without_give_up(hint_numbers):
+    """Номера подсказок в ячейке результатов без служебной «сдаться» (её показывает 🏳️)."""
+    from games.gameplay.give_up import GIVE_UP_HINT_NUMBER
+
+    return [number for number in hint_numbers or () if str(number) != GIVE_UP_HINT_NUMBER]
+
+
+@register.filter
+def has_give_up(hint_numbers):
+    from games.gameplay.give_up import GIVE_UP_HINT_NUMBER
+
+    return any(str(number) == GIVE_UP_HINT_NUMBER for number in hint_numbers or ())
+
+
+@register.simple_tag
+def give_up_button(game, task, ai):
+    """Штраф за «Сдаться» (стоимость задания) или None, если кнопки нет."""
+    from games.gameplay.give_up import can_give_up
+
+    if not can_give_up(game, task, ai):
+        return None
+    return {'penalty': task.get_points() or 0}
 
 
 @register.simple_tag

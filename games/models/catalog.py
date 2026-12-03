@@ -851,7 +851,10 @@ class Task(models.Model):
         return AttemptForm(*args, **kwargs)
     
     def get_hints(self):
-        return list(self.hints.all())
+        """Подсказки задания без служебной «сдаться» (``games.gameplay.give_up``)."""
+        from games.gameplay.give_up import is_give_up_hint
+
+        return [hint for hint in self.hints.all() if not is_give_up_hint(hint)]
 
     def get_player_hints(self):
         """Подсказки для панели игрока. Пазл может скрыть свои служебные строки.

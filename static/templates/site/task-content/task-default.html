@@ -15,6 +15,7 @@
 {% endif %}{% endif %}
 
 {% if game.id == 'cryptic' and not ai.is_solved %}{% cryptic_hints task ai as cryptic_hint %}{% endif %}
+{% if game.id == 'advent' or game.id == 'cryptic' %}{% give_up_button game task ai as give_up %}{% endif %}
 {% if ai.is_solved %}
   <div class="new-taskcard__answer">
     <strong>Ответ:</strong> {% autoescape off %}{{ task.answer }}{% endautoescape %}
@@ -47,6 +48,7 @@
       {{ task.get_attempt_form.text }}
       <button type="submit" class="new-btn new-btn--mini">Проверить</button>
       {% if cryptic_hint and cryptic_hint.next %}<button type="submit" form="cryptic-hint-{{ task.id }}" class="new-raddle-assist-btn{% if cryptic_hint.level %} new-raddle-assist-btn--answer{% endif %} cryptic-hint-btn" data-tooltip="{{ cryptic_hint.button }}" aria-label="{{ cryptic_hint.button }}"><i class="ph ph-lightbulb" aria-hidden="true"></i>{% if cryptic_hint.level %}<i class="ph ph-lightbulb" aria-hidden="true"></i>{% endif %}</button>{% endif %}
+      {% if give_up %}<button type="submit" form="give-up-{{ task.id }}" class="new-btn new-btn--mini new-btn--danger give-up-btn">Сдаться</button>{% endif %}
     </div>
     <div class="new-attempt-msg" aria-live="polite"></div>
   </form>
@@ -61,6 +63,16 @@
     <input type="hidden" name="anon_key" class="new-anon-key-field" value="">
     <input type="hidden" name="__ui_hint_penalty" value="{{ cryptic_hint.next.points_penalty }}">
     <input type="hidden" name="__ui_hint_points_word" value="{{ cryptic_hint.next.points_penalty|ru_points_word }}">
+  </form>
+  {% endif %}
+  {% if give_up %}
+  {# Все подсказки взяты: «Сдаться» отправит авторский ответ и снимет все баллы за задание (games.gameplay.give_up). #}
+  <form id="give-up-{{ task.id }}" class="new-hint-form" action="/give_up/{{ task.id }}/" method="post" data-task-id="{{ task.id }}" data-skip-hints-open="1" data-give-up="Откроется ответ, и мы отправим его за вас. Задание засчитается, но баллов за него не будет." hidden>
+    {% csrf_token %}
+    <input type="hidden" name="game_id" value="{{ game.id }}">
+    {% if offer_share_hash %}<input type="hidden" name="offer_share" value="{{ offer_share_hash }}">{% endif %}
+    <input type="hidden" name="gameplay_context" value="{{ gameplay_context_tokens|get_item:task.id }}">
+    <input type="hidden" name="anon_key" class="new-anon-key-field" value="">
   </form>
   {% endif %}
   {% if cryptic_hint.level %}

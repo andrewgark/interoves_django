@@ -8458,6 +8458,12 @@ a.new-btn.new-hub-next-game-vote__btn {
   opacity: 0.78;
 }
 
+/* «Сдаться» в адвенте и криптиках (games.gameplay.give_up). */
+.new-results-table .results-give-up{
+  margin-left: 0.15rem;
+  font-size: 0.85em;
+}
+
 .new-results-actor {
   margin-right: 0.25rem;
   opacity: 0.72;

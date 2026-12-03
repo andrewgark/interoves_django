@@ -41,6 +41,11 @@
     var doc = options.document || global.document;
     var modal = doc && doc.getElementById(options.modalId || 'new-hint-confirm-modal');
     var text = doc && doc.getElementById(options.textId || 'new-hint-confirm-text');
+    var title = doc && doc.getElementById(options.titleId || 'new-hint-confirm-title');
+    var yesButton = modal && modal.querySelector('[data-hint-confirm-yes]');
+    // «Сдаться» opens the same dialog with its own words; a hint restores them.
+    var defaultTitle = title ? title.textContent : '';
+    var defaultYes = yesButton ? yesButton.textContent : '';
     var pending = null;
     var trigger = null;
     var previousOverflow = '';
@@ -80,7 +85,7 @@
     return {
       open: function (params) {
         params = params || {};
-        var copy = message(params.penalty, params.pointsWord);
+        var copy = params.message || message(params.penalty, params.pointsWord);
         if (!modal || !text) {
           if (typeof global.confirm !== 'function' || global.confirm(copy)) {
             if (typeof params.onConfirm === 'function') params.onConfirm();
@@ -90,6 +95,11 @@
         pending = params.onConfirm;
         trigger = params.trigger || null;
         text.textContent = copy;
+        if (title) title.textContent = params.title || defaultTitle;
+        if (yesButton) {
+          yesButton.textContent = params.yesLabel || defaultYes;
+          yesButton.classList.toggle('new-btn--danger', !!params.danger);
+        }
         previousOverflow = doc.body ? doc.body.style.overflow : '';
         modal.removeAttribute('hidden');
         modal.classList.add('is-open');

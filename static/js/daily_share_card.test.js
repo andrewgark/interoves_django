@@ -260,6 +260,19 @@ function payload(overrides) {
   assert.strictEqual(svg.split('fill="' + card.PALETTE.yellow + '"').length - 1, 5);
 })();
 
+(function testCrypticGaveUpCellsAreGrey() {
+  var svg = card.buildShareCardSvg(payload({
+    kind: 'cryptic', game_kind: 'cryptic', steps: [],
+    headline: 'Криптик №14', notice: '🏳️ Пришлось сдаться',
+    clue: 'Спор внутри центра Сколково', enumeration: '2-3',
+    answer_groups: [[2, '-'], [3, '']], hint_count: 2, gave_up: true,
+  }));
+  assert.ok(svg.indexOf('🏳️ Пришлось сдаться') > svg.indexOf('Криптик №14'));
+  assert.ok(svg.indexOf('решён') === -1);
+  assert.strictEqual(svg.split('fill="' + card.PALETTE.gaveUp + '"').length - 1, 5);
+  assert.strictEqual(svg.split('fill="' + card.PALETTE.red + '"').length - 1, 0);
+})();
+
 (function testCrypticLongAnswerCellsStayInsideTheCard() {
   // 28 letters in one word, and two 15-letter words that get a row each.
   [[[28, '']], [[15, ' '], [15, '']]].forEach(function (groups) {

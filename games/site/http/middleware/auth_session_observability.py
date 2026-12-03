@@ -152,6 +152,7 @@ def _is_authenticated_audit_path(path: str) -> bool:
     return (
         path.startswith('/send_attempt/')
         or path.startswith('/send_hint_attempt/')
+        or path.startswith('/give_up/')
         or path.startswith('/send_raddle_assist/')
         or path.startswith('/send_raddle_ui/')
         or path.startswith('/alphabetty/') and path.endswith(('/guess/', '/hint/', '/suggest/'))

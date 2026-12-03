@@ -1,0 +1,72 @@
+"""«Сдаться» в адвент-календаре и криптиках.
+
+Когда все подсказки дня взяты (у дня без подсказок — сразу), а ответа нет, игрок может сдаться: за это
+снимается вся стоимость задания, и от его имени отправляется авторский ответ,
+как ответ по 💡💡 в Лесенке. Задание считается решённым на 0 баллов, ответ
+и разбор открываются, следующие дни не ждут.
+
+Штраф — служебная подсказка задания (``Hint`` с ``desc=give_up``): так он
+идёт через тот же учёт подсказок, что и остальные штрафы, в результаты,
+проекции дня и снимки, и не пропадает при перепроверке попыток. Игроку и
+редактору консоли эта подсказка не показывается (``Task.get_hints``).
+"""
+
+from __future__ import annotations
+
+GIVE_UP_GAME_IDS = frozenset({'advent', 'cryptic'})
+GIVE_UP_DESC = 'give_up'
+# Число, потому что номер подсказки проверяется валидатором; последний по порядку.
+GIVE_UP_HINT_NUMBER = '999'
+
+
+def is_give_up_hint(hint) -> bool:
+    return (getattr(hint, 'desc', None) or '') == GIVE_UP_DESC
+
+
+def taken_hint_numbers(ai) -> list[str]:
+    """Номера взятых игроком подсказок без «сдаться»."""
+    if ai is None:
+        return []
+    return [number for number in ai.get_hint_numbers() if number != GIVE_UP_HINT_NUMBER]
+
+
+def gave_up(ai) -> bool:
+    return ai is not None and GIVE_UP_HINT_NUMBER in ai.get_hint_numbers()
+
+
+def can_give_up(game, task, ai) -> bool:
+    """Кнопка «Сдаться»: все подсказки дня взяты (у дня без подсказок — сразу), ответа нет."""
+    if getattr(game, 'id', None) not in GIVE_UP_GAME_IDS or task is None:
+        return False
+    if ai is not None and ai.is_solved():
+        return False
+    hints = task.get_hints()
+    taken = set(taken_hint_numbers(ai))
+    return all(hint.number in taken for hint in hints)
+
+
+def author_answer(task) -> str:
+    """Ответ, который засчитает чекер: первый принимаемый у адвента, иначе ответ задания."""
+    if getattr(task, 'checker_id', None) == 'puzzlehunt':
+        for line in str(task.checker_data or '').replace('\r', '').split('\n'):
+            line = line.strip()
+            if line and not line.startswith('?'):
+                return line
+    return str(task.answer or '').strip()
+
+
+def give_up_hint(task):
+    """Служебная подсказка-штраф задания; штраф — текущая стоимость задания."""
+    from games.models import Hint
+
+    penalty = task.get_points() or 0
+    hint = Hint.objects.filter(task=task, desc=GIVE_UP_DESC).first()
+    if hint is None:
+        return Hint.objects.create(
+            task=task, number=GIVE_UP_HINT_NUMBER, desc=GIVE_UP_DESC, text='',
+            points_penalty=penalty,
+        )
+    if hint.points_penalty != penalty:
+        hint.points_penalty = penalty
+        hint.save(update_fields=['points_penalty'])
+    return hint

@@ -199,6 +199,16 @@ def build_headline(
     return '{} {} {}'.format(title, verb, clock)
 
 
+def _mark_gave_up(payload: dict[str, Any], locale: str) -> None:
+    """«Сдаться» (games.gameplay.give_up): без «решён за», серая плашка, серые клетки."""
+    loc = normalize_locale(locale)
+    payload['headline'] = payload['title']
+    payload['notice'] = '🏳️ Пришлось сдаться' if loc == 'ru' else '🏳️ Gave up'
+    payload['elapsed_seconds'] = None
+    payload['elapsed_compact'] = ''
+    payload['gave_up'] = True
+
+
 def build_stats_line(parts: Iterable[str | None]) -> str:
     return ', '.join(part for part in parts if part)
 
@@ -591,6 +601,7 @@ def build_cryptic_share_payload(
     attempts: int = 0,
     hints: int = 0,
     hint_total: int = 0,
+    gave_up: bool = False,
     clue: str = '',
     enumeration: str = '',
     author: str = '',
@@ -629,6 +640,8 @@ def build_cryptic_share_payload(
     payload['attempts'] = attempt_count
     payload['hint_count'] = hint_count
     payload['hint_total'] = max(0, int(hint_total or 0))
+    if gave_up:
+        _mark_gave_up(payload, loc)
     clue_text = _share_text(clue)
     if clue_text:
         payload['clue'] = clue_text
@@ -650,6 +663,7 @@ def build_advent_share_payload(
     elapsed_seconds: int | None = None,
     attempts: int = 0,
     hints: int = 0,
+    gave_up: bool = False,
     author: str = '',
     locale: str = 'ru',
     headline_style: str = HEADLINE_SOLVED_IN,
@@ -681,6 +695,8 @@ def build_advent_share_payload(
     payload['attempts'] = attempt_count
     payload['attempts_word'] = _attempts_word(attempt_count, loc)
     payload['hint_count'] = hint_count
+    if gave_up:
+        _mark_gave_up(payload, loc)
     author_text = _share_text(author)
     if author_text:
         payload['author'] = author_text

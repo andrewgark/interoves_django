@@ -18,6 +18,8 @@ from typing import Any
 
 from django.db import transaction
 
+from games.gameplay.give_up import GIVE_UP_DESC
+
 MAX_HINTS = 20
 DESC_MAX_LENGTH = 200
 MAX_PENALTY = Decimal('1000')
@@ -167,7 +169,7 @@ def hints_payload(task) -> list[dict[str, Any]]:
     if task is None:
         return []
     hints = sorted(
-        Hint.objects.filter(task=task).prefetch_related('required_hints'),
+        Hint.objects.filter(task=task).exclude(desc=GIVE_UP_DESC).prefetch_related('required_hints'),
         key=lambda hint: (hint.key_sort(), hint.pk),
     )
     taken = _taken_counts(task)
@@ -215,7 +217,11 @@ def sync_hints(task, specs: list[HintSpec]) -> None:
     """Привести подсказки задания к списку: создать, поправить, удалить, перенумеровать."""
     from games.models import Hint
 
-    existing = {hint.pk: hint for hint in Hint.objects.select_for_update().filter(task=task)}
+    # «Сдаться» не из списка редактора: её не трогаем.
+    existing = {
+        hint.pk: hint
+        for hint in Hint.objects.select_for_update().filter(task=task).exclude(desc=GIVE_UP_DESC)
+    }
     for spec in specs:
         if spec.hint_id is not None and spec.hint_id not in existing:
             raise DayHintsError('Подсказка «{}» уже удалена: обновите страницу'.format(

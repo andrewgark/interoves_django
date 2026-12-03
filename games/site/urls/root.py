@@ -17,6 +17,7 @@ from games.site.views.account.team import (
     reject_user_joining_team,
 )
 from games.site.views.game.attempt import send_attempt
+from games.site.views.game.give_up import give_up
 from games.site.views.game.hint import send_hint_attempt
 from games.site.views.game.raddle import send_raddle_assist, send_raddle_ui
 from games.site.views.game.raddle_offline import offline_telemetry, raddle_offline_pack
@@ -29,6 +30,7 @@ from games.site.views.pages.other import easter_egg_2021, return_intentional_503
 urlpatterns = [
     url(r"^send_attempt/(?P<task_id>\d+)/$", send_attempt),
     url(r"^send_hint_attempt/(?P<task_id>\d+)/$", send_hint_attempt),
+    url(r"^give_up/(?P<task_id>\d+)/$", give_up),
     url(r"^send_raddle_assist/(?P<task_id>\d+)/$", send_raddle_assist),
     url(r"^send_raddle_ui/(?P<task_id>\d+)/$", send_raddle_ui),
     url(r"^send_replacements_ui/(?P<task_id>\d+)/$", send_replacements_ui),

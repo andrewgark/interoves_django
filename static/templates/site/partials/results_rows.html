@@ -29,7 +29,8 @@
           {{ cell.result_points|minimize_digits }}
         {% endif %}
         {% if cell.hint_numbers and results_variant != 'ladder' %}
-          <sup class="hint-numbers">{{ cell.hint_numbers|join:", " }}</sup>
+          {% with shown=cell.hint_numbers|without_give_up %}{% if shown %}<sup class="hint-numbers">{{ shown|join:", " }}</sup>{% endif %}{% endwith %}
+          {% if cell.hint_numbers|has_give_up %}<span class="results-give-up" data-tooltip="Сдача: ответ открыт, баллы сняты" aria-label="Сдача">🏳️</span>{% endif %}
         {% endif %}
       </td>
     {% endfor %}

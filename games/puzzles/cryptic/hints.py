@@ -30,7 +30,10 @@ def sync_cryptic_hints(task) -> None:
         markup=str(tags.get('cryptic_markup') or ''),
         formula=str(tags.get('cryptic_formula') or ''),
     )
-    existing = {h.number: h for h in Hint.objects.filter(task=task)}
+    from games.gameplay.give_up import GIVE_UP_DESC
+
+    # «Сдаться» живёт своей жизнью (games.gameplay.give_up).
+    existing = {h.number: h for h in Hint.objects.filter(task=task).exclude(desc=GIVE_UP_DESC)}
     if htmls is None:
         for hint in existing.values():
             hint.delete()

@@ -529,6 +529,10 @@
           }
           return;
         }
+        if (data.status === 'give_up_unavailable') {
+          if (msg) msg.textContent = 'Сдаться можно, когда взяты все подсказки.';
+          return;
+        }
         if (data.status === 'not_all_required_hints_taken') {
           if (msg) msg.textContent = 'Сначала возьмите требуемые подсказки.';
           return;
@@ -3500,9 +3504,14 @@
   }
 
   function confirmHintForm(form, onConfirm, trigger) {
+    var giveUp = form && form.hasAttribute('data-give-up');
     hintConfirm.open({
       penalty: hintFormValue(form, '__ui_hint_penalty', '0'),
       pointsWord: hintFormValue(form, '__ui_hint_points_word', ''),
+      title: giveUp ? 'Сдаться?' : '',
+      message: giveUp ? form.getAttribute('data-give-up') : '',
+      yesLabel: giveUp ? 'Сдаться' : '',
+      danger: giveUp,
       trigger: trigger || (form && form.querySelector('button[type="submit"], input[type="submit"]')),
       onConfirm: onConfirm,
     });
