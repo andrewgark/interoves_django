@@ -165,3 +165,47 @@ class ShareCardTests(TestCase):
         solved = build_cryptic_share_payload(number=5, elapsed_seconds=192, attempts=1)
         self.assertNotIn('gave_up', solved)
         self.assertIn('3:12', solved['headline'])
+
+
+class RecheckAfterAnswerChangeTests(TestCase):
+    def test_give_up_stays_solved_with_the_new_answer(self):
+        _advent_game(start='2020-12-01T00:00:00+03:00')
+        console = console_for(ADVENT_GAME_ID)
+        item = _advent_day(1, answers='старый')
+        task = Task.objects.get(task_group_id=item['task_group_id'])
+        quitter, guesser = Client(), Client()
+        quitter.force_login(_user('advent_recheck_quitter'))
+        guesser.force_login(_user('advent_recheck_guesser'))
+        guesser.post('/send_attempt/{}/'.format(task.pk), {'text': 'старый', 'game_id': 'advent'})
+        quitter.post('/send_attempt/{}/'.format(task.pk), {'text': 'догадка', 'game_id': 'advent'})
+        self.assertEqual(quitter.post('/give_up/{}/'.format(task.pk), {'game_id': 'advent'}).json()['status'], 'ok')
+        with self.captureOnCommitCallbacks(execute=True):
+            console.update(item['link_id'], fields={'answers': 'новый'})
+        by_text = {a.text: a.status for a in Attempt.manager.filter(task=task)}
+        # Сдача получила новый ответ и осталась решённой; чужой старый ответ — нет.
+        self.assertEqual(by_text, {'старый': 'Wrong', 'догадка': 'Wrong', 'новый': 'Ok'})
+        self.assertContains(quitter.get('/advent/1/'), '🏳️ Пришлось сдаться')
+        row = next(r for r in console.rows() if r.link_id == item['link_id'])
+        self.assertIn('Решили 1, сдались 1', row.summary)
+
+
+class ConsoleSummaryTests(TestCase):
+    def test_cryptic_line_counts_give_ups_among_solvers(self):
+        _cryptic_game(start='2020-12-04T00:00:00+03:00')
+        console = console_for(CRYPTIC_GAME_ID)
+        item = console.create(at_number=1, fields={
+            'clue': CLUE, 'answer': 'ЖЕМЧУЖИНА', 'markup': MARKUP, 'formula': FORMULA,
+        })
+        task = Task.objects.get(task_group_id=item['task_group_id'])
+        for name, gives_up in (('a', False), ('b', True)):
+            client = Client()
+            client.force_login(_user('cryptic_sum_give_' + name))
+            for number in ('1', '2'):
+                client.post('/send_hint_attempt/{}/'.format(task.pk), {'hint_number': number, 'game_id': 'cryptic'})
+            if gives_up:
+                client.post('/give_up/{}/'.format(task.pk), {'game_id': 'cryptic'})
+            else:
+                client.post('/send_attempt/{}/'.format(task.pk), {'text': 'жемчужина', 'game_id': 'cryptic'})
+        row = next(r for r in console.rows() if r.link_id == item['link_id'])
+        self.assertIn('Решили 2, с 💡 2, с 💡💡 2, сдались 1', row.summary)
+

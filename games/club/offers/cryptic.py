@@ -316,14 +316,18 @@ def draft_hints(offer: CrypticOffer) -> list[dict[str, Any]]:
     ]
 
 
-def check_draft_answer(offer: CrypticOffer, text: str) -> dict[str, Any]:
-    """Проверка на странице черновика: без попыток и без очков."""
+def check_draft_answer(offer: CrypticOffer, text: str, *, give_up: bool = False) -> dict[str, Any]:
+    """Проверка на странице черновика: без попыток и без очков.
+
+    ``give_up`` — «Сдаться»: ответ и разбор без проверки, как в дне после всех подсказок.
+    """
     from games.puzzles.cryptic.explain import letters
 
-    if not letters(text):
-        return {'ok': False, 'empty': True}
-    if not _draft_checker(offer).bool_check(text):
-        return {'ok': False}
+    if not give_up:
+        if not letters(text):
+            return {'ok': False, 'empty': True}
+        if not _draft_checker(offer).bool_check(text):
+            return {'ok': False}
     explanation = ''
     if offer.markup and offer.formula:
         try:

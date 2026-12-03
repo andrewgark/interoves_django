@@ -14,6 +14,7 @@ from games.site.views.game.attempt import check_attempt
 
 def recheck(_, attempt_id, *, notify=True):
     attempt = get_object_or_404(Attempt, id=attempt_id)
+    _resend_give_up_answer(attempt)
     try:
         check_attempt(attempt)
         attempt.skip = False
@@ -35,6 +36,19 @@ def recheck(_, attempt_id, *, notify=True):
     if notify:
         track_attempt_change(attempt, reason='attempt.rechecked')
     return attempt
+
+
+def _resend_give_up_answer(attempt):
+    """«Сдаться» отправила авторский ответ: после правки ответов в консоли — новый."""
+    from games.gameplay.give_up import author_answer, is_give_up_attempt
+
+    if attempt.task is None or attempt.task.task_type in CHAIN_TASK_TYPES:
+        return
+    if not is_give_up_attempt(attempt):
+        return
+    answer = author_answer(attempt.task)
+    if answer and attempt.text != answer:
+        attempt.text = answer
 
 
 def _recheck_many(attempts, *, reason):

@@ -169,4 +169,6 @@ def offer_cryptic_check(request, share_hash):
     if offer is None or not offer.answer:
         raise Http404()
     # ``ok`` is whether the answer is right; the draft page reads only that.
-    return JsonResponse(check_draft_answer(offer, request.POST.get('text') or ''))
+    return JsonResponse(check_draft_answer(
+        offer, request.POST.get('text') or '', give_up=request.POST.get('give_up') == '1',
+    ))

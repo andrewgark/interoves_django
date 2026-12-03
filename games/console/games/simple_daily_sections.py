@@ -70,7 +70,9 @@ def _advent_from_task(task) -> dict[str, str]:
 
 def _advent_summary(task) -> str:
     answers = [line for line in _lines(task.checker_data) if not line.startswith('?')]
-    return 'Ответ: {}'.format(answers[0]) if answers else ''
+    line = 'Ответ: {}'.format(answers[0]) if answers else ''
+    usage = _solver_usage(task)
+    return '{}. {}'.format(line, usage) if line and usage else line or usage
 
 
 ADVENT_SECTION = SimpleDailySection(
@@ -180,7 +182,13 @@ def _cryptic_summary(task) -> str:
 
 
 def _cryptic_hint_usage(task) -> str:
-    """«Решили 40, с 💡 12, с 💡💡 5»: сколько решивших брали подсказки до решения."""
+    """«Решили 40, с 💡 12, с 💡💡 5, сдались 3»: сколько решивших брали подсказки до решения."""
+    return _solver_usage(task, hint_levels=('1', '2'))
+
+
+def _solver_usage(task, hint_levels=()) -> str:
+    """«Решили N[, с 💡 …], сдались M»; сдавшиеся (games.gameplay.give_up) среди решивших."""
+    from games.gameplay.give_up import GIVE_UP_HINT_NUMBER
     from games.models import Attempt, HintAttempt
 
     actor = ('team_id', 'user_id', 'anon_key')
@@ -198,8 +206,9 @@ def _cryptic_hint_usage(task) -> str:
         if tuple(key) in solvers:
             taken.setdefault(number, set()).add(tuple(key))
     parts = ['Решили {}'.format(len(solvers))]
-    for level, number in enumerate(('1', '2'), start=1):
+    for level, number in enumerate(hint_levels, start=1):
         parts.append('с {} {}'.format('💡' * level, len(taken.get(number, ()))))
+    parts.append('сдались {}'.format(len(taken.get(GIVE_UP_HINT_NUMBER, ()))))
     return ', '.join(parts)
 
 

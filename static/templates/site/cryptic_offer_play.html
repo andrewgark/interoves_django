@@ -23,6 +23,8 @@
         <input type="text" name="text" autocomplete="off">
         <button type="submit" class="new-btn new-btn--mini">Проверить</button>
         {% if hints %}<button type="button" class="new-raddle-assist-btn cryptic-hint-btn" data-draft-hint-open data-tooltip="{{ hints.0.button }}" aria-label="{{ hints.0.button }}"><i class="ph ph-lightbulb" aria-hidden="true"></i></button>{% endif %}
+        {# Как в дне: после всех подсказок (без подсказок — сразу); здесь без штрафа. #}
+        <button type="button" class="new-btn new-btn--mini new-btn--danger give-up-btn" data-draft-give-up{% if hints %} hidden{% endif %}>Сдаться</button>
       </div>
       <div class="new-attempt-msg" aria-live="polite"></div>
     </form>

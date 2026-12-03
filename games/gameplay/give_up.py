@@ -70,3 +70,38 @@ def give_up_hint(task):
         hint.points_penalty = penalty
         hint.save(update_fields=['points_penalty'])
     return hint
+
+
+def is_give_up_attempt(attempt) -> bool:
+    """Попытка, которую отправила «Сдаться»: первая у игрока после взятия штрафа.
+
+    Перепроверка (``games.ops.workers.jobs.recheck.recheck``) подставляет в неё
+    текущий авторский ответ: исправленный в консоли ответ не делает сдачу
+    нерешённой, а штраф остаётся.
+    """
+    from games.models import Attempt, HintAttempt
+
+    if attempt.task_id is None or attempt.time is None:
+        return False
+    actor = {'team_id': attempt.team_id, 'user_id': attempt.user_id, 'anon_key': attempt.anon_key}
+    taken = (
+        HintAttempt.objects.filter(
+            hint__task_id=attempt.task_id, hint__desc=GIVE_UP_DESC, is_real_request=True,
+            replay_slot_id=attempt.replay_slot_id, **actor,
+        )
+        .order_by('time')
+        .values_list('time', flat=True)
+        .first()
+    )
+    if taken is None or attempt.time < taken:
+        return False
+    first = (
+        Attempt.manager.filter(
+            task_id=attempt.task_id, game_id=attempt.game_id, replay_slot_id=attempt.replay_slot_id,
+            time__gte=taken, **actor,
+        )
+        .order_by('time', 'pk')
+        .values_list('pk', flat=True)
+        .first()
+    )
+    return first == attempt.pk

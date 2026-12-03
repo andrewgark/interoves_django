@@ -92,6 +92,21 @@ class CrypticOfferFlowTests(TestCase):
         check = reverse('ui_cryptic_offer_check', args=[offer.share_hash])
         self.assertTrue(self.client.post(check, {'text': 'ИЗЗА УГЛА'}).json()['ok'])
 
+    def test_draft_page_gives_up_for_free_after_the_hints(self):
+        offer = self._draft()
+        self.assertContains(self.client.get(offer.play_url()), 'data-draft-give-up hidden')
+        # Без подсказок «Сдаться» видна сразу.
+        bare = self._draft(markup='', formula='')
+        page = self.client.get(bare.play_url())
+        self.assertContains(page, 'data-draft-give-up')
+        self.assertNotContains(page, 'data-draft-give-up hidden')
+        check = reverse('ui_cryptic_offer_check', args=[offer.share_hash])
+        self.assertEqual(self.client.post(check, {'text': ''}).json(), {'ok': False, 'empty': True})
+        res = self.client.post(check, {'text': '', 'give_up': '1'}).json()
+        self.assertTrue(res['ok'])
+        self.assertEqual(res['answer'], 'КЛОП')
+        self.assertIn('cx-steps', res['explanation_html'])
+
     def test_draft_page_shows_the_days_hints_for_free(self):
         from games.puzzles.cryptic.hints import HINT_BUTTONS, HINT_TITLES
 

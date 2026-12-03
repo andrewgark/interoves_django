@@ -6,6 +6,7 @@
  * за верным идём на сервер за разбором. Поле ответа — маска из
  * static/js/answer_mask.js. Подсказки дня здесь бесплатные: 💡 рядом с
  * «Проверить», как у дня; текст лежит в <template>, вторая заменяет первую.
+ * После всех подсказок «Сдаться» показывает ответ и разбор, тоже бесплатно.
  */
 (function () {
   'use strict';
@@ -50,6 +51,30 @@
     }
   }
 
+  function postCheck(fields) {
+    var body = new FormData();
+    Object.keys(fields).forEach(function (key) { body.append(key, fields[key]); });
+    return fetch(form.action, {
+      method: 'POST', body: body, credentials: 'same-origin',
+      headers: { 'X-CSRFToken': csrf ? csrf.value : '' },
+    }).then(function (r) { return r.json(); });
+  }
+
+  var giveUpButton = form.querySelector('[data-draft-give-up]');
+  if (giveUpButton) {
+    giveUpButton.addEventListener('click', function () {
+      if (!window.confirm('Сдаться и посмотреть ответ с разбором?')) return;
+      giveUpButton.disabled = true;
+      postCheck({ text: '', give_up: '1' }).then(function (data) {
+        giveUpButton.disabled = false;
+        if (data.ok) showSolved(data);
+      }).catch(function () {
+        giveUpButton.disabled = false;
+        showMessage('Не получилось открыть ответ, попробуйте ещё раз');
+      });
+    });
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var text = input.value;
@@ -58,12 +83,7 @@
     localVerdict(text).then(function (verdict) {
       // A wrong answer needs no server; a right one fetches the breakdown.
       if (verdict === 'Wrong') { showWrong(); return; }
-      var body = new FormData();
-      body.append('text', text);
-      return fetch(form.action, {
-        method: 'POST', body: body, credentials: 'same-origin',
-        headers: { 'X-CSRFToken': csrf ? csrf.value : '' },
-      }).then(function (r) { return r.json(); }).then(function (data) {
+      return postCheck({ text: text }).then(function (data) {
         if (data.empty) return;
         if (data.ok) showSolved(data);
         else showWrong();
@@ -95,6 +115,7 @@
       var next = hintTemplate(hintLevel + 1);
       if (!next) {
         hintButton.remove();
+        if (giveUpButton) giveUpButton.hidden = false;
         return;
       }
       var label = next.getAttribute('data-button');
