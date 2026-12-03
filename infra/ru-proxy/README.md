@@ -76,6 +76,15 @@ VPN), Preserve query string — вкл.
   (сессии живут 90 дней, `interoves_anon` — год).
 - Отключение правила в панели откатывает всё мгновенно.
 
+Обратное направление (ru.interoves.com → interoves.com для посетителей не из
+России) делает само приложение: `GeoRedirectMiddleware`
+(`games/site/http/middleware/geo_redirect.py`). Cloudflare этот домен не
+проксирует (DNS-only на UltraVDS), поэтому правилом Cloudflare его не сделать.
+Перенаправляются только переходы на страницы, страна берётся из
+`visitor_country`, после одного перенаправления кука `interoves_geo_redirected`
+(сутки) не даёт гонять посетителя по кругу, если Cloudflare и наш GeoIP
+разошлись в стране.
+
 ## Что проверено в AWS (read-only, 2026-10-31)
 
 | Что | Значение |

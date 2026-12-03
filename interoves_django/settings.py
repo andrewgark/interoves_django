@@ -399,6 +399,8 @@ MIDDLEWARE = [
 
     'django.middleware.security.SecurityMiddleware',
     'games.site.http.middleware.oauth_host.OAuthHostMiddleware',
+    # ru.interoves.com → interoves.com for page views from outside Russia.
+    'games.site.http.middleware.geo_redirect.GeoRedirectMiddleware',
     # Outside SessionMiddleware and AnonymousIdentityMiddleware: rewrites the
     # cookies they read and scopes the ones they write.
     'games.site.http.middleware.shared_cookies.SharedCookieMiddleware',
