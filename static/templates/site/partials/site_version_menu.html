@@ -2,20 +2,20 @@
 <details class="new-site-version new-site-version--{{ variant }}{% if variant == 'footer' %} new-site-version--nav{% endif %}" data-site-version-menu>
   {% if variant == 'drawer' %}
   <summary class="new-nav__drawer-link new-site-version__summary">
-    <i class="ph ph-globe-hemisphere-east" aria-hidden="true"></i> Версия сайта
+    <i class="ph ph-globe-hemisphere-east" aria-hidden="true"></i> {% ui "Версия сайта" %}
     <span class="new-site-version__summary-host">{% if site_version.current == 'ru' %}ru.interoves.com{% elif site_version.current == 'intl' %}interoves.com{% endif %}</span>
   </summary>
   {% elif variant == 'footer' %}
   <summary class="new-site-version__summary new-site-version__summary--footer">
-    <i class="ph ph-globe-hemisphere-east" aria-hidden="true"></i> {% if site_version.current == 'ru' %}ru.interoves.com{% elif site_version.current == 'intl' %}interoves.com{% else %}Версия сайта{% endif %}
+    <i class="ph ph-globe-hemisphere-east" aria-hidden="true"></i> {% if site_version.current == 'ru' %}ru.interoves.com{% elif site_version.current == 'intl' %}interoves.com{% else %}{% ui "Версия сайта" %}{% endif %}
   </summary>
   {% else %}
-  <summary class="new-site-version__summary new-site-version__summary--icon" aria-label="Версия сайта" data-tooltip="Версия сайта">
+  <summary class="new-site-version__summary new-site-version__summary--icon" aria-label="{% ui "Версия сайта" %}" data-tooltip="{% ui "Версия сайта" %}">
     <i class="ph ph-globe-hemisphere-east" aria-hidden="true"></i>
   </summary>
   {% endif %}
   <div class="new-site-version__panel">
-    {% if variant != 'drawer' %}<p class="new-site-version__title">Версия сайта</p>{% endif %}
+    {% if variant != 'drawer' %}<p class="new-site-version__title">{% ui "Версия сайта" %}</p>{% endif %}
     <ul class="new-site-version__options">
       {% for option in site_version.options %}
       <li>
@@ -25,23 +25,23 @@
         <a class="new-site-version__option" href="{{ option.url }}" data-site-version-choice="{{ option.key }}">
         {% endif %}
           <span class="new-site-version__name">
-            {% if option.key == 'ru' %}Для России{% else %}Международная{% endif %}
-            {% if option.current %}<span class="new-site-version__badge"><i class="ph ph-check" aria-hidden="true"></i> сейчас</span>{% endif %}
+            {% if option.key == 'ru' %}{% ui "Для России" %}{% else %}{% ui "Международная" %}{% endif %}
+            {% if option.current %}<span class="new-site-version__badge"><i class="ph ph-check" aria-hidden="true"></i> {% ui "сейчас" %}</span>{% endif %}
           </span>
           <span class="new-site-version__host">{{ option.host }}</span>
-          <span class="new-site-version__desc">{% if option.key == 'ru' %}Открывается в России без VPN, но бывает медленнее.{% else %}Быстрее, но в России может не открываться без VPN.{% endif %}</span>
+          <span class="new-site-version__desc">{% if option.key == 'ru' %}{% ui "Открывается в России без VPN, но бывает медленнее." %}{% else %}{% ui "Быстрее, но в России может не открываться без VPN." %}{% endif %}</span>
         {% if option.current %}</div>{% else %}</a>{% endif %}
       </li>
       {% endfor %}
     </ul>
     {% if user.is_authenticated %}
-    <p class="new-site-version__note">На другой версии может понадобиться войти заново.</p>
+    <p class="new-site-version__note">{% ui "На другой версии может понадобиться войти заново." %}</p>
     {% endif %}
     <details class="new-site-version__about">
-      <summary><i class="ph ph-info" aria-hidden="true"></i> В чём разница?</summary>
-      <p>Сайт один и тот же: общие игры, аккаунты и результаты. Отличается только маршрут до сервера.</p>
-      <p>Подсказку показываем по стране IP-адреса (<a class="new-link-dotted" href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a>), сами никуда не перенаправляем.</p>
+      <summary><i class="ph ph-info" aria-hidden="true"></i> {% ui "В чём разница?" %}</summary>
+      <p>{% ui "Сайт один и тот же: общие игры, аккаунты и результаты. Отличается только маршрут до сервера." %}</p>
+      <p>{% if ui_lang == 'en' %}We suggest a version by the country of your IP address (<a class="new-link-dotted" href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a>); we never redirect you ourselves.{% else %}Подсказку показываем по стране IP-адреса (<a class="new-link-dotted" href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a>), сами никуда не перенаправляем.{% endif %}</p>
     </details>
-    <button type="button" class="new-btn new-btn--text new-site-version__reset" data-site-version-reset{% if not site_version.has_decision %} hidden{% endif %}>Сбросить запомненный выбор</button>
+    <button type="button" class="new-btn new-btn--text new-site-version__reset" data-site-version-reset{% if not site_version.has_decision %} hidden{% endif %}>{% ui "Сбросить запомненный выбор" %}</button>
   </div>
 </details>

@@ -260,12 +260,23 @@ def ui_section_games(request):
 
 
 def ui_language(request):
-    """Interface language of the page: English on the New Year Hunt, else Russian."""
-    from games.site.ui_copy import ui_lang_for_game
+    """Interface language of the page and the link that switches it.
+
+    The visitor's own choice (``?lang=`` / cookie) wins; without one the New
+    Year Hunt is English and the rest of the site Russian.
+    """
+    from games.site.ui_copy import UI_LANG_PARAM, ui_lang_for_game
 
     match = getattr(request, 'resolver_match', None)
     game_id = (match.kwargs or {}).get('game_id') if match else None
-    return {'ui_lang': ui_lang_for_game(game_id)}
+    lang = ui_lang_for_game(game_id)
+    params = request.GET.copy()
+    params[UI_LANG_PARAM] = 'ru' if lang == 'en' else 'en'
+    return {
+        'ui_lang': lang,
+        'ui_lang_switch_to': 'ru' if lang == 'en' else 'en',
+        'ui_lang_switch_url': request.path + '?' + params.urlencode(),
+    }
 
 
 def feedback_nav(request):

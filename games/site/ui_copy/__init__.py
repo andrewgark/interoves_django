@@ -8,6 +8,8 @@ never breaks another section.
 
 from __future__ import annotations
 
+from contextvars import ContextVar
+
 from games.site.ui_copy.en import EN
 
 LANG_RU = 'ru'
@@ -22,8 +24,32 @@ EN_MONTH_NAMES = (
 ENGLISH_GAME_IDS = frozenset({'advent'})
 
 
+# The visitor's own choice (``?lang=`` or the cookie), set for the length of a
+# request by UiLanguageMiddleware. It wins over a game's default language.
+UI_LANG_PARAM = 'lang'
+UI_LANG_COOKIE = 'interoves_lang'
+UI_LANGUAGES = (LANG_RU, LANG_EN)
+_preference: ContextVar[str | None] = ContextVar('ui_language_preference', default=None)
+
+
+def set_ui_language_preference(value):
+    """Set the visitor's choice for this request; returns a token for ``reset``."""
+    return _preference.set(value if value in UI_LANGUAGES else None)
+
+
+def reset_ui_language_preference(token) -> None:
+    _preference.reset(token)
+
+
+def ui_language_preference() -> str | None:
+    return _preference.get()
+
+
 def ui_lang_for_game(game_id) -> str:
-    """Interface language of a game's pages."""
+    """Interface language of a game's pages: the visitor's choice, else the game's own."""
+    chosen = _preference.get()
+    if chosen:
+        return chosen
     game_id = getattr(game_id, 'id', game_id)
     return LANG_EN if game_id in ENGLISH_GAME_IDS else LANG_RU
 

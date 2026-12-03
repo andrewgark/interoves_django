@@ -2,13 +2,13 @@
 <footer class="new-site-footer">
   <div class="new-site-footer__inner">
     <div class="new-site-footer__start">
-      <a class="new-site-footer__about" href="{% url 'about' %}"{% if request.resolver_match.url_name == 'about' %} aria-current="page"{% endif %}>О нас</a>
+      <a class="new-site-footer__about" href="{% url 'about' %}"{% if request.resolver_match.url_name == 'about' %} aria-current="page"{% endif %}>{% ui "О нас" %}</a>
       {% if site_version.options %}{% include "site/partials/site_version_menu.html" with variant="footer" %}{% endif %}
     </div>
 
     {% if request.path == '/glowbyte' or request.path|slice:":10" == '/glowbyte/' %}
     <div class="new-site-footer__client">
-      <img src="{% get_media_prefix %}GlowByte_Logo.png" alt="Логотип GlowByte" width="850" height="333">
+      <img src="{% get_media_prefix %}GlowByte_Logo.png" alt="{% ui "Логотип GlowByte" %}" width="850" height="333">
     </div>
     {% else %}
     <div class="new-site-footer__sponsor">
@@ -22,11 +22,11 @@
         <span class="new-site-footer__sponsor-name" aria-hidden="true">Pinely</span>
         <img src="{% static 'img/sponsors/pinely.png' %}" alt="" width="764" height="639">
       </a>
-      <span class="new-site-footer__sponsor-caption">Спонсор</span>
+      <span class="new-site-footer__sponsor-caption">{% ui "Спонсор" %}</span>
     </div>
     {% endif %}
 
-    <nav class="new-site-footer__socials" aria-label="Социальные сети">
+    <nav class="new-site-footer__socials" aria-label="{% ui "Социальные сети" %}">
       <a href="https://t.me/interoves" target="_blank" rel="noopener noreferrer" aria-label="Telegram" data-tooltip="Telegram">
         <i class="ph ph-telegram-logo" aria-hidden="true"></i>
       </a>

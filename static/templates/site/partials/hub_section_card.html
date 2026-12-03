@@ -3,9 +3,9 @@
   <div class="new-hub-section__head">
     <h2 id="hub-section-{{ card.id }}" class="new-hub-section__title">
       {% if card.section_url %}
-        <a class="new-hub-section__title-link" href="{{ card.section_url }}">{% include "site/partials/section_ph_icon.html" with ph_icon=card.ph_icon extra_class="new-hub-section__icon" %}{{ card.title }}</a>
+        <a class="new-hub-section__title-link" href="{{ card.section_url }}">{% include "site/partials/section_ph_icon.html" with ph_icon=card.ph_icon extra_class="new-hub-section__icon" %}{% ui card.title lang=card.ui_lang %}</a>
       {% else %}
-        {% include "site/partials/section_ph_icon.html" with ph_icon=card.ph_icon extra_class="new-hub-section__icon" %}{{ card.title }}
+        {% include "site/partials/section_ph_icon.html" with ph_icon=card.ph_icon extra_class="new-hub-section__icon" %}{% ui card.title lang=card.ui_lang %}
       {% endif %}
     </h2>
     {% if card.today_label %}

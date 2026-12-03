@@ -17,7 +17,7 @@ def ui(context, text, lang=None):
     """
     from games.site.ui_copy import ui as translate
 
-    return translate(text, lang if lang is not None else context.get('ui_lang'))
+    return translate(text, lang or context.get('ui_lang'))
 
 
 @register.simple_tag(takes_context=True)

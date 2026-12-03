@@ -111,7 +111,10 @@
     'Идеально! Меньше попыток не бывает': 'Perfect! There is no such thing as fewer attempts',
     'Быстрее всех!': 'Fastest!',
     'Меньше всех попыток!': 'Fewest attempts!',
-    'Без лишних попыток!': 'No extra attempts!'
+    'Без лишних попыток!': 'No extra attempts!',
+    'Новые выпуски вышли': 'New editions are out',
+    'Обновить': 'Refresh',
+    'Решено': 'Solved'
   };
 
   var lang = document.documentElement.getAttribute('data-ui-lang') === 'en' ? 'en' : 'ru';

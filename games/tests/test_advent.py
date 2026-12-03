@@ -487,6 +487,75 @@ class EnglishInterfaceTests(TestCase):
         self.assertNotContains(hub, 'Hide solved')
 
 
+class UiLanguagePreferenceTests(TestCase):
+    """?lang= and the cookie choose the interface language across the whole site."""
+
+    def setUp(self):
+        from allauth.socialaccount.models import SocialApp
+        from django.contrib.sites.models import Site
+
+        site = Site.objects.get_current()
+        for provider in ('google', 'vk', 'yandex'):
+            app, _ = SocialApp.objects.get_or_create(
+                provider=provider,
+                defaults={'name': provider, 'client_id': 'test', 'secret': 'test'},
+            )
+            app.sites.add(site)
+        Project.objects.get_or_create(pk='main', defaults={})
+
+    def test_lang_param_sets_cookie_and_redirects_to_clean_url(self):
+        client = Client()
+        response = client.get('/', {'lang': 'en', 'next': '/x/'})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], '/?next=%2Fx%2F')
+        self.assertEqual(response.cookies['interoves_lang'].value, 'en')
+        self.assertIn('no-store', response['Cache-Control'])
+
+    def test_unknown_lang_is_ignored(self):
+        response = Client().get('/', {'lang': 'de'})
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('interoves_lang', response.cookies)
+
+    def test_english_choice_follows_the_visitor_to_the_home_page_and_menu(self):
+        client = Client()
+        client.get('/', {'lang': 'en'})
+        home = client.get('/')
+        self.assertContains(home, '<html lang="en" data-ui-lang="en"')
+        self.assertContains(home, 'aria-label="Main menu"')
+        self.assertContains(home, '>About</a>')
+        self.assertNotContains(home, '>О нас</a>')
+        self.assertContains(home, 'href="/?lang=ru"')
+        self.assertIn('Cookie', home['Vary'])
+
+    def test_russian_site_has_a_switch_to_english(self):
+        home = Client().get('/')
+        self.assertContains(home, '<html lang="ru" data-ui-lang="ru"')
+        self.assertContains(home, '>О нас</a>')
+        self.assertContains(home, 'href="/?lang=en"')
+
+    def test_english_choice_applies_to_other_sections(self):
+        _cryptic_game(start='2020-12-04T00:00:00+03:00')
+        client = Client()
+        client.get('/', {'lang': 'en'})
+        hub = client.get('/cryptic/')
+        self.assertContains(hub, '<html lang="en" data-ui-lang="en"')
+        self.assertContains(hub, 'Hide solved')
+
+    def test_russian_choice_overrides_the_hunt_default(self):
+        _advent_game(start='2020-12-01T00:00:00+03:00')
+        _advent_day(1, answers='ёлка')
+        client = Client()
+        self.assertContains(client.get('/advent/'), '<html lang="en" data-ui-lang="en"')
+        client.get('/advent/', {'lang': 'ru'})
+        hub = client.get('/advent/')
+        self.assertContains(hub, '<html lang="ru" data-ui-lang="ru"')
+        self.assertContains(hub, 'href="/advent/?lang=en"')
+
+    def test_post_with_lang_param_is_not_redirected(self):
+        response = Client().post('/send_attempt/1/?lang=en', {'text': 'x'})
+        self.assertNotEqual(response.status_code, 302)
+
+
 class HubAndNavTests(TestCase):
     def _cards(self, now=None):
         from games.site.pages.hub.cards import _build_hub_section_cards

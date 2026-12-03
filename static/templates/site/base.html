@@ -108,7 +108,7 @@
   {% endif %}
   <script src="{% static "js/daily_result_watch.js" %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
   {% include "site/partials/club_offer_modal.html" %}
-  <nav class="new-nav" aria-label="Главное меню">
+  <nav class="new-nav" aria-label="{% ui "Главное меню" %}">
     <div class="new-nav__inner">
       <a class="new-nav__brand" href="{{ ui_project_home_url|default:'/' }}">
         {% if nav_project and not nav_project.is_main and nav_project.logo %}
@@ -117,38 +117,38 @@
           <img class="new-nav__logo" src="{{ project.logo.url }}" alt="{{ project.id }}">
         {% else %}
           <img class="new-nav__brand-mark" src="{% static 'img/brand/exports/nav-icon-64.png' %}" alt="" width="28" height="28">
-          <span class="new-nav__brand-text">Интеровес</span>
+          <span class="new-nav__brand-text">{% if ui_lang == 'en' %}Interoves{% else %}Интеровес{% endif %}</span>
         {% endif %}
       </a>
 
       {% if focused_header %}
       <div class="new-nav__focused">
-        <a href="/">Все игры</a>
+        <a href="/">{% ui "Все игры" %}</a>
         {% if user.is_authenticated %}
-          <a href="{% url 'new_profile' %}">Профиль</a>
+          <a href="{% url 'new_profile' %}">{% ui "Профиль" %}</a>
         {% else %}
-          <button type="button" class="new-nav__loginbtn" data-login-open>Войти</button>
-          <noscript><a href="/accounts/login/?next={{ request.path|urlencode }}">Войти</a></noscript>
+          <button type="button" class="new-nav__loginbtn" data-login-open>{% ui "Войти" %}</button>
+          <noscript><a href="/accounts/login/?next={{ request.path|urlencode }}">{% ui "Войти" %}</a></noscript>
         {% endif %}
       </div>
       {% else %}
-      <div class="new-nav__sections" aria-label="Разделы">
+      <div class="new-nav__sections" aria-label="{% ui "Разделы" %}">
         {% if show_sections_nav %}
           {% for item in daily_nav_sections %}
-          <a class="new-nav__section" href="{{ item.url }}" data-nav-game="{{ item.id }}" aria-label="{{ item.title }}{% if item.id in daily_nav_fresh %}, новый выпуск ещё не решён{% endif %}" {% if request.resolver_match.kwargs.game_id == item.id or item.id in request.resolver_match.url_name %}aria-current="page"{% endif %}>
-            <i class="ph ph-{{ item.ph_icon }} new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{{ item.title }}</span>{% if item.id in daily_nav_fresh %}<span class="new-fresh-dot" aria-hidden="true"></span>{% endif %}
+          <a class="new-nav__section" href="{{ item.url }}" data-nav-game="{{ item.id }}" aria-label="{% ui item.title %}{% if item.id in daily_nav_fresh %}, {% ui "новый выпуск ещё не решён" %}{% endif %}" {% if request.resolver_match.kwargs.game_id == item.id or item.id in request.resolver_match.url_name %}aria-current="page"{% endif %}>
+            <i class="ph ph-{{ item.ph_icon }} new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui item.title %}</span>{% if item.id in daily_nav_fresh %}<span class="new-fresh-dot" aria-hidden="true"></span>{% endif %}
           </a>
           {% endfor %}
-          <a class="new-nav__section" href="{{ ui_project_games_url|default:'/games/' }}" aria-label="Десяточки" {% if nav_desyatochki_active %}aria-current="page"{% endif %}>
-            <i class="ph ph-puzzle-piece new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">Десяточки</span>
+          <a class="new-nav__section" href="{{ ui_project_games_url|default:'/games/' }}" aria-label="{% ui "Десяточки" %}" {% if nav_desyatochki_active %}aria-current="page"{% endif %}>
+            <i class="ph ph-puzzle-piece new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui "Десяточки" %}</span>
           </a>
           {% for game in section_games %}
-          <a class="new-nav__section" href="{% url 'new_section_game' game.id %}" aria-label="{{ game.outside_name|default:game.name }}" {% if request.resolver_match.kwargs.game_id == game.id %}aria-current="page"{% endif %}>
-            {% if game.id == 'palindromes' %}<i class="ph ph-arrows-in-line-horizontal new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">Палиндромы</span>
-            {% elif game.id == 'walls' %}<i class="ph ph-wall new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">Стены</span>
-            {% elif game.id == 'replacements' %}<i class="ph ph-swap new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">Замены</span>
-            {% elif game.id == 'week_task' %}<i class="ph ph-star new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">Задание недели</span>
-            {% else %}<span>{{ game.outside_name|default:game.name }}</span>{% endif %}
+          <a class="new-nav__section" href="{% url 'new_section_game' game.id %}" aria-label="{% ui game.outside_name|default:game.name %}" {% if request.resolver_match.kwargs.game_id == game.id %}aria-current="page"{% endif %}>
+            {% if game.id == 'palindromes' %}<i class="ph ph-arrows-in-line-horizontal new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui "Палиндромы" %}</span>
+            {% elif game.id == 'walls' %}<i class="ph ph-wall new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui "Стены" %}</span>
+            {% elif game.id == 'replacements' %}<i class="ph ph-swap new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui "Замены" %}</span>
+            {% elif game.id == 'week_task' %}<i class="ph ph-star new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui "Задание недели" %}</span>
+            {% else %}<span>{% ui game.outside_name|default:game.name %}</span>{% endif %}
           </a>
           {% endfor %}
         {% endif %}
@@ -159,7 +159,7 @@
         {% if not ui_project_base %}
           <a class="new-nav__quick new-nav__quick--pay"
              href="{% url 'new_pay_hub' %}"
-             data-tooltip="Билеты, подписка и донаты" aria-label="Оплата и поддержка"
+             data-tooltip="{% ui "Билеты, подписка и донаты" %}" aria-label="{% ui "Оплата и поддержка" %}"
              {% if un == 'new_pay_hub' or un == 'ui_pay_hub' %}aria-current="page"{% elif un == 'new_pay' or un == 'ui_pay' or un == 'new_subscription' or un == 'ui_subscription' or un == 'donate' %}aria-current="true"{% endif %}>
             <i class="ph ph-wallet" aria-hidden="true"></i>
           </a>
@@ -167,7 +167,7 @@
         {% if user.is_authenticated and notifications_enabled %}
           <div class="new-bell" data-bell data-src="{% url 'new_notifications_dropdown' %}" data-read-all-url="{% url 'new_notifications_read_all' %}">
             <button type="button" class="new-nav__quick new-nav__quick--bell" data-bell-toggle
-                    aria-label="Уведомления{% if notifications_badge %}: {{ notifications_badge }} новых{% endif %}"
+                    aria-label="{% if ui_lang == 'en' %}Notifications{% if notifications_badge %}: {{ notifications_badge }} new{% endif %}{% else %}Уведомления{% if notifications_badge %}: {{ notifications_badge }} новых{% endif %}{% endif %}"
                     aria-expanded="false" aria-controls="new-bell-panel">
               <i class="ph ph-bell" aria-hidden="true"></i>
               <span class="new-bell__count" data-bell-count aria-hidden="true"{% if not notifications_badge %} hidden{% endif %}>{% if notifications_badge > 9 %}9+{% else %}{{ notifications_badge }}{% endif %}</span>
@@ -178,83 +178,88 @@
         {% if user.is_authenticated %}
           <a class="new-nav__quick new-nav__quick--profile"
              href="{% if ui_project_base %}{{ ui_project_profile_url }}{% else %}{% url 'new_profile' %}{% endif %}"
-             data-tooltip="Профиль" aria-label="Профиль"
+             data-tooltip="{% ui "Профиль" %}" aria-label="{% ui "Профиль" %}"
              {% if un == 'project_profile' or un == 'new_profile' or un == 'project_profile_reports' or un == 'new_profile_reports' or un == 'project_profile_report_detail' or un == 'new_profile_report_detail' %}aria-current="page"{% endif %}>
             <i class="ph ph-user" aria-hidden="true"></i>
             {% if has_unread_feedback or friend_requests_count %}<span class="new-nav__badge" aria-hidden="true"></span>{% endif %}
           </a>
         {% else %}
-          <button type="button" class="new-nav__quick new-nav__quick--profile" data-tooltip="Войти" aria-label="Войти" data-login-open>
+          <button type="button" class="new-nav__quick new-nav__quick--profile" data-tooltip="{% ui "Войти" %}" aria-label="{% ui "Войти" %}" data-login-open>
             <i class="ph ph-user" aria-hidden="true"></i>
           </button>
         {% endif %}
         <button type="button"
                 class="new-nav__quick new-nav__quick--menu"
                 data-nav-menu-open
-                aria-label="Меню"
+                aria-label="{% ui "Меню" %}"
                 aria-expanded="false"
                 aria-controls="new-nav-drawer">
           <i class="ph ph-list" aria-hidden="true"></i>
         </button>
 
         <div class="new-nav__links">
-          <span class="new-clock" aria-label="Текущее время">
+          <span class="new-clock" aria-label="{% ui "Текущее время" %}">
             <i class="ph ph-clock" aria-hidden="true"></i>
             <span data-clock-text>--:--:--</span>
           </span>
           <div class="new-theme-pop" data-theme-pop>
             <button type="button" class="new-nav__quick new-theme-pop__toggle" data-theme-pop-toggle
-                    aria-label="Тема оформления"
+                    aria-label="{% ui "Тема оформления" %}"
                     aria-haspopup="true" aria-expanded="false" aria-controls="new-theme-pop-menu">
               <i class="ph ph-monitor" data-theme-pop-icon aria-hidden="true"></i>
             </button>
-            <div id="new-theme-pop-menu" class="new-theme-pop__menu" role="group" aria-label="Тема оформления" data-theme-pop-menu hidden>
+            <div id="new-theme-pop-menu" class="new-theme-pop__menu" role="group" aria-label="{% ui "Тема оформления" %}" data-theme-pop-menu hidden>
               <button type="button" class="new-theme-pop__opt" data-theme-choice="light" aria-pressed="false">
-                <i class="ph ph-sun" aria-hidden="true"></i> Светлая
+                <i class="ph ph-sun" aria-hidden="true"></i> {% ui "Светлая" %}
               </button>
               <button type="button" class="new-theme-pop__opt" data-theme-choice="dark" aria-pressed="false">
-                <i class="ph ph-moon" aria-hidden="true"></i> Тёмная
+                <i class="ph ph-moon" aria-hidden="true"></i> {% ui "Тёмная" %}
               </button>
               <button type="button" class="new-theme-pop__opt" data-theme-choice="auto" aria-pressed="false">
-                <i class="ph ph-monitor" aria-hidden="true"></i> Как в системе
+                <i class="ph ph-monitor" aria-hidden="true"></i> {% ui "Как в системе" %}
               </button>
             </div>
           </div>
+          <a class="new-lang-switch" href="{{ ui_lang_switch_url }}" hreflang="{{ ui_lang_switch_to }}" rel="nofollow" data-lang-switch
+             data-tooltip="{% if ui_lang == 'en' %}Русский интерфейс{% else %}English interface{% endif %}"
+             aria-label="{% if ui_lang == 'en' %}Switch the interface to Russian{% else %}Switch the interface to English{% endif %}">
+            <span class="new-lang-switch__opt{% if ui_lang != 'en' %} is-active{% endif %}">RU</span><span class="new-lang-switch__opt{% if ui_lang == 'en' %} is-active{% endif %}">EN</span>
+          </a>
           {% if play_mode and user.is_authenticated %}
             {% if lock_personal_play_mode %}
-              <span class="new-mode-toggle new-mode-toggle--locked" data-tooltip="В турнирной игре доступен только командный режим."><i class="ph ph-users" aria-hidden="true"></i> <span class="new-mode-toggle__label">В команде</span></span>
+              <span class="new-mode-toggle new-mode-toggle--locked" data-tooltip="{% ui "В турнирной игре доступен только командный режим." %}"><i class="ph ph-users" aria-hidden="true"></i> <span class="new-mode-toggle__label">{% ui "В команде" %}</span></span>
             {% elif play_mode == 'personal' and not user.profile.team_on %}
-              <span class="new-mode-toggle new-mode-toggle--locked" data-tooltip="Чтобы перейти в командный режим, сначала создайте команду или вступите в неё."><i class="ph ph-user" aria-hidden="true"></i> <span class="new-mode-toggle__label">Лично</span></span>
+              <span class="new-mode-toggle new-mode-toggle--locked" data-tooltip="{% ui "Чтобы перейти в командный режим, сначала создайте команду или вступите в неё." %}"><i class="ph ph-user" aria-hidden="true"></i> <span class="new-mode-toggle__label">{% ui "Лично" %}</span></span>
             {% elif play_mode == 'team' %}
-              <a class="new-mode-toggle" data-tooltip="Сейчас: режим «В команде» — решения и подсказки общие для вашей команды. Нажмите, чтобы переключиться на личный режим." href="{% url 'new_set_play_mode' %}?mode=personal&project={{ play_mode_project_id|urlencode }}&next={{ request.get_full_path|urlencode }}"><i class="ph ph-users" aria-hidden="true"></i> <span class="new-mode-toggle__label">В команде</span></a>
+              <a class="new-mode-toggle" data-tooltip="{% ui "Сейчас: режим «В команде» — решения и подсказки общие для вашей команды. Нажмите, чтобы переключиться на личный режим." %}" href="{% url 'new_set_play_mode' %}?mode=personal&project={{ play_mode_project_id|urlencode }}&next={{ request.get_full_path|urlencode }}"><i class="ph ph-users" aria-hidden="true"></i> <span class="new-mode-toggle__label">{% ui "В команде" %}</span></a>
             {% else %}
-              <a class="new-mode-toggle" data-tooltip="Сейчас: личный режим — решения и подсказки только для вас в этом браузере/аккаунте. Нажмите, чтобы переключиться на режим «В команде»." href="{% url 'new_set_play_mode' %}?mode=team&project={{ play_mode_project_id|urlencode }}&next={{ request.get_full_path|urlencode }}"><i class="ph ph-user" aria-hidden="true"></i> <span class="new-mode-toggle__label">Лично</span></a>
+              <a class="new-mode-toggle" data-tooltip="{% ui "Сейчас: личный режим — решения и подсказки только для вас в этом браузере/аккаунте. Нажмите, чтобы переключиться на режим «В команде»." %}" href="{% url 'new_set_play_mode' %}?mode=team&project={{ play_mode_project_id|urlencode }}&next={{ request.get_full_path|urlencode }}"><i class="ph ph-user" aria-hidden="true"></i> <span class="new-mode-toggle__label">{% ui "Лично" %}</span></a>
             {% endif %}
           {% endif %}
           {% if user.is_authenticated %}
             <a class="new-nav__quick" href="{% if ui_project_base %}{{ ui_project_profile_url }}{% else %}{% url 'new_profile' %}{% endif %}"
-               data-tooltip="Профиль" aria-label="Профиль{% if has_unread_feedback %}: есть непрочитанный ответ{% endif %}"
+               data-tooltip="{% ui "Профиль" %}" aria-label="{% if ui_lang == 'en' %}Profile{% if has_unread_feedback %}: unread reply{% endif %}{% else %}Профиль{% if has_unread_feedback %}: есть непрочитанный ответ{% endif %}{% endif %}"
                {% if un == 'project_profile' or un == 'new_profile' or un == 'project_profile_reports' or un == 'new_profile_reports' or un == 'project_profile_report_detail' or un == 'new_profile_report_detail' %}aria-current="page"{% endif %}>
               <i class="ph ph-user" aria-hidden="true"></i>{% if has_unread_feedback %}<span class="new-nav__badge" aria-hidden="true"></span>{% endif %}
             </a>
             <a class="new-nav__quick" href="{% if ui_project_base %}{{ ui_project_team_url }}{% else %}{% url 'new_team' %}{% endif %}"
-               data-tooltip="Команда" aria-label="Команда"
+               data-tooltip="{% ui "Команда" %}" aria-label="{% ui "Команда" %}"
                {% if un == 'project_team' or un == 'project_team_join_page' or un == 'project_team_create' or un == 'new_team' or un == 'new_team_join_page' or un == 'new_team_create' %}aria-current="page"{% endif %}>
               <i class="ph ph-users-three" aria-hidden="true"></i>
             </a>
             {% if not ui_project_base %}
             <a class="new-nav__quick" href="{% url 'new_friends' %}"
-               data-tooltip="Друзья" aria-label="Друзья{% if friend_requests_count %}: новые заявки{% endif %}"
+               data-tooltip="{% ui "Друзья" %}" aria-label="{% if ui_lang == 'en' %}Friends{% if friend_requests_count %}: new requests{% endif %}{% else %}Друзья{% if friend_requests_count %}: новые заявки{% endif %}{% endif %}"
                {% if un == 'new_friends' or un == 'ui_friends' %}aria-current="page"{% endif %}>
               <i class="ph ph-handshake" aria-hidden="true"></i>{% if friend_requests_count %}<span class="new-nav__badge" aria-hidden="true"></span>{% endif %}
             </a>
             {% endif %}
-            <a class="new-nav__quick new-nav__quick--muted" href="{% url 'logout' %}?next={{ request.path|urlencode }}" data-tooltip="Выйти" aria-label="Выйти">
+            <a class="new-nav__quick new-nav__quick--muted" href="{% url 'logout' %}?next={{ request.path|urlencode }}" data-tooltip="{% ui "Выйти" %}" aria-label="{% ui "Выйти" %}">
               <i class="ph ph-sign-out" aria-hidden="true"></i>
             </a>
           {% else %}
-          <button type="button" class="new-nav__loginbtn" data-login-open>Войти</button>
-          <noscript><a href="/accounts/login/?next={{ request.path|urlencode }}">Войти</a></noscript>
+          <button type="button" class="new-nav__loginbtn" data-login-open>{% ui "Войти" %}</button>
+          <noscript><a href="/accounts/login/?next={{ request.path|urlencode }}">{% ui "Войти" %}</a></noscript>
           {% endif %}
         </div>
         {% endwith %}
@@ -265,48 +270,49 @@
     {% if not focused_header %}
     <div id="new-nav-drawer" class="new-nav__drawer" hidden>
       <div class="new-nav__drawer-inner">
-        <span class="new-clock new-clock--drawer" aria-label="Текущее время">
+        <span class="new-clock new-clock--drawer" aria-label="{% ui "Текущее время" %}">
           <i class="ph ph-clock" aria-hidden="true"></i>
           <span data-clock-text>--:--:--</span>
         </span>
-        <div class="new-theme-switch new-theme-switch--drawer" role="group" aria-label="Тема оформления">
-        <button type="button" class="new-theme-switch__btn" data-theme-choice="light" data-tooltip="Светлая тема" aria-label="Светлая тема" aria-pressed="false">
+        <div class="new-theme-switch new-theme-switch--drawer" role="group" aria-label="{% ui "Тема оформления" %}">
+        <button type="button" class="new-theme-switch__btn" data-theme-choice="light" data-tooltip="{% ui "Светлая тема" %}" aria-label="{% ui "Светлая тема" %}" aria-pressed="false">
             <i class="ph ph-sun" aria-hidden="true"></i>
           </button>
-        <button type="button" class="new-theme-switch__btn" data-theme-choice="dark" data-tooltip="Тёмная тема" aria-label="Тёмная тема" aria-pressed="false">
+        <button type="button" class="new-theme-switch__btn" data-theme-choice="dark" data-tooltip="{% ui "Тёмная тема" %}" aria-label="{% ui "Тёмная тема" %}" aria-pressed="false">
             <i class="ph ph-moon" aria-hidden="true"></i>
           </button>
-        <button type="button" class="new-theme-switch__btn" data-theme-choice="auto" data-tooltip="Как в системе" aria-label="Как в системе" aria-pressed="false">
+        <button type="button" class="new-theme-switch__btn" data-theme-choice="auto" data-tooltip="{% ui "Как в системе" %}" aria-label="{% ui "Как в системе" %}" aria-pressed="false">
             <i class="ph ph-monitor" aria-hidden="true"></i>
           </button>
         </div>
+        <a class="new-nav__drawer-link" href="{{ ui_lang_switch_url }}" hreflang="{{ ui_lang_switch_to }}" rel="nofollow" data-lang-switch><i class="ph ph-translate" aria-hidden="true"></i> {% if ui_lang == 'en' %}Русский{% else %}English{% endif %}</a>
         {% include "site/partials/site_version_menu.html" with variant="drawer" %}
         {% if play_mode and user.is_authenticated %}
           {% if lock_personal_play_mode %}
-            <span class="new-nav__drawer-link new-mode-toggle new-mode-toggle--locked"><i class="ph ph-users" aria-hidden="true"></i> В команде</span>
+            <span class="new-nav__drawer-link new-mode-toggle new-mode-toggle--locked"><i class="ph ph-users" aria-hidden="true"></i> {% ui "В команде" %}</span>
           {% elif play_mode == 'personal' and not user.profile.team_on %}
-            <span class="new-nav__drawer-link new-mode-toggle new-mode-toggle--locked"><i class="ph ph-user" aria-hidden="true"></i> Лично</span>
+            <span class="new-nav__drawer-link new-mode-toggle new-mode-toggle--locked"><i class="ph ph-user" aria-hidden="true"></i> {% ui "Лично" %}</span>
           {% elif play_mode == 'team' %}
-            <a class="new-nav__drawer-link new-mode-toggle" href="{% url 'new_set_play_mode' %}?mode=personal&project={{ play_mode_project_id|urlencode }}&next={{ request.get_full_path|urlencode }}"><i class="ph ph-users" aria-hidden="true"></i> В команде</a>
+            <a class="new-nav__drawer-link new-mode-toggle" href="{% url 'new_set_play_mode' %}?mode=personal&project={{ play_mode_project_id|urlencode }}&next={{ request.get_full_path|urlencode }}"><i class="ph ph-users" aria-hidden="true"></i> {% ui "В команде" %}</a>
           {% else %}
-            <a class="new-nav__drawer-link new-mode-toggle" href="{% url 'new_set_play_mode' %}?mode=team&project={{ play_mode_project_id|urlencode }}&next={{ request.get_full_path|urlencode }}"><i class="ph ph-user" aria-hidden="true"></i> Лично</a>
+            <a class="new-nav__drawer-link new-mode-toggle" href="{% url 'new_set_play_mode' %}?mode=team&project={{ play_mode_project_id|urlencode }}&next={{ request.get_full_path|urlencode }}"><i class="ph ph-user" aria-hidden="true"></i> {% ui "Лично" %}</a>
           {% endif %}
         {% endif %}
         {% if not ui_project_base %}
-          <a class="new-nav__drawer-link" href="{% url 'new_pay_hub' %}" {% if request.resolver_match.url_name == 'new_pay_hub' or request.resolver_match.url_name == 'ui_pay_hub' %}aria-current="page"{% endif %}><i class="ph ph-wallet" aria-hidden="true"></i> Оплата и поддержка</a>
+          <a class="new-nav__drawer-link" href="{% url 'new_pay_hub' %}" {% if request.resolver_match.url_name == 'new_pay_hub' or request.resolver_match.url_name == 'ui_pay_hub' %}aria-current="page"{% endif %}><i class="ph ph-wallet" aria-hidden="true"></i> {% ui "Оплата и поддержка" %}</a>
         {% endif %}
         {% if user.is_authenticated %}
           {% with un=request.resolver_match.url_name %}
-          <a class="new-nav__drawer-link" href="{% if ui_project_base %}{{ ui_project_profile_url }}{% else %}{% url 'new_profile' %}{% endif %}" {% if un == 'project_profile' or un == 'new_profile' %}aria-current="page"{% endif %}><i class="ph ph-user" aria-hidden="true"></i> Профиль{% if has_unread_feedback %} <span class="new-nav__inline-badge" aria-hidden="true"></span>{% endif %}</a>
-          <a class="new-nav__drawer-link" href="{% if ui_project_base %}{{ ui_project_reports_url }}{% else %}{% url 'new_profile_reports' %}{% endif %}" {% if un == 'project_profile_reports' or un == 'new_profile_reports' or un == 'project_profile_report_detail' or un == 'new_profile_report_detail' %}aria-current="page"{% endif %}><i class="ph ph-bug" aria-hidden="true"></i> Мои обращения</a>
-          <a class="new-nav__drawer-link" href="{% if ui_project_base %}{{ ui_project_team_url }}{% else %}{% url 'new_team' %}{% endif %}" {% if un == 'project_team' or un == 'project_team_join_page' or un == 'project_team_create' or un == 'new_team' or un == 'new_team_join_page' or un == 'new_team_create' %}aria-current="page"{% endif %}><i class="ph ph-users-three" aria-hidden="true"></i> Команда</a>
+          <a class="new-nav__drawer-link" href="{% if ui_project_base %}{{ ui_project_profile_url }}{% else %}{% url 'new_profile' %}{% endif %}" {% if un == 'project_profile' or un == 'new_profile' %}aria-current="page"{% endif %}><i class="ph ph-user" aria-hidden="true"></i> {% ui "Профиль" %}{% if has_unread_feedback %} <span class="new-nav__inline-badge" aria-hidden="true"></span>{% endif %}</a>
+          <a class="new-nav__drawer-link" href="{% if ui_project_base %}{{ ui_project_reports_url }}{% else %}{% url 'new_profile_reports' %}{% endif %}" {% if un == 'project_profile_reports' or un == 'new_profile_reports' or un == 'project_profile_report_detail' or un == 'new_profile_report_detail' %}aria-current="page"{% endif %}><i class="ph ph-bug" aria-hidden="true"></i> {% ui "Мои обращения" %}</a>
+          <a class="new-nav__drawer-link" href="{% if ui_project_base %}{{ ui_project_team_url }}{% else %}{% url 'new_team' %}{% endif %}" {% if un == 'project_team' or un == 'project_team_join_page' or un == 'project_team_create' or un == 'new_team' or un == 'new_team_join_page' or un == 'new_team_create' %}aria-current="page"{% endif %}><i class="ph ph-users-three" aria-hidden="true"></i> {% ui "Команда" %}</a>
           {% if not ui_project_base %}
-          <a class="new-nav__drawer-link" href="{% url 'new_friends' %}" {% if un == 'new_friends' or un == 'ui_friends' %}aria-current="page"{% endif %}><i class="ph ph-handshake" aria-hidden="true"></i> Друзья{% if friend_requests_count %} <span class="new-nav__inline-badge" aria-hidden="true"></span>{% endif %}</a>
+          <a class="new-nav__drawer-link" href="{% url 'new_friends' %}" {% if un == 'new_friends' or un == 'ui_friends' %}aria-current="page"{% endif %}><i class="ph ph-handshake" aria-hidden="true"></i> {% ui "Друзья" %}{% if friend_requests_count %} <span class="new-nav__inline-badge" aria-hidden="true"></span>{% endif %}</a>
           {% endif %}
-          <a class="new-nav__drawer-link new-nav__drawer-link--muted" href="{% url 'logout' %}?next={{ request.path|urlencode }}"><i class="ph ph-sign-out" aria-hidden="true"></i> Выйти</a>
+          <a class="new-nav__drawer-link new-nav__drawer-link--muted" href="{% url 'logout' %}?next={{ request.path|urlencode }}"><i class="ph ph-sign-out" aria-hidden="true"></i> {% ui "Выйти" %}</a>
           {% endwith %}
         {% else %}
-          <button type="button" class="new-nav__drawer-link new-nav__drawer-link--btn" data-login-open><i class="ph ph-sign-in" aria-hidden="true"></i> Войти</button>
+          <button type="button" class="new-nav__drawer-link new-nav__drawer-link--btn" data-login-open><i class="ph ph-sign-in" aria-hidden="true"></i> {% ui "Войти" %}</button>
         {% endif %}
       </div>
     </div>
@@ -353,8 +359,8 @@
   <div id="new-login-modal" class="new-rules-modal" role="dialog" aria-labelledby="new-login-title" aria-modal="true" hidden>
     <div class="new-rules-overlay" data-login-close></div>
     <div class="new-rules-modal__box pal-card">
-      <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-login-close><i class="ph ph-x" aria-hidden="true"></i></button>
-      <h2 id="new-login-title" class="pal-title">Войти</h2>
+      <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-login-close><i class="ph ph-x" aria-hidden="true"></i></button>
+      <h2 id="new-login-title" class="pal-title">{% ui "Войти" %}</h2>
       {% if request.path == '/glowbyte' or request.path|slice:":10" == '/glowbyte/' %}
       <p class="pal-lead">Google с почтой <strong>@glowbyteconsulting.com</strong> или Яндекс с почтой <strong>@glowbyte.ru</strong>.</p>
       <div class="new-rules-modal__actions new-rules-modal__actions--flush">
@@ -362,12 +368,12 @@
         <a rel="nofollow" class="new-btn new-btn--ghost" href="{% provider_login_url 'yandex' process='login' next=auth_next_url %}">Войти через Яндекс</a>
       </div>
       {% else %}
-      <p class="pal-lead">Выберите способ входа.</p>
+      <p class="pal-lead">{% ui "Выберите способ входа." %}</p>
       <div class="new-rules-modal__actions new-rules-modal__actions--flush">
-        <a rel="nofollow" class="new-btn" href="{% provider_login_url 'google' process='login' next=auth_next_url %}">Войти через Google</a>
-        <a rel="nofollow" class="new-btn new-btn--ghost" href="{% provider_login_url 'yandex' process='login' next=auth_next_url %}">Войти через Яндекс</a>
-        <a rel="nofollow" class="new-btn new-btn--ghost" href="{% provider_login_url 'vk' next=auth_next_url %}">Войти через VK</a>
-        <a rel="nofollow" class="new-btn new-btn--ghost" href="{% url 'telegram_login' %}?next={{ auth_next_url|urlencode }}">Войти через Telegram</a>
+        <a rel="nofollow" class="new-btn" href="{% provider_login_url 'google' process='login' next=auth_next_url %}">{% ui "Войти через Google" %}</a>
+        <a rel="nofollow" class="new-btn new-btn--ghost" href="{% provider_login_url 'yandex' process='login' next=auth_next_url %}">{% ui "Войти через Яндекс" %}</a>
+        <a rel="nofollow" class="new-btn new-btn--ghost" href="{% provider_login_url 'vk' next=auth_next_url %}">{% ui "Войти через VK" %}</a>
+        <a rel="nofollow" class="new-btn new-btn--ghost" href="{% url 'telegram_login' %}?next={{ auth_next_url|urlencode }}">{% ui "Войти через Telegram" %}</a>
       </div>
       {% endif %}
     </div>
@@ -443,7 +449,7 @@
     </form>
     <div class="new-rules-overlay" data-telegram-claim-dismiss></div>
     <div class="new-rules-modal__box pal-card">
-      <button type="submit" form="telegram-claim-dismiss" class="new-rules-modal__close" aria-label="Закрыть"><i class="ph ph-x" aria-hidden="true"></i></button>
+      <button type="submit" form="telegram-claim-dismiss" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}"><i class="ph ph-x" aria-hidden="true"></i></button>
       <h2 id="new-telegram-claim-title" class="pal-title">Привязать Telegram?</h2>
       <p class="pal-lead">Вы указывали Telegram @{{ unverified_telegram_handle }}. Привяжите его через вход в Telegram, иначе уберём ник из профиля.</p>
       <div class="new-rules-modal__actions new-rules-modal__actions--flush">
@@ -473,7 +479,7 @@
   <div id="new-migrate-modal" class="new-rules-modal" role="dialog" aria-labelledby="new-migrate-title" aria-modal="true" hidden>
     <div class="new-rules-overlay" data-migrate-close></div>
     <div class="new-rules-modal__box pal-card">
-      <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-migrate-close><i class="ph ph-x" aria-hidden="true"></i></button>
+      <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-migrate-close><i class="ph ph-x" aria-hidden="true"></i></button>
       <h2 id="new-migrate-title" class="pal-title">Перенести игру с этого устройства?</h2>
       <p class="pal-lead" data-migrate-lead>
         На этом устройстве есть ответы без входа. Перенести их в текущий профиль?
@@ -908,7 +914,7 @@
   <div id="new-audio-modal" class="new-rules-modal" role="dialog" aria-labelledby="new-audio-title" aria-modal="true" hidden>
     <div class="new-rules-overlay" data-audio-close></div>
     <div class="new-rules-modal__box pal-card">
-      <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-audio-close><i class="ph ph-x" aria-hidden="true"></i></button>
+      <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-audio-close><i class="ph ph-x" aria-hidden="true"></i></button>
       <h2 id="new-audio-title" class="pal-title">Аудио</h2>
       <div class="new-login-hint new-audio-modal__title" data-audio-track-title>—</div>
       <audio id="new-audio-el" preload="metadata"></audio>

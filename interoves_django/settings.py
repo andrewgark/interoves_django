@@ -404,6 +404,8 @@ MIDDLEWARE = [
     # Outside SessionMiddleware and AnonymousIdentityMiddleware: rewrites the
     # cookies they read and scopes the ones they write.
     'games.site.http.middleware.shared_cookies.SharedCookieMiddleware',
+    # The visitor's interface language (?lang=en|ru and a cookie).
+    'games.site.http.middleware.ui_language.UiLanguageMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'games.site.http.middleware.auth_session_observability.AuthSessionDiagnosticMiddleware',
     'django.middleware.common.CommonMiddleware',
