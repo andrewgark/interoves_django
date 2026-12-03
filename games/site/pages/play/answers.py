@@ -37,7 +37,7 @@ def _answer_popup_html(answer_text, answer_comment=None):
     if c:
         return format_html(
             '<div style="font-weight:700">{}</div>'
-            '<div class="new-login-hint new-answer-comment" style="margin-top:0.75rem">{}</div>',
+            '<div class="new-login-hint new-answer-comment new-author-html" style="margin-top:0.75rem">{}</div>',
             answer_text or '',
             mark_safe(c),
         )

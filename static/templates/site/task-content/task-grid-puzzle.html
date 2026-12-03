@@ -4,7 +4,7 @@
   </div>
 {% endif %}
 {% if task.text %}
-  <div class="new-taskcard__text new-grid-puzzle__rules">{% autoescape off %}{{ task.text }}{% endautoescape %}</div>
+  <div class="new-taskcard__text new-grid-puzzle__rules new-author-html">{% autoescape off %}{{ task.text }}{% endautoescape %}</div>
 {% endif %}
 
 {% include "site/task-content/grid-puzzle-board.html" with readonly=ai.is_solved %}

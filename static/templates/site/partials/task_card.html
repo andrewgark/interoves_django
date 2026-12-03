@@ -47,7 +47,7 @@
                 <span class="new-hint__penalty">−{{ hint.points_penalty|minimize_digits }}</span>
               </div>
               {% if ai|hint_was_taken:hint %}
-                <div class="new-hint__text">{% autoescape off %}{{ hint.text }}{% endautoescape %}</div>
+                <div class="new-hint__text new-author-html">{% autoescape off %}{{ hint.text }}{% endautoescape %}</div>
               {% elif task.task_type == 'autohint' %}
                 <div class="new-login-hint new-hint-gate-note">Появятся после попыток</div>
               {% else %}

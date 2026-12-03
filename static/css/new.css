@@ -8197,19 +8197,18 @@ a.new-btn.new-hub-next-game-vote__btn {
 }
 
 /*
-  An answer comment is author HTML. A table wider than the column scrolls on
-  its own (as in Censorly articles), so the page never does.
+  Author HTML (task and block text, hints, answer comments): a table wider than
+  the column scrolls on its own (as in Censorly articles), so neither the page
+  nor the whole card does.
 */
-.new-taskcard__answer-comment table,
-.new-answer-comment table {
+.new-author-html table {
   display: block;
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
 
-.new-taskcard__answer-comment img,
-.new-answer-comment img {
+.new-author-html img {
   max-width: 100%;
   height: auto;
 }

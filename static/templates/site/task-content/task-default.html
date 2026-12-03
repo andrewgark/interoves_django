@@ -3,7 +3,7 @@
     <img src="{{ task.image.url }}" alt="" width="{{ task.get_image_width }}">
   </div>
 {% endif %}
-<div class="new-taskcard__text">
+<div class="new-taskcard__text new-author-html">
   {% if task.task_type == 'distribute_to_teams' %}
     {% autoescape off %}{% distribute_text_to_team_tag task request.user.profile.team_on game %}{% endautoescape %}
   {% else %}
@@ -26,7 +26,7 @@
     </section>
   {% endif %}{% endif %}
   {% if task.answer_comment %}
-    <div class="new-taskcard__answer-comment new-login-hint">{% autoescape off %}{{ task.answer_comment }}{% endautoescape %}</div>
+    <div class="new-taskcard__answer-comment new-login-hint new-author-html">{% autoescape off %}{{ task.answer_comment }}{% endautoescape %}</div>
   {% endif %}
   {% simple_daily_share game task ai tg_number share_host as daily_share %}
   {% if daily_share and daily_statistics_url %}
