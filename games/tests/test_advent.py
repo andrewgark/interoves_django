@@ -532,6 +532,9 @@ class UiLanguagePreferenceTests(TestCase):
         self.assertContains(home, '<html lang="ru" data-ui-lang="ru"')
         self.assertContains(home, '>О нас</a>')
         self.assertContains(home, 'href="/?lang=en"')
+        self.assertContains(home, 'img/icons/flag-ru.svg')
+        self.assertContains(home, 'img/icons/flag-gb.svg')
+        self.assertNotContains(home, '>RU<')
 
     def test_english_choice_applies_to_other_sections(self):
         _cryptic_game(start='2020-12-04T00:00:00+03:00')

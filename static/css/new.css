@@ -1486,46 +1486,88 @@ html.new-ui-dark body.new-ui {
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
-/* Compact RU / EN switch of the interface language in the header. */
-.new-lang-switch {
+/* Language: one button with the current flag; the two choices drop down, like the theme. */
+.new-lang-pop {
+  position: relative;
   display: inline-flex;
-  align-items: stretch;
   flex-shrink: 0;
-  height: 2.25rem;
-  box-sizing: border-box;
-  padding: 0.2rem;
+}
+
+.new-lang-pop--drawer {
+  align-self: flex-start;
+  margin-bottom: 0.35rem;
+}
+
+.new-lang-pop__menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  padding: 0.3rem;
   border: 1px solid var(--border);
   border-radius: var(--control-radius);
   background: var(--surface);
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  text-decoration: none;
-  transition: border-color 0.14s ease, color 0.14s ease;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--text) 12%, transparent);
 }
 
-.new-lang-switch__opt {
-  display: inline-flex;
+.new-lang-pop--drawer .new-lang-pop__menu {
+  right: auto;
+  left: 0;
+}
+
+.new-lang-pop__menu[hidden] {
+  display: none;
+}
+
+.new-lang-pop__opt,
+.new-nav__links .new-lang-pop__opt {
+  display: flex;
   align-items: center;
-  padding: 0 0.4rem;
-  border-radius: calc(var(--control-radius) - 3px);
+  justify-content: center;
+  margin: 0;
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--control-radius);
+  text-decoration: none;
+  line-height: 0;
 }
 
-.new-lang-switch__opt.is-active {
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  color: var(--accent);
+.new-lang-pop__opt:hover,
+.new-nav__links .new-lang-pop__opt:hover {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
 
-.new-lang-switch:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-  color: var(--accent);
+.new-lang-pop__opt.is-active,
+.new-nav__links .new-lang-pop__opt.is-active {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
 }
 
-.new-lang-switch:focus-visible {
+.new-lang-pop__opt:focus,
+.new-nav__links .new-lang-pop__opt:focus {
+  outline: none;
+}
+
+.new-lang-pop__opt:focus-visible,
+.new-nav__links .new-lang-pop__opt:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+
+.new-lang-pop__flag {
+  display: block;
+  width: 1.15rem;
+  height: 0.75rem;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 28%, transparent);
+}
+
+.new-lang-pop__flag img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .new-nav__drawer {

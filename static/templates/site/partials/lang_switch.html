@@ -1,0 +1,17 @@
+{% load static %}
+{# Compact language menu, same shape as the theme menu: the current flag, then the two choices. #}
+<div class="new-lang-pop{% if extra_class %} {{ extra_class }}{% endif %}" data-lang-pop>
+  <button type="button" class="new-nav__quick new-lang-pop__toggle" data-lang-pop-toggle
+          aria-label="{% if ui_lang == 'en' %}English{% else %}Русский{% endif %}"
+          aria-haspopup="true" aria-expanded="false" aria-controls="{{ menu_id }}">
+    <span class="new-lang-pop__flag">{% if ui_lang == 'en' %}<img src="{% static 'img/icons/flag-gb.svg' %}" alt="" width="20" height="10">{% else %}<img src="{% static 'img/icons/flag-ru.svg' %}" alt="" width="20" height="10">{% endif %}</span>
+  </button>
+  <div id="{{ menu_id }}" class="new-lang-pop__menu" role="group" aria-label="{% if ui_lang == 'en' %}Language{% else %}Язык{% endif %}" data-lang-pop-menu hidden>
+    <a class="new-lang-pop__opt{% if ui_lang != 'en' %} is-active{% endif %}" href="{{ ui_lang_url_ru }}" hreflang="ru" rel="nofollow" aria-label="Русский"{% if ui_lang != 'en' %} aria-current="true"{% endif %}>
+      <span class="new-lang-pop__flag"><img src="{% static 'img/icons/flag-ru.svg' %}" alt="" width="20" height="10"></span>
+    </a>
+    <a class="new-lang-pop__opt{% if ui_lang == 'en' %} is-active{% endif %}" href="{{ ui_lang_url_en }}" hreflang="en" rel="nofollow" aria-label="English"{% if ui_lang == 'en' %} aria-current="true"{% endif %}>
+      <span class="new-lang-pop__flag"><img src="{% static 'img/icons/flag-gb.svg' %}" alt="" width="20" height="10"></span>
+    </a>
+  </div>
+</div>

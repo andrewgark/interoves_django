@@ -220,11 +220,7 @@
               </button>
             </div>
           </div>
-          <a class="new-lang-switch" href="{{ ui_lang_switch_url }}" hreflang="{{ ui_lang_switch_to }}" rel="nofollow" data-lang-switch
-             data-tooltip="{% if ui_lang == 'en' %}Русский интерфейс{% else %}English interface{% endif %}"
-             aria-label="{% if ui_lang == 'en' %}Switch the interface to Russian{% else %}Switch the interface to English{% endif %}">
-            <span class="new-lang-switch__opt{% if ui_lang != 'en' %} is-active{% endif %}">RU</span><span class="new-lang-switch__opt{% if ui_lang == 'en' %} is-active{% endif %}">EN</span>
-          </a>
+          {% include "site/partials/lang_switch.html" with menu_id="new-lang-pop-menu" %}
           {% if play_mode and user.is_authenticated %}
             {% if lock_personal_play_mode %}
               <span class="new-mode-toggle new-mode-toggle--locked" data-tooltip="{% ui "В турнирной игре доступен только командный режим." %}"><i class="ph ph-users" aria-hidden="true"></i> <span class="new-mode-toggle__label">{% ui "В команде" %}</span></span>
@@ -285,7 +281,7 @@
             <i class="ph ph-monitor" aria-hidden="true"></i>
           </button>
         </div>
-        <a class="new-nav__drawer-link" href="{{ ui_lang_switch_url }}" hreflang="{{ ui_lang_switch_to }}" rel="nofollow" data-lang-switch><i class="ph ph-translate" aria-hidden="true"></i> {% if ui_lang == 'en' %}Русский{% else %}English{% endif %}</a>
+        {% include "site/partials/lang_switch.html" with menu_id="new-lang-pop-menu-drawer" extra_class="new-lang-pop--drawer" %}
         {% include "site/partials/site_version_menu.html" with variant="drawer" %}
         {% if play_mode and user.is_authenticated %}
           {% if lock_personal_play_mode %}
@@ -1175,6 +1171,8 @@
     if (popBtn && popMenu) {
       popBtn.addEventListener('click', function (e) {
         e.stopPropagation();
+        document.querySelectorAll('[data-lang-pop-menu]').forEach(function (menu) { menu.hidden = true; });
+        document.querySelectorAll('[data-lang-pop-toggle]').forEach(function (btn) { btn.setAttribute('aria-expanded', 'false'); });
         setPopOpen(popMenu.hidden);
       });
       popMenu.addEventListener('click', function (e) {
@@ -1204,6 +1202,46 @@
       });
     });
     syncThemeButtons();
+  })();
+  </script>
+  <script>
+  (function () {
+    function closeTheme() {
+      var menu = document.querySelector('[data-theme-pop-menu]');
+      var btn = document.querySelector('[data-theme-pop-toggle]');
+      if (menu) menu.hidden = true;
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+    document.querySelectorAll('[data-lang-pop]').forEach(function (pop) {
+      var btn = pop.querySelector('[data-lang-pop-toggle]');
+      var menu = pop.querySelector('[data-lang-pop-menu]');
+      if (!btn || !menu) return;
+      function setOpen(open) {
+        menu.hidden = !open;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = menu.hidden;
+        document.querySelectorAll('[data-lang-pop]').forEach(function (other) {
+          var otherMenu = other.querySelector('[data-lang-pop-menu]');
+          var otherBtn = other.querySelector('[data-lang-pop-toggle]');
+          if (otherMenu) otherMenu.hidden = true;
+          if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+        });
+        closeTheme();
+        setOpen(open);
+      });
+      document.addEventListener('click', function (e) {
+        if (!menu.hidden && !pop.contains(e.target)) setOpen(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !menu.hidden) {
+          setOpen(false);
+          btn.focus();
+        }
+      });
+    });
   })();
   </script>
   <script>

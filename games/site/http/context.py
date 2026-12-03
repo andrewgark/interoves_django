@@ -270,12 +270,18 @@ def ui_language(request):
     match = getattr(request, 'resolver_match', None)
     game_id = (match.kwargs or {}).get('game_id') if match else None
     lang = ui_lang_for_game(game_id)
-    params = request.GET.copy()
-    params[UI_LANG_PARAM] = 'ru' if lang == 'en' else 'en'
+
+    def url_for(code):
+        params = request.GET.copy()
+        params[UI_LANG_PARAM] = code
+        return request.path + '?' + params.urlencode()
+
     return {
         'ui_lang': lang,
         'ui_lang_switch_to': 'ru' if lang == 'en' else 'en',
-        'ui_lang_switch_url': request.path + '?' + params.urlencode(),
+        'ui_lang_switch_url': url_for('ru' if lang == 'en' else 'en'),
+        'ui_lang_url_ru': url_for('ru'),
+        'ui_lang_url_en': url_for('en'),
     }
 
 
