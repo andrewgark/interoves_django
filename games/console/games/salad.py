@@ -615,6 +615,8 @@ def withdraw_word_salad_for_revision(link: GameTaskGroup, *, now: datetime | Non
         link,
         is_number_published=is_word_salad_number_published,
         delete_slot=delete_word_salad,
+        error_cls=WordSaladSupportError,
+        published_msg='Салатик №{number} уже вышел: на доработку его не отправить',
         now=now,
     )
 

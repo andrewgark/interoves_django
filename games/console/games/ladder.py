@@ -599,6 +599,8 @@ def withdraw_ladder_for_revision(link: GameTaskGroup, *, now: datetime | None = 
         link,
         is_number_published=is_ladder_number_published,
         delete_slot=delete_ladder,
+        error_cls=LadderSupportError,
+        published_msg='Лесенка №{number} уже вышла: на доработку её не отправить',
         now=now,
     )
 

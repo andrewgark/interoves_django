@@ -524,11 +524,13 @@ def delete_future_slot(
     return list_rows(now=now)
 
 
-def withdraw_offer_slot(link, *, is_number_published, delete_slot, now=None) -> bool:
+def withdraw_offer_slot(link, *, is_number_published, delete_slot, error_cls, published_msg, now=None) -> bool:
     """Снять с расписания ещё не вышедший слот предложения, ушедшего на доработку.
 
-    Будущие выпуски после него сдвигаются на один день раньше; вышедший слот
-    остаётся на месте. Возвращает True, если слот удалён.
+    Будущие выпуски после него сдвигаются на один день раньше. Вышедший выпуск
+    на доработку не отправить: он остаётся принятым, иначе у него разом номер
+    в архиве и вкладка «Отправленные»/«На доработке». Возвращает True, если
+    слот удалён.
     """
     if link is None:
         return False
@@ -538,7 +540,9 @@ def withdraw_offer_slot(link, *, is_number_published, delete_slot, now=None) -> 
         return False
     if not link.is_deferred:
         number = effective_schedule_number(link)
-        if number is None or is_number_published(link.game, number, now):
+        if number is None:
             return False
+        if is_number_published(link.game, number, now):
+            raise error_cls(published_msg.format(number=number))
     delete_slot(link.pk, now=now)
     return True

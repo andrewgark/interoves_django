@@ -517,6 +517,8 @@ def withdraw_alphabetty_for_revision(link: GameTaskGroup, *, now: datetime | Non
         link,
         is_number_published=is_alphabetty_number_published,
         delete_slot=delete_alphabetty,
+        error_cls=AlphabettySupportError,
+        published_msg='Алфавитка №{number} уже вышла: на доработку её не отправить',
         now=now,
     )
 

@@ -408,8 +408,8 @@ def accept_offer(offer: LadderOffer, *, at_number: int | None = None) -> LadderO
 def request_revision(offer: LadderOffer, *, admin_note: str = '') -> LadderOffer:
     if offer.status not in (LadderOffer.STATUS_SENT, LadderOffer.STATUS_ACCEPTED):
         raise LadderOfferError('На доработку можно отправить только отправленную или принятую')
-    # Контент на том же Task. Если слот уже вышел — автор править не сможет
-    # (can_author_edit=False); правки через staff allow_non_draft.
+    # Вышедший выпуск остаётся принятым (withdraw бросает ошибку); правки в нём —
+    # через staff allow_non_draft.
     # Будущий выпуск уходит из расписания целиком: слот удаляется, следующие
     # сдвигаются. После доработки и повторного accept он встаёт заново.
     if offer.accepted_link_id:

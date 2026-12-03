@@ -457,17 +457,28 @@ class LadderSupportViewTests(TestCase):
         offer = accept_offer(offer)
         self.assertEqual(GameTaskGroup.objects.get(pk=offer.accepted_link_id).number, '3')
 
-    def test_revision_of_published_ladder_keeps_its_slot(self):
-        from games.club.offers.ladder import request_revision
+    def test_published_ladder_cannot_go_back_for_revision(self):
+        from games.club.offers.ladder import LadderOfferError, request_revision
 
         offer = self._accepted_author_ladder('revision_published')
         link_id = offer.accepted_link_id
         ladder_svc.set_publish_start('2020-01-01')
-        request_revision(offer, admin_note='поздно')
+        with self.assertRaisesMessage(LadderOfferError, 'уже вышла'):
+            request_revision(offer, admin_note='поздно')
         offer.refresh_from_db()
         self.assertEqual(offer.accepted_link_id, link_id)
-        self.assertEqual(offer.status, LadderOffer.STATUS_DRAFT)
+        self.assertEqual(offer.status, LadderOffer.STATUS_ACCEPTED)
+        self.assertEqual(offer.admin_note, '')
         self.assertTrue(GameTaskGroup.objects.filter(pk=link_id).exists())
+
+        response = self.client.post(
+            reverse('support:ladders_link_revision', args=[link_id]),
+            data=json.dumps({'admin_note': 'поздно'}),
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 400)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, LadderOffer.STATUS_ACCEPTED)
 
     def test_revision_of_deferred_ladder_compacts_deferred_queue(self):
         from games.club.offers.ladder import request_revision
