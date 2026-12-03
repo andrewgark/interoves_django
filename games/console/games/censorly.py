@@ -68,6 +68,8 @@ class CensorlyScheduleRow:
     is_today: bool
     play_url: str
     is_deferred: bool = False
+    # Пришла из предложения игрока: статью в ней не заменить.
+    from_offer: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -153,6 +155,10 @@ def list_schedule_rows(*, now: datetime | None = None) -> list[CensorlyScheduleR
             task_group_id__in=[link.task_group_id for link in links], number='1'
         ).only('id', 'task_group_id', 'answer')
     }
+    offer_link_ids = set(
+        CensorlyOffer.objects.filter(accepted_link_id__in=[link.pk for link in links])
+        .values_list('accepted_link_id', flat=True)
+    )
     rows: list[CensorlyScheduleRow] = []
     for link in links:
         number = effective_schedule_number(link)
@@ -173,6 +179,7 @@ def list_schedule_rows(*, now: datetime | None = None) -> list[CensorlyScheduleR
             is_today=bool(not link.is_deferred and pub and pub.date() == today),
             play_url=f'/censorly/{number}/',
             is_deferred=bool(link.is_deferred),
+            from_offer=link.pk in offer_link_ids,
         ))
     return rows
 
@@ -277,6 +284,24 @@ def list_censorly_offers(*, limit: int = 100) -> list[dict[str, Any]]:
 
 
 @notifies_author('offer.accepted', 'censorly')
+def _scheduled_slot_for_title(game: Game, title: str) -> Optional[str]:
+    """Where the article already sits in the schedule (numbered or deferred), if anywhere."""
+    links = [
+        link for link in GameTaskGroup.objects.filter(game=game)
+        if link.is_deferred or _is_numeric_number(link.number)
+    ]
+    task = (
+        Task.objects.filter(task_group_id__in=[link.task_group_id for link in links], answer=title)
+        .only('task_group_id').first()
+    )
+    if task is None:
+        return None
+    link = next(link for link in links if link.task_group_id == task.task_group_id)
+    if link.is_deferred:
+        return 'отложенная №{}'.format(link.deferred_number)
+    return '№{}'.format(effective_schedule_number(link))
+
+
 @transaction.atomic
 def accept_censorly_offer(offer_id: int) -> CensorlyOffer:
     offer = CensorlyOffer.objects.select_for_update().select_related('party').filter(pk=offer_id).first()
@@ -285,6 +310,9 @@ def accept_censorly_offer(offer_id: int) -> CensorlyOffer:
     if offer.status != CensorlyOffer.STATUS_SENT:
         raise CensorlySupportError('Предложение уже обработано')
     game = Game.objects.select_for_update().get(pk=CENSORLY_GAME_ID)
+    scheduled = _scheduled_slot_for_title(game, offer.party.wiki_title)
+    if scheduled is not None:
+        raise CensorlySupportError('Эта статья уже в расписании: {}'.format(scheduled))
     active_numbers = [
         int(value) for value in GameTaskGroup.objects.filter(game=game, is_deferred=False)
         .values_list('number', flat=True) if _is_numeric_number(value)
@@ -677,6 +705,8 @@ def replace_censorly_article(link_id: int, title_or_url: str, *, now=None) -> li
         )
         if link is None:
             raise CensorlySupportError('Цензурка не найдена')
+        if CensorlyOffer.objects.filter(accepted_link=link).exists():
+            raise CensorlySupportError('Статья предложена игроком: заменить её нельзя')
         number = effective_schedule_number(link)
         if not link.is_deferred and (number is None or is_censorly_number_published(link.game, number, now)):
             raise CensorlySupportError('Нельзя менять уже вышедшую Цензурку №{}'.format(number))

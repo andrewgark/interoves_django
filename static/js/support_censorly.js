@@ -141,7 +141,7 @@
       title: function (row) { return esc(row.wiki_title || row.name); },
       actions: function (row) {
         var attrs = 'data-cz-number="' + esc(row.number) + '"';
-        return (row.is_published ? '' : '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-cz-replace="' + row.link_id + '">заменить статью</button>') +
+        return (row.is_published || row.from_offer ? '' : '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-cz-replace="' + row.link_id + '">заменить статью</button>') +
           '<button type="button" class="new-btn new-btn--mini new-btn--ghost" ' + attrs + ' data-cz-action="refetch" data-tooltip="Скачать текст статьи заново" aria-label="Скачать текст статьи заново">⟳</button>' +
           '<button type="button" class="new-btn new-btn--mini new-btn--ghost" ' + attrs + ' data-cz-action="reset" data-tooltip="Сбросить мой прогресс" aria-label="Сбросить мой прогресс">↺</button>';
       },

@@ -4966,3 +4966,42 @@ class CensorlyOfferSlotTests(TestCase):
         self.assertIsNone(offer.accepted_link_id)
         offer = accept_censorly_offer(offer.pk)
         self.assertEqual(GameTaskGroup.objects.get(pk=offer.accepted_link_id).number, '1')
+
+    def _sent_offer(self, task):
+        from games.models import CensorlyOffer
+
+        party = RandomCensorlyGame.objects.get(task_group=task.task_group)
+        author = User.objects.create_user('censorly_offer_{}'.format(uuid4().hex[:8]), password='x')
+        return CensorlyOffer.objects.create(user=author, party=party, status=CensorlyOffer.STATUS_SENT)
+
+    def test_offered_slot_keeps_its_article(self):
+        from games.console.games.censorly import (
+            CensorlySupportError,
+            accept_censorly_offer,
+            list_schedule_rows,
+            replace_censorly_article,
+        )
+
+        game, task, _share_hash, _puzzle = _make_puzzle_task()
+        game.tags = {'censorly_publish_start': '2099-01-01T00:00:00+03:00'}
+        game.save(update_fields=['tags'])
+        offer = accept_censorly_offer(self._sent_offer(task).pk)
+
+        self.assertEqual([row.from_offer for row in list_schedule_rows()], [True])
+        with patch('games.console.games.censorly.fetch_article'), \
+                patch('games.console.games.censorly.puzzle_from_article'), \
+                self.assertRaisesMessage(CensorlySupportError, 'предложена игроком'):
+            replace_censorly_article(offer.accepted_link_id, 'Другая статья')
+
+    def test_accept_refuses_an_article_already_in_the_schedule(self):
+        from games.console.games.censorly import CensorlySupportError, accept_censorly_offer, defer_censorly
+
+        game, task, _share_hash, _puzzle = _make_puzzle_task()
+        game.tags = {'censorly_publish_start': '2099-01-01T00:00:00+03:00'}
+        game.save(update_fields=['tags'])
+        first = accept_censorly_offer(self._sent_offer(task).pk)
+        defer_censorly(first.accepted_link_id)
+        again = self._sent_offer(task)
+
+        with self.assertRaisesMessage(CensorlySupportError, 'уже в расписании: отложенная №1'):
+            accept_censorly_offer(again.pk)
