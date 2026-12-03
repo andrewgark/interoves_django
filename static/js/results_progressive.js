@@ -31,7 +31,18 @@
     var reloadRequired = false;
 
     function countRows() {
-      return tbody.querySelectorAll('tr[data-result-row]:not(.is-hidden)').length;
+      return tbody.querySelectorAll('tr[data-result-row]').length;
+    }
+
+    // A live table can shift between requests (a new solver pushes everyone
+    // down a place), so the next page may repeat a row already shown.
+    function rowKeys() {
+      var keys = {};
+      tbody.querySelectorAll('tr[data-row-key]').forEach(function (row) {
+        var key = row.getAttribute('data-row-key');
+        if (key) keys[key] = true;
+      });
+      return keys;
     }
 
     function updateUrl(count) {
@@ -106,11 +117,13 @@
         nextPage = meta.getAttribute('data-has-next') === '1'
           ? (parseInt(meta.getAttribute('data-next-page') || '', 10) || 0) : 0;
         total = parseInt(meta.getAttribute('data-total') || total, 10) || total;
+        var seen = rowKeys();
         Array.prototype.slice.call(tmp.children).forEach(function (node) {
           if (!node.tagName || node.tagName.toLowerCase() === 'template') return;
+          var key = node.getAttribute('data-row-key');
+          if (key && seen[key]) return;
           tbody.appendChild(node);
         });
-        if (typeof window.interovesApplyHideAnon === 'function') window.interovesApplyHideAnon();
         loadedMore = loadedMore || countRows() > rowsBefore;
         updateUrl(countRows());
       } catch (error) {
@@ -135,7 +148,6 @@
       }
       loadNext();
     });
-    document.addEventListener('results:visibility-changed', updateState);
     updateState();
 
     // Rebuild a previously loaded state after a refresh or a shared link.

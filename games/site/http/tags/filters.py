@@ -43,6 +43,22 @@ def same_results_actor(actor, current_actor):
 
 
 @register.filter
+def results_row_key(actor):
+    """An opaque per-actor key, so progressive loading can drop repeated rows.
+
+    Hashed: the anonymous identity is a browser key and must not reach the page.
+    """
+    import hashlib
+
+    from games.results.table.context import results_actor_identity
+
+    identity = results_actor_identity(actor)
+    if identity is None:
+        return ''
+    return hashlib.sha256(':'.join(identity).encode()).hexdigest()[:16]
+
+
+@register.filter
 def public_author(value):
     """Hide legacy Telegram suffixes from author labels shown on game pages."""
     return re.sub(r'\s*\(@[A-Za-z0-9_]{1,64}\)\s*$', '', str(value or '')).strip()
