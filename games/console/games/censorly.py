@@ -642,6 +642,11 @@ def delete_censorly(link_id: int, *, now=None) -> list[CensorlyScheduleRow]:
     if not link.is_deferred and (number is None or is_censorly_number_published(game, number, now)):
         raise CensorlySupportError('Нельзя удалять уже вышедшую Цензурку №{}'.format(number))
     was_deferred = link.is_deferred
+    # An offered article goes back to the queue: without this the offer stays
+    # «Принята» with no number, and accept refuses anything but «Отправлена».
+    CensorlyOffer.objects.filter(accepted_link=link, status=CensorlyOffer.STATUS_ACCEPTED).update(
+        accepted_link=None, status=CensorlyOffer.STATUS_SENT, updated_at=timezone.now(),
+    )
     link.delete()
     active = [
         item for item in GameTaskGroup.objects.filter(game=game, is_deferred=False).select_related('task_group')

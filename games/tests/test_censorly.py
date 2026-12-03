@@ -4944,3 +4944,25 @@ class CensorlyOpenTitleWinFixTests(TestCase):
         self.assertTrue(PlayerCompletedGame.objects.filter(user=user, task_group=task.task_group).exists())
 
         self.assertIn('Would fix 0 game(s)', self._run())
+
+
+class CensorlyOfferSlotTests(TestCase):
+    def test_deleting_an_accepted_offer_slot_returns_it_to_the_queue(self):
+        from games.console.games.censorly import accept_censorly_offer, delete_censorly
+        from games.models import CensorlyOffer
+
+        game, task, _share_hash, _puzzle = _make_puzzle_task()
+        game.tags = {'censorly_publish_start': '2099-01-01T00:00:00+03:00'}
+        game.save(update_fields=['tags'])
+        party = RandomCensorlyGame.objects.get(task_group=task.task_group)
+        author = User.objects.create_user('censorly_offer_author', password='x')
+        offer = CensorlyOffer.objects.create(user=author, party=party, status=CensorlyOffer.STATUS_SENT)
+
+        offer = accept_censorly_offer(offer.pk)
+        delete_censorly(offer.accepted_link_id)
+
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, CensorlyOffer.STATUS_SENT)
+        self.assertIsNone(offer.accepted_link_id)
+        offer = accept_censorly_offer(offer.pk)
+        self.assertEqual(GameTaskGroup.objects.get(pk=offer.accepted_link_id).number, '1')
