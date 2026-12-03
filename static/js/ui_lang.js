@@ -112,7 +112,7 @@
     'Быстрее всех!': 'Fastest!',
     'Меньше всех попыток!': 'Fewest attempts!',
     'Без лишних попыток!': 'No extra attempts!',
-    'Новые выпуски вышли': 'New editions are out',
+    'Новые выпуски вышли': 'New games are out',
     'Обновить': 'Refresh',
     'Решено': 'Solved'
   };
