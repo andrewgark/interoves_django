@@ -436,6 +436,22 @@ class PublicPagesTests(TestCase):
         self.assertContains(page, 'data-share-copy-image')
 
 
+    def test_replay_exit_at_the_numbered_address(self):
+        _advent_game(start='2020-12-01T00:00:00+03:00')
+        item = _advent_day(1, answers='ёлка')
+        task = Task.objects.get(task_group_id=item['task_group_id'])
+        client = Client()
+        client.force_login(_user('advent_replayer'))
+        client.post('/send_attempt/{}/'.format(task.pk), {'text': 'Ёлка', 'game_id': 'advent'})
+        self.assertEqual(client.post('/advent/1/replay/').status_code, 302)
+        page = client.get('/advent/1/')
+        self.assertContains(page, 'action="/advent/1/replay/exit/"')
+        exit_response = client.post('/advent/1/replay/exit/')
+        self.assertEqual(exit_response.status_code, 302)
+        self.assertEqual(exit_response['Location'], '/advent/1/')
+        self.assertNotContains(client.get('/advent/1/'), 'action="/advent/1/replay/exit/"')
+
+
 class EnglishInterfaceTests(TestCase):
     """The hunt shows an English interface; the other sections stay Russian."""
 

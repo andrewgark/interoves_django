@@ -134,6 +134,12 @@ def section_root_urlpatterns(
             r'^(?P<game_id>' + _SECTION_GAME_ID_RE + r')/(?P<task_group_number>\d+(?:\.\d+)?)/replay/$',
             ui.replay_start,
         ),
+        # The page's «вернуться к первому решению» posts here
+        # (replay_exit_url_for_task_group); without it the exit was a 404.
+        re_path(
+            r'^(?P<game_id>' + _SECTION_GAME_ID_RE + r')/(?P<task_group_number>\d+(?:\.\d+)?)/replay/exit/$',
+            ui.replay_exit,
+        ),
     ]
 
     for game_id in STANDARD_ROOT_SECTION_GAME_IDS:
