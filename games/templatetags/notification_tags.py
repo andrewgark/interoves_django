@@ -26,6 +26,9 @@ def daily_reminder_offer(context, game_id):
     if profile is None or not profile.telegram_verified or not profile.telegram_user_id:
         return None
     try:
+        from django.db.models import Q
+        from django.utils import timezone
+
         from games.daily.page.section import MOSCOW
         from games.notifications import daily
         from games.notifications.models import DailyReminder, NotificationPrefs
@@ -37,7 +40,13 @@ def daily_reminder_offer(context, game_id):
             return None
         if DailyReminder.objects.filter(user=user, game_id=game_id).exists():
             return None
-        if NotificationPrefs.objects.filter(user=user, telegram_blocked_at__isnull=False).exists():
+        # One timer for all daily games, present and future.
+        quiet = (
+            Q(telegram_blocked_at__isnull=False)
+            | Q(daily_prompt_off=True)
+            | Q(daily_prompt_snoozed_until__gt=timezone.now())
+        )
+        if NotificationPrefs.objects.filter(quiet, user=user).exists():
             return None
         return {
             'game_id': game_id,

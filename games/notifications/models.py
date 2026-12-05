@@ -89,6 +89,10 @@ class NotificationPrefs(models.Model):
     seen_at = models.DateTimeField(null=True, blank=True)
     # Set when Telegram answers 403: the player blocked the bot.
     telegram_blocked_at = models.DateTimeField(null=True, blank=True)
+    # «Напомнить о следующей …?» after a solved daily game: one timer for
+    # every daily game, so answering it for one quiets the rest.
+    daily_prompt_snoozed_until = models.DateTimeField(null=True, blank=True)
+    daily_prompt_off = models.BooleanField(default=False)
 
     class Meta:
         verbose_name = 'параметры уведомлений'

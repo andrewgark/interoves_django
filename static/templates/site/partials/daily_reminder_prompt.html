@@ -1,14 +1,16 @@
 {% load notification_tags %}
-{# Logged-in players with Telegram: after a solved daily game, offer a reminder for the next edition. #}
+{# Logged-in players with Telegram: right after solving a daily game, offer a reminder for the next edition. #}
+{# Any answer quiets it for every daily game (NotificationPrefs.daily_prompt_*), on every device. #}
 {% daily_reminder_offer game.id as offer %}
 {% if offer %}
-<aside class="new-signup-prompt pal-card" aria-labelledby="new-daily-reminder-title" data-daily-reminder-prompt data-game-id="{{ offer.game_id }}" data-enable-url="{% url 'new_daily_reminder_enable' %}" hidden>
-  <button type="button" class="new-rules-modal__close new-signup-prompt__close" aria-label="{% ui "Закрыть" %}" data-daily-reminder-dismiss><i class="ph ph-x" aria-hidden="true"></i></button>
+<aside class="new-signup-prompt pal-card" aria-labelledby="new-daily-reminder-title" data-daily-reminder-prompt data-game-id="{{ offer.game_id }}" data-enable-url="{% url 'new_daily_reminder_enable' %}" data-dismiss-url="{% url 'new_daily_reminder_prompt_dismiss' %}" hidden>
+  <button type="button" class="new-rules-modal__close new-signup-prompt__close" aria-label="{% ui "Закрыть" %}" data-daily-reminder-dismiss="later"><i class="ph ph-x" aria-hidden="true"></i></button>
   <p id="new-daily-reminder-title" class="new-signup-prompt__title">{% if ui_lang == 'en' %}Remind you about the next puzzle?{% else %}Напомнить о {{ offer.about }}?{% endif %}</p>
   <p class="new-signup-prompt__text" data-daily-reminder-text>{% if ui_lang == 'en' %}The bot will message you on Telegram at {{ offer.clock }}. If you have already started solving by then, there will be no reminder. You can change the time in <a href="{% url 'new_notification_settings' %}#daily">settings</a>.{% else %}Бот пришлёт {{ offer.it }} в Telegram в {{ offer.clock }}. Если к этому времени уже начнёте решать, напоминания не будет. Время можно поменять в <a href="{% url 'new_notification_settings' %}#daily">настройках</a>.{% endif %}</p>
   <div class="new-signup-prompt__actions" data-daily-reminder-actions>
     <button type="button" class="new-btn" data-daily-reminder-enable><i class="ph ph-telegram-logo" aria-hidden="true"></i> {% ui "Напоминать" %}</button>
-    <button type="button" class="new-btn new-btn--ghost" data-daily-reminder-dismiss>{% ui "Не надо" %}</button>
+    <button type="button" class="new-btn new-btn--ghost" data-daily-reminder-dismiss="later">{% ui "Не надо" %}</button>
+    <button type="button" class="new-btn new-btn--ghost" data-daily-reminder-dismiss="never">{% ui "Никогда" %}</button>
   </div>
 </aside>
 <script>
@@ -16,13 +18,17 @@
   var card = document.querySelector('[data-daily-reminder-prompt]');
   if (!card || !window.interovesOnDailyResult) return;
   var gameId = card.getAttribute('data-game-id');
-  var storageKey = 'interoves_daily_reminder_prompt:' + gameId;
-  var snoozeMs = 30 * 24 * 60 * 60 * 1000;
-  try {
-    if (Number(localStorage.getItem(storageKey) || 0) > Date.now()) return;
-  } catch (e) {}
-  function snooze() {
-    try { localStorage.setItem(storageKey, String(Date.now() + snoozeMs)); } catch (e) {}
+  function post(url, fields) {
+    var match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+    return fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-CSRFToken': match ? decodeURIComponent(match[1]) : '', 'X-Requested-With': 'XMLHttpRequest' },
+      body: new URLSearchParams(fields),
+    }).then(function (r) {
+      if (!r.ok) throw new Error(String(r.status));
+      return r;
+    });
   }
   function hide() {
     card.classList.remove('is-visible');
@@ -36,27 +42,23 @@
     window.requestAnimationFrame(function () { card.classList.add('is-visible'); });
   }
   card.querySelectorAll('[data-daily-reminder-dismiss]').forEach(function (el) {
-    el.addEventListener('click', function () { snooze(); hide(); });
+    el.addEventListener('click', function () {
+      hide();
+      post(card.getAttribute('data-dismiss-url'), { action: el.getAttribute('data-daily-reminder-dismiss') }).catch(function () {});
+    });
   });
   var enable = card.querySelector('[data-daily-reminder-enable]');
   enable.addEventListener('click', function () {
     enable.disabled = true;
-    var match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
-    var body = new URLSearchParams({ game_id: gameId });
-    fetch(card.getAttribute('data-enable-url'), {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'X-CSRFToken': match ? decodeURIComponent(match[1]) : '', 'X-Requested-With': 'XMLHttpRequest' },
-      body: body,
-    }).then(function (r) {
-      if (!r.ok) throw new Error(String(r.status));
+    post(card.getAttribute('data-enable-url'), { game_id: gameId }).then(function () {
       card.querySelector('[data-daily-reminder-text]').textContent = {% if ui_lang == 'en' %}'Done: we will remind you on Telegram. You can change the time in notification settings.'{% else %}'Готово: напомним в Telegram. Время меняется в настройках уведомлений.'{% endif %};
       card.querySelector('[data-daily-reminder-actions]').hidden = true;
-      snooze();
       window.setTimeout(hide, 4000);
     }).catch(function () { enable.disabled = false; });
   });
-  window.interovesOnDailyResult(function () { window.setTimeout(show, 2600); });
+  window.interovesOnDailyResult(function (info) {
+    if (info && info.fresh) window.setTimeout(show, 2600);
+  });
 })();
 </script>
 {% endif %}

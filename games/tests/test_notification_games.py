@@ -157,6 +157,43 @@ class ReminderPromptTests(TestCase):
         self.assertEqual(DailyReminder.objects.get(user=self.user).mode, 'channel')
         self.assertNotIn('data-daily-reminder-prompt', self.render())
 
+    def test_one_timer_for_every_daily_game(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from games.notifications.models import NotificationPrefs
+
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.post(reverse('new_daily_reminder_prompt_dismiss'), {'action': 'x'}).status_code, 404)
+        self.client.post(reverse('new_daily_reminder_prompt_dismiss'), {'action': 'later'})
+        for game_id in ('ladder', 'salad', 'censorly'):
+            self.assertNotIn('data-daily-reminder-prompt', self.render(game_id))
+        prefs = NotificationPrefs.objects.get(user=self.user)
+        self.assertFalse(prefs.daily_prompt_off)
+        NotificationPrefs.objects.filter(user=self.user).update(
+            daily_prompt_snoozed_until=timezone.now() - timedelta(minutes=1),
+        )
+        self.assertIn('data-daily-reminder-prompt', self.render('salad'))
+
+        # Enabling one game quiets the offer for the others too.
+        self.client.post(reverse('new_daily_reminder_enable'), {'game_id': 'ladder'})
+        self.assertNotIn('data-daily-reminder-prompt', self.render('salad'))
+
+    def test_never_until_turned_back_on_in_settings(self):
+        from games.notifications.models import NotificationPrefs
+
+        self.client.force_login(self.user)
+        self.client.post(reverse('new_daily_reminder_prompt_dismiss'), {'action': 'never'})
+        NotificationPrefs.objects.filter(user=self.user).update(daily_prompt_snoozed_until=None)
+        self.assertNotIn('data-daily-reminder-prompt', self.render())
+        page = self.client.get(reverse('new_notification_settings')).content.decode()
+        self.assertNotIn('name="daily_prompt" value="1" checked', page)
+
+        self.client.post(reverse('new_notification_settings'), {'section': 'all', 'daily_prompt': '1'})
+        self.assertFalse(NotificationPrefs.objects.get(user=self.user).daily_prompt_off)
+        self.assertIn('data-daily-reminder-prompt', self.render())
+
     def test_not_without_telegram_or_for_other_games(self):
         self.assertNotIn('data-daily-reminder-prompt', self.render('walls'))
         Profile.objects.filter(pk=self.profile.pk).update(telegram_verified=False)

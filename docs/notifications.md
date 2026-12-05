@@ -122,5 +122,12 @@ Payload `{'kind': 'friend_request', ...}` старого формата worker �
 `site/partials/daily_reminder_prompt.html` (тег `daily_reminder_offer`) рядом с
 `signup_prompt` на страницах ежедневок: после карточки результата, если есть
 Telegram и напоминания для этой игры ещё нет. «Напоминать» —
-`POST /notifications/daily/enable/` (режим «как в канале»). «Не надо» прячет на
-30 дней (localStorage).
+`POST /notifications/daily/enable/` (режим «как в канале»). Показывается только
+сразу после решения (`info.fresh` из `daily_result_watch.js`: карточка появилась
+после ввода или клика на этой странице), не при открытии уже решённого выпуска.
+
+Таймер один на все ежедневки, включая будущие, и хранится на сервере
+(`NotificationPrefs.daily_prompt_*`, действует на всех устройствах): «Напоминать»
+и «Не надо» (`POST /notifications/daily/prompt/`, `action=later`) прячут
+предложение для всех игр на 30 дней, «Никогда» (`action=never`) насовсем.
+Вернуть можно галочкой «Предлагать напоминание…» в настройках.

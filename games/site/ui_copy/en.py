@@ -121,6 +121,7 @@ EN = {
     'Поделиться': 'Share',
     'Напоминать': 'Remind me',
     'Не надо': 'No thanks',
+    'Никогда': 'Never',
 
     # Timer and pause overlay
     'Пауза': 'Paused',

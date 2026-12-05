@@ -94,6 +94,10 @@
         </li>
       {% endfor %}
     </ul>
+    <label class="notif-settings__check">
+      <input type="checkbox" name="daily_prompt" value="1"{% if daily_prompt_on %} checked{% endif %}{% if not telegram_linked %} disabled{% endif %}>
+      <span>Предлагать напоминание после решения ежедневки</span>
+    </label>
   </section>
 
   <button type="submit" class="new-btn">Сохранить</button>
