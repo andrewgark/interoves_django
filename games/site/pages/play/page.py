@@ -1,10 +1,11 @@
 """Main UI: hub, games folder, profile, team."""
 import logging
 
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
 from django.views.decorators.cache import never_cache
 
 from games.daily.catalog.ladder import (
@@ -722,7 +723,7 @@ def task_group_page(
     else:
         timing_placement = None
 
-    return render(request, 'ui/task_group.html', {
+    response = render(request, 'ui/task_group.html', {
         'game': game,
         'task_group': task_group,
         'tasks': tasks,
@@ -876,6 +877,12 @@ def task_group_page(
             ),
         ),
     })
+    # The page is the player's live state: a restored tab or a history
+    # navigation must not show the HTML from before the last move (bug #383:
+    # hints taken overnight looked untaken in a tab Firefox restored).
+    if isinstance(response, HttpResponse):
+        add_never_cache_headers(response)
+    return response
 
 
 __all__ = [

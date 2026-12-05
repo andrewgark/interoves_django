@@ -2,12 +2,13 @@ import dataclasses
 
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from games.gameplay.effects import apply_move_effects
 from games.gameplay.hints import create_hint_attempt  # also re-exported to older importers
 from games.gameplay.moves import REPLAY_REQUIRED, MoveContext, official_game_completed
-from games.models import Hint
+from games.models import Hint, HintAttempt
 from games.realtime.track_compat import track_actor_task_change
 from games.site.http.exceptions import (
     DuplicateAttemptException,
@@ -65,10 +66,21 @@ def process_send_hint_attempt(request, task_id):
         raise InvalidFormException('hint_number is required')
     hint = get_object_or_404(Hint, task=task, number=hint_number)
 
-    hint_attempt, current_mode = create_hint_attempt(
-        hint, team=team, user=user, anon_key=anon_key, game=game, replay_slot=replay_slot,
-        requested_by_profile=submitter_profile(request),
-    )
+    try:
+        hint_attempt, current_mode = create_hint_attempt(
+            hint, team=team, user=user, anon_key=anon_key, game=game, replay_slot=replay_slot,
+            requested_by_profile=submitter_profile(request),
+        )
+    except DuplicateAttemptException:
+        # The hint is already taken: a page from before that (a restored tab,
+        # another device) asks again. Show it instead of refusing (bug #383).
+        current_mode = game.get_current_mode(HintAttempt(time=timezone.now()))
+        result = {'status': 'ok', 'task_id': task.id, 'already_taken': True}
+        result.update(update_task_html(
+            request, task, team, current_mode, user=user, anon_key=anon_key, game=game,
+            replay_slot=replay_slot,
+        ))
+        return result
 
     result = {
         'status': 'ok',
