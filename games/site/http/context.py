@@ -265,16 +265,24 @@ def ui_language(request):
     The visitor's own choice (``?lang=`` / cookie) wins; without one the New
     Year Hunt is English and the rest of the site Russian.
     """
+    from django.utils.http import url_has_allowed_host_and_scheme
+
     from games.site.ui_copy import UI_LANG_PARAM, ui_lang_for_game
 
     match = getattr(request, 'resolver_match', None)
     game_id = (match.kwargs or {}).get('game_id') if match else None
     lang = ui_lang_for_game(game_id)
 
+    params = request.GET.copy()
+    # The links repeat the page's own query, but never an outside ?next=:
+    # pages ignore one, and the header must not echo it either.
+    if 'next' in params and not url_has_allowed_host_and_scheme(params.get('next'), allowed_hosts=None):
+        params.pop('next')
+
     def url_for(code):
-        params = request.GET.copy()
-        params[UI_LANG_PARAM] = code
-        return request.path + '?' + params.urlencode()
+        query = params.copy()
+        query[UI_LANG_PARAM] = code
+        return request.path + '?' + query.urlencode()
 
     return {
         'ui_lang': lang,

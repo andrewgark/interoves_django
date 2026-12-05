@@ -511,6 +511,13 @@ class UiLanguagePreferenceTests(TestCase):
         self.assertEqual(response.cookies['interoves_lang'].value, 'en')
         self.assertIn('no-store', response['Cache-Control'])
 
+    def test_switch_links_keep_a_local_next_and_drop_an_outside_one(self):
+        local = Client().get('/', {'next': '/x/'})
+        self.assertContains(local, 'href="/?next=%2Fx%2F&amp;lang=en"')
+        outside = Client().get('/', {'next': 'https://evil.com/', 'page': '2'})
+        self.assertContains(outside, 'href="/?page=2&amp;lang=en"')
+        self.assertNotContains(outside, 'evil.com%2F&amp;lang=')
+
     def test_unknown_lang_is_ignored(self):
         response = Client().get('/', {'lang': 'de'})
         self.assertEqual(response.status_code, 200)

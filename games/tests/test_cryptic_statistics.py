@@ -109,13 +109,15 @@ class AdventStatisticsTests(TestCase):
         self.assertEqual(data['summary']['median_attempts'], 2)
         self.assertTrue(data['comparison']['attempts']['perfect'])
 
+        # The hunt's interface is English.
         page = me.get('/advent/1/')
-        self.assertContains(page, 'Ваш результат')
+        self.assertContains(page, 'Your result')
         self.assertContains(page, 'data-statistics-url="/daily-statistics/advent/1/"')
-        self.assertContains(page, '🔄 1 попытка')
+        self.assertContains(page, '🔄 1 attempt')
         self.assertContains(page, 'data-share-copy-image')
-        self.assertNotContains(page, 'Взят')
-        self.assertContains(stepper.get('/advent/1/'), '🔄 2 попытки')
+        self.assertNotContains(page, 'hint used')
+        self.assertNotContains(page, 'hints used')
+        self.assertContains(stepper.get('/advent/1/'), '🔄 2 attempts')
 
 
 class SingleAnswerAttemptCountTests(SimpleTestCase):
