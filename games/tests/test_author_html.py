@@ -1,7 +1,7 @@
 from django.template import Context, Template
 from django.test import SimpleTestCase
 
-from games.site.author_html import prepare_author_html, scope_css, wrap_tables
+from games.site.author_html import drop_stray_end_tags, prepare_author_html, scope_css, wrap_tables
 
 
 class WrapTablesTests(SimpleTestCase):
@@ -27,6 +27,39 @@ class WrapTablesTests(SimpleTestCase):
 
     def test_stray_closing_tag_left_alone(self):
         self.assertEqual(wrap_tables('x</table>y'), 'x</table>y')
+
+
+class DropStrayEndTagsTests(SimpleTestCase):
+    def test_stray_main_after_closed_main_dropped(self):
+        # Advent day 6: the text ended with </main></main>; the second one
+        # closed the page's <main> and pushed the answer form out of the card.
+        html = '<title>Rainbow</title><main><p>x</p></main>\n</main>'
+        self.assertEqual(drop_stray_end_tags(html), '<title>Rainbow</title><main><p>x</p></main>\n')
+
+    def test_stray_div_dropped_balanced_kept(self):
+        html = '<div class="a"><b>1</b></div></div><span>2</span></section>'
+        self.assertEqual(drop_stray_end_tags(html), '<div class="a"><b>1</b></div><span>2</span>')
+
+    def test_closing_outer_element_closes_inner_ones(self):
+        html = '<div><span>x</div></span>'
+        self.assertEqual(drop_stray_end_tags(html), '<div><span>x</div>')
+
+    def test_void_and_self_closing_not_opened(self):
+        html = '<img src="a>b.png"><br/><svg><path d="M0"/></svg></img>'
+        self.assertEqual(drop_stray_end_tags(html), '<img src="a>b.png"><br/><svg><path d="M0"/></svg>')
+
+    def test_br_and_p_strays_kept(self):
+        self.assertEqual(drop_stray_end_tags('a</br>b</p>'), 'a</br>b</p>')
+
+    def test_tags_in_style_script_comment_ignored(self):
+        html = '<style>/* </div> */</style><script>if(a</div>)</script><!-- </div> -->x</div>'
+        self.assertEqual(
+            drop_stray_end_tags(html),
+            '<style>/* </div> */</style><script>if(a</div>)</script><!-- </div> -->x',
+        )
+
+    def test_prepare_drops_stray_tags_in_plain_html(self):
+        self.assertEqual(prepare_author_html('<p>Hi</p></div>'), '<p>Hi</p>')
 
 
 class ScopeCssTests(SimpleTestCase):
