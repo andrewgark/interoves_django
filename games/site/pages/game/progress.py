@@ -11,6 +11,7 @@ from games.club.access.game import game_has_started
 from games.daily.catalog.ladder import (
     LADDER_GAME_ID,
 )
+from games.daily.page.archive_answers import shows_archive_answers, solved_answers_by_task_group
 from games.daily.page.placement import is_random_daily_placement
 from games.daily.page.section import (
     MOSCOW,
@@ -321,6 +322,9 @@ def _task_group_progress_payload(game, task_groups, *, team=None, user=None, ano
                 result_squares_by_number[str(p.number)] = squares
             if elapsed:
                 elapsed_by_number[str(p.number)] = elapsed
+    answers_by_tg = {}
+    if has_actor and shows_archive_answers(game.id):
+        answers_by_tg = solved_answers_by_task_group(solved_task_ids)
     rows = {}
     for p in task_groups:
         tg = p.task_group
@@ -365,6 +369,7 @@ def _task_group_progress_payload(game, task_groups, *, team=None, user=None, ano
             'progress_text': progress_text,
             'result_squares': result_squares,
             'elapsed_label': elapsed_label,
+            'answers': answers_by_tg.get(tg.id, []),
         }
     return rows
 

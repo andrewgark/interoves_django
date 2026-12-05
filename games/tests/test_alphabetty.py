@@ -706,6 +706,8 @@ class AlphabettyPlayApiTests(TestCase):
         _ensure_login_modal_deps()
         anon_key = 'test-anon-alphabetty-hub-time'
         attach_anon_cookie(self.client, anon_key)
+        # The answer stays hidden until the day is solved.
+        self.assertNotContains(self.client.get('/alphabetty/'), 'new-task__answer"')
         guess = self.client.post(
             '/alphabetty/1/guess/',
             data=json.dumps({'word': 'слово', 'anon_key': anon_key}),
@@ -719,6 +721,8 @@ class AlphabettyPlayApiTests(TestCase):
         self.assertContains(response, '🔄 1 попытка')
         # Solved in one attempt without a running timer: the time is unknown.
         self.assertContains(response, '⏱️ —')
+        self.assertContains(response, '<span class="new-task__answer">СЛОВО</span>', html=False)
+        self.assertContains(response, 'data-hide-answers-toggle')
 
     def test_create_page_shows_offer_flow(self):
         user = User.objects.create_user('ab_creator', 'ab@example.com', 'x')

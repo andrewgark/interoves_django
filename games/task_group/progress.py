@@ -39,7 +39,7 @@ def merge_task_group_progress_rows(task_group_rows, progress_rows):
         if not progress:
             continue
         for key in ('n_solved', 'n_tasks', 'is_fully_solved', 'row_class',
-                    'progress_text', 'result_squares', 'elapsed_label'):
+                    'progress_text', 'result_squares', 'elapsed_label', 'answers'):
             if key in progress:
                 row[key] = progress[key]
     return task_group_rows

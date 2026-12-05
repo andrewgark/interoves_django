@@ -339,6 +339,7 @@ def daily_hub_context(
         prepare_daily_archive,
         refresh_daily_archive_context,
     )
+    from games.daily.page.archive_answers import archive_answer_text, shows_archive_answers
     from games.daily.page.section import MOSCOW
     from games.daily.timing.transitions import next_daily_content_transition_for_game
     from games.site.pages.game.progress import _mark_locked_archive_rows
@@ -393,11 +394,14 @@ def daily_hub_context(
     like_totals = like_totals_by_task_group_id(
         link.task_group_id for _number, link in visible
     )
+    show_answers = shows_archive_answers(game.id)
     rows = []
     for number, link in visible:
         prog = progress.get(number) or {}
         published_at = publish_at_by_number.get(number)
         solved = bool(prog.get('is_solved'))
+        task = tasks_by_group.get(link.task_group_id)
+        answer = archive_answer_text(task) if show_answers and solved and task else ''
         rows.append({
             'number': number,
             'publish_date': published_at.astimezone(MOSCOW).date() if published_at else None,
@@ -409,6 +413,7 @@ def daily_hub_context(
             'is_fully_solved': solved,
             'row_class': prog.get('row_class') or '',
             'progress_meta': prog.get('progress_meta') or '',
+            'answers': [answer] if answer else [],
             'difficulty': difficulties.get(link.pk),
             'like_totals': like_totals.get(link.task_group_id),
         })
@@ -448,5 +453,6 @@ def daily_hub_context(
         'section_results_url': section_results_path(game.id),
         'can_see_results': game.has_access('see_results', team=team),
         'live_next_transition_at': next_daily_content_transition_for_game(game),
+        'archive_answers_toggle': show_answers,
         **archive_context,
     }

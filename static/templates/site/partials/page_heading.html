@@ -15,6 +15,29 @@
   {% if not is_daily_single_task %}
   <button type="button" class="new-eye-toggle" aria-label="{% ui "Скрывать решённые" %}" data-tooltip="{% ui "Скрывать решённые" %}" data-hide-solved-toggle><i class="ph ph-eye" aria-hidden="true"></i></button>
   {% endif %}
+  {% if archive_answers_toggle %}
+  {# Answers of solved days on the month list (.new-task__answers). Runs before #}
+  {# the list renders, so hidden answers never flash in.                      #}
+  <button type="button" class="new-eye-toggle" aria-label="{% ui "Скрывать ответы" %}" data-tooltip="{% ui "Скрывать ответы" %}" aria-pressed="false" data-hide-answers-toggle><i class="ph ph-text-t" aria-hidden="true"></i></button>
+  <script>
+  (function () {
+    var KEY = 'new_hide_answers';
+    var btn = document.currentScript.previousElementSibling;
+    function apply() {
+      var hide = false;
+      try { hide = localStorage.getItem(KEY) === '1'; } catch (e) {}
+      document.documentElement.classList.toggle('new-hide-answers', hide);
+      btn.setAttribute('aria-pressed', hide ? 'true' : 'false');
+      btn.innerHTML = '<i class="ph ' + (hide ? 'ph-text-t-slash' : 'ph-text-t') + '" aria-hidden="true"></i>';
+    }
+    btn.addEventListener('click', function () {
+      try { localStorage.setItem(KEY, localStorage.getItem(KEY) === '1' ? '0' : '1'); } catch (e) {}
+      apply();
+    });
+    apply();
+  })();
+  </script>
+  {% endif %}
   {% if show_rules or section_task_groups_rules_html or section_tutorial_html or show_palindrome_rules or section_rules_type or task_group.rules.html %}
   <button type="button" class="new-rules-trigger" aria-label="{% ui "Правила" %}" data-tooltip="{% ui "Правила" %}" data-rules-open><i class="ph ph-question" aria-hidden="true"></i></button>
   {% endif %}

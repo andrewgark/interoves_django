@@ -676,6 +676,9 @@ class GameTaskGroupProgressTests(TestCase):
         self.assertIn('data-fully-solved="1"', html)
         self.assertIn('🟩🟩', html)
         self.assertNotIn('/salad/progress/', html)
+        # The salad's answers are its board: no answer pills, no toggle for them.
+        self.assertNotIn('new-task__answer', html)
+        self.assertNotIn('data-hide-answers-toggle', html)
 
         attach_anon_cookie(self.client, 'different-salad-actor')
         other_response = self.client.get('/salad/')

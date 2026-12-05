@@ -436,6 +436,23 @@ class PublicPagesTests(TestCase):
         self.assertContains(page, 'data-share-copy-image')
 
 
+    def test_month_list_shows_the_answer_of_a_solved_day_only(self):
+        _advent_game(start='2020-12-01T00:00:00+03:00')
+        solved = _advent_day(1, answers='ёлка')
+        _advent_day(2, answers='шарик')
+        task = Task.objects.get(task_group_id=solved['task_group_id'])
+        client = Client()
+        client.force_login(_user('advent_lister'))
+        self.assertNotContains(client.get('/advent/'), 'new-task__answer"')
+        client.post('/send_attempt/{}/'.format(task.pk), {'text': 'Ёлка', 'game_id': 'advent'})
+        hub = client.get('/advent/')
+        self.assertContains(hub, '<span class="new-task__answer">ёлка</span>', html=False)
+        self.assertNotContains(hub, 'шарик')
+        self.assertContains(hub, 'data-hide-answers-toggle')
+        rows = client.get('/advent/progress/').json()['rows']
+        self.assertEqual(rows['1']['answers'], ['ёлка'])
+        self.assertEqual(rows['2']['answers'], [])
+
     def test_replay_exit_at_the_numbered_address(self):
         _advent_game(start='2020-12-01T00:00:00+03:00')
         item = _advent_day(1, answers='ёлка')

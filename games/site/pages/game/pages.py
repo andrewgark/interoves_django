@@ -14,6 +14,7 @@ from games.daily.ladder.tutorial.ladder import (
     ladder_tutorial_url,
     with_ladder_tutorial_link,
 )
+from games.daily.page.archive_answers import shows_archive_answers
 from games.daily.page.section import (
     MOSCOW,
     WORD_SALAD_GAME_ID,
@@ -576,6 +577,7 @@ def _render_section_game_page(request, game_id):
         'team': team_for_access,
         'show_sections_nav': True,
         'live_next_transition_at': next_daily_content_transition_for_game(game),
+        'archive_answers_toggle': shows_archive_answers(game_id),
         **_project_urls_context(NEW_UI_PROJECT),
         **_section_ui_context(game),
         **task_group_progress_context,

@@ -28,6 +28,7 @@ EN = {
     'Правила': 'Rules',
     'Скрыть': 'Hide',
     'Скрывать решённые': 'Hide solved',
+    'Скрывать ответы': 'Hide answers',
     'Закрыть': 'Close',
     'Все игры': 'All games',
     'Навигация по месяцам': 'Month navigation',

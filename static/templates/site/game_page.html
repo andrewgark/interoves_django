@@ -391,6 +391,22 @@
                 action.textContent = '';
               }
             }
+            var answers = row.answers || [];
+            if (answers.length && !el.querySelector('[data-task-answers]')) {
+              var box = document.createElement('span');
+              box.className = 'new-task__answers';
+              box.setAttribute('data-task-answers', '');
+              answers.forEach(function (text) {
+                var pill = document.createElement('span');
+                pill.className = 'new-task__answer';
+                pill.textContent = text;
+                box.appendChild(pill);
+              });
+              var body = el.querySelector('.new-task__body');
+              var before = body && body.querySelector('.new-task__date');
+              if (before) before.insertAdjacentElement('afterend', box);
+              else if (body) body.insertBefore(box, body.querySelector('[data-progress-meta]'));
+            }
             var meta = el.querySelector('[data-progress-meta]');
             if (meta) {
               var line = '';

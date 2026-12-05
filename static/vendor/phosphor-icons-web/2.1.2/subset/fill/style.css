@@ -422,6 +422,12 @@
 .ph-fill.ph-text-aa:before {
   content: "\e6ee";
 }
+.ph-fill.ph-text-t:before {
+  content: "\e48a";
+}
+.ph-fill.ph-text-t-slash:before {
+  content: "\e488";
+}
 .ph-fill.ph-ticket:before {
   content: "\e490";
 }

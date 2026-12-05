@@ -60,6 +60,9 @@ class DailyGameDefinition:
     # /support console page; default /support/<game_id>/.
     support_path: str = ''
     capabilities: DailyGameCapabilities = DailyGameCapabilities()
+    # The month list shows a solved day's answer under its title. Off where
+    # the answer is the board itself (Лесенка, Салатик).
+    archive_shows_answers: bool = False
     results_adapter_key: str | None = None
     projection_adapter_key: str | None = None
     completion_adapter_key: str | None = None
@@ -196,6 +199,7 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         leaderboard_metric='attempts',
         heavy_payload=True,
         channel_post_key='censorly',
+        archive_shows_answers=True,
     ),
     DailyGameDefinition(
         game_id=ALPHABETTY_SCHEDULE.game_id,
@@ -213,6 +217,7 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         recheck_adapter_key='chain',
         difficulty_adapter_key='alphabetty',
         leaderboard_metric='attempts',
+        archive_shows_answers=True,
     ),
     DailyGameDefinition(
         game_id=ADVENT_SCHEDULE.game_id,
@@ -229,6 +234,7 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         completion_adapter_key='standard',
         recheck_adapter_key='chain',
         channel_post_key='advent',
+        archive_shows_answers=True,
     ),
     DailyGameDefinition(
         game_id=CRYPTIC_SCHEDULE.game_id,
@@ -243,6 +249,7 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         projection_adapter_key='attempts_info',
         completion_adapter_key='standard',
         recheck_adapter_key='chain',
+        archive_shows_answers=True,
     ),
 ))
 
