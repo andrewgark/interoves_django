@@ -309,12 +309,18 @@ def bulk_actor_task_progress(
             game=game,
             include_other_games=include_other_games,
         )
+    from games.daily.registry import MECHANICS_SINGLE_ANSWER, get_daily_game
+
+    definition = get_daily_game(getattr(game, "id", None))
+    single_answer = definition is not None and definition.mechanics == MECHANICS_SINGLE_ANSWER
     solved: Set[int] = set()
     for t in tasks:
         pts, _has_any, best_status = pts_map.get(t.id, (0.0, False, None))
         # Raddle: «решено» = все слова закрыты (status Ok), даже если очки < max
         # из‑за подсказок (🟨/🟥). Иначе на странице секции пропадают квадраты и зелёная подсветка.
-        if getattr(t, "task_type", None) == "raddle" and best_status == "Ok":
+        # Адвент и криптики так же: ответ принят — день решён, даже с подсказками
+        # или после «Сдаться» на 0 баллов (games.gameplay.give_up).
+        if best_status == "Ok" and (single_answer or getattr(t, "task_type", None) == "raddle"):
             solved.add(t.id)
             continue
         # get_results_max_points() parses replacements_lines text (~60ms/task on prod).

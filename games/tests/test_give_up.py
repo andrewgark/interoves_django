@@ -9,6 +9,7 @@ from games.daily.catalog.advent import ADVENT_GAME_ID
 from games.daily.catalog.cryptic import CRYPTIC_GAME_ID
 from games.gameplay.give_up import GIVE_UP_DESC
 from games.models import Attempt, GameTaskGroup, Hint, Task
+from games.sections.paths import section_progress_path
 from games.tests.test_advent import _advent_day, _advent_game, _cryptic_game, _user
 from games.tests.test_cryptic_hints import CLUE, FORMULA, MARKUP
 
@@ -18,6 +19,11 @@ def _points(client, page, task, link_id):
     return Attempt.manager.get_attempts_info(
         team=None, user=page.wsgi_request.user, task=task, mode='general', game=game,
     ).get_result_points()
+
+
+def _archive_row(client, game_id, number='1'):
+    """Карточка дня в списке заданий раздела (заливка, «ок»)."""
+    return client.get(section_progress_path(game_id)).json()['rows'][number]
 
 
 class CrypticGiveUpTests(TestCase):
@@ -68,6 +74,21 @@ class CrypticGiveUpTests(TestCase):
         # Нажатие ещё раз ничего не меняет.
         self.assertEqual(self._give_up()['status'], 'give_up_unavailable')
 
+    def test_archive_card_of_a_given_up_day_is_solved(self):
+        self._hint('1')
+        self._hint('2')
+        self._give_up()
+        row = _archive_row(self.client, CRYPTIC_GAME_ID)
+        self.assertTrue(row['is_fully_solved'])
+        self.assertEqual(row['row_class'], 'new-task--solved')
+
+    def test_archive_card_of_a_solve_with_hints_is_solved(self):
+        self._hint('1')
+        self.client.post('/send_attempt/{}/'.format(self.task.pk), {'text': 'ЖЕМЧУЖИНА', 'game_id': 'cryptic'})
+        row = _archive_row(self.client, CRYPTIC_GAME_ID)
+        self.assertTrue(row['is_fully_solved'])
+        self.assertEqual(row['row_class'], 'new-task--solved')
+
     def test_console_resave_keeps_the_give_up_penalty(self):
         self._hint('1')
         self._hint('2')
@@ -102,6 +123,7 @@ class AdventGiveUpTests(TestCase):
         page = self.client.get('/advent/1/')
         self.assertContains(page, '🏳️ Gave up')
         self.assertEqual(_points(self.client, page, self.task, self.item['link_id']), 0)
+        self.assertEqual(_archive_row(self.client, ADVENT_GAME_ID)['row_class'], 'new-task--solved')
 
     def test_give_up_after_all_hints(self):
         self._set_hints('<p>первая</p>', '<p>вторая</p>')
