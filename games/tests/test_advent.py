@@ -76,6 +76,12 @@ def _user(username, *, group=None, **extra):
     return user
 
 
+def _english(client):
+    """A visitor who chose English (the hunt is Russian until one does)."""
+    client.cookies['interoves_lang'] = 'en'
+    return client
+
+
 def _post(client, name, body, *args):
     return client.post(
         reverse(name, args=args), data=json.dumps(body), content_type='application/json',
@@ -326,7 +332,7 @@ class PuzzlehuntCheckerTests(TestCase):
         _advent_game(start='2020-12-01T00:00:00+03:00')
         item = _advent_day(1, answers='снеговик', keep_going='снег')
         task = Task.objects.get(task_group_id=item['task_group_id'])
-        client = Client()
+        client = _english(Client())
         client.force_login(_user('advent_keep_going'))
         response = client.post('/send_attempt/{}/'.format(task.pk), {'text': 'Снег', 'game_id': 'advent'})
         self.assertEqual(response.status_code, 200, response.content)
@@ -424,7 +430,7 @@ class PublicPagesTests(TestCase):
         _advent_game(start='2020-12-01T00:00:00+03:00')
         item = _advent_day(1, answers='ёлка')
         task = Task.objects.get(task_group_id=item['task_group_id'])
-        client = Client()
+        client = _english(Client())
         client.force_login(_user('advent_solver'))
         client.post('/send_attempt/{}/'.format(task.pk), {'text': 'Ёлка', 'game_id': 'advent'})
         page = client.get('/advent/1/')
@@ -470,7 +476,7 @@ class PublicPagesTests(TestCase):
 
 
 class EnglishInterfaceTests(TestCase):
-    """The hunt shows an English interface; the other sections stay Russian."""
+    """The hunt has an English interface for a visitor who chose it; the other sections stay Russian."""
 
     def test_ui_falls_back_to_russian_without_a_translation(self):
         from games.site.ui_copy import ui
@@ -484,7 +490,7 @@ class EnglishInterfaceTests(TestCase):
         _advent_game(start='2020-12-01T00:00:00+03:00')
         item = _advent_day(1, answers='ёлка')
         task = Task.objects.get(task_group_id=item['task_group_id'])
-        client = Client()
+        client = _english(Client())
         client.force_login(_user('advent_english'))
         hub = client.get('/advent/')
         self.assertContains(hub, '<html lang="en" data-ui-lang="en"')
@@ -512,7 +518,7 @@ class EnglishInterfaceTests(TestCase):
 
     def test_cryptic_hub_stays_russian(self):
         _cryptic_game(start='2020-12-04T00:00:00+03:00')
-        client = Client()
+        client = _english(Client())
         client.force_login(_user('cryptic_russian'))
         hub = client.get('/cryptic/')
         self.assertContains(hub, '<html lang="ru" data-ui-lang="ru"')
@@ -521,7 +527,7 @@ class EnglishInterfaceTests(TestCase):
 
 
 class UiLanguagePreferenceTests(TestCase):
-    """?lang= and the cookie choose the interface language across the whole site."""
+    """Russian unless the visitor chose English; English exists only in the hunt."""
 
     def setUp(self):
         from allauth.socialaccount.models import SocialApp
@@ -545,10 +551,11 @@ class UiLanguagePreferenceTests(TestCase):
         self.assertIn('no-store', response['Cache-Control'])
 
     def test_switch_links_keep_a_local_next_and_drop_an_outside_one(self):
-        local = Client().get('/', {'next': '/x/'})
-        self.assertContains(local, 'href="/?next=%2Fx%2F&amp;lang=en"')
-        outside = Client().get('/', {'next': 'https://evil.com/', 'page': '2'})
-        self.assertContains(outside, 'href="/?page=2&amp;lang=en"')
+        _advent_game(start='2020-12-01T00:00:00+03:00')
+        local = Client().get('/advent/', {'next': '/x/'})
+        self.assertContains(local, 'href="/advent/?next=%2Fx%2F&amp;lang=en"')
+        outside = Client().get('/advent/', {'next': 'https://evil.com/', 'page': '2'})
+        self.assertContains(outside, 'href="/advent/?page=2&amp;lang=en"')
         self.assertNotContains(outside, 'evil.com%2F&amp;lang=')
 
     def test_unknown_lang_is_ignored(self):
@@ -556,43 +563,53 @@ class UiLanguagePreferenceTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('interoves_lang', response.cookies)
 
-    def test_english_choice_follows_the_visitor_to_the_home_page_and_menu(self):
-        client = Client()
-        client.get('/', {'lang': 'en'})
-        home = client.get('/')
-        self.assertContains(home, '<html lang="en" data-ui-lang="en"')
-        self.assertContains(home, 'aria-label="Main menu"')
-        self.assertContains(home, '>About</a>')
-        self.assertNotContains(home, '>О нас</a>')
-        self.assertContains(home, 'href="/?lang=ru"')
-        self.assertIn('Cookie', home['Vary'])
-
-    def test_russian_site_has_a_switch_to_english(self):
-        home = Client().get('/')
-        self.assertContains(home, '<html lang="ru" data-ui-lang="ru"')
-        self.assertContains(home, '>О нас</a>')
-        self.assertContains(home, 'href="/?lang=en"')
-        self.assertContains(home, 'img/icons/flag-ru.svg')
-        self.assertContains(home, 'img/icons/flag-gb.svg')
-        self.assertNotContains(home, '>RU<')
-
-    def test_english_choice_applies_to_other_sections(self):
-        _cryptic_game(start='2020-12-04T00:00:00+03:00')
-        client = Client()
-        client.get('/', {'lang': 'en'})
-        hub = client.get('/cryptic/')
-        self.assertContains(hub, '<html lang="en" data-ui-lang="en"')
-        self.assertContains(hub, 'Hide solved')
-
-    def test_russian_choice_overrides_the_hunt_default(self):
+    def test_hunt_is_russian_by_default_whatever_the_browser_language(self):
         _advent_game(start='2020-12-01T00:00:00+03:00')
-        _advent_day(1, answers='ёлка')
-        client = Client()
-        self.assertContains(client.get('/advent/'), '<html lang="en" data-ui-lang="en"')
-        client.get('/advent/', {'lang': 'ru'})
+        _advent_day(1, answers='snow')
+        client = Client(HTTP_ACCEPT_LANGUAGE='en-US,en;q=0.9')
+        for url in ('/advent/', '/advent/1/', '/advent/results/'):
+            page = client.get(url)
+            self.assertContains(page, '<html lang="ru" data-ui-lang="ru"')
+            self.assertNotIn('interoves_lang', page.cookies)
         hub = client.get('/advent/')
-        self.assertContains(hub, '<html lang="ru" data-ui-lang="ru"')
+        self.assertContains(hub, 'Скрывать решённые')
         self.assertContains(hub, 'href="/advent/?lang=en"')
+        self.assertContains(hub, 'img/icons/flag-gb.svg')
+
+    def test_english_link_switches_the_hunt_and_the_choice_is_remembered(self):
+        _advent_game(start='2020-12-01T00:00:00+03:00')
+        _advent_day(1, answers='snow')
+        client = Client()
+        response = client.get('/advent/1/', {'lang': 'en'})
+        self.assertRedirects(response, '/advent/1/', fetch_redirect_response=False)
+        for url in ('/advent/', '/advent/1/', '/advent/results/'):
+            self.assertContains(client.get(url), '<html lang="en" data-ui-lang="en"')
+        hub = client.get('/advent/')
+        self.assertContains(hub, 'Hide solved')
+        self.assertContains(hub, 'href="/advent/?lang=ru"')
+        self.assertIn('Cookie', hub['Vary'])
+        client.get('/advent/', {'lang': 'ru'})
+        self.assertContains(client.get('/advent/'), '<html lang="ru" data-ui-lang="ru"')
+
+    def test_english_choice_leaves_the_rest_of_the_site_russian_without_a_switch(self):
+        _cryptic_game(start='2020-12-04T00:00:00+03:00')
+        client = _english(Client())
+        for url in ('/', '/cryptic/'):
+            page = client.get(url)
+            self.assertContains(page, '<html lang="ru" data-ui-lang="ru"')
+            self.assertNotContains(page, 'class="new-lang-pop')
+        self.assertContains(client.get('/'), '>О нас</a>')
+        self.assertContains(client.get('/cryptic/'), 'Скрывать решённые')
+
+    def test_answer_fetched_without_the_game_in_the_url_follows_the_page(self):
+        _advent_game(start='2020-12-01T00:00:00+03:00')
+        item = _advent_day(1, answers='snow')
+        task = Task.objects.get(task_group_id=item['task_group_id'])
+        client = _english(Client())
+        client.force_login(_user('advent_answer_language'))
+        body = client.post('/send_attempt/{}/'.format(task.pk), {'text': 'snow', 'game_id': 'advent'}).content.decode()
+        self.assertIn('Answer:', body)
+        self.assertNotIn('Ответ:', body)
 
     def test_post_with_lang_param_is_not_redirected(self):
         response = Client().post('/send_attempt/1/?lang=en', {'text': 'x'})

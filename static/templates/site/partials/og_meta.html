@@ -1,11 +1,11 @@
 {% comment %}Link preview tags. Context: og = {title, description, url, image} (absolute URLs);
 an empty og.title falls back to the page title.{% endcomment %}
 <meta property="og:type" content="website">
-<meta property="og:locale" content="ru_RU">
+<meta property="og:locale" content="{% if ui_lang == 'en' %}en_GB{% else %}ru_RU{% endif %}">
 <meta property="og:site_name" content="Inter Oves">
 <meta property="og:title" content="{% if og.title %}{{ og.title }}{% else %}{{ page_title|default:"Interoves" }} — Inter Oves{% endif %}">
-<meta property="og:description" content="{{ og.description }}">
+<meta property="og:description" content="{% ui og.description %}">
 <meta property="og:url" content="{{ og.url }}">
 <meta property="og:image" content="{{ og.image }}">
 <meta name="twitter:card" content="summary">
-<meta name="description" content="{{ og.description }}">
+<meta name="description" content="{% ui og.description %}">

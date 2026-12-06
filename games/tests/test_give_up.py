@@ -10,7 +10,7 @@ from games.daily.catalog.cryptic import CRYPTIC_GAME_ID
 from games.gameplay.give_up import GIVE_UP_DESC
 from games.models import Attempt, GameTaskGroup, Hint, Task
 from games.sections.paths import section_progress_path
-from games.tests.test_advent import _advent_day, _advent_game, _cryptic_game, _user
+from games.tests.test_advent import _advent_day, _advent_game, _cryptic_game, _english, _user
 from games.tests.test_cryptic_hints import CLUE, FORMULA, MARKUP
 
 
@@ -106,7 +106,7 @@ class AdventGiveUpTests(TestCase):
         self.console = console_for(ADVENT_GAME_ID)
         self.item = _advent_day(1, answers='секрет\nтайна', keep_going='почти')
         self.task = Task.objects.get(task_group_id=self.item['task_group_id'])
-        self.client = Client()
+        self.client = _english(Client())
         self.client.force_login(_user('advent_quitter'))
 
     def _set_hints(self, *hints):
@@ -195,7 +195,7 @@ class RecheckAfterAnswerChangeTests(TestCase):
         console = console_for(ADVENT_GAME_ID)
         item = _advent_day(1, answers='старый')
         task = Task.objects.get(task_group_id=item['task_group_id'])
-        quitter, guesser = Client(), Client()
+        quitter, guesser = _english(Client()), Client()
         quitter.force_login(_user('advent_recheck_quitter'))
         guesser.force_login(_user('advent_recheck_guesser'))
         guesser.post('/send_attempt/{}/'.format(task.pk), {'text': 'старый', 'game_id': 'advent'})

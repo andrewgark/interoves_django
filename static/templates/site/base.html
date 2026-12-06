@@ -476,25 +476,26 @@
     <div class="new-rules-overlay" data-migrate-close></div>
     <div class="new-rules-modal__box pal-card">
       <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-migrate-close><i class="ph ph-x" aria-hidden="true"></i></button>
-      <h2 id="new-migrate-title" class="pal-title">Перенести игру с этого устройства?</h2>
+      <h2 id="new-migrate-title" class="pal-title">{% ui "Перенести игру с этого устройства?" %}</h2>
       <p class="pal-lead" data-migrate-lead>
-        На этом устройстве есть ответы без входа. Перенести их в текущий профиль?
+        {% ui "На этом устройстве есть ответы без входа. Перенести их в текущий профиль?" %}
       </p>
       <p class="new-field-error" data-migrate-error hidden></p>
       <div data-migrate-progress hidden aria-live="polite">
-        <p class="pal-lead" data-migrate-progress-label>Подготавливаем перенос…</p>
+        <p class="pal-lead" data-migrate-progress-label>{% ui "Подготавливаем перенос…" %}</p>
         <progress class="new-audio-progress" data-migrate-progress-bar value="0" max="1"></progress>
-        <p class="pal-lead" data-migrate-background hidden>Можно закрыть эту страницу — перенос продолжится автоматически.</p>
+        <p class="pal-lead" data-migrate-background hidden>{% ui "Можно закрыть эту страницу — перенос продолжится автоматически." %}</p>
       </div>
       <div class="new-rules-modal__actions new-rules-modal__actions--flush">
-        <button type="button" class="new-btn" data-migrate-confirm>Перенести</button>
-        <button type="button" class="new-btn new-btn--text" data-migrate-close>Напомнить через 3 дня</button>
-        <button type="button" class="new-btn new-btn--ghost" data-migrate-separate>Оставить отдельно</button>
+        <button type="button" class="new-btn" data-migrate-confirm>{% ui "Перенести" %}</button>
+        <button type="button" class="new-btn new-btn--text" data-migrate-close>{% ui "Напомнить через 3 дня" %}</button>
+        <button type="button" class="new-btn new-btn--ghost" data-migrate-separate>{% ui "Оставить отдельно" %}</button>
       </div>
     </div>
   </div>
   <script>
   (function () {
+    var T = window.interovesUi ? window.interovesUi.t : function (text) { return text; };
     function getAnonKey() {
       try {
         var m = document.cookie.match(/(?:^|;\s*)interoves_browser=([^;]+)/);
@@ -665,18 +666,18 @@
           if (!data.job) throw new Error('missing_job');
           if (error) { error.hidden = true; error.textContent = ''; }
           if (progress) progress.hidden = false;
-          if (btn) { btn.disabled = true; btn.textContent = 'Переносим…'; }
+          if (btn) { btn.disabled = true; btn.textContent = T('Переносим…'); }
           pollJob(data.job.id);
         }).catch(function (error) {
           if (error && error.httpStatus === 404) {
             clearMergeJobId();
             activeJobId = null;
           }
-          showError('Не удалось повторно запустить перенос. Попробуйте позже.');
+          showError(T('Не удалось повторно запустить перенос. Попробуйте позже.'));
         });
         return;
       }
-      if (btn) { btn.disabled = true; btn.textContent = 'Переносим…'; }
+      if (btn) { btn.disabled = true; btn.textContent = T('Переносим…'); }
       if (error) { error.hidden = true; error.textContent = ''; }
       if (progress) progress.hidden = false;
       if (backgroundNote) backgroundNote.hidden = false;
@@ -687,24 +688,24 @@
 
       function renderJob(job) {
         var stage = job.stage || 'analyzing';
-        var label = 'Подготавливаем перенос…';
+        var label = T('Подготавливаем перенос…');
         if (stage === 'moving') {
-          label = 'Переносим посылки: ' + formatNumber(job.moved_submissions) + ' из ' + formatNumber(job.total_submissions);
+          label = T('Переносим посылки: ') + formatNumber(job.moved_submissions) + T(' из ') + formatNumber(job.total_submissions);
         } else if (stage === 'reconciling') {
-          label = 'Проверяем прогресс: ' + formatNumber(job.completed_reconciliation_units) + ' из ' + formatNumber(job.total_reconciliation_units);
+          label = T('Проверяем прогресс: ') + formatNumber(job.completed_reconciliation_units) + T(' из ') + formatNumber(job.total_reconciliation_units);
         } else if (stage === 'finalizing') {
-          label = 'Сохраняем результат…';
+          label = T('Сохраняем результат…');
         }
-        if (job.status === 'completed') label = 'Перенос завершён.';
+        if (job.status === 'completed') label = T('Перенос завершён.');
         if (progressBar) progressBar.value = Math.max(0, Math.min(1, Number(job.progress || 0) / 100));
         if (progressLabel) progressLabel.textContent = label;
         if (backgroundNote) backgroundNote.hidden = false;
       }
 
       function showError(message) {
-        if (btn) { btn.disabled = false; btn.textContent = 'Повторить'; }
+        if (btn) { btn.disabled = false; btn.textContent = T('Повторить'); }
         if (error) {
-          error.textContent = message || 'Не удалось перенести прогресс. Попробуем продолжить позже.';
+          error.textContent = message || T('Не удалось перенести прогресс. Попробуем продолжить позже.');
           error.hidden = false;
         }
         if (progress) progress.hidden = true;
@@ -729,7 +730,7 @@
           }
           if (job.status === 'failed') {
             if (mergePollLease) mergePollLease.release();
-            showError('Не удалось полностью перенести прогресс. Попробуйте запустить перенос ещё раз.');
+            showError(T('Не удалось полностью перенести прогресс. Попробуйте запустить перенос ещё раз.'));
             return;
           }
           setTimeout(function () { pollJob(id); }, 1500);
@@ -769,7 +770,7 @@
           renderJob(data.job);
           pollJob(data.job.id);
         }).catch(function () {
-          showError('Не удалось запустить перенос. Попробуйте ещё раз.');
+          showError(T('Не удалось запустить перенос. Попробуйте ещё раз.'));
         });
     }
     document.querySelectorAll('[data-migrate-close]').forEach(function (el) {
@@ -810,11 +811,11 @@
         if (progress) progress.hidden = false;
         if (backgroundNote) backgroundNote.hidden = false;
         function update(jobData) {
-          var label = 'Подготавливаем перенос…';
-          if (jobData.stage === 'moving') label = 'Переносим посылки: ' + Number(jobData.moved_submissions || 0).toLocaleString('ru-RU') + ' из ' + Number(jobData.total_submissions || 0).toLocaleString('ru-RU');
-          if (jobData.stage === 'reconciling') label = 'Проверяем прогресс: ' + Number(jobData.completed_reconciliation_units || 0).toLocaleString('ru-RU') + ' из ' + Number(jobData.total_reconciliation_units || 0).toLocaleString('ru-RU');
-          if (jobData.stage === 'finalizing') label = 'Сохраняем результат…';
-          if (jobData.status === 'completed') label = 'Перенос завершён.';
+          var label = T('Подготавливаем перенос…');
+          if (jobData.stage === 'moving') label = T('Переносим посылки: ') + Number(jobData.moved_submissions || 0).toLocaleString('ru-RU') + T(' из ') + Number(jobData.total_submissions || 0).toLocaleString('ru-RU');
+          if (jobData.stage === 'reconciling') label = T('Проверяем прогресс: ') + Number(jobData.completed_reconciliation_units || 0).toLocaleString('ru-RU') + T(' из ') + Number(jobData.total_reconciliation_units || 0).toLocaleString('ru-RU');
+          if (jobData.stage === 'finalizing') label = T('Сохраняем результат…');
+          if (jobData.status === 'completed') label = T('Перенос завершён.');
           if (progressLabel) progressLabel.textContent = label;
           if (progressBar) progressBar.value = Math.max(0, Math.min(1, Number(jobData.progress || 0) / 100));
         }
@@ -838,9 +839,9 @@
               activeJobId = jobData.id;
               var retryButton = modal.querySelector('[data-migrate-confirm]');
               var retryError = modal.querySelector('[data-migrate-error]');
-              if (retryButton) { retryButton.disabled = false; retryButton.textContent = 'Повторить'; }
+              if (retryButton) { retryButton.disabled = false; retryButton.textContent = T('Повторить'); }
               if (retryError) {
-                retryError.textContent = 'Не удалось полностью перенести прогресс. Попробуйте ещё раз.';
+                retryError.textContent = T('Не удалось полностью перенести прогресс. Попробуйте ещё раз.');
                 retryError.hidden = false;
               }
               return;
@@ -887,16 +888,16 @@
           lead.textContent = '';
           var counts = data.counts || {};
           var parts = [];
-          if (counts.attempts) parts.push('попыток: ' + counts.attempts);
-          if (counts.hints) parts.push('подсказок: ' + counts.hints);
-          if (counts.likes) parts.push('реакций: ' + counts.likes);
-          if (counts.completed_games) parts.push('завершённых игр: ' + counts.completed_games);
-          lead.appendChild(document.createTextNode('На этом устройстве есть ответы без входа' + (parts.length ? ' (' + parts.join(', ') + ')' : '') + '. Перенести их в текущий профиль'));
+          if (counts.attempts) parts.push(T('попыток: ') + counts.attempts);
+          if (counts.hints) parts.push(T('подсказок: ') + counts.hints);
+          if (counts.likes) parts.push(T('реакций: ') + counts.likes);
+          if (counts.completed_games) parts.push(T('завершённых игр: ') + counts.completed_games);
+          lead.appendChild(document.createTextNode(T('На этом устройстве есть ответы без входа') + (parts.length ? ' (' + parts.join(', ') + ')' : '') + T('. Перенести их в текущий профиль')));
           if (data.example_url) {
-            lead.appendChild(document.createTextNode(' — например, из раздела '));
+            lead.appendChild(document.createTextNode(T(' — например, из раздела ')));
             var a = document.createElement('a');
             a.href = data.example_url;
-            a.textContent = data.example_label || 'вот это';
+            a.textContent = data.example_label || T('вот это');
             lead.appendChild(a);
           }
           lead.appendChild(document.createTextNode('?'));
@@ -911,11 +912,11 @@
     <div class="new-rules-overlay" data-audio-close></div>
     <div class="new-rules-modal__box pal-card">
       <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-audio-close><i class="ph ph-x" aria-hidden="true"></i></button>
-      <h2 id="new-audio-title" class="pal-title">Аудио</h2>
+      <h2 id="new-audio-title" class="pal-title">{% ui "Аудио" %}</h2>
       <div class="new-login-hint new-audio-modal__title" data-audio-track-title>—</div>
       <audio id="new-audio-el" preload="metadata"></audio>
       <div class="new-audio-controls">
-        <button type="button" class="new-btn new-btn--icon" data-audio-toggle data-tooltip="Воспроизвести / пауза" aria-label="Воспроизвести или пауза"><i class="ph ph-play" data-audio-toggle-icon aria-hidden="true"></i></button>
+        <button type="button" class="new-btn new-btn--icon" data-audio-toggle data-tooltip="{% ui "Воспроизвести / пауза" %}" aria-label="{% ui "Воспроизвести или пауза" %}"><i class="ph ph-play" data-audio-toggle-icon aria-hidden="true"></i></button>
         <div class="new-login-hint new-audio-controls__time">
           <span data-audio-now>0:00</span>
           <span class="new-audio-controls__sep">/</span>
@@ -1288,11 +1289,11 @@
 
     function flashCopied(btn) {
       if (!btn || btn.getAttribute('data-copy-flashing') === '1') return;
-      var label = btn.getAttribute('data-copy-label') || btn.textContent || 'Скопировать';
+      var label = btn.getAttribute('data-copy-label') || btn.textContent || window.interovesUi.t('Скопировать');
       btn.setAttribute('data-copy-flashing', '1');
       btn.classList.add('is-copied');
       if (!btn.getAttribute('data-copy-label')) btn.setAttribute('data-copy-label', label);
-      btn.textContent = 'Скопировано';
+      btn.textContent = window.interovesUi.t('Скопировано');
       window.setTimeout(function () {
         btn.textContent = btn.getAttribute('data-copy-label') || label;
         btn.classList.remove('is-copied');
@@ -1406,7 +1407,7 @@
       try { audio.pause(); } catch (e) {}
       audio.currentTime = 0;
       audio.src = url || '';
-      if (titleEl) titleEl.textContent = t || 'Аудио';
+      if (titleEl) titleEl.textContent = t || window.interovesUi.t('Аудио');
       if (nowEl) nowEl.textContent = '0:00';
       if (durEl) durEl.textContent = '0:00';
       if (prog) prog.value = 0;
@@ -1484,7 +1485,7 @@
       var url = btn.getAttribute('audio-url') || btn.getAttribute('data-audio-url') || '';
       if (!url) return;
       e.preventDefault();
-      var t = btn.getAttribute('audio-title') || btn.getAttribute('data-audio-title') || btn.textContent || 'Аудио';
+      var t = btn.getAttribute('audio-title') || btn.getAttribute('data-audio-title') || btn.textContent || window.interovesUi.t('Аудио');
       openAudio(url, String(t || '').trim());
     }, true);
   })();

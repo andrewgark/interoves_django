@@ -1,5 +1,7 @@
 {% load static %}
-{# Compact language menu, same shape as the theme menu: the current flag, then the two choices. #}
+{# Compact language menu, same shape as the theme menu: the current flag, then the two choices.
+   Only on pages that have an English version (ui_copy.ENGLISH_GAME_IDS); the rest of the site is Russian. #}
+{% if ui_lang_switchable %}
 <div class="new-lang-pop{% if extra_class %} {{ extra_class }}{% endif %}" data-lang-pop>
   <button type="button" class="new-nav__quick new-lang-pop__toggle" data-lang-pop-toggle
           aria-label="{% if ui_lang == 'en' %}English{% else %}Русский{% endif %}"
@@ -15,3 +17,4 @@
     </a>
   </div>
 </div>
+{% endif %}

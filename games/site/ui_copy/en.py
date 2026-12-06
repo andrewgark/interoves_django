@@ -388,4 +388,32 @@ EN = {
     'Создать свою Алфавитку': 'Create your own Alphabetty',
     'Создать свою Лесенку': 'Create your own Ladder',
     'Создать свою Цензурку': 'Create your own Censorly',
+
+    # Shared modals in the page shell (audio, moving guest answers) and the row-confirm modal
+    'Аудио': 'Audio',
+    'Воспроизвести / пауза': 'Play / pause',
+    'Воспроизвести или пауза': 'Play or pause',
+    'Перенести игру с этого устройства?': 'Move your progress from this device?',
+    'На этом устройстве есть ответы без входа. Перенести их в текущий профиль?':
+        'This device has answers sent without signing in. Move them to your profile?',
+    'Подготавливаем перенос…': 'Getting ready…',
+    'Можно закрыть эту страницу — перенос продолжится автоматически.':
+        'You can close this page: the move will carry on by itself.',
+    'Перенести': 'Move',
+    'Напомнить через 3 дня': 'Remind me in 3 days',
+    'Оставить отдельно': 'Keep them separate',
+    'Сейчас будет отправлена': 'This sends',
+    'вся строка целиком': 'the whole row',
+    '. Если заполнены не все поля, пустые уйдут как пустые ответы. Продолжить?':
+        '. Empty fields are sent as empty answers. Continue?',
+    'Будет отправлено:': 'To be sent:',
+    'Больше не показывать': "Don't show again",
+    # Streak flame next to a solved day
+    'Решено позже, чем засчитывается в серию (36 часов, в Клубе — 84)':
+        'Solved too late to count for the streak (36 hours, 84 in the Club)',
+    'Решено вовремя, серия продолжается': 'Solved in time, the streak goes on',
+    'Решено вовремя для серии': 'Solved in time for the streak',
+    # Link preview of the hunt (meta description)
+    'Новогодний puzzle hunt: сложные головоломки, в которых можно пользоваться интернетом.':
+        'A New Year puzzle hunt: hard puzzles where you may use the internet.',
 }

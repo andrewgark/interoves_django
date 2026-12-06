@@ -6,8 +6,9 @@ choice follows the visitor to every page. The cookie is scoped to the shared
 parent domain, so interoves.com and ru.interoves.com agree.
 
 While a request runs, the choice is exposed through
-``games.site.ui_copy.ui_lang_for_game`` and wins over a game's default
-language (the New Year Hunt is English for everyone who has not chosen).
+``games.site.ui_copy.ui_lang_for_game``: it takes effect only on pages that
+have an English version (the New Year Hunt); without a choice every page is
+Russian. The browser's Accept-Language is deliberately ignored.
 """
 
 from __future__ import annotations
@@ -18,14 +19,19 @@ from django.utils.cache import patch_vary_headers
 
 from games.site.http.middleware.shared_cookies import shared_cookie_domain
 from games.site.ui_copy import (
+    LANG_RU,
     UI_LANG_COOKIE,
     UI_LANG_PARAM,
     UI_LANGUAGES,
     reset_ui_language_preference,
+    reset_ui_page_lang,
     set_ui_language_preference,
+    set_ui_page_lang,
+    ui_lang_for_game,
 )
 
 COOKIE_MAX_AGE = 365 * 24 * 60 * 60
+_FORM_CONTENT_TYPES = ('application/x-www-form-urlencoded', 'multipart/form-data')
 
 
 def _clean_url(request) -> str:
@@ -66,10 +72,34 @@ class UiLanguageMiddleware:
         preference = remembered
         request.ui_language_preference = preference
         token = set_ui_language_preference(preference)
+        page_token = set_ui_page_lang(LANG_RU)
         try:
             response = self.get_response(request)
         finally:
+            reset_ui_page_lang(page_token)
             reset_ui_language_preference(token)
         if preference:
             patch_vary_headers(response, ('Cookie',))
         return response
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        game_id = _request_game_id(request, view_kwargs)
+        request.ui_game_id = game_id
+        set_ui_page_lang(ui_lang_for_game(game_id))
+        return None
+
+
+def _request_game_id(request, view_kwargs):
+    """The game a request belongs to: the URL's, else the ``game_id`` the page's scripts send.
+
+    An answer, a hint or the answer modal is fetched from a URL without the
+    game in it; its HTML must come in the language of the page that asked.
+    """
+    game_id = view_kwargs.get('game_id')
+    if game_id:
+        return game_id
+    game_id = request.GET.get('game_id')
+    # A form post only: CsrfViewMiddleware parses those anyway, and a JSON body stays unread.
+    if not game_id and request.method == 'POST' and request.content_type in _FORM_CONTENT_TYPES:
+        game_id = request.POST.get('game_id')
+    return game_id or None

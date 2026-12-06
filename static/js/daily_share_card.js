@@ -326,8 +326,9 @@
     y += headlineLines.length * 70 + 28;
     y = achievementPills(payload, y, parts);
     var metadata = [];
-    if (payload.theme) metadata.push('Тема: ' + payload.theme);
-    if (payload.author) metadata.push('Автор: ' + payload.author);
+    var english = (payload.locale || 'ru') === 'en';
+    if (payload.theme) metadata.push((english ? 'Theme: ' : 'Тема: ') + payload.theme);
+    if (payload.author) metadata.push((english ? 'Author: ' : 'Автор: ') + payload.author);
     if (payload.intro) metadata.push(payload.intro);
     metadata.forEach(function (text) {
       var lines = wrapText(text, 42).slice(0, 4);

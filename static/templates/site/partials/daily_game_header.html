@@ -33,5 +33,5 @@
     </div>
   </div>
   {% firstof tagline section_tagline game.theme as page_tagline %}
-  {% if page_tagline %}<p class="new-daily-game-header__description">{{ page_tagline }}</p>{% endif %}
+  {% if page_tagline %}<p class="new-daily-game-header__description">{% ui page_tagline %}</p>{% endif %}
 </div>

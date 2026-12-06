@@ -57,7 +57,7 @@
   {% include "site/partials/daily_solve_timer.html" %}
   {% firstof tagline section_tagline game.theme as page_tagline %}
   {% if page_tagline %}
-  <p class="new-login-hint new-theme-line">{{ page_tagline }}</p>
+  <p class="new-login-hint new-theme-line">{% ui page_tagline %}</p>
   {% endif %}
 </div>
 {% if week_task_source_line %}
@@ -265,18 +265,18 @@
   <div class="new-rules-modal__box pal-card">
     <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-repl-line-confirm-close><i class="ph ph-x" aria-hidden="true"></i></button>
     <h2 id="new-repl-line-confirm-title" class="pal-title">{% ui "Отправить строку?" %}</h2>
-    <p class="new-login-hint new-modal-lead">Сейчас будет отправлена <strong>вся строка целиком</strong>. Если заполнены не все поля, пустые уйдут как пустые ответы. Продолжить?</p>
+    <p class="new-login-hint new-modal-lead">{% ui "Сейчас будет отправлена" %} <strong>{% ui "вся строка целиком" %}</strong>{% ui ". Если заполнены не все поля, пустые уйдут как пустые ответы. Продолжить?" %}</p>
     <div id="new-repl-line-confirm-preview-block" class="new-login-hint new-repl-confirm-preview">
-      <span class="new-repl-confirm-preview__label">Будет отправлено:</span>
+      <span class="new-repl-confirm-preview__label">{% ui "Будет отправлено:" %}</span>
       <div id="new-repl-line-confirm-preview" class="new-repl-confirm-preview__text"></div>
     </div>
     <label class="new-repl-line-confirm-dont-show" for="new-repl-line-confirm-dont-show-input">
       <input type="checkbox" id="new-repl-line-confirm-dont-show-input" data-repl-line-confirm-dont-show autocomplete="off" />
-      <span>Больше не показывать</span>
+      <span>{% ui "Больше не показывать" %}</span>
     </label>
     <div class="new-rules-modal__actions">
-      <button type="button" class="new-btn" data-repl-line-confirm-yes>Отправить</button>
-      <button type="button" class="new-btn new-btn--text" data-repl-line-confirm-close>Отмена</button>
+      <button type="button" class="new-btn" data-repl-line-confirm-yes>{% ui "Отправить" %}</button>
+      <button type="button" class="new-btn new-btn--text" data-repl-line-confirm-close>{% ui "Отмена" %}</button>
     </div>
   </div>
 </div>

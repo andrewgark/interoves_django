@@ -7,8 +7,10 @@ from games.models import Attempt, CorporateGameOrder
 
 class AttemptForm(ModelForm):
     def __init__(self, *args, **kwargs):
+        from games.site.ui_copy import ui, ui_page_lang
+
         attrs = {
-            'placeholder': kwargs.get('placeholder', 'Ответ')
+            'placeholder': kwargs.get('placeholder', ui('Ответ', ui_page_lang()))
         }
         if 'placeholder' in kwargs:
             del kwargs['placeholder']

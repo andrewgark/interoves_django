@@ -12,7 +12,7 @@ from games.console.games.simple_daily_sections import console_for
 from games.console.http.constants import ADVENT_CONSOLE_GROUP
 from games.daily.catalog.advent import ADVENT_GAME_ID
 from games.models import Attempt, Game, Hint, HintAttempt, Task
-from games.tests.test_advent import _advent_day, _advent_game, _post, _user
+from games.tests.test_advent import _advent_day, _advent_game, _english, _post, _user
 
 
 def _hint(key, text, *, id=None, desc='', penalty='0.5', requires=()):
@@ -140,7 +140,7 @@ class AdventHintsPlayerTests(TestCase):
             _hint('n2', '<p>Зелёное</p>', penalty='0.5', requires=['n1']),
         ])
         task = Task.objects.get(task_group_id=item['task_group_id'])
-        client = Client()
+        client = _english(Client())
         client.force_login(_user('advent_hint_player'))
         page = client.get('/advent/1/')
         self.assertContains(page, 'Hint #1 (что это)')

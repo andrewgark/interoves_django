@@ -315,8 +315,8 @@
         '</div>';
     } else if (isSingleAnswer(data)) {
       html += '<div class="new-daily-statistics__body">' +
-        section('Распределение попыток', histogram(data.distribution)) +
-        ((data.guesses || []).length ? section('Популярные неверные ответы', '<ul class="new-daily-statistics__list new-daily-statistics__list--guesses">' + popularity(data.guesses) + '</ul>') : '') +
+        section(T('Распределение попыток'), histogram(data.distribution)) +
+        ((data.guesses || []).length ? section(T('Популярные неверные ответы'), '<ul class="new-daily-statistics__list new-daily-statistics__list--guesses">' + popularity(data.guesses) + '</ul>') : '') +
         '</div>';
     } else if (data.kind === 'censorly') {
       html += '<div class="new-daily-statistics__body">' +

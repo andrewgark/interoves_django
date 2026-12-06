@@ -43,6 +43,6 @@
   {% endif %}
   {% firstof tagline section_tagline game.theme as page_tagline %}
   {% if page_tagline %}
-  <p class="new-login-hint new-theme-line">{{ page_tagline }}</p>
+  <p class="new-login-hint new-theme-line">{% ui page_tagline %}</p>
   {% endif %}
 </div>

@@ -9,7 +9,7 @@ from games.console.games.simple_daily_sections import console_for
 from games.daily.catalog.cryptic import CRYPTIC_GAME_ID
 from games.models import Task
 from games.puzzles.core.check_runtime import KEEP_GOING_STATE
-from games.tests.test_advent import _advent_day, _advent_game, _cryptic_game, _user
+from games.tests.test_advent import _advent_day, _advent_game, _cryptic_game, _english, _user
 from games.tests.test_cryptic_hints import CLUE, FORMULA, MARKUP
 
 ANSWER = 'ЖЕМЧУЖИНА'
@@ -87,7 +87,7 @@ class AdventStatisticsTests(TestCase):
         self.task = Task.objects.get(task_group_id=item['task_group_id'])
 
     def _play(self, name, *, guesses=()):
-        client = Client()
+        client = _english(Client())
         client.force_login(_user(name))
         for text in list(guesses) + ['ёлка']:
             client.post('/send_attempt/{}/'.format(self.task.pk), {'text': text, 'game_id': 'advent'})

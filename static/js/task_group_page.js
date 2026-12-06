@@ -1139,7 +1139,7 @@
         if (!data || !data.status) {
           if (msg) {
             msg.style.display = 'block';
-            msg.textContent = 'Ошибка ответа.';
+            msg.textContent = T('Ошибка ответа.');
           }
           return;
         }
@@ -1751,7 +1751,7 @@
 
   function raddleVerdictMessage(verdict, data) {
     if (verdict.messageKey === 'duplicate') return raddleStatusText('duplicate');
-    if (verdict.messageKey === 'bad_response') return 'Ошибка ответа.';
+    if (verdict.messageKey === 'bad_response') return T('Ошибка ответа.');
     if (verdict.messageKey === 'status') return raddleStatusText(data && data.status);
     return '';
   }
@@ -1795,7 +1795,7 @@
       return;
     }
     if (data && data.reload_required) {
-      if (msg) msg.textContent = 'Сессия устарела. Страница будет обновлена.';
+      if (msg) msg.textContent = T('Сессия устарела. Страница будет обновлена.');
       window.setTimeout(function () { window.location.reload(); }, 250);
       return;
     }
@@ -4573,8 +4573,8 @@
       headers: anonFetchHeaders(),
       credentials: 'same-origin',
     }).then(function (r) { return r.json(); })
-      .then(function (data) { openAnswer(data.html || '<div class=\"new-login-hint\">Нет ответа.</div>'); })
-      .catch(function () { openAnswer('<div class=\"new-login-hint\">Не удалось получить ответ.</div>'); });
+      .then(function (data) { openAnswer(data.html || '<div class=\"new-login-hint\">' + T('Нет ответа.') + '</div>'); })
+      .catch(function () { openAnswer('<div class=\"new-login-hint\">' + T('Не удалось получить ответ.') + '</div>'); });
   });
 
   document.addEventListener('click', function (e) {
@@ -4597,8 +4597,8 @@
       headers: anonFetchHeaders(),
       credentials: 'same-origin',
     }).then(function (r) { return r.json(); })
-      .then(function (data) { openAnswer(data.html || '<div class=\"new-login-hint\">Нет ответа.</div>'); })
-      .catch(function () { openAnswer('<div class=\"new-login-hint\">Не удалось получить ответ.</div>'); });
+      .then(function (data) { openAnswer(data.html || '<div class=\"new-login-hint\">' + T('Нет ответа.') + '</div>'); })
+      .catch(function () { openAnswer('<div class=\"new-login-hint\">' + T('Не удалось получить ответ.') + '</div>'); });
   });
 
   document.addEventListener('click', function (e) {
@@ -4621,8 +4621,8 @@
       headers: anonFetchHeaders(),
       credentials: 'same-origin',
     }).then(function (r) { return r.json(); })
-      .then(function (data) { openAnswer(data.html || '<div class=\"new-login-hint\">Нет ответа.</div>'); })
-      .catch(function () { openAnswer('<div class=\"new-login-hint\">Не удалось получить ответ.</div>'); });
+      .then(function (data) { openAnswer(data.html || '<div class=\"new-login-hint\">' + T('Нет ответа.') + '</div>'); })
+      .catch(function () { openAnswer('<div class=\"new-login-hint\">' + T('Не удалось получить ответ.') + '</div>'); });
   });
 
   // ▲▼ votes on tasks: static/js/task_votes.js.

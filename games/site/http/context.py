@@ -262,15 +262,15 @@ def ui_section_games(request):
 def ui_language(request):
     """Interface language of the page and the link that switches it.
 
-    The visitor's own choice (``?lang=`` / cookie) wins; without one the New
-    Year Hunt is English and the rest of the site Russian.
+    Russian unless the visitor chose English and the page has an English
+    version (the New Year Hunt); only such pages show the switch.
     """
     from django.utils.http import url_has_allowed_host_and_scheme
 
-    from games.site.ui_copy import UI_LANG_PARAM, ui_lang_for_game
+    from games.site.ui_copy import UI_LANG_PARAM, game_has_english, ui_lang_for_game
 
-    match = getattr(request, 'resolver_match', None)
-    game_id = (match.kwargs or {}).get('game_id') if match else None
+    # Set by UiLanguageMiddleware.process_view: the URL's game, or the one the page's script sent.
+    game_id = getattr(request, 'ui_game_id', None)
     lang = ui_lang_for_game(game_id)
 
     params = request.GET.copy()
@@ -286,6 +286,7 @@ def ui_language(request):
 
     return {
         'ui_lang': lang,
+        'ui_lang_switchable': game_has_english(game_id),
         'ui_lang_switch_to': 'ru' if lang == 'en' else 'en',
         'ui_lang_switch_url': url_for('ru' if lang == 'en' else 'en'),
         'ui_lang_url_ru': url_for('ru'),
