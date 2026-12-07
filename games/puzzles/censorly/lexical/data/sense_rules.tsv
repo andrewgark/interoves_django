@@ -297,7 +297,10 @@ family	pattern	sense	note
 хит|хич|хищ	(?:похит|похищ|расхит|хищ).*	sense:review_theft	
 хит|хич|хищ	предвосхи[тщ].*	sense:review_anticipation	предвосхитить (anticipate) is not расхищать.
 хит|хич|хищ	.*	sense:review_cunning	
-вид|вист	(?:завид|позавид|завист|ненавид|возненавид|ненавист|навид).*	sense:review_envy_hatred	
+вид|вист	(?:завидеть|навидаться)	sense:review_seeing	Завидеть and навидаться are seeing; завиднеться is being visible. Envy and hatred are two senses.
+вид|вист	завиднеться	sense:review_visibility	
+вид|вист	(?:ненавид|возненавид|ненавист).*	sense:review_hatred	
+вид|вист	(?:завид|позавид|завист).*	sense:review_envy	
 вид|вист	(?:освидетел|переосвидетел).*	sense:review_examination	
 вид|вист	(?:свидан|свидаться|свидеться|видаться|видеться|повидаться|увидаться).*	sense:review_meeting	
 вид|вист	(?:свидет|засвидетел).*	sense:review_testimony	

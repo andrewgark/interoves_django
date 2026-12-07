@@ -91,7 +91,7 @@ sense:review_removed	съем	keep	2026-11-25 batch 1
 sense:knife	ножниц/ножнич	keep	2026-11-25 batch 1
 sense:muddy	мутовк/мутовч	keep	2026-11-25 batch 1
 sense:gear	наряж/наряд	keep	2026-11-25 batch 1
-sense:review_envy_hatred	завид/завист	keep	2026-11-25 batch 1
+sense:review_envy	завид/завист	keep	2026-11-25 batch 1
 sense:expelling_remedy	плод+гон	keep	2026-11-25 batch 1
 sense:expelling_remedy	слюн+гон	keep	2026-11-25 batch 1
 sense:slave	поработ/порабощ	keep	2026-11-25 batch 1
@@ -241,7 +241,7 @@ sense:rotate	поворот	keep	2026-11-25 single lemmas
 sense:rotate	заворот	keep	2026-11-25 single lemmas
 sense:deal	договор	keep	2026-11-25 single lemmas
 sense:precipitate	подпад	keep	2026-11-25 single lemmas
-sense:review_envy_hatred	зависть	keep	2026-11-25 single lemmas
+sense:review_envy	зависть	keep	2026-11-25 single lemmas
 sense:carry	донес	keep	2026-11-25 single lemmas
 sense:review_destruction	наруш	keep	2026-11-25 single lemmas
 sense:review_destruction	прорух	keep	2026-11-25 single lemmas

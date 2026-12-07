@@ -11073,17 +11073,17 @@ lemma	senses	note
 картежница	sense:review_card_play	
 картежничать	sense:review_card_play	
 картежный	sense:review_card_play	
-проведение	sense:review_carry_out	Провести/проводить mean carrying out an event or conducting current, not leading somebody somewhere; проводы are a farewell.
+проведение	sense:review_carry_out	Провести/проводить mean carrying out an event; current and wires are sense:wire, проводы are a farewell.
 провести	sense:review_carry_out	
-провод	sense:review_carry_out	
-проводимость	sense:review_carry_out	
-проводка	sense:review_carry_out	
-проводник	sense:review_carry_out	
-проводниковый	sense:review_carry_out	
+провод	sense:wire	Complaint-390 follow-up: wires and conductivity (провод, проводка, проводимость) are not carrying out an event (провести собрание); проводить keeps «проводить ток».
+проводимость	sense:wire	
+проводка	sense:wire|sense:review_carry_out	
+проводник	sense:wire|sense:review_carry_out	
+проводниковый	sense:wire	
 проводница	sense:review_carry_out	
-проводной	sense:review_carry_out	
+проводной	sense:wire	
 проводчик	sense:review_carry_out	
-проводить	sense:review_carry_out|sense:escort	Проводить мероприятие / проводить друга.
+проводить	sense:review_carry_out|sense:escort|sense:wire	Проводить мероприятие / проводить друга / проводить ток.
 обойма	sense:review_cartridge	
 бесслитковый	sense:review_casting	
 золотослитковый	sense:review_casting	
