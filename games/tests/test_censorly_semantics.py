@@ -2461,7 +2461,7 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
         for lemma, sense in (
             ('вмещать', 'sense:containment'), ('место', 'sense:location'),
             ('возвести', 'sense:erection'), ('перевод', 'sense:translation'),
-            ('вывод', 'sense:deduction_output'), ('приводить', 'sense:conduct'),
+            ('вывод', 'sense:deduction_output'), ('приводить', 'sense:bring'),
         ):
             self.assertTrue(_has_sense_structure(lemma, sense))
 
@@ -2612,6 +2612,46 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('провести', 'проводник'),
             ('проводить', 'провожать'),
             ('вести', 'повести'),
+        ):
+            with self.subTest(left=left, right=right):
+                self.assertEqual(explain(left, right), 'root')
+                self.assertEqual(explain(right, left), 'root')
+
+    def test_reported_taste_side_sight_and_prefixed_conduct_senses_are_split(self):
+        # Complaints 386, 390, 391, 392.
+        for guess, target in (
+            ('вкусных', 'закуски'),
+            ('вид', 'невидимым'),
+            ('разведут', 'привела'),
+            ('стороне', 'устранения'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+
+        for left, right in (
+            ('вкус', 'кушать'),
+            ('сторонник', 'отстранить'),
+            ('привести', 'отвести'),
+            ('завести', 'свести'),
+            ('вести', 'развести'),
+        ):
+            with self.subTest(left=left, right=right):
+                self.assertFalse(opens(left, right))
+                self.assertFalse(opens(right, left))
+
+        for left, right in (
+            ('вкус', 'привкус'),
+            ('кушать', 'закуска'),
+            ('устранить', 'отстранить'),
+            ('сторона', 'посторонний'),
+            ('видимый', 'невидимый'),
+            ('невидимый', 'невидимка'),
+            ('вид', 'подвид'),
+            ('вести', 'привести'),
+            ('водить', 'приводить'),
+            ('вести', 'завести'),
+            ('развести', 'развод'),
+            ('привести', 'привод'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertEqual(explain(left, right), 'root')

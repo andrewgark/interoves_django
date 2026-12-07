@@ -303,7 +303,7 @@ family	pattern	sense	note
 вид|вист	(?:свидет|засвидетел).*	sense:review_testimony	
 вид|вист	(?:предвид|непредвид).*	sense:review_foresight	
 вид|вист	(?:привид|провид|видени).*	sense:review_vision	
-вид|вист	(?:невид|видим|видн).*|видный	sense:review_visibility	
+вид|вист	(?:невидал|невидан|видн).*|видный	sense:review_visibility	
 вид|вист	.*	sense:review_seeing	
 глав|голав|голов	голав.*	sense:review_fish	
 глав|голав|голов	уголов.*	sense:review_crime	

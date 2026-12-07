@@ -19,7 +19,7 @@ guess	target	relation	group	word_group	label	note
 мякоть	мягкий	root	fallback	common	OK	
 наобещанный	обещать	root	fallback	common	OK	
 быстрянка	быстрый	root	fallback	common	OK	
-невидимый	вид	root	fallback	common	OK	
+невидимый	вид	root	fallback	common	BAD	complaint 391: вид (view, species) is not невидимый
 расплюснуться	плюс	root	fallback	common	BAD	расплюснуться is плющить, not плюс
 исполински	исполинский	root	fallback	common	OK	
 подвид	вид	root	fallback	common	OK	

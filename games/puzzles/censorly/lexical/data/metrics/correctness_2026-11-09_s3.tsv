@@ -19,7 +19,7 @@ guess	target	relation	group	word_group	label	note
 форма	формализация	root	fallback	common	OK	
 почерненный	черный	root	fallback	common	OK	
 формат	деформация	root	fallback	common	OK	
-невидимый	вид	root	fallback	common	OK	
+невидимый	вид	root	fallback	common	BAD	complaint 391: вид (view, species) is not невидимый
 появиться	явно	root	fallback	common	OK	
 одиннадцатый	одиннадцать	root	fallback	common	OK	
 номерочек	номер	root	fallback	common	OK	

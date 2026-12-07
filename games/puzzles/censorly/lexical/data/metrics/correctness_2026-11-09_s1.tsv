@@ -28,7 +28,7 @@ guess	target	relation	group	word_group	label	note
 сыновний	сын	root	fallback	common	OK	
 междуцарствие	царь	root	fallback	common	OK	
 розжиг	поджигаться	root	fallback	common	OK	
-невидимый	вид	root	fallback	common	OK	
+невидимый	вид	root	fallback	common	BAD	complaint 391: вид (view, species) is not невидимый
 лечение	неизлечимый	root	rule	common	OK	
 неволя	произвольный	root	rule	common	OK	
 много	немногий	root	rule	common	OK	
