@@ -725,6 +725,65 @@ def _is_existential_est(tokens: list[dict[str, Any]], index: int) -> bool:
     )
 
 
+_PREPOSITIONAL_GOVERNORS = frozenset({'в', 'во', 'на', 'о', 'об', 'обо', 'при'})
+# Between the preposition and «другом»: «каком-то», «том или», «и».
+_PREPOSITIONAL_LINKS = frozenset({'-', ',', 'то', 'либо', 'нибудь', 'и', 'или'})
+
+
+def _dictionary_parses(surface: str):
+    from games.puzzles.core.norm_matcher import MORPH_ANALYZER
+
+    return tuple(
+        parse for parse in MORPH_ANALYZER.parse(normalize_surface(surface))
+        if parse.methods_stack
+        and type(parse.methods_stack[0][0]).__name__ == 'DictionaryAnalyzer'
+    )
+
+
+def _is_prepositional_drugoi(tokens: list[dict[str, Any]], index: int) -> bool:
+    """Whether «другом» is governed by a prepositional-case preposition.
+
+    Walks left over agreeing modifiers («в каком-то другом», «на совсем
+    другом», «в том или другом»), then accepts a following masculine or
+    neuter noun or adjective that is only prepositional («в Москве и другом
+    городе»). «был другом юности» stays друг: «юности» is feminine.
+    """
+    cursor = _previous_nonspace(tokens, index)
+    for _ in range(6):
+        if cursor < 0:
+            break
+        token = tokens[cursor]
+        surface = normalize_surface(token.get('surface') or '')
+        if surface in _PREPOSITIONAL_GOVERNORS:
+            return True
+        if surface not in _PREPOSITIONAL_LINKS and not (
+            token.get('kind') == 'content' and any(
+                parse.tag.POS == 'ADVB' or (
+                    parse.tag.POS in {'ADJF', 'PRTF', 'NUMR', 'NPRO'}
+                    and 'loct' in parse.tag.grammemes
+                )
+                for parse in _dictionary_parses(surface)
+            )
+        ):
+            break
+        cursor = _previous_nonspace(tokens, cursor)
+
+    previous = _previous_nonspace(tokens, index)
+    if previous >= 0 and normalize_surface(tokens[previous].get('surface') or '') in {'с', 'со'}:
+        return False
+    following = _next_nonspace(tokens, index + 1)
+    if following >= len(tokens) or tokens[following].get('kind') != 'content':
+        return False
+    parses = _dictionary_parses(tokens[following].get('surface') or '')
+    return any(
+        parse.tag.POS in {'NOUN', 'ADJF'}
+        and 'loct' in parse.tag.grammemes
+        and 'sing' in parse.tag.grammemes
+        and parse.tag.gender in {'masc', 'neut'}
+        for parse in parses
+    ) and not any('ablt' in parse.tag.grammemes for parse in parses)
+
+
 def _is_coma_context(tokens: list[dict[str, Any]], index: int) -> bool:
     """Distinguish accusative «кому» from dative «кому» = «кто».
 
@@ -890,6 +949,17 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
             tok['lemma'] = go_lemma
             tok['context_reading'] = 'verb:' + go_lemma
             tok['initially_open'] = False
+            continue
+
+        # «другом» is the instrumental of друг and the prepositional of другой.
+        # The prepositional case needs a governing preposition, and друг has
+        # «друге» there, so «в (совсем) другом месте» is другой; «с другом»,
+        # «был его другом» stay друг.
+        if word == 'другом':
+            tok['lemma'] = 'другой' if _is_prepositional_drugoi(tokens, index) else 'друг'
+            tok['context_reading'] = (
+                'adj:другой' if tok['lemma'] == 'другой' else 'noun:друг'
+            )
             continue
 
         if word in _FLOWER_PLURALS and _is_coordinated_with(tokens, index, _PLANT_PART_LEMMAS):

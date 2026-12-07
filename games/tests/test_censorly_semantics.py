@@ -1402,6 +1402,32 @@ class SemanticsTests(SimpleTestCase):
         for guess in ('лето', 'летний'):
             self.assertFalse(matching_lemmas(tokens, guess), guess)
 
+    def test_drugom_reads_drugoi_only_under_a_prepositional_preposition(self):
+        # Complaint #385: «другом» kept both друг and другой, so «друзьям»
+        # opened «в другом месте» and «другие» opened «с другом».
+        other = (
+            'В другом городе.', 'в каком-то другом месте', 'в том или другом виде',
+            'на совершенно другом уровне', 'Речь шла о другом.', 'в Москве и другом городе',
+        )
+        friend = (
+            'Он был его лучшим другом.', 'Они говорили друг с другом.',
+            'со своим другом Петром', 'был другом юности поэта', 'стал другом семьи',
+        )
+        for phrase in other:
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase)
+                for guess in ('друзьям', 'друг', 'дружба'):
+                    self.assertFalse(matching_lemmas(tokens, guess), guess)
+                for guess in ('другие', 'другой'):
+                    self.assertTrue(matching_lemmas(tokens, guess), guess)
+        for phrase in friend:
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase)
+                for guess in ('друзьям', 'друг'):
+                    self.assertTrue(matching_lemmas(tokens, guess), guess)
+                for guess in ('другие', 'другой'):
+                    self.assertFalse(matching_lemmas(tokens, guess), guess)
+
     def test_existential_est_uses_case_and_does_not_capture_eating_infinitive(self):
         existential = (
             'В каждой команде есть вратарь.',
