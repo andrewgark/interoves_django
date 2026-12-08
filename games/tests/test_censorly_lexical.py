@@ -1653,6 +1653,14 @@ class LexicalResolverTests(SimpleTestCase):
         hits = lemmas_matching_guess(payload, lemma_of('евгений'), normalize_surface('евгений'))
         self.assertNotIn('жена', hits)
 
+    def test_sour_cream_forms_do_not_read_as_swept(self):
+        # Complaint #415: «метал» opened «Сметана» through «сметаны», a short
+        # participle of сметать.
+        tokens = tokenize_text('Сметана, много сметаны, сметан, сметанного соуса.')
+        self.assertEqual(matching_lemmas(tokens, 'метал'), set())
+        self.assertEqual(matching_lemmas(tokens, 'метла'), set())
+        self.assertIn('сметана', matching_lemmas(tokens, 'сметанный'))
+
     def test_non_russian_cyrillic_is_not_russian(self):
         from games.puzzles.censorly.lexical.match import ANALYZER
 
