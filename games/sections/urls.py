@@ -118,9 +118,12 @@ def section_root_urlpatterns(
             ui.task_group_page,
             name=task_group_url_name,
         ),
+        # Named so ui_section_games recognises the page: unnamed, it left
+        # the menu with «Десяточки» alone.
         re_path(
             r'^(?P<game_id>week_task|advent|cryptic)/(?P<task_group_number>[a-f0-9]{16,32})/$',
             ui.task_group_page,
+            name=task_group_url_name + '_by_key',
         ),
         re_path(
             r'^(?P<game_id>week_task|advent|cryptic)/(?P<task_group_number>[a-f0-9]{16,32})/replay/$',
