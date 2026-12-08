@@ -257,7 +257,8 @@
       render();
     }
 
-    function canReorder() {
+    /* «Расписание» и «Будущие»: можно переставлять и вставлять. */
+    function isEditableList() {
       return (state.tab === 'schedule' || state.tab === 'future') && !tabs[state.tab];
     }
 
@@ -271,32 +272,32 @@
     function render() {
       renderMeta();
       var extra = tabs[state.tab];
-      if (insertEnd) insertEnd.hidden = state.tab !== 'schedule';
+      if (insertEnd) insertEnd.hidden = !isEditableList();
       Object.keys(tabs).forEach(function (name) {
         if (tabs[name].panel) tabs[name].panel.hidden = name !== state.tab;
       });
       if (listCard) listCard.hidden = !!(extra && extra.panel);
-      listEl.classList.toggle('support-schedule-readonly', !canReorder());
+      listEl.classList.toggle('support-schedule-readonly', !isEditableList());
       if (extra) {
         if (extra.render) extra.render(listEl, api);
         return;
       }
       var rows = rowsForTab(state.rows, state.tab);
       if (!rows.length) {
-        listEl.innerHTML = '<p class="support-empty">' + (state.tab === 'schedule'
+        listEl.innerHTML = '<p class="support-empty">' + (isEditableList()
           ? 'Пока пусто. ' + (options.emptyHint || 'Нажмите «+ В конец».')
           : 'В этой вкладке пока ничего нет.') + '</p>';
         return;
       }
       var ctx = {
         todayLabel: config.todayLabel,
-        canReorder: canReorder(),
+        canReorder: isEditableList(),
         hooks: hooks,
         hasEdit: !!options.onEdit,
         canForbid: !!endpoints.forbid,
       };
       listEl.innerHTML = rows.map(function (row) {
-        var insert = state.tab === 'schedule' && !row.is_published ? insertHtml(row.number) : '';
+        var insert = isEditableList() && !row.is_published ? insertHtml(row.number) : '';
         return insert + rowHtml(row, ctx);
       }).join('');
     }
@@ -413,7 +414,7 @@
     }
 
     U.mountSortable(listEl, {
-      isBusy: function () { return state.busy || !canReorder(); },
+      isBusy: function () { return state.busy || !isEditableList(); },
       canDrag: function (item) { return item.dataset.published !== '1'; },
       minIndex: function () {
         return state.tab === 'future' ? 0 : rowsForTab(state.rows, 'published').length;
