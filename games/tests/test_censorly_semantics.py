@@ -2706,6 +2706,55 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
                 self.assertEqual(explain(left, right), 'root')
                 self.assertEqual(explain(right, left), 'root')
 
+    def test_reported_explosion_surface_and_apart_senses_are_split(self):
+        # Complaints 399-411 (Онежское озеро).
+        for guess, target in (
+            ('поверхность', 'Верхне'),
+            ('разные', 'разрозненными'),
+            ('взрыв', 'обрывов'),
+            ('взрыв', 'обрывающиеся'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+
+        for left, right in (
+            ('взорвать', 'оборвать'),
+            ('подрыв', 'порвать'),
+            ('поверхность', 'вершина'),
+            ('разный', 'врозь'),
+            ('разве', 'разница'),
+        ):
+            with self.subTest(left=left, right=right):
+                self.assertFalse(opens(left, right))
+                self.assertFalse(opens(right, left))
+
+        for left, right in (
+            ('взрыв', 'взрывчатка'),
+            ('подрывник', 'взорвать'),
+            ('обрыв', 'оборвать'),
+            ('поверхность', 'поверхностный'),
+            ('верх', 'верхний'),
+            ('рвать', 'взрыв'),
+            ('рвать', 'обрыв'),
+            ('разница', 'разный'),
+            ('врозь', 'разрозненный'),
+            ('порознь', 'врозь'),
+        ):
+            with self.subTest(left=left, right=right):
+                self.assertEqual(explain(left, right), 'root')
+                self.assertEqual(explain(right, left), 'root')
+
+        # Not split: промер is measuring, уменьшительный is making less,
+        # точный stays with точка (correctness samples s1-s3), and «суда»
+        # in this article are ships.
+        for guess, target in (
+            ('измерениям', 'промера'),
+            ('точка', 'Точное'),
+            ('менее', 'уменьшительно'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+
     def test_affected_families_keep_distinct_meanings_apart(self):
         closed_pairs = (
             ('основать', 'засновать'),

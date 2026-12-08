@@ -12685,19 +12685,6 @@ lemma	senses	note
 ультраправый	sense:right	
 правый	sense:right|sense:truth	
 безотрывный	sense:rip	
-взорвать	sense:rip	
-взорваться	sense:rip	
-взрыв	sense:rip	
-взрывание	sense:rip	
-взрыватель	sense:rip	
-взрывать	sense:rip	
-взрываться	sense:rip	
-взрывник	sense:rip	
-взрывной	sense:rip	
-взрывчатка	sense:rip	
-взрывчатость	sense:rip	
-взрывчатый	sense:rip	
-взрывщик	sense:rip	
 ворваться	sense:rip	
 врываться	sense:rip	
 вырвать	sense:rip	
@@ -12770,14 +12757,6 @@ lemma	senses	note
 перерывать	sense:rip	
 перерываться	sense:rip	
 перерывчатый	sense:rip	
-подорвать	sense:rip	
-подорваться	sense:rip	
-подрыв	sense:rip	
-подрывание	sense:rip	
-подрывать	sense:rip	
-подрываться	sense:rip	
-подрывник	sense:rip	
-подрывной	sense:rip	
 порвать	sense:rip	
 порваться	sense:rip	
 порывание	sense:rip	
@@ -12797,13 +12776,13 @@ lemma	senses	note
 разорваться	sense:rip	
 разрывной	sense:rip	
 рванина	sense:rip	
-рвануть	sense:rip	
-рвануться	sense:rip	
+рвануть	sense:rip|sense:explode	Рваться / рвануть also means to blow up (снаряды рвутся).
+рвануться	sense:rip|sense:explode	
 рваный	sense:rip	
 рвань	sense:rip	
 рванье	sense:rip	
-рвать	sense:rip	
-рваться	sense:rip	
+рвать	sense:rip|sense:explode	
+рваться	sense:rip|sense:explode	
 рвач	sense:rip	
 рваческий	sense:rip	
 рвачество	sense:rip	
@@ -16492,8 +16471,6 @@ lemma	senses	note
 наверх	sense:top	
 наверху	sense:top	
 поверх	sense:top	
-поверхностный	sense:top	
-поверхность	sense:top	
 поверху	sense:top	
 предвершинный	sense:top	
 сверх	sense:top	
@@ -18345,3 +18322,47 @@ lemma	senses	note
 походить	sense:review_walking|sense:review_similar	походить по комнате (walk) and походить на отца (resemble, like похожий)
 идти	sense:review_walking|sense:review_entry_exit|sense:review_departure|sense:review_arrival|sense:review_passage|sense:review_transition|sense:review_approach|sense:review_circumvention|sense:review_convergence|sense:review_reaching|sense:review_dropping_in|sense:review_descent|sense:review_divergence	Complaint 371 split: the plain verb opens every prefixed partner (ходить → выходить, like писать → написать); senses match pairwise, so выйти and взойти stay apart.
 ходить	sense:review_walking|sense:review_entry_exit|sense:review_departure|sense:review_arrival|sense:review_passage|sense:review_transition|sense:review_approach|sense:review_circumvention|sense:review_convergence|sense:review_reaching|sense:review_dropping_in|sense:review_descent|sense:review_divergence	
+взорвать	sense:explode	Взрыв / подрыв are detonation, not tearing (обрыв, порвать); the base verbs рвать / рвануть keep both.
+взорваться	sense:explode	
+взрыв	sense:explode	
+взрывание	sense:explode	
+взрыватель	sense:explode	
+взрывать	sense:explode	
+взрываться	sense:explode	
+взрывник	sense:explode	
+взрывной	sense:explode	
+взрывчатка	sense:explode	
+взрывчатость	sense:explode	
+взрывчатый	sense:explode	
+взрывщик	sense:explode	
+подорвать	sense:explode	
+подорваться	sense:explode	
+подрыв	sense:explode	
+подрывание	sense:explode	
+подрывать	sense:explode	
+подрываться	sense:explode	
+подрывник	sense:explode	
+подрывной	sense:explode	
+поверхностный	sense:surface	Поверхность is a surface, not the top (верхний, вершина).
+поверхность	sense:surface	
+разниться	sense:different	Разный / разница is difference; врозь / разрозненный is being apart, разве a particle.
+разница	sense:different	
+разностный	sense:different	
+разность	sense:different	
+разнствовать	sense:different	
+разный	sense:different	
+рознить	sense:different	
+розниться	sense:different	
+врознь	sense:apart	
+врозь	sense:apart	
+порозну	sense:apart	
+порознь	sense:apart	
+разрозненность	sense:apart	
+разрозненный	sense:apart	
+разрознивать	sense:apart	
+разрозниваться	sense:apart	
+разрознить	sense:apart	
+разрозниться	sense:apart	
+розно	sense:apart	
+рознь	sense:apart	
+разве	sense:particle_razve	
