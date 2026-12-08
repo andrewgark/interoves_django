@@ -241,6 +241,9 @@ SECTION_HUB_META = {
         # Карточка «Скоро!» появляется с этой даты (МСК), запуск — по расписанию.
         'visible_from': '2026-12-01',
         'title_from_game': True,
+        'format_credit_url': 'https://minutecryptic.com',
+        'format_credit_name': 'minutecryptic.com',
+        'format_credit_text': 'криптиков',
         'create_url_name': 'ui_create_cryptic',
         'create_label': 'Создать свой Криптик',
         # Ссылку «Создать» показываем только после выхода первого криптика.
