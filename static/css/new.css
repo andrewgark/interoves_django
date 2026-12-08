@@ -14939,7 +14939,7 @@ html.new-ui-dark {
   padding: 0 0.55rem;
   font-size: 1.15rem;
 }
-/* Две лампочки разбора стоят раздельно, и на телефоне тоже (у Лесенки там нахлёст). */
+/* Лампочки подсказок стоят раздельно, и на телефоне тоже (у Лесенки там нахлёст). */
 .new-attempt-row .cryptic-hint-btn.new-raddle-assist-btn--answer { gap: 0.2rem; }
 .new-attempt-row .cryptic-hint-btn.new-raddle-assist-btn--answer .ph + .ph { margin-left: 0; }
 .cx-box__title {
@@ -15077,6 +15077,18 @@ html.new-ui-dark {
 }
 .cx-note { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.9rem; }
 .cx-note--lit { margin: 0 0 0.5rem; }
+/* Теги — приёмы криптика: после решения над разбором и первой подсказкой. */
+.cx-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.6rem; }
+.cx-tags.cx-note { display: block; }
+.cx-tag {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--tile);
+  color: var(--text, inherit);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
 
 @container (max-width: 30rem) {
   /* Длинная часть переносится на несколько строк: по центру строки «плывут»,

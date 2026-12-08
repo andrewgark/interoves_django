@@ -116,6 +116,8 @@ class SimpleDailySection:
     manual_hints: bool = False
     # Штраф новой подсказки в редакторе, в баллах.
     hint_default_penalty: str = '0.5'
+    # Метки дня в списке рядом с номером (теги криптика по разбору).
+    row_tags: Optional[Callable[[Task], list[str]]] = None
 
     @property
     def has_preview(self) -> bool:
@@ -148,6 +150,7 @@ class DayRow:
     site_url: str
     is_deferred: bool = False
     hint_count: int = 0
+    tags: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -243,6 +246,7 @@ class SimpleDailyConsole:
                 site_url=self._site_url(link, number),
                 is_deferred=link.is_deferred,
                 hint_count=hint_counts.get(task.pk, 0) if task else 0,
+                tags=self.section.row_tags(task) if task and self.section.row_tags else [],
             ))
         return rows
 

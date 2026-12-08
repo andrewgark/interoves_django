@@ -1,23 +1,43 @@
-"""Две подсказки криптика до решения, как 💡 и 💡💡 в Лесенке.
+"""Три подсказки криптика до решения, как 💡 / 💡💡 / 💡💡💡 в Лесенке.
 
 Криптик стоит ``CRYPTIC_POINTS`` баллов, каждая подсказка снимает
-``HINT_PENALTY``. Первая показывает черту и определение, вторая (только после
-первой) — всю разметку подсказки без шагов, где собирается ответ. Строки
-``Hint`` (штраф и порядок) пересобирает консоль при каждом сохранении дня;
-игроку тексты рисуются из разбора при показе (тег ``cryptic_hints``).
-Без сошедшегося разбора подсказок нет.
+``HINT_PENALTY``. Первая раскрывает теги (приёмы), вторая (только после
+первой) — черту и определение, третья (только после второй) — всю разметку
+подсказки без шагов, где собирается ответ. Строки ``Hint`` (штраф и порядок)
+пересобирает консоль при каждом сохранении дня; игроку тексты рисуются из
+разбора при показе (тег ``cryptic_hints``). Без сошедшегося разбора подсказок нет.
+
+Строки узнаются по ``desc``, а не по номеру: у дней с двумя подсказками
+«где определение» была №1, а «разбор» — №2. Так взятые раньше подсказки
+остаются теми же строками и только меняют номер.
 """
 
 from __future__ import annotations
 
 from games.puzzles.cryptic.explain import hint_htmls
 
-CRYPTIC_POINTS = 3
+CRYPTIC_POINTS = 4
 HINT_PENALTY = 1
-HINT_DESCS = ('где определение', 'увидеть разбор')
-# Кнопка 💡 / 💡💡 и заголовок окна с подсказкой (страница криптика игрока).
-HINT_BUTTONS = ('Узнать, где определение', 'Увидеть разбор')
-HINT_TITLES = ('Подсказка: где определение', 'Подсказка: разбор')
+HINT_DESCS = ('раскрыть теги', 'где определение', 'увидеть разбор')
+# Кнопка 💡 / 💡💡 / 💡💡💡 и заголовок окна с подсказкой (страница криптика игрока).
+HINT_BUTTONS = ('Раскрыть теги', 'Узнать, где определение', 'Увидеть разбор')
+HINT_TITLES = ('Подсказка: теги', 'Подсказка: где определение', 'Подсказка: разбор')
+
+
+def shown_hint_html(htmls, taken_levels) -> str:
+    """Что видно в окне подсказки по взятым уровням (1-based).
+
+    Теги показываются отдельно и не пропадают; из второй и третьей видна
+    старшая взятая: третья содержит вторую целиком.
+    """
+    taken = set(taken_levels)
+    parts = []
+    if 1 in taken:
+        parts.append(htmls[0])
+    surface = max((level for level in taken if level > 1), default=0)
+    if surface:
+        parts.append(htmls[surface - 1])
+    return ''.join(parts)
 
 
 def sync_cryptic_hints(task) -> None:
@@ -33,22 +53,27 @@ def sync_cryptic_hints(task) -> None:
     from games.gameplay.give_up import GIVE_UP_DESC
 
     # «Сдаться» живёт своей жизнью (games.gameplay.give_up).
-    existing = {h.number: h for h in Hint.objects.filter(task=task).exclude(desc=GIVE_UP_DESC)}
+    rows = list(Hint.objects.filter(task=task).exclude(desc=GIVE_UP_DESC).order_by('pk'))
     if htmls is None:
-        for hint in existing.values():
+        for hint in rows:
             hint.delete()
         return
+    by_desc = {}
+    for hint in rows:
+        by_desc.setdefault(hint.desc, hint)
     saved = []
     for index, (desc, html) in enumerate(zip(HINT_DESCS, htmls), start=1):
         number = str(index)
-        hint = existing.pop(number, None) or Hint(task=task, number=number)
-        if (hint.pk is None or hint.desc != desc or hint.text != html
+        hint = by_desc.pop(desc, None) or Hint(task=task)
+        if (hint.pk is None or hint.number != number or hint.text != html
                 or hint.points_penalty is None or hint.points_penalty != HINT_PENALTY):
-            hint.desc, hint.text, hint.points_penalty = desc, html, HINT_PENALTY
+            hint.desc, hint.number, hint.text, hint.points_penalty = desc, number, html, HINT_PENALTY
             hint.save()
         saved.append(hint)
-    for hint in existing.values():
-        hint.delete()
-    second_requires = set(saved[1].required_hints.values_list('pk', flat=True))
-    if second_requires != {saved[0].pk}:
-        saved[1].required_hints.set([saved[0]])
+    kept = {hint.pk for hint in saved}
+    for hint in rows:
+        if hint.pk not in kept:
+            hint.delete()
+    for previous, hint in zip(saved, saved[1:]):
+        if set(hint.required_hints.values_list('pk', flat=True)) != {previous.pk}:
+            hint.required_hints.set([previous])

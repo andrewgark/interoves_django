@@ -29,6 +29,9 @@
           out += '<span class="support-flag" data-tooltip="Подсказок у дня"><i class="ph ph-lightbulb" aria-hidden="true"></i> ' +
             row.hint_count + '</span>';
         }
+        (row.tags || []).forEach(function (tag) {
+          out += '<span class="support-flag support-flag--tag">' + esc(tag) + '</span>';
+        });
         return out;
       },
       preview: function (row) { return row.summary ? esc(row.summary) : '<em>ответ не задан</em>'; },

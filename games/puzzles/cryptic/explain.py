@@ -69,6 +69,32 @@ OPS: dict[str, Op] = {
 }
 _OP_ALIASES = {'чет': 'чёт', 'нечет': 'нечёт'}
 
+# Теги криптика — названия приёмов из правил (site/_cryptic_rules_body.html),
+# в том же порядке. Выводятся из разбора; игрок видит их после решения или
+# первой подсказкой.
+TAG_DOUBLE_DEFINITION = 'Двойное определение'
+TAG_LIT = '&lit'
+TAG_SEMI_LIT = 'Semi-&lit'
+_OP_TAGS = {
+    'анаг': 'Анаграмма',
+    'скрыт': 'Спрятанное слово',
+    'обр': 'Наоборот',
+    'нач': 'Первые буквы',
+    'кон': 'Последние буквы',
+    'чёт': 'Через одну',
+    'нечёт': 'Через одну',
+    'сер': 'Середина',
+    'без_нач': 'Без буквы',
+    'без_кон': 'Без буквы',
+    'без_сер': 'Без буквы',
+    'убрать': 'Без буквы',
+    'вокруг': 'Вставка',
+    'звук': 'Созвучие',
+    'замена': 'Замена',
+    'склеить': 'Склейка',
+}
+TAG_ORDER = tuple(dict.fromkeys(list(_OP_TAGS.values()) + [TAG_DOUBLE_DEFINITION, TAG_LIT, TAG_SEMI_LIT]))
+
 PALETTE_SIZE = 4
 _VARIANT_LIMIT = 400
 # Сколько вариантов и проб можно перебрать за один разбор: вложенные вставки
@@ -736,6 +762,8 @@ class Explanation:
     definition_only: list[str] = field(default_factory=list)
     exclaims: bool = False
     answer: str = ''
+    # Приёмы из ``TAG_ORDER``; осмысленны только у сошедшегося разбора.
+    tags: list[str] = field(default_factory=list)
     # Не мешают сохранить, но скорее всего это недосмотр автора.
     warnings: list[str] = field(default_factory=list)
 
@@ -786,6 +814,7 @@ def _analyze(*, clue: str, answer: str, markup: str, formula: str) -> Explanatio
 
     if tree.kind == 'lit' and not tree.result and not fods and letters(''.join(tree.words)) == res.answer:
         res.double_definition = True
+        res.tags = [TAG_DOUBLE_DEFINITION]
         if len(defs) < 2:
             res.errors.append('Формула — сам ответ только у двойного определения: нужны две {…}')
         if inds:
@@ -871,7 +900,43 @@ def _analyze(*, clue: str, answer: str, markup: str, formula: str) -> Explanatio
         res.errors.append('Формула даёт {}, а не {}'.format(' или '.join(shown) or 'пустоту', res.answer))
         return res
     _steps(tree, picks, colors, answer_shown, res.steps, True)
+    res.tags = _formula_tags(tree, res.lit)
     return res
+
+
+def _formula_tags(tree: FNode, lit: str = '') -> list[str]:
+    found = set()
+
+    def walk(node: FNode):
+        if node.kind == 'op':
+            found.add(_OP_TAGS[node.op])
+        elif node.kind == 'cat':
+            found.add(_OP_TAGS['склеить'])
+        elif node.kind == 'minus':
+            found.add(_OP_TAGS['убрать'])
+        for arg in node.args:
+            walk(arg)
+
+    walk(tree)
+    if lit:
+        found.add(TAG_LIT if lit == 'lit' else TAG_SEMI_LIT)
+    return [tag for tag in TAG_ORDER if tag in found]
+
+
+def tags_for(*, clue: str, answer: str, markup: str, formula: str) -> list[str]:
+    """Теги сошедшегося разбора или пустой список."""
+    if not str(markup or '').strip() or not str(formula or '').strip():
+        return []
+    res = analyze(clue=clue, answer=answer, markup=markup, formula=formula)
+    return list(res.tags) if res.ok else []
+
+
+def render_tags(tags: list[str]) -> str:
+    if not tags:
+        return '<p class="cx-tags cx-note">Приёмов из правил здесь нет.</p>'
+    return '<p class="cx-tags">{}</p>'.format(
+        ''.join('<span class="cx-tag">{}</span>'.format(escape(tag)) for tag in tags),
+    )
 
 
 def validate(*, clue: str, answer: str, markup: str, formula: str) -> None:
@@ -1070,6 +1135,8 @@ def render_html(res: Explanation) -> str:
     if res.surface is None:
         return ''
     html = _render_surface(res)
+    if res.ok:
+        html = render_tags(res.tags) + html
     if res.ok and res.steps:
         html += _render_steps(res.steps)
     elif res.ok and res.double_definition:
@@ -1098,11 +1165,12 @@ def explanation_html(*, clue: str, answer: str, markup: str, formula: str) -> st
     return render_html(res) if res.ok else ''
 
 
-def hint_htmls(*, clue: str, answer: str, markup: str, formula: str) -> tuple[str, str] | None:
-    """HTML двух подсказок до решения или None, если разбора нет или он не сходится.
+def hint_htmls(*, clue: str, answer: str, markup: str, formula: str) -> tuple[str, str, str] | None:
+    """HTML трёх подсказок до решения или None, если разбора нет или он не сходится.
 
-    Первая — деление на две части и определение (у двойного определения —
-    первое из двух), вторая — вся разметка подсказки без шагов и ответа.
+    Первая — теги (приёмы), вторая — деление на две части и определение (у
+    двойного определения — первое из двух), третья — вся разметка подсказки
+    без шагов и ответа.
     """
     if not str(markup or '').strip():
         return None
@@ -1110,6 +1178,10 @@ def hint_htmls(*, clue: str, answer: str, markup: str, formula: str) -> tuple[st
     if not res.ok or res.surface is None:
         return None
     return tuple(
-        '<div class="cx-explain cx-explain--hint">{}</div>'.format(_render_surface(res, level))
-        for level in (HINT_SPLIT, HINT_SURFACE)
+        '<div class="cx-explain cx-explain--hint">{}</div>'.format(body)
+        for body in (
+            render_tags(res.tags),
+            _render_surface(res, HINT_SPLIT),
+            _render_surface(res, HINT_SURFACE),
+        )
     )

@@ -841,17 +841,18 @@ def _simple_daily_share_card_json(game, task, attempts, tg_number, share_host, *
 
 @register.simple_tag
 def cryptic_hints(task, ai):
-    """Подсказки криптика до решения: последняя взятая и следующая.
+    """Подсказки криптика до решения: взятые и следующая.
 
     Тексты рисуются из разбора в ``task.tags`` при показе, а не берутся из
     ``Hint.text``: так они не отстают от вёрстки разбора. ``Hint`` нужны для
-    штрафа и порядка. ``html`` — последняя взятая (вторая содержит первую
-    целиком), ``next`` — Hint для кнопки 💡 / 💡💡 или None.
+    штрафа и порядка. ``html`` — теги, если взяты, и старшая взятая из
+    остальных (games.puzzles.cryptic.hints.shown_hint_html); ``next`` — Hint
+    для кнопки 💡 / 💡💡 / 💡💡💡 или None, ``bulbs`` — сколько лампочек на ней.
     """
     from django.utils.safestring import mark_safe
 
     from games.puzzles.cryptic.explain import hint_htmls
-    from games.puzzles.cryptic.hints import HINT_BUTTONS, HINT_TITLES
+    from games.puzzles.cryptic.hints import HINT_BUTTONS, HINT_TITLES, shown_hint_html
 
     hints = sorted(task.get_hints(), key=lambda h: h.key_sort())
     if not hints:
@@ -866,14 +867,19 @@ def cryptic_hints(task, ai):
     from games.gameplay.give_up import taken_hint_numbers
 
     taken = set(taken_hint_numbers(ai))
-    level = min(len([h for h in hints if h.number in taken]), len(htmls))
-    nxt = next((h for h in hints if h.number not in taken), None)
+    levels = {index for index, h in enumerate(hints[:len(htmls)], start=1) if h.number in taken}
+    level = max(levels, default=0)
+    next_index, nxt = next(
+        ((index, h) for index, h in enumerate(hints[:len(htmls)], start=1) if h.number not in taken),
+        (0, None),
+    )
     return {
         'level': level,
         'title': HINT_TITLES[level - 1] if level else '',
-        'html': mark_safe(htmls[level - 1]) if level else '',
+        'html': mark_safe(shown_hint_html(htmls, levels)) if level else '',
         'next': nxt,
-        'button': HINT_BUTTONS[min(level, len(HINT_BUTTONS) - 1)],
+        'bulbs': range(next_index),
+        'button': HINT_BUTTONS[next_index - 1] if nxt else '',
     }
 
 

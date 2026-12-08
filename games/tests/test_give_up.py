@@ -44,21 +44,25 @@ class CrypticGiveUpTests(TestCase):
     def _give_up(self):
         return self.client.post('/give_up/{}/'.format(self.task.pk), {'game_id': 'cryptic'}).json()
 
-    def test_only_after_both_hints(self):
+    def _all_hints(self):
+        for number in ('1', '2', '3'):
+            self._hint(number)
+
+    def test_only_after_all_hints(self):
         self.assertNotContains(self.client.get('/cryptic/1/'), 'give-up-btn')
         self.assertEqual(self._give_up()['status'], 'give_up_unavailable')
-        self._hint('1')
-        self.assertNotContains(self.client.get('/cryptic/1/'), 'give-up-btn')
-        self.assertEqual(self._give_up()['status'], 'give_up_unavailable')
-        self._hint('2')
+        for number in ('1', '2'):
+            self._hint(number)
+            self.assertNotContains(self.client.get('/cryptic/1/'), 'give-up-btn')
+            self.assertEqual(self._give_up()['status'], 'give_up_unavailable')
+        self._hint('3')
         page = self.client.get('/cryptic/1/')
         self.assertContains(page, 'give-up-btn')
         self.assertContains(page, 'action="/give_up/{}/"'.format(self.task.pk))
         self.assertFalse(Attempt.manager.filter(task=self.task).exists())
 
     def test_give_up_sends_the_answer_for_zero_points(self):
-        self._hint('1')
-        self._hint('2')
+        self._all_hints()
         res = self._give_up()
         self.assertEqual(res['status'], 'ok')
         self.assertEqual(res['attempt_status'], 'Ok')
@@ -67,7 +71,7 @@ class CrypticGiveUpTests(TestCase):
         page = self.client.get('/cryptic/1/')
         self.assertContains(page, 'Разбор')
         self.assertNotContains(page, 'give-up-btn')
-        self.assertContains(page, '💡💡 Взято 2 подсказки')
+        self.assertContains(page, '💡💡💡 Взято 3 подсказки')
         self.assertContains(page, '🏳️ Пришлось сдаться')
         self.assertContains(page, '&quot;gave_up&quot;:true')
         self.assertEqual(_points(self.client, page, self.task, self.item['link_id']), 0)
@@ -75,8 +79,7 @@ class CrypticGiveUpTests(TestCase):
         self.assertEqual(self._give_up()['status'], 'give_up_unavailable')
 
     def test_archive_card_of_a_given_up_day_is_solved(self):
-        self._hint('1')
-        self._hint('2')
+        self._all_hints()
         self._give_up()
         row = _archive_row(self.client, CRYPTIC_GAME_ID)
         self.assertTrue(row['is_fully_solved'])
@@ -90,14 +93,13 @@ class CrypticGiveUpTests(TestCase):
         self.assertEqual(row['row_class'], 'new-task--solved')
 
     def test_console_resave_keeps_the_give_up_penalty(self):
-        self._hint('1')
-        self._hint('2')
+        self._all_hints()
         self._give_up()
         self.console.update(self.item['link_id'], fields={
             'clue': CLUE, 'answer': 'ЖЕМЧУЖИНА', 'markup': MARKUP, 'formula': FORMULA,
         })
         self.assertTrue(Hint.objects.filter(task=self.task, desc=GIVE_UP_DESC).exists())
-        self.assertEqual(len(self.task.get_hints()), 2)
+        self.assertEqual(len(self.task.get_hints()), 3)
 
 
 class AdventGiveUpTests(TestCase):
@@ -222,12 +224,12 @@ class ConsoleSummaryTests(TestCase):
         for name, gives_up in (('a', False), ('b', True)):
             client = Client()
             client.force_login(_user('cryptic_sum_give_' + name))
-            for number in ('1', '2'):
+            for number in ('1', '2', '3'):
                 client.post('/send_hint_attempt/{}/'.format(task.pk), {'hint_number': number, 'game_id': 'cryptic'})
             if gives_up:
                 client.post('/give_up/{}/'.format(task.pk), {'game_id': 'cryptic'})
             else:
                 client.post('/send_attempt/{}/'.format(task.pk), {'text': 'жемчужина', 'game_id': 'cryptic'})
         row = next(r for r in console.rows() if r.link_id == item['link_id'])
-        self.assertIn('Решили 2, с 💡 2, с 💡💡 2, сдались 1', row.summary)
+        self.assertIn('Решили 2, с 💡 2, с 💡💡 2, с 💡💡💡 2, сдались 1', row.summary)
 

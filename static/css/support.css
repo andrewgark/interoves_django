@@ -357,6 +357,12 @@
   color: var(--accent);
 }
 
+/* Тег криптика по разбору (Анаграмма, Вставка…). */
+.support-flag--tag {
+  background: transparent;
+  border: 1px solid var(--tile);
+}
+
 .support-links {
   display: flex;
   flex-wrap: wrap;

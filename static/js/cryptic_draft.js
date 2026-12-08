@@ -5,7 +5,7 @@
  * (#cryptic-draft-spec, static/js/offline_verify.js) — неверный без сети,
  * за верным идём на сервер за разбором. Поле ответа — маска из
  * static/js/answer_mask.js. Подсказки дня здесь бесплатные: 💡 рядом с
- * «Проверить», как у дня; текст лежит в <template>, вторая заменяет первую.
+ * «Проверить», как у дня; текст лежит в <template>, следующая заменяет прошлую.
  * После всех подсказок «Сдаться» показывает ответ и разбор, тоже бесплатно.
  */
 (function () {
@@ -95,7 +95,7 @@
     });
   });
 
-  // 💡 shows the first hint; 💡💡 replaces it with the second one.
+  // 💡 shows the first hint; each next one replaces the box with a fuller one.
   var hintButton = form.querySelector('[data-draft-hint-open]');
   var hintBox = document.getElementById('cryptic-draft-hint');
   var hintLevel = 0;

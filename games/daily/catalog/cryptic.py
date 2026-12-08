@@ -88,7 +88,7 @@ def cryptic_editor_preview(*, clue='', answer='', enumeration='', markup='', for
 
 
 def _hints_preview_html(*, clue, answer, markup, formula) -> str:
-    """Что увидит игрок по 💡 и 💡💡 до решения: автору видно, не много ли выдаёт первая."""
+    """Что увидит игрок по 💡, 💡💡 и 💡💡💡 до решения: автору видно, не много ли выдаёт каждая."""
     from django.utils.html import escape
 
     from games.puzzles.cryptic.explain import hint_htmls

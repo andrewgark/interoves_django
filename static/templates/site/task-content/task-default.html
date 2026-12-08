@@ -48,13 +48,13 @@
     <div class="new-attempt-row">
       {{ task.get_attempt_form.text }}
       <button type="submit" class="new-btn new-btn--mini">{% ui "Проверить" %}</button>
-      {% if cryptic_hint and cryptic_hint.next %}<button type="submit" form="cryptic-hint-{{ task.id }}" class="new-raddle-assist-btn{% if cryptic_hint.level %} new-raddle-assist-btn--answer{% endif %} cryptic-hint-btn" data-tooltip="{{ cryptic_hint.button }}" aria-label="{{ cryptic_hint.button }}"><i class="ph ph-lightbulb" aria-hidden="true"></i>{% if cryptic_hint.level %}<i class="ph ph-lightbulb" aria-hidden="true"></i>{% endif %}</button>{% endif %}
+      {% if cryptic_hint and cryptic_hint.next %}<button type="submit" form="cryptic-hint-{{ task.id }}" class="new-raddle-assist-btn{% if cryptic_hint.level %} new-raddle-assist-btn--answer{% endif %} cryptic-hint-btn" data-tooltip="{{ cryptic_hint.button }}" aria-label="{{ cryptic_hint.button }}">{% for _ in cryptic_hint.bulbs %}<i class="ph ph-lightbulb" aria-hidden="true"></i>{% endfor %}</button>{% endif %}
       {% if give_up %}<button type="submit" form="give-up-{{ task.id }}" class="new-btn new-btn--mini new-btn--danger give-up-btn">{% ui "Сдаться" %}</button>{% endif %}
     </div>
     <div class="new-attempt-msg" aria-live="polite"></div>
   </form>
   {% if cryptic_hint and cryptic_hint.next %}
-  {# Подсказка криптика: как 💡 / 💡💡 в Лесенке, кнопка стоит рядом с «Проверить». #}
+  {# Подсказка криптика: как 💡 / 💡💡 / 💡💡💡 в Лесенке, кнопка стоит рядом с «Проверить». #}
   <form id="cryptic-hint-{{ task.id }}" class="new-hint-form" action="/send_hint_attempt/{{ task.id }}/" method="post" data-task-id="{{ task.id }}" data-skip-hints-open="1" hidden>
     {% csrf_token %}
     <input type="hidden" name="game_id" value="{{ game.id }}">

@@ -20,7 +20,7 @@ from games.daily.catalog.cryptic import (
     task_enumeration,
 )
 from games.daily.page.section import ADVENT_SCHEDULE, CRYPTIC_SCHEDULE
-from games.puzzles.cryptic.explain import ExplainError, validate as validate_explanation
+from games.puzzles.cryptic.explain import ExplainError, tags_for, validate as validate_explanation
 from games.puzzles.cryptic.hints import CRYPTIC_POINTS, sync_cryptic_hints
 
 # Authors recorded on every new day: advent tasks are Ира Броварь's (prod
@@ -181,9 +181,17 @@ def _cryptic_summary(task) -> str:
     return '{}. {}'.format(line, hints) if hints else line
 
 
+def _cryptic_tags(task) -> list[str]:
+    tags = task.tags or {}
+    return tags_for(
+        clue=str(tags.get('cryptic_clue') or ''), answer=task.answer or '',
+        markup=str(tags.get('cryptic_markup') or ''), formula=str(tags.get('cryptic_formula') or ''),
+    )
+
+
 def _cryptic_hint_usage(task) -> str:
-    """«Решили 40, с 💡 12, с 💡💡 5, сдались 3»: сколько решивших брали подсказки до решения."""
-    return _solver_usage(task, hint_levels=('1', '2'))
+    """«Решили 40, с 💡 12, с 💡💡 5, с 💡💡💡 2, сдались 3»: сколько решивших брали подсказки до решения."""
+    return _solver_usage(task, hint_levels=('1', '2', '3'))
 
 
 def _solver_usage(task, hint_levels=()) -> str:
@@ -247,8 +255,8 @@ CRYPTIC_SECTION = SimpleDailySection(
         DayField(
             'formula', 'Разбор: формула', mono=True, placeholder='анаг[Пьяный](МУЖЧИНА ЖЕ)',
             hint=(
-                'Разбор покажем после решения, а до решения — две подсказки по −1 баллу из {}: '
-                'черта с определением, затем вся разметка. Пустой разбор можно (тогда без подсказок), '
+                'Разбор и теги покажем после решения, а до решения — три подсказки по −1 баллу из {}: '
+                'теги, черта с определением, затем вся разметка. Пустой разбор можно (тогда без подсказок), '
                 'заполненный должен сходиться.'
             ).format(CRYPTIC_POINTS),
         ),
@@ -264,6 +272,7 @@ CRYPTIC_SECTION = SimpleDailySection(
     offers_template='support/_cryptic_offers.html',
     day_points=CRYPTIC_POINTS,
     after_save=sync_cryptic_hints,
+    row_tags=_cryptic_tags,
 )
 
 SECTIONS: dict[str, SimpleDailySection] = {

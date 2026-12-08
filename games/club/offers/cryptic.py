@@ -303,16 +303,20 @@ def draft_client_spec(offer: CrypticOffer) -> dict[str, Any]:
 
 
 def draft_hints(offer: CrypticOffer) -> list[dict[str, Any]]:
-    """The day's two hints (games/puzzles/cryptic/hints.py), free on the draft page."""
+    """The day's three hints (games/puzzles/cryptic/hints.py), free on the draft page.
+
+    Each ``html`` is the whole hint box after taking hints 1…number, as on the day.
+    """
     from games.puzzles.cryptic.explain import hint_htmls
-    from games.puzzles.cryptic.hints import HINT_BUTTONS, HINT_TITLES
+    from games.puzzles.cryptic.hints import HINT_BUTTONS, HINT_TITLES, shown_hint_html
 
     htmls = hint_htmls(clue=offer.clue, answer=offer.answer, markup=offer.markup, formula=offer.formula)
     if htmls is None:
         return []
     return [
-        {'number': number, 'button': button, 'title': title, 'html': html}
-        for number, (button, title, html) in enumerate(zip(HINT_BUTTONS, HINT_TITLES, htmls), start=1)
+        {'number': number, 'button': button, 'title': title,
+         'html': shown_hint_html(htmls, range(1, number + 1))}
+        for number, (button, title) in enumerate(zip(HINT_BUTTONS, HINT_TITLES), start=1)
     ]
 
 

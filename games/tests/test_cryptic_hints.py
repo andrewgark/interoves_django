@@ -1,4 +1,4 @@
-"""Подсказки криптика: черта с определением, затем вся разметка; 3 балла, по −1."""
+"""Подсказки криптика: теги, черта с определением, затем вся разметка; 4 балла, по −1."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from django.test import Client, SimpleTestCase, TestCase
 from games.console.games.simple_daily_sections import console_for
 from games.daily.catalog.cryptic import CRYPTIC_GAME_ID
 from games.models import Attempt, GameTaskGroup, Hint, Task
-from games.puzzles.cryptic.explain import hint_htmls
+from games.puzzles.cryptic.explain import explanation_html, hint_htmls, tags_for
 from games.tests.test_advent import _cryptic_game, _user
 
 CLUE = 'Пьяный мужчина же сокровище'
@@ -16,8 +16,14 @@ FORMULA = 'анаг[Пьяный](МУЖЧИНА ЖЕ)'
 
 
 class HintHtmlTests(SimpleTestCase):
-    def test_first_shows_only_split_and_definition(self):
-        first, second = hint_htmls(clue=CLUE, answer='ЖЕМЧУЖИНА', markup=MARKUP, formula=FORMULA)
+    def test_first_shows_only_tags(self):
+        tags, _first, _second = hint_htmls(clue=CLUE, answer='ЖЕМЧУЖИНА', markup=MARKUP, formula=FORMULA)
+        self.assertIn('<span class="cx-tag">Анаграмма</span>', tags)
+        self.assertNotIn('cx-line', tags)
+        self.assertNotIn('мужчина', tags)
+
+    def test_second_shows_only_split_and_definition(self):
+        _tags, first, second = hint_htmls(clue=CLUE, answer='ЖЕМЧУЖИНА', markup=MARKUP, formula=FORMULA)
         self.assertIn('cx-split', first)
         self.assertIn('cx-seg--def', first)
         self.assertNotIn('cx-seg--ind', first)
@@ -27,6 +33,7 @@ class HintHtmlTests(SimpleTestCase):
             self.assertNotIn('ЖЕМЧУЖИНА', html)
             self.assertNotIn('cx-steps', html)
             self.assertNotIn('data-cx-ids', html)
+            self.assertNotIn('cx-tag', html)
         self.assertIn('cx-seg--ind', second)
         self.assertIn('cx-seg--fod', second)
         self.assertIn('анаграмма', second)
@@ -34,7 +41,8 @@ class HintHtmlTests(SimpleTestCase):
     def test_double_definition_marks_only_the_first(self):
         clue = 'Лучше, чтобы не отказывал вам политический институт'
         markup = '{Лучше, чтобы не отказывал вам} | {политический институт}'
-        first, second = hint_htmls(clue=clue, answer='ОРГАН', markup=markup, formula='ОРГАН')
+        tags, first, second = hint_htmls(clue=clue, answer='ОРГАН', markup=markup, formula='ОРГАН')
+        self.assertIn('Двойное определение', tags)
         self.assertEqual(first.count('cx-seg--def'), 1)
         self.assertEqual(second.count('cx-seg--def'), 2)
 
@@ -52,25 +60,46 @@ class CrypticHintPlayTests(TestCase):
         })
         self.task = Task.objects.get(task_group_id=self.item['task_group_id'])
 
-    def test_console_keeps_two_chained_hints(self):
-        self.assertEqual(self.task.points, 3)
-        self.assertEqual(self.task.task_group.points, 3)
-        first, second = sorted(Hint.objects.filter(task=self.task), key=lambda h: h.number)
-        self.assertEqual((first.number, second.number), ('1', '2'))
-        self.assertEqual((first.points_penalty, second.points_penalty), (1, 1))
-        self.assertEqual(list(second.required_hints.all()), [first])
+    def test_console_keeps_three_chained_hints(self):
+        self.assertEqual(self.task.points, 4)
+        self.assertEqual(self.task.task_group.points, 4)
+        hints = sorted(Hint.objects.filter(task=self.task), key=lambda h: h.number)
+        self.assertEqual([h.number for h in hints], ['1', '2', '3'])
+        self.assertEqual([h.desc for h in hints], ['раскрыть теги', 'где определение', 'увидеть разбор'])
+        self.assertEqual([h.points_penalty for h in hints], [1, 1, 1])
+        self.assertEqual(list(hints[0].required_hints.all()), [])
+        self.assertEqual(list(hints[1].required_hints.all()), [hints[0]])
+        self.assertEqual(list(hints[2].required_hints.all()), [hints[1]])
         self.console.update(self.item['link_id'], fields={'markup': '', 'formula': ''})
         self.assertFalse(Hint.objects.filter(task=self.task).exists())
+
+    def test_old_two_hints_keep_their_rows_and_move_down(self):
+        from games.puzzles.cryptic.hints import sync_cryptic_hints
+
+        Hint.objects.filter(task=self.task).delete()
+        definition = Hint.objects.create(task=self.task, number='1', desc='где определение', points_penalty=1)
+        surface = Hint.objects.create(task=self.task, number='2', desc='увидеть разбор', points_penalty=1)
+        surface.required_hints.set([definition])
+        sync_cryptic_hints(self.task)
+        hints = {h.desc: h for h in Hint.objects.filter(task=self.task)}
+        self.assertEqual(len(hints), 3)
+        self.assertEqual(hints['где определение'].pk, definition.pk)
+        self.assertEqual(hints['где определение'].number, '2')
+        self.assertEqual(hints['увидеть разбор'].pk, surface.pk)
+        self.assertEqual(hints['увидеть разбор'].number, '3')
+        self.assertEqual(hints['раскрыть теги'].number, '1')
+        self.assertEqual(list(hints['где определение'].required_hints.all()), [hints['раскрыть теги']])
 
     def test_each_hint_costs_a_point(self):
         client = Client()
         client.force_login(_user('cryptic_hinter'))
         page = client.get('/cryptic/1/')
-        # Кнопка 💡 рядом с «Проверить», общей панели подсказок нет.
+        # Кнопка 💡 рядом с «Проверить», общей панели подсказок нет; тегов до подсказки не видно.
         self.assertContains(page, 'cryptic-hint-btn')
-        self.assertContains(page, 'Узнать, где определение')
+        self.assertContains(page, 'Раскрыть теги')
         self.assertNotContains(page, 'data-hints-toggle')
         self.assertNotContains(page, 'cx-explain--hint')
+        self.assertNotContains(page, '<span class="cx-tag">Анаграмма</span>')
         too_early = client.post('/send_hint_attempt/{}/'.format(self.task.pk),
                                 {'hint_number': '2', 'game_id': 'cryptic'}).json()
         self.assertEqual(too_early['status'], 'not_all_required_hints_taken')
@@ -79,11 +108,18 @@ class CrypticHintPlayTests(TestCase):
         self.assertEqual(res['status'], 'ok')
         page = client.get('/cryptic/1/')
         self.assertContains(page, 'cx-explain--hint', count=1)
-        self.assertContains(page, 'Увидеть разбор')
+        self.assertContains(page, '<span class="cx-tag">Анаграмма</span>')
+        self.assertContains(page, 'Узнать, где определение')
         client.post('/send_hint_attempt/{}/'.format(self.task.pk), {'hint_number': '2', 'game_id': 'cryptic'})
         page = client.get('/cryptic/1/')
-        # Вторая подсказка заменяет первую, а не встаёт под ней; кнопок больше нет.
-        self.assertContains(page, 'cx-explain--hint', count=1)
+        # Теги остаются, определение встаёт под ними.
+        self.assertContains(page, 'cx-explain--hint', count=2)
+        self.assertContains(page, '<span class="cx-tag">Анаграмма</span>')
+        self.assertContains(page, 'Увидеть разбор')
+        client.post('/send_hint_attempt/{}/'.format(self.task.pk), {'hint_number': '3', 'game_id': 'cryptic'})
+        page = client.get('/cryptic/1/')
+        # Третья заменяет вторую, а не встаёт под ней; кнопок больше нет.
+        self.assertContains(page, 'cx-explain--hint', count=2)
         self.assertContains(page, 'cx-seg--fod')
         self.assertNotContains(page, 'cryptic-hint-btn')
         client.post('/send_attempt/{}/'.format(self.task.pk), {'text': 'жемчужина', 'game_id': 'cryptic'})
@@ -94,8 +130,22 @@ class CrypticHintPlayTests(TestCase):
         self.assertEqual(info.get_result_points(), 1)
         page = client.get('/cryptic/1/')
         self.assertNotContains(page, 'cx-explain--hint')
-        self.assertContains(page, '💡💡 Взято 2 подсказки')
+        # После решения теги стоят над разбором.
+        self.assertContains(page, '<span class="cx-tag">Анаграмма</span>')
+        self.assertContains(page, '💡💡💡 Взято 3 подсказки')
         self.assertNotContains(page, '🟥')
+
+    def test_solved_without_hints_shows_tags(self):
+        client = Client()
+        client.force_login(_user('cryptic_clean_tags'))
+        client.post('/send_attempt/{}/'.format(self.task.pk), {'text': 'жемчужина', 'game_id': 'cryptic'})
+        page = client.get('/cryptic/1/')
+        self.assertContains(page, '<span class="cx-tag">Анаграмма</span>')
+
+    def test_console_rows_carry_tags(self):
+        row = next(r for r in self.console.rows() if r.link_id == self.item['link_id'])
+        self.assertEqual(row.tags, ['Анаграмма'])
+        self.assertEqual(row.to_dict()['tags'], ['Анаграмма'])
 
     def test_share_lines_count_attempts_and_hints(self):
         for name, numbers, line in (('clean', (), '🔄 2 попытки'), ('one', ('1',), '💡 Взята 1 подсказка')):
@@ -129,11 +179,12 @@ class CrypticHintEditorTests(TestCase):
         _cryptic_game(start='2020-12-04T00:00:00+03:00')
         self.console = console_for(CRYPTIC_GAME_ID)
 
-    def test_preview_shows_both_hints(self):
+    def test_preview_shows_all_hints(self):
         from games.daily.catalog.cryptic import cryptic_editor_preview
 
         html = cryptic_editor_preview(clue=CLUE, answer='ЖЕМЧУЖИНА', markup=MARKUP, formula=FORMULA)['html']
-        self.assertEqual(html.count('cx-hint-preview__title'), 2)
+        self.assertEqual(html.count('cx-hint-preview__title'), 3)
+        self.assertIn('Подсказка: теги', html)
         self.assertIn('Подсказка: где определение', html)
         broken = cryptic_editor_preview(clue=CLUE, answer='ЖЕМЧУЖИНА', markup=MARKUP, formula='обр(X)')
         self.assertNotIn('cx-hint-preview', broken['html'])
@@ -146,10 +197,11 @@ class CrypticHintEditorTests(TestCase):
         Hint.objects.filter(task=task).update(text='<p>устарело</p>')
         client = Client()
         client.force_login(_user('cryptic_fresh'))
-        client.post('/send_hint_attempt/{}/'.format(task.pk), {'hint_number': '1', 'game_id': 'cryptic'})
+        for number in ('1', '2'):
+            client.post('/send_hint_attempt/{}/'.format(task.pk), {'hint_number': number, 'game_id': 'cryptic'})
         page = client.get('/cryptic/1/')
         self.assertNotContains(page, 'устарело')
-        self.assertContains(page, 'cx-explain--hint', count=1)
+        self.assertContains(page, 'cx-explain--hint', count=2)
         self.assertContains(page, 'Подсказка: где определение')
 
     def test_console_summary_counts_hints_of_solvers(self):
@@ -157,11 +209,61 @@ class CrypticHintEditorTests(TestCase):
             'clue': CLUE, 'answer': 'ЖЕМЧУЖИНА', 'markup': MARKUP, 'formula': FORMULA,
         })
         task = Task.objects.get(task_group_id=item['task_group_id'])
-        for name, numbers in (('a', ()), ('b', ('1',)), ('c', ('1', '2'))):
+        for name, numbers in (('a', ()), ('b', ('1',)), ('c', ('1', '2', '3'))):
             client = Client()
             client.force_login(_user('cryptic_sum_' + name))
             for number in numbers:
                 client.post('/send_hint_attempt/{}/'.format(task.pk), {'hint_number': number, 'game_id': 'cryptic'})
             client.post('/send_attempt/{}/'.format(task.pk), {'text': 'жемчужина', 'game_id': 'cryptic'})
         row = next(r for r in self.console.rows() if r.link_id == item['link_id'])
-        self.assertIn('Решили 3, с 💡 2, с 💡💡 1', row.summary)
+        self.assertIn('Решили 3, с 💡 2, с 💡💡 1, с 💡💡💡 1', row.summary)
+
+
+class CrypticTagTests(SimpleTestCase):
+    def tags(self, clue, answer, markup, formula):
+        return tags_for(clue=clue, answer=answer, markup=markup, formula=formula)
+
+    def test_tags_follow_the_formula_in_rules_order(self):
+        self.assertEqual(self.tags(CLUE, 'ЖЕМЧУЖИНА', MARKUP, FORMULA), ['Анаграмма'])
+        self.assertEqual(
+            self.tags('Спор внутри центра Сколково', 'РАСКОЛ',
+                      '{Спор} | *внутри* (центра Сколково)', 'скрыт[внутри](ЦЕНТРА СКОЛКОВО)=РАСКОЛ'),
+            ['Спрятанное слово'],
+        )
+        self.assertEqual(
+            self.tags('Эдгар, затем рог у порога', 'ПОРОГ', '(Эдгар), *затем* (рог) | {у порога}',
+                      'склеить[затем](ЭДГАР=ПО, РОГ)'),
+            ['Склейка'],
+        )
+
+    def test_several_tags_and_plain_plus(self):
+        tags = self.tags(
+            'Щека обнимает кота, обратный сон котлета', 'ЩЕКОТКАНОС',
+            '(Щека) *обнимает* (кота), *обратный* (сон) | {котлета}',
+            'вокруг[обнимает](ЩЕКА, КОТА=КОТ) + обр[обратный](СОН)',
+        )
+        self.assertEqual(tags, ['Наоборот', 'Вставка', 'Склейка'])
+
+    def test_double_definition_and_lit(self):
+        self.assertEqual(
+            self.tags('Родник открывает замок', 'КЛЮЧ', '{Родник} | {открывает замок}', 'КЛЮЧ'),
+            ['Двойное определение'],
+        )
+        self.assertEqual(
+            self.tags('Головы сладко отдыхают ночью!', 'СОН',
+                      '{*Головы* (сладко отдыхают ночью)}!', 'нач[Головы](СЛАДКО ОТДЫХАЮТ НОЧЬЮ)'),
+            ['Первые буквы', '&lit'],
+        )
+        self.assertEqual(
+            self.tags('Прайд вёл назад!', 'ЛЕВ', '{Прайд (вёл) *назад*}!', 'обр[назад](ВЁЛ)'),
+            ['Наоборот', 'Semi-&lit'],
+        )
+
+    def test_no_tags_without_a_checked_explanation(self):
+        self.assertEqual(self.tags(CLUE, 'ЖЕМЧУЖИНА', MARKUP, 'обр(X)'), [])
+        self.assertEqual(self.tags(CLUE, 'ЖЕМЧУЖИНА', '', ''), [])
+
+    def test_explanation_shows_tags_escaped(self):
+        html = explanation_html(clue='Прайд вёл назад!', answer='ЛЕВ', markup='{Прайд (вёл) *назад*}!',
+                                formula='обр[назад](ВЁЛ)')
+        self.assertIn('<span class="cx-tag">Semi-&amp;lit</span>', html)
