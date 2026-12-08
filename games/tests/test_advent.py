@@ -661,6 +661,11 @@ class HubAndNavTests(TestCase):
         self.assertEqual(card['ph_icon'], 'key')
         self.assertIsNone(card['play_url'])
 
+    def test_cryptic_joins_the_nav_with_its_first_cryptic(self):
+        _cryptic_game(start='2026-12-09T00:00:00+03:00')
+        self.assertNotIn(CRYPTIC_GAME_ID, self._nav_ids(datetime(2026, 12, 8, 23, 59, tzinfo=MOSCOW)))
+        self.assertIn(CRYPTIC_GAME_ID, self._nav_ids(datetime(2026, 12, 9, 0, 1, tzinfo=MOSCOW)))
+
 
 class AnswerButtonTests(TestCase):
     def test_answer_hidden_by_default_and_shown_when_enabled(self):

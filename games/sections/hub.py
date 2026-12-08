@@ -57,7 +57,7 @@ WEEK_TASK_HUB_ID = WEEK_TASK_GAME_ID
 # На главной Лесенка — выделенная первая карточка, затем идут Салатик и
 # Алфавитка. Навигация должна повторять именно этот визуальный порядок.
 DAILY_NAV_SECTION_IDS = (
-    LADDER_GAME_ID, WORD_SALAD_GAME_ID, 'censorly', ALPHABETTY_GAME_ID, 'advent',
+    LADDER_GAME_ID, WORD_SALAD_GAME_ID, 'censorly', ALPHABETTY_GAME_ID, 'advent', 'cryptic',
 )
 
 # Порядок и короткие формулировки именно для первого знакомства. Навигация
@@ -248,6 +248,8 @@ SECTION_HUB_META = {
         'create_label': 'Создать свой Криптик',
         # Ссылку «Создать» показываем только после выхода первого криптика.
         'create_after_start': True,
+        # Карточка «Скоро!» на главной — с visible_from, а в меню — с выхода №1.
+        'nav_after_start': True,
     },
 }
 
@@ -376,6 +378,16 @@ def section_format_credit_context(section_id):
     }
 
 
+def _nav_waits_for_first(game) -> bool:
+    """``nav_after_start``: раздел в меню только с выхода №1."""
+    if not (SECTION_HUB_META.get(game.id) or {}).get('nav_after_start'):
+        return False
+    from games.daily.page.section import publish_at_for
+
+    first = publish_at_for(game, 1)
+    return first is None or timezone.now() < first
+
+
 def daily_nav_items():
     """Ежедневные разделы в главной навигации в порядке главной страницы."""
     from games.models import Game
@@ -385,6 +397,7 @@ def daily_nav_items():
         sid for sid in DAILY_NAV_SECTION_IDS
         if (SECTION_HUB_META.get(sid) or {}).get('hide_before_start')
         or (SECTION_HUB_META.get(sid) or {}).get('visible_from')
+        or (SECTION_HUB_META.get(sid) or {}).get('nav_after_start')
     ]
     gated_games = link_cache.cached(
         ('daily_nav_gated_games',),
@@ -394,7 +407,7 @@ def daily_nav_items():
     for sid in DAILY_NAV_SECTION_IDS:
         if sid in gated_ids:
             game = gated_games.get(sid)
-            if game is None or hidden_before_first_day(game):
+            if game is None or hidden_before_first_day(game) or _nav_waits_for_first(game):
                 continue
         meta = SECTION_HUB_META.get(sid) or {}
         items.append({

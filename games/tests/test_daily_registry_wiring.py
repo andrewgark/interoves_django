@@ -47,8 +47,6 @@ SUBSYSTEMS = {
 NOT_WIRED = {
     ('alphabetty', 'пост в канале (channel_post_key, channels/<key>.py, CHANNEL_TICK_ORDER)'):
         'постера Алфавитки нет; напоминание «как в канале» — 12:30',
-    ('cryptic', 'верхнее меню (sections.hub.DAILY_NAV_SECTION_IDS)'):
-        'пока не показываем в меню (решение от 2026-12-02)',
 }
 
 
