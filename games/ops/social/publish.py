@@ -259,6 +259,8 @@ def _plain_caption(post: SocialQueuePost) -> str:
         return 'Цензурка №{}\n{}'.format(post.ladder_number, post.play_url)
     if post.source == SocialQueuePost.SOURCE_ADVENT and post.ladder_number:
         return 'Advent Puzzle Hunt, Day {}\n{}'.format(post.ladder_number, post.play_url)
+    if post.source == SocialQueuePost.SOURCE_CRYPTIC and post.ladder_number:
+        return 'Криптик №{}\n{}'.format(post.ladder_number, post.play_url)
     if post.ladder_number:
         return 'Лесенка №{}\n{}'.format(post.ladder_number, post.play_url)
     return post.caption or ''
@@ -271,6 +273,8 @@ def _filename(post: SocialQueuePost) -> str:
         return 'censorly-{}.png'.format(post.ladder_number)
     if post.source == SocialQueuePost.SOURCE_ADVENT and post.ladder_number:
         return 'advent-{}.png'.format(post.ladder_number)
+    if post.source == SocialQueuePost.SOURCE_CRYPTIC and post.ladder_number:
+        return 'cryptic-{}.png'.format(post.ladder_number)
     if post.ladder_number:
         return 'ladder-{}.png'.format(post.ladder_number)
     return 'social-{}.png'.format(post.pk or 'draft')

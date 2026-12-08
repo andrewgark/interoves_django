@@ -45,7 +45,7 @@ from games.ops.telegram.transport.mtproto import telegram_user_configured
 logger = logging.getLogger('application')
 
 # Tick order is the historical cron order, which is not the registry order.
-CHANNEL_TICK_ORDER = ('ladder', 'salad', 'censorly', 'advent')
+CHANNEL_TICK_ORDER = ('ladder', 'salad', 'censorly', 'advent', 'cryptic')
 
 
 @dataclass(frozen=True)

@@ -312,9 +312,9 @@ class SimpleDailySectionTests(DailyFixture):
         self.assertEqual(daily._emoji('censorly'), '📰')
         self.assertEqual(daily._emoji('cryptic'), '🔑')
 
-    def test_advent_channel_time_is_its_channel_post(self):
+    def test_advent_and_cryptic_channel_times_are_their_channel_posts(self):
         self.assertEqual(daily.channel_clock('advent'), time(12, 30))
-        self.assertEqual(daily.channel_clock('cryptic'), daily.DEFAULT_CHANNEL_CLOCK)
+        self.assertEqual(daily.channel_clock('cryptic'), time(20, 30))
 
     def test_nothing_after_the_last_day(self):
         daily.set_reminder(self.user, 'advent', 'custom', custom_time=time(9, 0), now=datetime(2026, 11, 26, 6, tzinfo=MSK))

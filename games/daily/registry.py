@@ -249,6 +249,7 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         projection_adapter_key='attempts_info',
         completion_adapter_key='standard',
         recheck_adapter_key='chain',
+        channel_post_key='cryptic',
         archive_shows_answers=True,
     ),
 ))

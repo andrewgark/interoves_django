@@ -14,6 +14,7 @@ class SocialQueuePost(models.Model):
     SOURCE_WORD_SALAD = 'word_salad'
     SOURCE_CENSORLY = 'censorly'
     SOURCE_ADVENT = 'advent'
+    SOURCE_CRYPTIC = 'cryptic'
     SOURCE_CHOICES = (
         (SOURCE_MANUAL, 'Manual'),
         (SOURCE_LADDER, 'Ladder'),
@@ -21,6 +22,7 @@ class SocialQueuePost(models.Model):
         (SOURCE_WORD_SALAD, 'Word salad'),
         (SOURCE_CENSORLY, 'Censorly'),
         (SOURCE_ADVENT, 'Advent'),
+        (SOURCE_CRYPTIC, 'Cryptic'),
     )
 
     STATUS_PENDING = 'pending'

@@ -1,4 +1,4 @@
-"""The daily channel poster registers ladder, salad, censorly and the advent, not alphabetty."""
+"""The daily channel poster registers ladder, salad, censorly, the advent and cryptics, not alphabetty."""
 
 from django.test import SimpleTestCase
 
@@ -14,7 +14,6 @@ class DailyChannelPostRegistryTests(SimpleTestCase):
             tuple(get_daily_game(key).channel_post_key for key in CHANNEL_TICK_ORDER),
             CHANNEL_TICK_ORDER,
         )
-        self.assertIsNone(get_daily_game('cryptic').channel_post_key)
         self.assertIsNone(get_daily_game('alphabetty').channel_post_key)
 
 
