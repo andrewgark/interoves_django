@@ -1604,6 +1604,25 @@ class SemanticsTests(SimpleTestCase):
             with self.subTest(guess=guess, target=target):
                 self.assertEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
 
+    def test_plural_waste_is_not_walking(self):
+        # Complaint 414 (Онежское озеро): «отходы» opened «ходят». The plural
+        # is always waste and reads as its own lemma; singular «отход» keeps
+        # departure (ходить opens it) and waste (отходы opens it).
+        from games.puzzles.censorly.lexical.match import matching_lemmas
+
+        waste = tokenize_text('На берегах копятся отходы и остатки отходов.')
+        for guess in ('ходить', 'ходят', 'отходить', 'уход'):
+            with self.subTest(guess=guess):
+                self.assertEqual(matching_lemmas(waste, guess), set())
+        for guess in ('отходы', 'отходов', 'отход', 'безотходный'):
+            with self.subTest(guess=guess):
+                self.assertIn('отход', matching_lemmas(waste, guess))
+
+        walking = tokenize_text('Люди ходят по берегу, а отход войск начался ночью.')
+        self.assertNotIn('ходить', matching_lemmas(walking, 'отходы'))
+        self.assertIn('отход', matching_lemmas(walking, 'ходить'))
+        self.assertIn('отход', matching_lemmas(walking, 'отходы'))
+
     def test_contextual_readings_are_stored_per_article_occurrence(self):
         from games.puzzles.censorly.lexical.context import (
             CITY_ABBR,

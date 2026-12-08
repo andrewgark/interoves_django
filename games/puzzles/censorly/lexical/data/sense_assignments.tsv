@@ -11258,7 +11258,9 @@ lemma	senses	note
 отбывать	sense:review_departure	
 отбытие	sense:review_departure	
 отбыть	sense:review_departure	
-отход	sense:review_departure	
+отход	sense:review_departure|sense:review_waste	Complaint 414: отход is both departure and waste; the plural отходы reads as its own lemma, waste only (fixed_readings, target_readings), so ходить opens отход but not отходы.
+отходы	sense:review_waste	Complaint 414: plural отходы is always waste (отходы производства), not отходить.
+безотходный	sense:review_waste	безотходное производство: waste, not departure.
 отходиться	sense:review_departure	
 отходная	sense:review_departure	
 отходник	sense:review_departure	
