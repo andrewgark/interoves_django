@@ -127,6 +127,10 @@ GAME_KIND_BY_ID = {
     WORD_SALAD_GAME_ID: 'salad',
     'censorly': 'censorly',
     'replacements': 'replacement',
+    # Single-answer daily games: completions are already recorded under their
+    # own id; listing them lets a recheck reconcile the completion too.
+    'advent': 'advent',
+    'cryptic': 'cryptic',
 }
 
 
