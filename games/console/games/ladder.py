@@ -46,11 +46,22 @@ from games.puzzles.raddle.engine import (
 )
 
 AUTHOR_TAG = 'author'
+# Heading shown instead of «От <first> до <last>» (site, channel caption, image).
+TITLE_TAG = 'title'
 _TITLE_RE = re.compile(r'^Лесенка\s*#\s*(\d+)\s*$', re.IGNORECASE)
 _DEFAULT_PLACEHOLDER = {
     'words': ['ОДИН', 'ДВА'],
     'hints': ['Заглушечная подсказка, включающая первое слово ____ и загадывающая второе слово ...'],
 }
+
+
+def _content_tags(*, author: str = '', title: str = '') -> dict[str, str]:
+    tags = {}
+    if author.strip():
+        tags[AUTHOR_TAG] = author.strip()
+    if title.strip():
+        tags[TITLE_TAG] = title.strip()
+    return tags
 
 
 class LadderSupportError(Exception):
@@ -185,6 +196,7 @@ def _parse_task_payload(task: Optional[Task]) -> dict[str, Any]:
             'hints': [],
             'emojis': [],
             'author': '',
+            'title': '',
             'intro': '',
             'intro_is_important': False,
             'mixed_script': False,
@@ -210,6 +222,7 @@ def _parse_task_payload(task: Optional[Task]) -> dict[str, Any]:
         words = [ln.strip() for ln in task.answer.splitlines() if ln.strip()]
     tags = task.tags or {}
     author = str(tags.get(AUTHOR_TAG) or '')
+    title = str(tags.get(TITLE_TAG) or '')
     intro = task.text or ''
     preview = ' → '.join(words[:3])
     if len(words) > 3:
@@ -219,6 +232,7 @@ def _parse_task_payload(task: Optional[Task]) -> dict[str, Any]:
         'hints': hints,
         'emojis': emojis,
         'author': author,
+        'title': title,
         'intro': intro,
         'intro_is_important': bool(task.text_is_important),
         'mixed_script': mixed_script,
@@ -300,6 +314,7 @@ def get_ladder_detail(link_id: int) -> dict[str, Any]:
         'intro': payload['intro'],
         'intro_is_important': payload['intro_is_important'],
         'author': payload['author'],
+        'title': payload['title'],
         'words': payload['words'],
         'hints': payload['hints'],
         'emojis': payload['emojis'],
@@ -397,6 +412,7 @@ def _create_task_group_and_task(
     emojis: list[str] | None = None,
     intro: str,
     author: str,
+    title: str = '',
     mixed_script: bool = False,
     intro_is_important: bool = False,
 ) -> GameTaskGroup:
@@ -412,9 +428,7 @@ def _create_task_group_and_task(
         points=1,
         max_attempts=3,
     )
-    tags = {}
-    if author.strip():
-        tags[AUTHOR_TAG] = author.strip()
+    tags = _content_tags(author=author, title=title)
     task = Task.objects.create(
         task_group=task_group,
         number='1',
@@ -478,6 +492,7 @@ def create_ladder(
     emojis: list[str] | None = None,
     intro: str = '',
     author: str = '',
+    title: str = '',
     mixed_script: bool = False,
     intro_is_important: bool = False,
     now: datetime | None = None,
@@ -498,6 +513,7 @@ def create_ladder(
         emojis=emojis,
         intro=intro,
         author=author,
+        title=title,
         mixed_script=mixed_script,
         intro_is_important=intro_is_important,
     )
@@ -513,6 +529,7 @@ def update_ladder(
     emojis: list[str] | None = None,
     intro: str = '',
     author: str = '',
+    title: str = '',
     mixed_script: bool = False,
     intro_is_important: bool = False,
     now: datetime | None = None,
@@ -536,9 +553,7 @@ def update_ladder(
         raise LadderSupportError('; '.join(errors))
     payload = build_checker_payload(words, hints, emojis=emojis, mixed_script=mixed_script)
     checker = CheckerType.objects.get(id='raddle')
-    tags = {}
-    if author.strip():
-        tags[AUTHOR_TAG] = author.strip()
+    tags = _content_tags(author=author, title=title)
     task, _created = Task.objects.update_or_create(
         task_group=link.task_group,
         number='1',

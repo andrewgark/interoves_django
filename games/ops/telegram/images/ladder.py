@@ -412,8 +412,12 @@ def render_ladder_teaser_png_pillow(task, *, ladder_number: int | str | None = N
     draw_m = ImageDraw.Draw(measure)
 
     title = 'Лесенка №{}'.format(ladder_number) if ladder_number is not None else 'Лесенка'
-    subtitle = 'От {} до {}'.format(ui['title_from'], ui['title_to'])
-    author = (getattr(task, 'tags', None) or {}).get('author') or ''
+    tags = getattr(task, 'tags', None) or {}
+    subtitle = (
+        str(tags.get('title') or '').strip()
+        or 'От {} до {}'.format(ui['title_from'], ui['title_to'])
+    )
+    author = tags.get('author') or ''
 
     clue_block_h = 22
     for hint in ui['unused_hints']:

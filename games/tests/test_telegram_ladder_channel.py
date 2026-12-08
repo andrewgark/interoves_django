@@ -89,6 +89,13 @@ class LadderChannelScheduleTests(TestCase):
         png = render_ladder_teaser_png_pillow(self.task, ladder_number=1)
         self.assertTrue(png.startswith(b'\x89PNG'))
 
+    def test_custom_title_replaces_from_to_line(self):
+        self.task.tags = {'author': 'Test Author', 'title': '100 к 1'}
+        self.task.save(update_fields=['tags'])
+        caption = build_caption(resolve_today_ladder(self.now))
+        self.assertIn('<b>100 к 1</b>', caption)
+        self.assertNotIn('От <b>', caption)
+
     @patch('games.ops.telegram.channels.ladder.send_photo')
     @patch('games.ops.social.publish.schedule_channel_photo_sync')
     @patch('games.ops.telegram.channels.ladder.render_ladder_teaser_png')

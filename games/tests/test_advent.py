@@ -652,6 +652,17 @@ class HubAndNavTests(TestCase):
         self.assertEqual(card['cta_number'], '1')
         self.assertIn(ADVENT_GAME_ID, self._nav_ids(datetime(2026, 12, 2, tzinfo=MOSCOW)))
 
+    def test_advent_card_is_english_on_the_russian_main_page(self):
+        _advent_game(start='2020-12-01T00:00:00+03:00')
+        _advent_day(1)
+        self.assertEqual(self._cards()[ADVENT_GAME_ID]['ui_lang'], 'en')
+        client = Client()
+        client.force_login(_user('advent_main_page'))
+        page = client.get('/')
+        self.assertContains(page, 'Latest puzzle')
+        self.assertContains(page, 'All puzzles →')
+        self.assertNotContains(page, 'Все задания →')
+
     def test_cryptic_card_says_soon_from_december_first(self):
         _cryptic_game()
         self.assertNotIn(CRYPTIC_GAME_ID, self._cards(datetime(2026, 11, 30, 23, tzinfo=MOSCOW)))

@@ -551,6 +551,7 @@ def _ladder_content(body, *, require_words):
         'emojis': _list_field(body, 'emojis'),
         'intro': _text(body, 'intro'),
         'author': _text(body, 'author'),
+        'title': _text(body, 'title'),
         'mixed_script': _bool(body, 'mixed_script'),
         'intro_is_important': _bool(body, 'intro_is_important'),
     }
@@ -573,7 +574,9 @@ def _ladder_update(link_id, body):
 
 def _ladder_offer_kwargs(body):
     content = _ladder_content(body, require_words=True)
+    # An offer has neither field: both are set on the edition once it is scheduled.
     content.pop('intro_is_important')
+    content.pop('title')
     return {**content, 'comment': _text(body, 'comment')}
 
 

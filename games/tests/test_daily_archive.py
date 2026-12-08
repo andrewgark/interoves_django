@@ -50,6 +50,25 @@ class DailyArchiveContextTests(SimpleTestCase):
             {'date': date(2026, 5, 20), 'key': '3', 'number': 3, 'anchor': 'ladder-3', 'href': '/ladder/3/'},
         ]
 
+    def test_days_after_the_last_day_are_marked(self):
+        items = [
+            {'date': date(2026, 12, day), 'key': str(day), 'number': day, 'anchor': 'advent-{}'.format(day),
+             'href': '/advent/{}/'.format(day)}
+            for day in range(1, 9)
+        ]
+        context = build_daily_archive_context(
+            items=items, today=date(2026, 12, 8), archive_url='/advent/',
+            end_date=date(2026, 12, 25), lang='en',
+        )
+        days = {
+            cell['number']: cell for week in context['daily_archive_weeks'] for cell in week
+            if cell['is_current_month']
+        }
+        self.assertFalse(days[8]['is_after_end'])
+        self.assertFalse(days[25]['is_after_end'])
+        self.assertTrue(all(days[day]['is_after_end'] for day in range(26, 32)))
+        self.assertEqual(context['daily_archive_after_end_hint'], 'No puzzles after December 25')
+
     def test_default_month_prefers_current_month_then_latest(self):
         context = build_daily_archive_context(items=self.items(), today=date(2026, 5, 9), archive_url='/ladder/')
         self.assertEqual(context['daily_archive_month'], '2026-05')

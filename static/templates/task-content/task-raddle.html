@@ -10,7 +10,7 @@
   <div class="new-raddle-layout">
     <div class="new-raddle-ladder">
       <p class="new-raddle-ladder__title">
-        От <strong>{{ rd.ui.title_from }}</strong> до <strong>{{ rd.ui.title_to }}</strong>
+        {% if task.tags.title %}<strong>{{ task.tags.title }}</strong>{% else %}От <strong>{{ rd.ui.title_from }}</strong> до <strong>{{ rd.ui.title_to }}</strong>{% endif %}
       </p>
       <table class="new-raddle-table" role="presentation">
         <colgroup>

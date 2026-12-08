@@ -69,6 +69,8 @@
     $(prefix + '-mixed-script').checked = !!data.mixed_script;
     var important = $(prefix + '-intro-important');
     if (important) important.checked = !!data.intro_is_important;
+    var title = $(prefix + '-title');
+    if (title) title.value = data.title || '';
     renderWords(prefix, data.words, data.hints, data.emojis);
   }
 
@@ -79,6 +81,8 @@
     body.mixed_script = $(prefix + '-mixed-script').checked;
     var important = $(prefix + '-intro-important');
     if (important) body.intro_is_important = important.checked;
+    var title = $(prefix + '-title');
+    if (title) body.title = title.value;
     return body;
   }
 

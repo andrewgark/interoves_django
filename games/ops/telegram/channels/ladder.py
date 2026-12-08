@@ -153,10 +153,15 @@ def build_caption(ladder: TodayLadder, *, parsed=None) -> str:
     words = data.get('words') or []
     title_from = words[0] if words else ''
     title_to = words[-1] if words else ''
+    custom_title = str((ladder.task.tags or {}).get('title') or '').strip()
+    heading = (
+        '<b>{}</b>'.format(_escape(custom_title)) if custom_title
+        else 'От <b>{}</b> до <b>{}</b>'.format(_escape(title_from), _escape(title_to))
+    )
     lines = [
         '🪜 <b>Лесенка №{}</b>'.format(_escape(ladder.number)),
         '',
-        'От <b>{}</b> до <b>{}</b>'.format(_escape(title_from), _escape(title_to)),
+        heading,
         '',
         ladder.play_url,
     ]

@@ -183,13 +183,16 @@ class LadderSupportServiceTests(TestCase):
             hints=['первая буква'],
             intro='гостевая',
             author='Тест',
+            title='Море горя',
         )
         self.assertEqual(detail['words'], ['МОРЕ', 'ГОРЕ'])
         self.assertEqual(detail['author'], 'Тест')
+        self.assertEqual(detail['title'], 'Море горя')
         self.assertEqual(detail['intro'], 'гостевая')
         self.assertFalse(detail['mixed_script'])
         task = Task.objects.get(pk=detail['task_id'])
         self.assertEqual(task.tags.get('author'), 'Тест')
+        self.assertEqual(task.tags.get('title'), 'Море горя')
 
     def test_resize_future_ladder_resets_preview_progress(self):
         created = ladder_svc.create_ladder(

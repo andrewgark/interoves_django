@@ -2013,6 +2013,8 @@ html.new-ui-dark .new-hub-section__streak--active .ph-fire {
 html.new-ui-dark .daily-archive__day--locked > a { color: #17130a; font-weight: 850; }
 .daily-archive__day.is-outside { visibility: hidden; }
 .daily-archive__day.is-disabled { opacity: .42; }
+/* A fixed-period game (the advent) has no puzzles after its last day: an empty dashed slot, crossed out. */
+.daily-archive__day--after-end > span { border: 1.5px dashed var(--muted); text-decoration: line-through; cursor: default; }
 .daily-archive__pager { margin-top: .75rem; }
 .daily-archive__card { min-height: 5rem; padding-top: 1.05rem; padding-bottom: 1.05rem; scroll-margin-top: calc(var(--new-ui-scroll-margin-top) + 5px); }
 .daily-archive__card--focus { outline: 3px solid var(--accent); outline-offset: 2px; transition: outline-color .3s; }

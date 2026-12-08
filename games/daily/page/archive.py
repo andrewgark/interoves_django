@@ -139,8 +139,12 @@ def links_for_archive_month(links, selected, *, publish_at_for_number,
 
 def refresh_daily_archive_context(request, *, items, game_label, game_id,
                                   completed_keys=(), status_by_key=None,
-                                  locked_keys=()):
-    """Rebuild archive state after a hub has computed row completion and locks."""
+                                  locked_keys=(), end_date=None):
+    """Rebuild archive state after a hub has computed row completion and locks.
+
+    ``end_date`` is the last day of a game that runs for a fixed period (the
+    advent): the calendar marks the days after it as having no puzzle at all.
+    """
     today = timezone.localdate()
     requested_month = requested_archive_month(request, game_id, today)
     context = build_daily_archive_context(
@@ -155,6 +159,7 @@ def refresh_daily_archive_context(request, *, items, game_label, game_id,
         status_by_key=status_by_key,
         locked_keys=locked_keys,
         lang=ui_lang_for_game(game_id),
+        end_date=end_date,
     )
     return _with_remembered_month(
         context, requested_month=requested_month, today=today, game_id=game_id,
@@ -180,7 +185,8 @@ def build_daily_archive_context(*, items, requested_month=None, today=None,
                                 completed_keys=(), archive_query='',
                                 status_by_key=None, locked_keys=(),
                                 subscription_url='/subscription/',
-                                calendar_id='daily-archive', lang=None):
+                                calendar_id='daily-archive', lang=None,
+                                end_date=None):
     """Build calendar/navigation context from neutral dated archive items."""
     today = today or date.today()
     english = lang == 'en'
@@ -228,10 +234,16 @@ def build_daily_archive_context(*, items, requested_month=None, today=None,
                 label = '{} {} {}, {}'.format(day.day, MONTH_NAMES[day.month].lower(), day.year, game_label)
             if item and item.get('number'):
                 label += ' #{}'.format(item['number']) if english else ' №{}'.format(item['number'])
+            after_end = (
+                not available and end_date is not None
+                and day > end_date and day.month == month
+            )
             if completed:
                 label += ', completed' if english else ', выполнено'
             elif available:
                 label += ', not completed' if english else ', не выполнено'
+            elif after_end:
+                label += ', no puzzles after the last day' if english else ', после последнего дня заданий нет'
             else:
                 label += ', no puzzle' if english else ', задания нет'
             cells.append({
@@ -243,6 +255,7 @@ def build_daily_archive_context(*, items, requested_month=None, today=None,
                 'is_locked': available and str(item.get('key')) in locked_keys,
                 'archive_status': archive_status,
                 'is_today': day == today,
+                'is_after_end': after_end,
                 # A locked edition opens its own page: the edition behind the
                 # Club paywall (games.club.access.archive), not /subscription/.
                 'href': item.get('href') if available else '',
@@ -273,6 +286,12 @@ def build_daily_archive_context(*, items, requested_month=None, today=None,
             'href': url_for(following)
         } if following else None,
         'daily_archive_weeks': weeks,
+        'daily_archive_after_end_hint': (
+            (
+                'No puzzles after {} {}'.format(EN_MONTH_NAMES[end_date.month], end_date.day) if english
+                else 'После {} {} заданий нет'.format(end_date.day, MONTH_NAMES_GENITIVE[end_date.month])
+            ) if end_date is not None else ''
+        ),
         'daily_archive_url': archive_url,
         'daily_archive_calendar_id': calendar_id,
         'daily_archive_items': [item for item in items if item['date'].year == year and item['date'].month == month],

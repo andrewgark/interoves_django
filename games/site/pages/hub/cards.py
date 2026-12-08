@@ -66,6 +66,7 @@ from games.site.pages.game.progress import (
 )
 from games.site.pages.hub import link_cache as hub_link_cache
 from games.site.session.play_mode import effective_play_mode
+from games.site.ui_copy import LANG_EN
 
 logger = logging.getLogger('games.views.new_ui')
 
@@ -146,8 +147,11 @@ def _build_hub_section_cards(request, *, team):
             play_mode = effective_play_mode(play_mode, game, user=request.user)
             card.update(_game_page_progress_context(request, game, play_mode))
             # The advent card itself appears only from its first day (1 December).
+            # Its puzzles are in English, so the card is English on the Russian
+            # main page too: «Today's Puzzle», «All puzzles».
             if game_id == 'advent':
                 card['new_label'] = 'NEW'
+                card['ui_lang'] = LANG_EN
             # The streak is rendered from the initial response, so project the
             # CTA's solved state here as well instead of waiting for one JSON
             # request per card after the page has loaded.
@@ -336,7 +340,16 @@ def _daily_archive_context(request, game, links, *, completed_numbers=(), status
         completed_keys={str(number) for number in completed_numbers},
         status_by_key=status_by_key,
         locked_keys=locked_keys,
+        end_date=_schedule_end_date(game),
     )
+
+
+def _schedule_end_date(game):
+    """Last day of a game that runs for a fixed period (the advent), else None."""
+    from games.daily.page.section import schedule_for
+
+    end_date = getattr(schedule_for(game.id), 'end_date', None)
+    return end_date(game) if end_date else None
 
 
 def _add_daily_completion_statuses(request, game, rows, links):

@@ -7,7 +7,7 @@ when an entry is missing.
 
 EN = {
     # Section hub card and section page
-    'Задание дня': "Today's puzzle",
+    'Задание дня': "Today's Puzzle",
     'Последнее задание': 'Latest puzzle',
     'Все задания →': 'All puzzles →',
     'Все задания': 'All puzzles',
