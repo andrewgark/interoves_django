@@ -99,7 +99,7 @@ class CrypticHintPlayTests(TestCase):
         client.force_login(_user('cryptic_old_day'))
         page = client.get('/cryptic/1/')
         self.assertContains(page, 'Узнать, где определение')
-        self.assertNotContains(page, 'Раскрыть теги')
+        self.assertNotContains(page, 'Раскрыть приёмы')
         client.post('/send_hint_attempt/{}/'.format(self.task.pk), {'hint_number': '1', 'game_id': 'cryptic'})
         page = client.get('/cryptic/1/')
         self.assertContains(page, 'Подсказка: где определение')
@@ -112,7 +112,7 @@ class CrypticHintPlayTests(TestCase):
         page = client.get('/cryptic/1/')
         # Кнопка 💡 рядом с «Проверить», общей панели подсказок нет; тегов до подсказки не видно.
         self.assertContains(page, 'cryptic-hint-btn')
-        self.assertContains(page, 'Раскрыть теги')
+        self.assertContains(page, 'Раскрыть приёмы')
         self.assertNotContains(page, 'data-hints-toggle')
         self.assertNotContains(page, 'cx-explain--hint')
         self.assertNotContains(page, '>Анаграмма</span>')
@@ -200,7 +200,7 @@ class CrypticHintEditorTests(TestCase):
 
         html = cryptic_editor_preview(clue=CLUE, answer='ЖЕМЧУЖИНА', markup=MARKUP, formula=FORMULA)['html']
         self.assertEqual(html.count('cx-hint-preview__title'), 3)
-        self.assertIn('Подсказка: теги', html)
+        self.assertIn('Подсказка: приёмы', html)
         self.assertIn('Подсказка: где определение', html)
         broken = cryptic_editor_preview(clue=CLUE, answer='ЖЕМЧУЖИНА', markup=MARKUP, formula='обр(X)')
         self.assertNotIn('cx-hint-preview', broken['html'])

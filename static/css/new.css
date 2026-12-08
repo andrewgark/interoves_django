@@ -15077,9 +15077,12 @@ html.new-ui-dark {
 }
 .cx-note { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.9rem; }
 .cx-note--lit { margin: 0 0 0.5rem; }
-/* Теги — приёмы криптика: после решения над разбором и первой подсказкой. */
-.cx-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.6rem; }
+/* Приёмы криптика (в коде — теги): после решения над разбором и первой подсказкой. */
+.cx-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0 0 0.6rem; }
 .cx-tags.cx-note { display: block; }
+.cx-tags__label { color: var(--muted); font-size: 0.85rem; }
+/* У строки разбора высокий line-height (подписи под частями): сверху он даёт лишний зазор. */
+.cx-tags + .cx-line { margin-top: -0.6rem; }
 .cx-tag {
   display: inline-block;
   padding: 0.15rem 0.6rem;
@@ -15139,8 +15142,9 @@ html.new-ui-dark {
 .cx-check__warn { color: var(--warning); }
 
 /* правила: примеры и список приёмов */
-.cx-example-clue { margin: 1rem 0 0; }
-.cx-example-clue:first-of-type { margin-top: 0.5rem; }
+.cx-example-clue { margin: 0.5rem 0 0; }
+.cx-example + .cx-example { margin-top: 0.75rem; border-top: 1px solid var(--border); }
+.cx-example + .cx-example .cx-example-clue { margin-top: 0.75rem; }
 .cx-tricks-title { margin-top: 1.25rem; }
 .cx-tricks-lead { margin-bottom: 0; }
 .cx-tricks { display: grid; margin: 0.5rem 0 0; }

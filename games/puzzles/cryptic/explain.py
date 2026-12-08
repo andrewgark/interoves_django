@@ -987,7 +987,7 @@ def tags_for(*, clue: str, answer: str, markup: str, formula: str) -> list[str]:
 def render_tags(tags: list[str]) -> str:
     if not tags:
         return '<p class="cx-tags cx-note">Приёмов из правил здесь нет.</p>'
-    return '<p class="cx-tags">{}</p>'.format(''.join(
+    return '<p class="cx-tags"><span class="cx-tags__label">Приёмы:</span>{}</p>'.format(''.join(
         '<span class="cx-tag" data-tooltip="{}" tabindex="0">{}</span>'.format(
             escape(TAG_ABOUT.get(tag, '')), escape(tag),
         )
