@@ -626,4 +626,63 @@ testRemoteDraftAppliesToAnIdleField();
 testRemoteDraftIsANoopWhenEqualOrSolved();
 testOwnEchoAppliesEvenWhileEditing();
 testCascadeOnlyInNormalMode();
-console.log('raddle_state.test.js: ok');
+// ── Client verdict vs the word actually posted ───────────────────────────
+// A field that changes while the page hashes the word (Android IME settling,
+// 2026-12-08 task 7690) must not leave a verdict about one word on a POST of
+// another.
+function testVerdictOfAStableFieldIsCheckedOnce() {
+  var checked = [];
+  return S.settleVerdict(function () { return 'ВЛАДЕНИЕ'; }, function (word) {
+    checked.push(word);
+    return Promise.resolve('Ok');
+  }).then(function (settled) {
+    assert.deepStrictEqual(settled, { word: 'ВЛАДЕНИЕ', verdict: 'Ok' });
+    assert.deepStrictEqual(checked, ['ВЛАДЕНИЕ']);
+  });
+}
+
+function testFieldChangedDuringTheCheckIsCheckedAgain() {
+  var field = 'ВЛАДЕНИК';
+  var checked = [];
+  return S.settleVerdict(function () { return field; }, function (word) {
+    checked.push(word);
+    // The keyboard commits the final word while the first hash runs.
+    if (word === 'ВЛАДЕНИК') field = 'ВЛАДЕНИЕ';
+    return Promise.resolve(word === 'ВЛАДЕНИЕ' ? 'Ok' : 'Wrong');
+  }).then(function (settled) {
+    assert.deepStrictEqual(settled, { word: 'ВЛАДЕНИЕ', verdict: 'Ok' });
+    assert.deepStrictEqual(checked, ['ВЛАДЕНИК', 'ВЛАДЕНИЕ']);
+  });
+}
+
+function testEndlesslyChangingFieldStillPairsTheVerdictWithItsWord() {
+  var n = 0;
+  return S.settleVerdict(function () { n += 1; return 'w' + n; }, function (word) {
+    return Promise.resolve(word === 'w3' ? 'Ok' : 'Wrong');
+  }, 3).then(function (settled) {
+    // Gives up after three checks; the word returned is the one last checked.
+    assert.deepStrictEqual(settled, { word: 'w3', verdict: 'Ok' });
+  });
+}
+
+function testNoPageCheckStillSettlesTheWord() {
+  return S.settleVerdict(function () { return 'АРЕНА'; }, function () {
+    return Promise.resolve(null);
+  }).then(function (settled) {
+    assert.deepStrictEqual(settled, { word: 'АРЕНА', verdict: null });
+  });
+}
+
+[
+  testVerdictOfAStableFieldIsCheckedOnce,
+  testFieldChangedDuringTheCheckIsCheckedAgain,
+  testEndlesslyChangingFieldStillPairsTheVerdictWithItsWord,
+  testNoPageCheckStillSettlesTheWord,
+].reduce(function (chain, test) {
+  return chain.then(test);
+}, Promise.resolve()).then(function () {
+  console.log('raddle_state.test.js: ok');
+}, function (err) {
+  console.error(err);
+  process.exit(1);
+});

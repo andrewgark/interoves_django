@@ -585,6 +585,27 @@
     return !!opts.filled;
   }
 
+  /**
+   * The page's verdict and the word it describes, the word the move will send.
+   * The check is async (SHA-256); the field can change meanwhile (an Android
+   * keyboard settling its composition: 2026-12-08, task 7690). So the field
+   * is read again after the check, and a changed word is checked anew, up to
+   * ``maxRounds`` times. The move then posts ``word`` itself, never the field
+   * again, so its client_verdict always speaks of the word it carries.
+   */
+  function settleVerdict(readWord, check, maxRounds) {
+    var left = maxRounds || 3;
+    function round(word) {
+      left -= 1;
+      return Promise.resolve(check(word)).then(function (verdict) {
+        var now = readWord();
+        if (now === word || left <= 0) return { word: word, verdict: verdict };
+        return round(now);
+      });
+    }
+    return round(readWord());
+  }
+
   global.RaddleState = {
     RESPONSE_MATRIX: RESPONSE_MATRIX,
     RESPONSE_MATRIX_IDS: RESPONSE_MATRIX_IDS,
@@ -601,5 +622,6 @@
     pickNearestPlayable: pickNearestPlayable,
     shouldApplyRemoteDraft: shouldApplyRemoteDraft,
     shouldCascadeSubmit: shouldCascadeSubmit,
+    settleVerdict: settleVerdict,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

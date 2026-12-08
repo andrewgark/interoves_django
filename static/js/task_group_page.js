@@ -1868,6 +1868,9 @@
       var requestForm = currentForm;
       var requestInput = live.input || input;
       var body = formPostBody(requestForm);
+      // Every delivery of this move (one client_event_id) carries the word
+      // the page checked, not whatever the field holds by now.
+      if (postedWord != null) body.set('word', postedWord);
       body.set('client_event_id', clientEventId);
       if (clientVerdict) body.set('client_verdict', clientVerdict);
       var pending = fetchWithTimeout(formSubmitUrl(requestForm), {
@@ -1922,9 +1925,19 @@
     // Неверное по мнению страницы слово краснеет сразу; верное по-прежнему ждёт
     // сервер: перерисовывать лесенку и переносить фокус может только он.
     var clientVerdict = null;
-    var postedWord = formPostBody(liveRaddleForm(form) || form).get('word');
+    var postedWord = null;
     var offlineMove = null;
-    raddleClientVerdict(form, wordIdx, postedWord).then(function (verdict) {
+    function readPostedWord() {
+      return formPostBody(liveRaddleForm(form) || form).get('word');
+    }
+    RaddleCtl.settleVerdict(readPostedWord, function (word) {
+      return raddleClientVerdict(form, wordIdx, word);
+    }).catch(function () {
+      // The page check is optional; the move must still reach the server.
+      return { word: readPostedWord(), verdict: null };
+    }).then(function (settled) {
+      var verdict = settled.verdict;
+      postedWord = settled.word;
       clientVerdict = verdict;
       offlineMove = prepareRaddleOfflineMove(form, wordIdx, postedWord, verdict, clientEventId);
       // With the pack the move plays at once on the assembled card and reaches
@@ -2334,6 +2347,7 @@
       data.update_task_html_new[taskId] = html;
     }
     var body = formPostBody(liveRaddleForm(form) || form);
+    if (word != null) body.set('word', word);
     body.set('client_event_id', clientEventId);
     body.set('client_verdict', verdict);
     return {
