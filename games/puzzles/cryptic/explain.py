@@ -94,7 +94,6 @@ _OP_TAGS = {
     'вокруг': 'Вставка',
     'звук': 'Созвучие',
     'замена': 'Замена',
-    'склеить': 'Склейка',
 }
 TAG_ORDER = tuple(dict.fromkeys(
     list(_OP_TAGS.values()) + [TAG_SUBSTITUTION, TAG_DOUBLE_DEFINITION, TAG_LIT, TAG_SEMI_LIT]
@@ -114,7 +113,6 @@ TAG_ABOUT = {
     'Вставка': 'Одно слово помещается внутрь другого.',
     'Созвучие': 'Ответ звучит так же, как кусок фразы.',
     'Замена': 'Одна буква меняется на другую.',
-    'Склейка': 'Ответ собирается из кусков по порядку.',
     TAG_SUBSTITUTION: 'Слово фразы заменяется связанным с ним коротким: синонимом, сокращением, символом.',
     TAG_DOUBLE_DEFINITION: 'Обе части — определения одного слова в разных смыслах.',
     TAG_LIT: 'Вся фраза — и определение, и игра с буквами.',
@@ -959,25 +957,21 @@ def _analyze(*, clue: str, answer: str, markup: str, formula: str) -> Explanatio
 
 
 def _formula_tags(tree: FNode, lit: str = '', picks: Optional[dict] = None) -> list[str]:
+    # Склейка — не приём: куски встают рядом сами, часто без всяких слов.
     found = set()
 
-    def walk(node: FNode, parent: Optional[FNode]):
-        if node.kind == 'op':
+    def walk(node: FNode):
+        if node.kind == 'op' and node.op != 'склеить':
             found.add(_OP_TAGS[node.op + '1' if _single_edge(node, picks) else node.op])
-        elif node.kind == 'cat':
-            found.add(_OP_TAGS['склеить'])
         elif node.kind == 'minus':
             found.add(_OP_TAGS['убрать'])
         elif node.kind == 'lit' and node.result:
             if _is_substitution(letters(''.join(node.words)), node.result):
                 found.add(TAG_SUBSTITUTION)
-        elif node.kind == 'lit' and len(node.words) > 1 and (parent is None or parent.kind != 'op'):
-            # «КОТ ЛЕТ» без «+» — тоже склейка; внутри операции слова — её материал.
-            found.add(_OP_TAGS['склеить'])
         for arg in node.args:
-            walk(arg, node)
+            walk(arg)
 
-    walk(tree, None)
+    walk(tree)
     if lit:
         found.add(TAG_LIT if lit == 'lit' else TAG_SEMI_LIT)
     return [tag for tag in TAG_ORDER if tag in found]

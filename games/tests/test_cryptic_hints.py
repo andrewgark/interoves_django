@@ -253,18 +253,18 @@ class CrypticTagTests(SimpleTestCase):
             '(Щека) *обнимает* (кота), *обратный* (сон) | {котлета}',
             'вокруг[обнимает](ЩЕКА, КОТА=КОТ) + обр[обратный](СОН)',
         )
-        self.assertEqual(tags, ['Наоборот', 'Вставка', 'Склейка'])
+        self.assertEqual(tags, ['Наоборот', 'Вставка'])
 
     def test_substitution_but_not_a_word_form(self):
         self.assertEqual(self.tags('Река это по', 'ПО', '(Река) | {это по}', 'РЕКА=ПО'), ['Подстановка'])
         self.assertEqual(
             self.tags('Эдгар, затем рог у порога', 'ПОРОГ', '(Эдгар), *затем* (рог) | {у порога}',
                       'склеить[затем](ЭДГАР=ПО, РОГ)'),
-            ['Склейка', 'Подстановка'],
+            ['Подстановка'],
         )
         self.assertEqual(
             self.tags('Моя фигура 0 лет назад', 'ТЕЛО', '{Моя фигура} | (0 лет) *назад*', 'обр[назад](0=О + ЛЕТ)'),
-            ['Наоборот', 'Склейка', 'Подстановка'],
+            ['Наоборот', 'Подстановка'],
         )
         # КОТА=КОТ — та же основа в нужной форме.
         tags = self.tags(
@@ -280,11 +280,11 @@ class CrypticTagTests(SimpleTestCase):
 
     def test_one_edge_letter_is_singular(self):
         self.assertEqual(self.tags('Начало лета ес роща', 'ЛЕС', '*Начало* (лета) (ес) | {роща}', 'нач[Начало](ЛЕТА) + ЕС'),
-                         ['Первая буква', 'Склейка'])
+                         ['Первая буква'])
         self.assertEqual(self.tags('Конец мая корь якорь', 'ЯКОРЬ', '*Конец* (мая) (корь) | {якорь}', 'кон[Конец](МАЯ) + КОРЬ'),
-                         ['Последняя буква', 'Склейка'])
+                         ['Последняя буква'])
         self.assertEqual(self.tags('Начало лето с роща', 'ЛЕС', '*Начало* (лето) (с) | {роща}', 'нач2[Начало](ЛЕТО) + С'),
-                         ['Первые буквы', 'Склейка'])
+                         ['Первые буквы'])
         html = explanation_html(clue='Начало лета ес роща', answer='ЛЕС', markup='*Начало* (лета) (ес) | {роща}',
                                 formula='нач[Начало](ЛЕТА) + ЕС')
         self.assertIn('первая буква', html)
@@ -297,8 +297,10 @@ class CrypticTagTests(SimpleTestCase):
         html = explanation_html(clue=CLUE, answer='ЖЕМЧУЖИНА', markup=MARKUP, formula=FORMULA)
         self.assertIn('data-tooltip="Буквы куска фразы переставлены."', html)
 
-    def test_words_side_by_side_are_a_charade(self):
-        self.assertEqual(self.tags('Кот лет котлета', 'КОТЛЕТ', '(Кот) (лет) | {котлета}', 'КОТ ЛЕТ'), ['Склейка'])
+    def test_charade_is_not_a_trick(self):
+        # Куски встают рядом сами: ни «КОТ ЛЕТ», ни «+», ни склеить[затем] не дают приёма.
+        self.assertEqual(self.tags('Кот лет котлета', 'КОТЛЕТ', '(Кот) (лет) | {котлета}', 'КОТ ЛЕТ'), [])
+        self.assertEqual(self.tags('Кот лет котлета', 'КОТЛЕТ', '(Кот) (лет) | {котлета}', 'КОТ + ЛЕТ'), [])
 
     def test_double_definition_and_lit(self):
         self.assertEqual(
