@@ -24,6 +24,13 @@ HINT_BUTTONS = ('Раскрыть теги', 'Узнать, где опреде�
 HINT_TITLES = ('Подсказка: теги', 'Подсказка: где определение', 'Подсказка: разбор')
 
 
+def hint_level(hint, position: int) -> int:
+    """Уровень подсказки (1 — теги, 2 — определение, 3 — разбор) по ``desc``, иначе по месту."""
+    if hint.desc in HINT_DESCS:
+        return HINT_DESCS.index(hint.desc) + 1
+    return position
+
+
 def shown_hint_html(htmls, taken_levels) -> str:
     """Что видно в окне подсказки по взятым уровням (1-based).
 

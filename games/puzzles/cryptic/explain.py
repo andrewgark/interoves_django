@@ -907,17 +907,21 @@ def _analyze(*, clue: str, answer: str, markup: str, formula: str) -> Explanatio
 def _formula_tags(tree: FNode, lit: str = '') -> list[str]:
     found = set()
 
-    def walk(node: FNode):
+    def walk(node: FNode, parent: Optional[FNode]):
         if node.kind == 'op':
             found.add(_OP_TAGS[node.op])
         elif node.kind == 'cat':
             found.add(_OP_TAGS['склеить'])
         elif node.kind == 'minus':
             found.add(_OP_TAGS['убрать'])
+        elif (node.kind == 'lit' and len(node.words) > 1 and not node.result
+              and (parent is None or parent.kind != 'op')):
+            # «КОТ ЛЕТ» без «+» — тоже склейка; внутри операции слова — её материал.
+            found.add(_OP_TAGS['склеить'])
         for arg in node.args:
-            walk(arg)
+            walk(arg, node)
 
-    walk(tree)
+    walk(tree, None)
     if lit:
         found.add(TAG_LIT if lit == 'lit' else TAG_SEMI_LIT)
     return [tag for tag in TAG_ORDER if tag in found]

@@ -852,7 +852,7 @@ def cryptic_hints(task, ai):
     from django.utils.safestring import mark_safe
 
     from games.puzzles.cryptic.explain import hint_htmls
-    from games.puzzles.cryptic.hints import HINT_BUTTONS, HINT_TITLES, shown_hint_html
+    from games.puzzles.cryptic.hints import HINT_BUTTONS, HINT_TITLES, hint_level, shown_hint_html
 
     hints = sorted(task.get_hints(), key=lambda h: h.key_sort())
     if not hints:
@@ -867,12 +867,13 @@ def cryptic_hints(task, ai):
     from games.gameplay.give_up import taken_hint_numbers
 
     taken = set(taken_hint_numbers(ai))
-    levels = {index for index, h in enumerate(hints[:len(htmls)], start=1) if h.number in taken}
+    # Уровень — по ``desc``, не по месту: у дня, ещё не переведённого на три
+    # подсказки (cryptic_hints_backfill), «где определение» стоит под №1.
+    leveled = [(hint_level(h, index), h) for index, h in enumerate(hints, start=1)]
+    leveled = [(lvl, h) for lvl, h in leveled if 1 <= lvl <= len(htmls)]
+    levels = {lvl for lvl, h in leveled if h.number in taken}
     level = max(levels, default=0)
-    next_index, nxt = next(
-        ((index, h) for index, h in enumerate(hints[:len(htmls)], start=1) if h.number not in taken),
-        (0, None),
-    )
+    next_index, nxt = next(((lvl, h) for lvl, h in leveled if h.number not in taken), (0, None))
     return {
         'level': level,
         'title': HINT_TITLES[level - 1] if level else '',

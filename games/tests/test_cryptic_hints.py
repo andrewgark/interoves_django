@@ -90,6 +90,22 @@ class CrypticHintPlayTests(TestCase):
         self.assertEqual(hints['раскрыть теги'].number, '1')
         self.assertEqual(list(hints['где определение'].required_hints.all()), [hints['раскрыть теги']])
 
+    def test_day_not_yet_backfilled_maps_hints_by_desc(self):
+        Hint.objects.filter(task=self.task).delete()
+        definition = Hint.objects.create(task=self.task, number='1', desc='где определение', points_penalty=1)
+        surface = Hint.objects.create(task=self.task, number='2', desc='увидеть разбор', points_penalty=1)
+        surface.required_hints.set([definition])
+        client = Client()
+        client.force_login(_user('cryptic_old_day'))
+        page = client.get('/cryptic/1/')
+        self.assertContains(page, 'Узнать, где определение')
+        self.assertNotContains(page, 'Раскрыть теги')
+        client.post('/send_hint_attempt/{}/'.format(self.task.pk), {'hint_number': '1', 'game_id': 'cryptic'})
+        page = client.get('/cryptic/1/')
+        self.assertContains(page, 'Подсказка: где определение')
+        self.assertNotContains(page, '<span class="cx-tag">Анаграмма</span>')
+        self.assertContains(page, 'Увидеть разбор')
+
     def test_each_hint_costs_a_point(self):
         client = Client()
         client.force_login(_user('cryptic_hinter'))
@@ -243,6 +259,9 @@ class CrypticTagTests(SimpleTestCase):
             'вокруг[обнимает](ЩЕКА, КОТА=КОТ) + обр[обратный](СОН)',
         )
         self.assertEqual(tags, ['Наоборот', 'Вставка', 'Склейка'])
+
+    def test_words_side_by_side_are_a_charade(self):
+        self.assertEqual(self.tags('Кот лет котлета', 'КОТЛЕТ', '(Кот) (лет) | {котлета}', 'КОТ ЛЕТ'), ['Склейка'])
 
     def test_double_definition_and_lit(self):
         self.assertEqual(
