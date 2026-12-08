@@ -278,6 +278,18 @@ class CrypticTagTests(SimpleTestCase):
         self.assertEqual(self.tags('Сердце Мадонны река', 'ДОН', '*Сердце* (Мадонны) | {река}', 'сер[Сердце](МАДОННЫ)'),
                          ['Середина'])
 
+    def test_one_edge_letter_is_singular(self):
+        self.assertEqual(self.tags('Начало лета ес роща', 'ЛЕС', '*Начало* (лета) (ес) | {роща}', 'нач[Начало](ЛЕТА) + ЕС'),
+                         ['Первая буква', 'Склейка'])
+        self.assertEqual(self.tags('Конец мая корь якорь', 'ЯКОРЬ', '*Конец* (мая) (корь) | {якорь}', 'кон[Конец](МАЯ) + КОРЬ'),
+                         ['Последняя буква', 'Склейка'])
+        self.assertEqual(self.tags('Начало лето с роща', 'ЛЕС', '*Начало* (лето) (с) | {роща}', 'нач2[Начало](ЛЕТО) + С'),
+                         ['Первые буквы', 'Склейка'])
+        html = explanation_html(clue='Начало лета ес роща', answer='ЛЕС', markup='*Начало* (лета) (ес) | {роща}',
+                                formula='нач[Начало](ЛЕТА) + ЕС')
+        self.assertIn('первая буква', html)
+        self.assertNotIn('первые буквы', html)
+
     def test_every_tag_has_an_explanation_on_hover(self):
         from games.puzzles.cryptic.explain import TAG_ABOUT, TAG_ORDER
 

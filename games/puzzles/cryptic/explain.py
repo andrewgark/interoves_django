@@ -82,13 +82,15 @@ _OP_TAGS = {
     'обр': 'Наоборот',
     'нач': 'Первые буквы',
     'кон': 'Последние буквы',
+    'нач1': 'Первая буква',
+    'кон1': 'Последняя буква',
     'чёт': 'Через одну',
     'нечёт': 'Через одну',
     'сер': 'Середина',
-    'без_нач': 'Без буквы',
-    'без_кон': 'Без буквы',
-    'без_сер': 'Без буквы',
-    'убрать': 'Без буквы',
+    'без_нач': 'Без букв',
+    'без_кон': 'Без букв',
+    'без_сер': 'Без букв',
+    'убрать': 'Без букв',
     'вокруг': 'Вставка',
     'звук': 'Созвучие',
     'замена': 'Замена',
@@ -104,9 +106,11 @@ TAG_ABOUT = {
     'Наоборот': 'Кусок читается справа налево.',
     'Первые буквы': 'Берутся первые буквы нескольких слов подряд.',
     'Последние буквы': 'Берутся последние буквы слов.',
+    'Первая буква': 'Берётся первая буква слова.',
+    'Последняя буква': 'Берётся последняя буква слова.',
     'Через одну': 'Берутся чётные или нечётные буквы.',
     'Середина': 'Берутся средние буквы слова: одна или несколько.',
-    'Без буквы': 'У слова отрезано начало, конец или середина, или из него убраны буквы.',
+    'Без букв': 'У слова отрезано начало, конец или середина, или из него убраны буквы.',
     'Вставка': 'Одно слово помещается внутрь другого.',
     'Созвучие': 'Ответ звучит так же, как кусок фразы.',
     'Замена': 'Одна буква меняется на другую.',
@@ -638,7 +642,17 @@ class Step:
     final: bool = False
 
 
-def _op_name(node: FNode) -> str:
+def _single_edge(node: FNode, picks: Optional[dict]) -> bool:
+    """«нач»/«кон» дали одну букву: «первая буква», а не «первые буквы»."""
+    return (
+        picks is not None and node.kind == 'op' and node.op in ('нач', 'кон')
+        and len(letters(picks.get(node.id) or '')) == 1
+    )
+
+
+def _op_name(node: FNode, picks: Optional[dict] = None) -> str:
+    if _single_edge(node, picks):
+        return 'первая буква' if node.op == 'нач' else 'последняя буква'
     if node.op == 'замена':
         return 'замена {}→{}'.format(*node.swap)
     if node.op in ('нач', 'кон') and node.count > 1:
@@ -775,7 +789,7 @@ def _steps(node: FNode, picks: dict, colors: dict, answer: str, out: list, top: 
         inputs = (shown_upper(' '.join(node.args[0].words)) if node.args[0].kind == 'lit' else inputs[0],)
     hit, cut, out_hit = _marks(node, picks)
     out.append(Step(
-        inputs, _op_name(node), answer if top else _shown(node, picks),
+        inputs, _op_name(node, picks), answer if top else _shown(node, picks),
         color=colors.get(node.id, 0), joiner=joiner, hit=hit, cut=cut, out_hit=out_hit,
         node_id=node.id, final=top,
     ))
@@ -899,6 +913,7 @@ def _analyze(*, clue: str, answer: str, markup: str, formula: str) -> Explanatio
         res.errors.append('Слово «{}» из блока (…) не использовано в формуле'.format(word))
 
     free = list(inds)
+    labeled: list[tuple] = []  # (индикатор, узел): подпись уточняется после расчёта
     for node in bound:
         key = letters(node.indicator)
         target = next((n for n in free if letters(n.text) == key), None)
@@ -910,6 +925,7 @@ def _analyze(*, clue: str, answer: str, markup: str, formula: str) -> Explanatio
         free.remove(target)
         target.color = colors[node.id]
         target.op_name = _op_name(node)
+        labeled.append((target, node))
         target.ids = str(node.id)
     for node in free:
         res.errors.append(
@@ -935,17 +951,19 @@ def _analyze(*, clue: str, answer: str, markup: str, formula: str) -> Explanatio
             ))
         res.errors.append('Формула даёт {}, а не {}'.format(' или '.join(shown) or 'пустоту', res.answer))
         return res
+    for target, node in labeled:
+        target.op_name = _op_name(node, picks)
     _steps(tree, picks, colors, answer_shown, res.steps, True)
-    res.tags = _formula_tags(tree, res.lit)
+    res.tags = _formula_tags(tree, res.lit, picks)
     return res
 
 
-def _formula_tags(tree: FNode, lit: str = '') -> list[str]:
+def _formula_tags(tree: FNode, lit: str = '', picks: Optional[dict] = None) -> list[str]:
     found = set()
 
     def walk(node: FNode, parent: Optional[FNode]):
         if node.kind == 'op':
-            found.add(_OP_TAGS[node.op])
+            found.add(_OP_TAGS[node.op + '1' if _single_edge(node, picks) else node.op])
         elif node.kind == 'cat':
             found.add(_OP_TAGS['склеить'])
         elif node.kind == 'minus':
