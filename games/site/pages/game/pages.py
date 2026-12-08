@@ -455,7 +455,8 @@ def _render_section_game_page(request, game_id):
     definition = get_daily_game(game_id)
     numbered_label = (
         definition.title
-        if definition is not None and game_id in (LADDER_GAME_ID, WORD_SALAD_GAME_ID)
+        # Rows «Криптик №3» with the date; the advent's days have names of their own.
+        if definition is not None and game_id in (LADDER_GAME_ID, WORD_SALAD_GAME_ID, 'cryptic')
         else ''
     )
     today_number = current_number_for(game)

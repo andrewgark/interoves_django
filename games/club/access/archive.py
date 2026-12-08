@@ -270,7 +270,7 @@ LOCKED_EDITION_NAMES = {
     'replacements': ('Замены', 'Все Замены', 'lines'),
     'walls': ('Стена', 'Все Стены', 'grid'),
     'palindromes': ('Палиндромы', 'Все Палиндромы', 'lines'),
-    'cryptic': ('Криптик', 'Все криптики', 'lines'),
+    'cryptic': ('Криптик', 'Все Криптики', 'lines'),
 }
 
 
