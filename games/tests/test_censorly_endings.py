@@ -740,6 +740,22 @@ class GrammaticalEndingTests(SimpleTestCase):
             with self.subTest(word=word):
                 self.assertEqual(split_stem_ending(word), expected)
 
+    def test_onego_has_no_guessed_ending(self):
+        # Жалоба #408: pymorphy reads «Онего» as the genitive of «оний».
+        self.assertEqual(split_stem_ending('Оне́го'), ('онего', ''))
+
+    def test_first_half_of_a_compound_shows_no_linking_vowel(self):
+        from games.puzzles.censorly.text.tokenize import tokenize_text
+
+        endings = {
+            t['surface']: t.get('ending', '')
+            for t in tokenize_text('Англо-саксонский, сине-зелёный; кого-либо, в Москве–Петербурге.')
+            if t.get('kind') == 'content'
+        }
+        self.assertEqual(endings['Англо'], '')
+        self.assertEqual(endings['сине'], '')
+        self.assertEqual(endings['Москве'], 'е')
+
     def test_golden_corpus_is_large_enough(self):
         self.assertGreaterEqual(len(GOLDEN), 150)
         surfaces = [normalize_surface(word) for word, _stem, _ending in GOLDEN]

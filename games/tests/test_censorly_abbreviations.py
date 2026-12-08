@@ -283,6 +283,32 @@ class HyphenHalfTests(SimpleTestCase):
         self.assertEqual(matching_lemmas(tokens, 'южный'), {'юго'})
         self.assertEqual(matching_lemmas(tokens, 'россия'), {'русско'})
 
+    def test_linking_o_halves_open_from_their_base(self):
+        # Жалобы #412, #413 (Онежское озеро).
+        tokens = tokenize_text(
+            'Волго-Балтийский и Беломорско-Балтийский каналы, Торгово-промышленная '
+            'палата, Киево-Печерская лавра, Индо-Гангская равнина.'
+        )
+        self.assertEqual(matching_lemmas(tokens, 'волга'), {'волго'})
+        self.assertEqual(matching_lemmas(tokens, 'волжский'), {'волго'})
+        self.assertEqual(matching_lemmas(tokens, 'беломорский'), {'беломорско'})
+        self.assertEqual(matching_lemmas(tokens, 'торговый'), {'торговый'})
+        self.assertEqual(matching_lemmas(tokens, 'киев'), {'киево'})
+        self.assertEqual(matching_lemmas(tokens, 'индийский'), {'индо'})
+        self.assertFalse(matching_lemmas(tokens, 'индий'))
+
+    def test_linking_o_needs_a_long_stem_and_the_right_part_of_speech(self):
+        tokens = tokenize_text('Сино-тибетские языки, галло-романские говоры.')
+        self.assertFalse(matching_lemmas(tokens, 'синий'))
+        self.assertFalse(matching_lemmas(tokens, 'галлий'))
+        self.assertIn('галло', matching_lemmas(tokens, 'галл'))
+
+    def test_onego_is_the_onega_lake(self):
+        tokens = tokenize_text('Онежское озеро (Оне́го) соединено с Онегой.')
+        for guess in ('онега', 'онежский', 'онего'):
+            with self.subTest(guess=guess):
+                self.assertIn('оний', matching_lemmas(tokens, guess))
+
     def test_tele_and_mini_halves_are_not_body_or_pass(self):
         tokens = tokenize_text('Он вёл теле-шоу, а мини-юбка была в теле.')
         self.assertEqual(matching_lemmas(tokens, 'тело'), {'тело'})

@@ -435,9 +435,9 @@ def tokenize_text(text: str, *, in_title: bool = False, start_id: int = 0) -> li
     tokens.extend(_tokenize_blocks(
         raw[pos:].replace(QUOTE_END, ''), in_title=in_title, start_id=start_id + len(tokens),
     ))
-    return _open_fixed_abbreviations(_close_acronyms(_close_letter_symbols(
+    return _drop_linking_endings(_open_fixed_abbreviations(_close_acronyms(_close_letter_symbols(
         _close_initials(_annotate_contextual_readings(tokens)),
-    )))
+    ))))
 
 
 def _tokenize_blocks(raw: str, *, in_title: bool, start_id: int) -> list[dict[str, Any]]:
@@ -1492,6 +1492,35 @@ def _match_fixed_abbreviation(
     if dot + 1 < len(tokens) and (tokens[dot + 1].get('surface') or '').startswith(('-', '‑', '–')):
         return []
     return matched
+
+
+# After a hyphen these make a pronoun or adverb, and the word before keeps
+# its real ending: кого-либо, какого-нибудь, всё-таки.
+_HYPHEN_PARTICLES = frozenset({'то', 'либо', 'нибудь', 'таки', 'ка', 'де', 'с'})
+# A dash joins a range (в Москве–Петербурге), where the ending is real.
+_COMPOUND_HYPHENS = frozenset({'-', '‐', '‑'})
+
+
+def _drop_linking_endings(tokens: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """«о»/«е» of a compound's first half is a linking vowel, not an ending.
+
+    Англо-саксонский, сине-зелёный, Монте-Карло: the word, a hyphen and
+    another word with no space between them.
+    """
+    for index in range(len(tokens) - 2):
+        tok = tokens[index]
+        if tok.get('kind') != 'content' or tok.get('ending') not in ('о', 'е'):
+            continue
+        hyphen, after = tokens[index + 1], tokens[index + 2]
+        if hyphen.get('kind') != 'punct' or hyphen.get('surface') not in _COMPOUND_HYPHENS:
+            continue
+        if not _is_word_at(tokens, index + 2):
+            continue
+        if normalize_surface(after.get('surface') or '') in _HYPHEN_PARTICLES:
+            continue
+        tok.pop('ending', None)
+        tok['stem_length'] = tok.get('length') or letter_length(tok.get('surface') or '')
+    return tokens
 
 
 def _open_fixed_abbreviations(tokens: list[dict[str, Any]]) -> list[dict[str, Any]]:

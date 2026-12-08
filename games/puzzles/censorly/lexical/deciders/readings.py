@@ -21,6 +21,8 @@ from games.puzzles.censorly.lexical.sources import MORPHOLOGY, Reading
 _LETTER_NAMES = frozenset({'е', 'ш'})
 # Regular first halves of hyphenated compounds: русско-, политико-, немецко-.
 _COMBINING_SUFFIXES = (('ико', 'ический'), ('ско', 'ский'), ('цко', 'цкий'))
+# Any other first half in «-о»: the base it was cut from, in this order.
+_LINKING_O_BASES = (('ADJF', ('ый', 'ий', 'ой')), ('NOUN', ('а', 'я')), ('NOUN', ('',)))
 
 
 class ReadingSelector:
@@ -187,6 +189,28 @@ class ReadingSelector:
                 lemma = word[:-len(half)] + full
                 if ROOT_BANK.structures_of(lemma):
                     return (lemma,)
+        return self._linking_o_lemmas(word)
+
+    def _linking_o_lemmas(self, word: str) -> tuple[str, ...]:
+        """First half of a compound joined by «о»: торгово → торговый, Волго → Волга.
+
+        Only a spelling with no dictionary reading of its own, whose stem
+        keeps four letters (сино-, мото- stay unresolved). An adjective wins
+        over a noun in -а/-я, which wins over the bare stem (Киево → Киев).
+        """
+        from games.puzzles.censorly.lexical.deciders.rootbank import ROOT_BANK
+
+        stem = word[:-1]
+        if not word.endswith('о') or len(stem) < 4 or self.all(word):
+            return ()
+        for pos, endings in _LINKING_O_BASES:
+            found = tuple(
+                lemma for lemma in (stem + ending for ending in endings)
+                if ROOT_BANK.structures_of(lemma)
+                and any(item.lemma == lemma and item.pos == pos for item in self.all(lemma))
+            )
+            if found:
+                return found
         return ()
 
     def predicted_lemma_in(self, surface: str, lemmas) -> str:

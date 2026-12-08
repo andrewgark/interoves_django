@@ -167,6 +167,10 @@ CLUSTERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ('sense:volga', (
         'волга', 'волжский',
     )),
+    # Онего is the lake's own name (Онежское озеро); pymorphy knows none of them.
+    ('sense:onega', (
+        'онега', 'онего', 'онежский',
+    )),
     ('sense:pushkin', (
         'пушкин', 'пушкинский',
     )),

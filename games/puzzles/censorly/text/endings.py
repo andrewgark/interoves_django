@@ -42,6 +42,8 @@ _MIN_STEM = 2
 _ENDING_OVERRIDES: dict[str, str] = {
     # pymorphy predicts «нотрдать» by analogy with «дам».
     'нотрдам': '',
+    # Indeclinable lake name; pymorphy guesses the genitive of «оний».
+    'онего': '',
 }
 
 # (number, case) → overt endings, longest match wins.
