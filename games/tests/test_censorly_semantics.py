@@ -2644,12 +2644,13 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
                 self.assertEqual(explain(right, left), 'root')
 
     def test_reported_taste_side_sight_and_prefixed_conduct_senses_are_split(self):
-        # Complaints 386, 390, 391, 392.
+        # Complaints 386, 390, 391, 392, 393.
         for guess, target in (
             ('вкусных', 'закуски'),
             ('вид', 'невидимым'),
             ('разведут', 'привела'),
             ('стороне', 'устранения'),
+            ('вареный', 'вареникам'),
         ):
             with self.subTest(guess=guess, target=target):
                 self.assertFalse(opens(guess, target))
@@ -2665,6 +2666,11 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('навидаться', 'ненавидеть'),
             ('провод', 'провести'),
             ('проводимость', 'провести'),
+            ('варенье', 'вареник'),
+            ('варить', 'варенье'),
+            ('сварка', 'варить'),
+            ('переварить', 'варить'),
+            ('заваруха', 'заварить'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertFalse(opens(left, right))
@@ -2690,6 +2696,11 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('провод', 'проводник'),
             ('проводить', 'проводимость'),
             ('провести', 'проводить'),
+            ('варить', 'вареный'),
+            ('варить', 'отвар'),
+            ('сварка', 'приварить'),
+            ('переварить', 'несварение'),
+            ('заваруха', 'заварушка'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertEqual(explain(left, right), 'root')

@@ -613,3 +613,10 @@ family	pattern	sense	note
 ясн	(?:не)?(?:выясн|уясн).*	sense:review_find_out	
 ясн	яснотк.*	sense:review_deadnettle	Яснотка is a plant (deadnettle), not clearness.
 ясн	.*	-	
+вар¹	(?:сварк|сварн|сварочн|сварщ|сварива|привар(?!ок)).*	sense:review_welding	Welding (сварка, сварщик, сваривать, приварить) is not cooking; сварить and свариться stay with cooking, приварок (hot food) too. Digestion, turmoil and dishes are split off as well; cooking (варить, вареный, отвар, повар) stays on the family.
+вар¹	(?:перевар|несварен).*	sense:review_digestion	
+вар¹	(?:заварух|заварушк).*	sense:review_turmoil	
+вар¹	вареник	sense:review_dumpling	Complaint 393: вареник, варенье and варенец name foods and do not open вареный or each other.
+вар¹	варень.*	sense:review_jam	
+вар¹	варенец	sense:review_varenets	
+вар¹	.*	-	
