@@ -38,9 +38,10 @@ def task_group_page_nav_context(game, *, previous=None, following=None,
         from games.daily.registry import get_daily_game
 
         daily_definition = get_daily_game(game.id)
+        # «Лесенка №152», not the section's plural «Лесенки №152».
         raw_label = (
-            section_meta.get('title')
-            or (daily_definition.title if daily_definition else None)
+            (daily_definition.short_title if daily_definition else None)
+            or section_meta.get('title')
             or game.no_html_name
             or game.outside_name
             or game.name

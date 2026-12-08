@@ -63,7 +63,7 @@ class DailyFreshDotTests(TestCase):
         self.assertIn('Следующий выпуск, ещё не решён', next_link)
         self.assertNotIn('ещё не', prev_link)
         self.assertEqual(pager.count('class="new-fresh-dot'), 1)
-        self.assertIn('Цензурки №3<span class="new-fresh-dot', pager)
+        self.assertIn('Цензурка №3<span class="new-fresh-dot', pager)
 
     def test_no_dot_when_both_neighbours_are_finished(self):
         self._finish('1')

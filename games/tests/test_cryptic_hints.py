@@ -314,6 +314,14 @@ class CrypticTagTests(SimpleTestCase):
 
 
 class CrypticResultsLinkTests(TestCase):
+    def test_pager_names_one_cryptic(self):
+        from games.models import Game
+        from games.task_group.navigation import task_group_page_nav_context
+
+        for game_id, label in (('cryptic', 'Криптик'), ('ladder', 'Лесенка'), ('censorly', 'Цензурка')):
+            context = task_group_page_nav_context(Game(id=game_id, name='x', project_id='sections'))
+            self.assertEqual(context['task_group_pager_label'], label)
+
     def test_day_links_its_results_table(self):
         from allauth.socialaccount.models import SocialApp
         from django.contrib.sites.models import Site
