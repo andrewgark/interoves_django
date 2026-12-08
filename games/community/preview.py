@@ -54,7 +54,12 @@ def page_og(request):
 
 
 def _page_title_and_description(path):
-    from games.sections.hub import ONBOARDING_GAME_META, SECTION_HUB_META, section_nav_title
+    from games.sections.hub import (
+        ONBOARDING_GAME_META,
+        SECTION_HUB_META,
+        section_nav_title,
+        section_tagline_for,
+    )
     from games.sections.paths import ROOT_SECTION_GAME_IDS
     from games.task_group.titles import NUMBERED_EDITION_GAME_IDS
 
@@ -67,7 +72,8 @@ def _page_title_and_description(path):
     meta = SECTION_HUB_META.get(game_id)
     if meta is None or game_id not in ROOT_SECTION_GAME_IDS:
         return '', ''
-    description = meta['preview_description']
+    # The same text as the section's card on the hub.
+    description = section_tagline_for(game_id)
     if len(parts) == 1:
         return '{} — {}'.format(meta['title'], SITE_TITLE), description
     name = ONBOARDING_GAME_META.get(game_id, {}).get('title') or section_nav_title(game_id)

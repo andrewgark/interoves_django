@@ -1,9 +1,9 @@
-from django.test import Client, RequestFactory, SimpleTestCase, TestCase
+from django.test import Client, RequestFactory, TestCase
 
 from games.community.preview import HUB_TITLE, page_og
 
 
-class PageOgTests(SimpleTestCase):
+class PageOgTests(TestCase):
     def og(self, path):
         return page_og(RequestFactory().get(path, HTTP_HOST='interoves.com'))
 
@@ -25,9 +25,34 @@ class PageOgTests(SimpleTestCase):
         for game_id in ROOT_SECTION_GAME_IDS:
             for path in ('/{}/'.format(game_id), '/{}/2/'.format(game_id)):
                 description = self.og(path)['description']
-                self.assertEqual(description, SECTION_HUB_META[game_id]['preview_description'])
+                self.assertEqual(description, SECTION_HUB_META[game_id]['description'])
                 self.assertNotIn('каждый день', description)
                 self.assertNotIn('в день', description)
+
+    def test_section_preview_matches_hub_card(self):
+        """The preview and the hub card share one text, the console's one included."""
+        from games.models import Game, Project
+        from games.sections.hub import section_tagline
+
+        Project.objects.get_or_create(id='sections')
+        game, _ = Game.objects.update_or_create(
+            id='cryptic',
+            defaults={'name': 'cryptic', 'author': 'Interoves', 'project_id': 'sections'},
+        )
+        game.tags = {**(game.tags or {}), 'section_description': 'Подпись из консоли'}
+        game.save(update_fields=['tags'])
+        self.assertEqual(section_tagline(game), 'Подпись из консоли')
+        self.assertEqual(self.og('/cryptic/')['description'], 'Подпись из консоли')
+        self.assertEqual(self.og('/cryptic/3/')['description'], 'Подпись из консоли')
+
+    def test_advent_description_is_english(self):
+        from games.sections.hub import SECTION_HUB_META
+
+        self.assertEqual(
+            self.og('/advent/')['description'],
+            SECTION_HUB_META['advent']['description'],
+        )
+        self.assertTrue(SECTION_HUB_META['advent']['description'].isascii())
 
     def test_numbered_edition_is_named_not_described(self):
         self.assertEqual(self.og('/salad/123/')['title'], 'Салатик №123 — Inter Oves')

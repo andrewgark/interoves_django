@@ -12,7 +12,6 @@ EN = {
     'Все задания →': 'All puzzles →',
     'Все задания': 'All puzzles',
     'Новое задание каждый день.': 'A new puzzle every day.',
-    'Одно задание каждый день': 'One puzzle every day',
     'Скоро!': 'Coming soon!',
     'Скоро здесь появится новое задание.': 'A new puzzle will appear here soon.',
     'Задания': 'Puzzles',
@@ -413,7 +412,4 @@ EN = {
         'Solved too late to count for the streak (36 hours, 84 in the Club)',
     'Решено вовремя, серия продолжается': 'Solved in time, the streak goes on',
     'Решено вовремя для серии': 'Solved in time for the streak',
-    # Link preview of the hunt (meta description)
-    'Новогодний puzzle hunt: сложные головоломки, в которых можно пользоваться интернетом.':
-        'A New Year puzzle hunt: hard puzzles where you may use the internet.',
 }

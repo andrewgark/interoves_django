@@ -111,15 +111,15 @@ ONBOARDING_GAME_META = {
 }
 
 # ph_icon — имя Phosphor без префикса (класс: `ph ph-{name}`); emoji icon — legacy/share.
-# preview_description — текст превью ссылки в мессенджерах; без «каждый день»:
-# превью показывают и у ссылки на конкретный выпуск.
+# description — подпись карточки на главной и текст превью ссылки в мессенджерах
+# (одна и та же строка); без «каждый день»: превью показывают и у ссылки на
+# конкретный выпуск. У адвента описание на английском, как и его задания.
 SECTION_HUB_META = {
     'ladder': {
         'icon': '🪜',
-        'preview_description': 'Восстановите цепочку слов: подсказки перемешаны, каждая связывает два соседних слова.',
         'ph_icon': 'ladder',
         'title': 'Лесенки',
-        'description': 'Разгадайте цепочку слов по перемешанным подсказкам, связывающим соседние слова',
+        'description': 'Восстановите цепочку слов: подсказки перемешаны, каждая связывает два соседних слова.',
         'cta_today': 'Сегодняшняя Лесенка',
         'cta_latest': 'Последняя Лесенка',
         'all_link_label': 'Все Лесенки →',
@@ -133,11 +133,10 @@ SECTION_HUB_META = {
     },
     WORD_SALAD_GAME_ID: {
         'icon': '🥗',
-        'preview_description': 'Найдите в сетке 4×4 все слова на одну тему, проводя дорожки по соседним буквам.',
         'ph_icon': 'bowl-food',
         'title': 'Салатики',
         'pager_label': 'Салатик',
-        'description': 'Сетка 4×4: найдите все слова на одну тему, проводя дорожки по соседним буквам',
+        'description': 'Найдите в сетке 4×4 все слова на одну тему, проводя дорожки по соседним буквам.',
         'cta_today': 'Сегодняшний Салатик',
         'cta_latest': 'Последний Салатик',
         'all_link_label': 'Все Салатики →',
@@ -150,10 +149,9 @@ SECTION_HUB_META = {
     },
     'alphabetty': {
         'icon': '🔤',
-        'preview_description': 'Угадайте существительное: после каждой догадки видно, раньше оно по алфавиту или позже.',
         'ph_icon': 'text-aa',
         'title': 'Алфавитки',
-        'description': 'Угадайте существительное, выясняя, раньше или позже оно по алфавиту, чем ваши догадки',
+        'description': 'Угадайте существительное: после каждой догадки видно, раньше оно по алфавиту или позже.',
         'cta_today': 'Сегодняшняя Алфавитка',
         'cta_latest': 'Последняя Алфавитка',
         'all_link_label': 'Все Алфавитки →',
@@ -166,10 +164,9 @@ SECTION_HUB_META = {
     },
     'censorly': {
         'icon': '📰',
-        'preview_description': 'Угадайте статью русской Википедии, в которой скрыты все слова: называйте слова, и они проявляются.',
         'ph_icon': 'newspaper',
         'title': 'Цензурки',
-        'description': 'Угадайте статью русской Википедии слово за словом',
+        'description': 'Угадайте статью русской Википедии, в которой скрыты все слова: называйте слова, и они проявляются.',
         'cta_today': 'Сегодняшняя Цензурка',
         'cta_latest': 'Последняя Цензурка',
         'all_link_label': 'Все Цензурки →',
@@ -182,38 +179,34 @@ SECTION_HUB_META = {
     },
     'replacements': {
         'icon': '🔄',
-        'preview_description': 'В тексте некоторые слова заменены другими. Восстановите исходные.',
         'ph_icon': 'swap',
         'title': 'Замены',
-        'description': 'Восстановите заменённые слова в тексте',
+        'description': 'В тексте некоторые слова заменены другими. Восстановите исходные.',
         'cta_latest': 'Последние замены',
         'all_link_label': 'Все замены →',
         'wide': True,
     },
     'walls': {
         'icon': '🧱',
-        'preview_description': 'Разделите 16 объектов на 4 категории по 4 объекта.',
         'ph_icon': 'wall',
         'title': 'Стены',
-        'description': 'Поделите 16 объектов на 4 категории по 4 объекта',
+        'description': 'Разделите 16 объектов на 4 категории по 4 объекта.',
         'cta_latest': 'Последняя стена',
         'all_link_label': 'Все стены →',
     },
     'palindromes': {
         'icon': '🪞',
-        'preview_description': 'Восстановите фразу, которая одинаково читается слева направо и справа налево.',
         'ph_icon': 'arrows-in-line-horizontal',
         'title': 'Палиндромы',
-        'description': 'Восстановите палиндром',
+        'description': 'Восстановите фразу, которая одинаково читается слева направо и справа налево.',
         'cta_latest': 'Последний палиндром',
         'all_link_label': 'Все палиндромы →',
     },
     'week_task': {
         'icon': '⭐',
-        'preview_description': 'Избранное сложное задание из одной из прошлых Десяточек.',
         'ph_icon': 'star',
         'title': 'Задание недели',
-        'description': 'Избранное сложное задание из одной из предыдущих Десяточек',
+        'description': 'Избранное сложное задание из одной из прошлых Десяточек.',
         'cta_today': 'Задание этой недели',
         'cta_latest': 'Последнее задание недели',
         'all_link_label': 'Все задания недели →',
@@ -224,10 +217,9 @@ SECTION_HUB_META = {
     # (Game.name, Game.tags['section_description']); здесь только запасные.
     'advent': {
         'icon': '🎄',
-        'preview_description': 'Новогодний puzzle hunt: сложные головоломки, в которых можно пользоваться интернетом.',
         'ph_icon': 'tree-evergreen',
         'title': 'New Year Hunt',
-        'description': 'Одно задание каждый день',
+        'description': 'A New Year puzzle hunt: hard puzzles where you may use the internet.',
         'cta_today': 'Задание дня',
         'cta_latest': 'Последнее задание',
         'all_link_label': 'Все задания →',
@@ -238,10 +230,9 @@ SECTION_HUB_META = {
     },
     'cryptic': {
         'icon': '🔑',
-        'preview_description': 'Хитрая словесная загадка: в подсказке спрятаны и определение слова, и способ его собрать.',
         'ph_icon': 'key',
         'title': 'Криптики',
-        'description': 'Одна хитрая словесная загадка в день',
+        'description': 'Хитрая словесная загадка: в подсказке спрятаны и определение слова, и способ его собрать.',
         'cta_today': 'Сегодняшний криптик',
         'cta_latest': 'Последний криптик',
         'all_link_label': 'Все криптики →',
@@ -332,12 +323,26 @@ def hidden_before_first_day(game, *, now=None) -> bool:
 
 
 def section_tagline(game):
-    """Подпись раздела: описание из настроек игры, иначе из SECTION_HUB_META."""
-    tags = getattr(game, 'tags', None) or {}
-    custom = str(tags.get('section_description') or '').strip()
+    """Подпись раздела: описание из настроек игры, иначе из SECTION_HUB_META.
+
+    Одна строка и для карточки на главной, и для превью ссылки в мессенджерах.
+    """
+    return _tagline(getattr(game, 'id', None), getattr(game, 'tags', None))
+
+
+def section_tagline_for(game_id):
+    """section_tagline по id раздела: для превью ссылки, где игры под рукой нет."""
+    from games.models import Game
+
+    tags = Game.objects.filter(id=game_id).values_list('tags', flat=True).first()
+    return _tagline(game_id, tags)
+
+
+def _tagline(game_id, tags):
+    custom = str((tags or {}).get('section_description') or '').strip()
     if custom:
         return custom
-    return (SECTION_HUB_META.get(getattr(game, 'id', None)) or {}).get('description') or ''
+    return (SECTION_HUB_META.get(game_id) or {}).get('description') or ''
 
 
 def section_nav_title(section_id):
