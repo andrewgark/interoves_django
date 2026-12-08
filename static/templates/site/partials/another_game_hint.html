@@ -10,7 +10,8 @@
 {% elif game.id == 'censorly' %}{% firstof 'salad' as other_game %}{% firstof 'Салатик' as other_name %}{% firstof 'найдите все слова на тему дня в сетке из 16 букв' as other_pitch %}
 {% elif game.id == 'ladder' %}{% firstof 'salad' as other_game %}{% firstof 'Салатик' as other_name %}{% firstof 'найдите все слова на тему дня в сетке из 16 букв' as other_pitch %}
 {% else %}{% firstof 'ladder' as other_game %}{% firstof 'Лесенку' as other_name %}{% firstof 'соберите цепочку слов, где каждое связано с соседним' as other_pitch %}{% endif %}
-<aside class="new-signup-prompt new-another-game" aria-labelledby="new-another-game-title" data-another-game data-game-id="{{ game.id }}" data-other-game="{{ other_game }}" data-other-title="Попробуйте {{ other_name }}" data-other-text="Ещё одна игра дня: {{ other_pitch }}. Тоже бесплатно." hidden>
+{# Cryptics and the advent have no /<game>/first/ yet: their card offers another game straight away. #}
+<aside class="new-signup-prompt new-another-game" aria-labelledby="new-another-game-title" data-another-game data-game-id="{{ game.id }}"{% if game.id == 'cryptic' or game.id == 'advent' %} data-cross-only{% endif %} data-other-game="{{ other_game }}" data-other-title="Попробуйте {{ other_name }}" data-other-text="Ещё одна игра дня: {{ other_pitch }}. Тоже бесплатно." hidden>
   <button type="button" class="new-rules-modal__close new-signup-prompt__close" aria-label="Закрыть" data-another-game-dismiss><i class="ph ph-x" aria-hidden="true"></i></button>
   <p id="new-another-game-title" class="new-signup-prompt__title">Сыграйте ещё один выпуск</p>
   <p class="new-signup-prompt__text">Прошлые выпуски открываются стрелками рядом с датой — последние семь бесплатные.</p>
@@ -88,7 +89,10 @@
     return true;
   }
   function show() {
-    var crossGame = countToday() >= 2 && switchToOtherGame();
+    var played = countToday();
+    var crossOnly = card.hasAttribute('data-cross-only');
+    var crossGame = (crossOnly || played >= 2) && switchToOtherGame();
+    if (crossOnly && !crossGame) return;
     // One corner card at a time.
     var other = document.querySelector('[data-site-version-hint]:not([hidden]), [data-signup-prompt]:not([hidden]), [data-daily-reminder-prompt]:not([hidden]), .new-rules-modal.is-open');
     if (other) return;

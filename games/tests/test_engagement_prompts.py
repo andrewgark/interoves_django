@@ -153,6 +153,13 @@ class EngagementPromptTests(TestCase):
             render_to_string('site/partials/another_game_hint.html', {'daily_player': {'days': 2}, 'game': game}),
         )
 
+    def test_cryptic_and_advent_hint_offers_another_game_at_once(self):
+        html = render_to_string('site/partials/another_game_hint.html', {'daily_player': {'days': 1}, 'game': {'id': 'cryptic'}})
+        self.assertIn('data-cross-only data-other-game', html)
+        self.assertIn('data-other-game="ladder"', html)
+        self.assertNotIn('data-cross-only data-other-game', render_to_string(
+            'site/partials/another_game_hint.html', {'daily_player': {'days': 1}, 'game': {'id': 'salad'}}))
+
     def test_channel_prompt_waits_for_a_returning_player(self):
         game = {'id': 'salad'}
 
