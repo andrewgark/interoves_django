@@ -4191,6 +4191,11 @@ class CensorlyUxDailyTests(TestCase):
         self.game.save(update_fields=['tags'])
         self.client.force_login(self.staff)
         Profile.objects.create(user=self.staff, first_name='Staff', last_name='Tester')
+        # Solved personally: a completion row alone may be the team's solve.
+        ChainTaskState.objects.create(
+            task=self.task, game=self.game, user=self.staff, game_mode='general',
+            state=json.dumps({'guesses': [], 'won': True}),
+        )
         PlayerCompletedGame.objects.create(
             user=self.staff,
             game=self.game,

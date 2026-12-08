@@ -17,6 +17,7 @@ from games.models import (
     HintAttempt,
     HTMLPage,
     PlayerCompletedGame,
+    Profile,
     Project,
     ReplaySlot,
     Task,
@@ -54,6 +55,9 @@ class ReplaySlotTests(TestCase):
         return request
 
     def _official(self):
+        Attempt.manager.create(
+            user=self.user, game=self.game, task=self.task, text='ok', status='Ok', points=10,
+        )
         return PlayerCompletedGame.objects.create(
             user=self.user, game=self.game, task_group=self.group,
             game_kind='replay_test',
@@ -116,6 +120,33 @@ class ReplaySlotTests(TestCase):
             request=self._request(), game=self.game, task_group=self.group, team=team,
         )
         self.assertEqual(slot.team, team)
+
+    def test_team_solve_is_not_the_members_personal_play(self):
+        # The member who made the team's last move gets the completion row,
+        # but personally they have not played: no replay, moves count.
+        team = Team.objects.create(name='replay-team-member', visible_name='Member Team')
+        Profile.objects.create(user=self.user, team_on=team)
+        Attempt.manager.create(team=team, game=self.game, task=self.task, text='ok', status='Ok')
+        PlayerCompletedGame.objects.create(
+            user=self.user, game=self.game, task_group=self.group,
+            game_kind='replay_test',
+            game_instance_id=game_instance_id_for_task_group(self.game, self.group),
+            result=PlayerCompletedGame.RESULT_SOLVED,
+        )
+        with self.assertRaises(Http404):
+            start_or_reset_replay(
+                request=self._request(), game=self.game, task_group=self.group, user=self.user,
+            )
+        request = RequestFactory().post('/send/', {'text': 'ok'})
+        request.user = self.user
+        SessionMiddleware(lambda _request: None).process_request(request)
+        with patch('games.site.views.game.context.game_from_request_for_task', return_value=self.game), \
+             patch('games.site.views.game.context.gameplay_play_mode', return_value='personal'):
+            result = process_send_attempt(request, self.task.pk)
+        self.assertNotIn('error', result, result)
+        self.assertTrue(Attempt.manager.filter(
+            user=self.user, team__isnull=True, replay_slot__isnull=True, status='Ok',
+        ).exists())
 
     def test_team_has_no_replay_during_a_tournament(self):
         team = Team.objects.create(name='replay-team-live', visible_name='Live Team')

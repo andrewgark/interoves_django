@@ -568,6 +568,15 @@ class LadderOfferFlowTests(TestCase):
         send_offer(offer)
         accept_offer(offer, at_number=101)
         offer.refresh_from_db()
+        # The player solved the ladder themselves: a completion row alone may
+        # be their team's solve (see _official_exists).
+        ChainTaskState.objects.create(
+            task=Task.objects.get(task_group=offer.task_group, number='1'),
+            game=self.game,
+            user=self.other,
+            game_mode='general',
+            state=json.dumps({'solved_indices': [0, 1]}),
+        )
         PlayerCompletedGame.objects.create(
             user=self.other,
             game=self.game,

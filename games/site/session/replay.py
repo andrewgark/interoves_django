@@ -112,12 +112,17 @@ def _team_official_exists(*, game, task_group, team):
     """
     if game.get_current_mode(Attempt(time=timezone.now())) == 'tournament':
         return False
+    return _own_play_complete(game=game, task_group=task_group, team=team)
+
+
+def _own_play_complete(*, game, task_group, team=None, user=None):
     return any(
         is_task_group_complete(
-            task_group=task_group, game=game, team=team, mode=mode, replay_slot=None,
+            task_group=task_group, game=game, team=team, user=user,
+            mode=mode, replay_slot=None,
         )
         # Chain games keep one state per mode: a group solved during the
-        # tournament is still the team's first play afterwards.
+        # tournament is still the actor's first play afterwards.
         for mode in ('general', 'tournament')
     )
 
@@ -128,10 +133,19 @@ def _official_exists(*, game, task_group, team=None, user=None, anon_key=None):
         return False
     if team is not None:
         return _team_official_exists(game=game, task_group=task_group, team=team)
-    return PlayerCompletedGame.objects.filter(
+    if not PlayerCompletedGame.objects.filter(
         game_instance_id=game_instance_id_for_task_group(game, task_group),
         **actor,
-    ).exists()
+    ).exists():
+        return False
+    if user is None:
+        return True
+    # A member's completion row is also written when their team's move
+    # finishes the group: the row follows the member who moved. That is not
+    # their personal play. Without this check the personal page refused every
+    # move with replay_required, and a salad word the page had already solved
+    # vanished on the reload.
+    return _own_play_complete(game=game, task_group=task_group, user=user)
 
 
 def official_exists_for_attempt(attempt):
