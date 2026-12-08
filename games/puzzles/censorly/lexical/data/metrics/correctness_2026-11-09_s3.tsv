@@ -63,7 +63,7 @@ guess	target	relation	group	word_group	label	note
 некрупный	крупный	root	rule	common	OK	
 большой	небольшой	root	rule	common	OK	
 недалеко	отдалить	root	rule	common	OK	
-точнее	точка	root	nest_anchor	common	OK	
+точнее	точка	root	nest_anchor	common	BAD	relabelled 2026-12-08: точный is exactness, точка a point
 реакция	реагировать	root	nest_anchor	common	OK	
 широко	ширина	root	nest_anchor	common	OK	
 особо	особенно	root	nest_anchor	common	OK	

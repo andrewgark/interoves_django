@@ -2706,9 +2706,11 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
                 self.assertEqual(explain(left, right), 'root')
                 self.assertEqual(explain(right, left), 'root')
 
-    def test_reported_explosion_surface_and_apart_senses_are_split(self):
+    def test_reported_explosion_surface_apart_exactness_and_lessening_senses_are_split(self):
         # Complaints 399-411 (Онежское озеро).
         for guess, target in (
+            ('точка', 'Точное'),
+            ('менее', 'уменьшительно'),
             ('поверхность', 'Верхне'),
             ('разные', 'разрозненными'),
             ('взрыв', 'обрывов'),
@@ -2723,6 +2725,12 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('поверхность', 'вершина'),
             ('разный', 'врозь'),
             ('разве', 'разница'),
+            ('точка', 'точный'),
+            ('точка', 'уточнить'),
+            ('менее', 'уменьшить'),
+            ('уменьшить', 'преуменьшить'),
+            ('уменьшительный', 'уменьшить'),
+            ('меньшевик', 'меньшинство'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertFalse(opens(left, right))
@@ -2739,18 +2747,21 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('разница', 'разный'),
             ('врозь', 'разрозненный'),
             ('порознь', 'врозь'),
+            ('точка', 'точечный'),
+            ('точный', 'уточнить'),
+            ('точно', 'точность'),
+            ('менее', 'меньший'),
+            ('уменьшить', 'уменьшение'),
+            ('преуменьшить', 'приуменьшение'),
+            ('меньшевик', 'меньшевистский'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertEqual(explain(left, right), 'root')
                 self.assertEqual(explain(right, left), 'root')
 
-        # Not split: промер is measuring, уменьшительный is making less,
-        # точный stays with точка (correctness samples s1-s3), and «суда»
-        # in this article are ships.
+        # Not split: промер is measuring, and «суда» in this article are ships.
         for guess, target in (
             ('измерениям', 'промера'),
-            ('точка', 'Точное'),
-            ('менее', 'уменьшительно'),
         ):
             with self.subTest(guess=guess, target=target):
                 self.assertTrue(opens(guess, target))

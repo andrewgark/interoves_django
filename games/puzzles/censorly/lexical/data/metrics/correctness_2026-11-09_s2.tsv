@@ -38,7 +38,7 @@ guess	target	relation	group	word_group	label	note
 значение	значительно	root	nest_anchor	common	OK	
 специалист	специально	root	nest_anchor	common	OK	
 англия	англ	root	nest_anchor	short	OK	
-точнее	точка	root	nest_anchor	common	OK	
+точнее	точка	root	nest_anchor	common	BAD	relabelled 2026-12-08: точный is exactness, точка a point
 актер	актриса	root	nest_anchor	common	OK	
 плотно	плотность	root	nest_anchor	common	OK	
 христианский	христос	root	nest_anchor	common	OK	
