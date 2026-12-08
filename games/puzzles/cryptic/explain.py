@@ -72,6 +72,7 @@ _OP_ALIASES = {'чет': 'чёт', 'нечет': 'нечёт'}
 # Теги криптика — названия приёмов из правил (site/_cryptic_rules_body.html),
 # в том же порядке. Выводятся из разбора; игрок видит их после решения или
 # первой подсказкой.
+TAG_SUBSTITUTION = 'Подстановка'
 TAG_DOUBLE_DEFINITION = 'Двойное определение'
 TAG_LIT = '&lit'
 TAG_SEMI_LIT = 'Semi-&lit'
@@ -93,7 +94,28 @@ _OP_TAGS = {
     'замена': 'Замена',
     'склеить': 'Склейка',
 }
-TAG_ORDER = tuple(dict.fromkeys(list(_OP_TAGS.values()) + [TAG_DOUBLE_DEFINITION, TAG_LIT, TAG_SEMI_LIT]))
+TAG_ORDER = tuple(dict.fromkeys(
+    list(_OP_TAGS.values()) + [TAG_SUBSTITUTION, TAG_DOUBLE_DEFINITION, TAG_LIT, TAG_SEMI_LIT]
+))
+# Что значит тег: всплывает при наведении. Те же слова, что в правилах.
+TAG_ABOUT = {
+    'Анаграмма': 'Буквы куска фразы переставлены.',
+    'Спрятанное слово': 'Ответ стоит в тексте подряд, на стыке слов.',
+    'Наоборот': 'Кусок читается справа налево.',
+    'Первые буквы': 'Берутся первые буквы нескольких слов подряд.',
+    'Последние буквы': 'Берутся последние буквы слов.',
+    'Через одну': 'Берутся чётные или нечётные буквы.',
+    'Середина': 'Берётся середина слова: средняя буква или две.',
+    'Без буквы': 'У слова отрезано начало, конец или середина, или из него убраны буквы.',
+    'Вставка': 'Одно слово помещается внутрь другого.',
+    'Созвучие': 'Ответ звучит так же, как кусок фразы.',
+    'Замена': 'Одна буква меняется на другую.',
+    'Склейка': 'Ответ собирается из кусков по порядку.',
+    TAG_SUBSTITUTION: 'Слово фразы заменяется связанным с ним коротким: синонимом, сокращением, символом.',
+    TAG_DOUBLE_DEFINITION: 'Обе части — определения одного слова в разных смыслах.',
+    TAG_LIT: 'Вся фраза — и определение, и игра с буквами.',
+    TAG_SEMI_LIT: 'Вся фраза — определение, но буквы даёт только её часть.',
+}
 
 PALETTE_SIZE = 4
 _VARIANT_LIMIT = 400
@@ -914,8 +936,10 @@ def _formula_tags(tree: FNode, lit: str = '') -> list[str]:
             found.add(_OP_TAGS['склеить'])
         elif node.kind == 'minus':
             found.add(_OP_TAGS['убрать'])
-        elif (node.kind == 'lit' and len(node.words) > 1 and not node.result
-              and (parent is None or parent.kind != 'op')):
+        elif node.kind == 'lit' and node.result:
+            if _is_substitution(letters(''.join(node.words)), node.result):
+                found.add(TAG_SUBSTITUTION)
+        elif node.kind == 'lit' and len(node.words) > 1 and (parent is None or parent.kind != 'op'):
             # «КОТ ЛЕТ» без «+» — тоже склейка; внутри операции слова — её материал.
             found.add(_OP_TAGS['склеить'])
         for arg in node.args:
@@ -925,6 +949,17 @@ def _formula_tags(tree: FNode, lit: str = '') -> list[str]:
     if lit:
         found.add(TAG_LIT if lit == 'lit' else TAG_SEMI_LIT)
     return [tag for tag in TAG_ORDER if tag in found]
+
+
+def _is_substitution(source: str, result: str) -> bool:
+    """«ЭДГАР=ПО», «СОБАКУ=ПЁС», «0=О» — подстановка; «КОТА=КОТ», «ЖЕНУ=ЖЕНА» — та же
+    основа в нужной форме, не приём."""
+    common = 0
+    for a, b in zip(source, result):
+        if a != b:
+            break
+        common += 1
+    return common < max(2, min(len(source), len(result)) - 1)
 
 
 def tags_for(*, clue: str, answer: str, markup: str, formula: str) -> list[str]:
@@ -938,9 +973,12 @@ def tags_for(*, clue: str, answer: str, markup: str, formula: str) -> list[str]:
 def render_tags(tags: list[str]) -> str:
     if not tags:
         return '<p class="cx-tags cx-note">Приёмов из правил здесь нет.</p>'
-    return '<p class="cx-tags">{}</p>'.format(
-        ''.join('<span class="cx-tag">{}</span>'.format(escape(tag)) for tag in tags),
-    )
+    return '<p class="cx-tags">{}</p>'.format(''.join(
+        '<span class="cx-tag" data-tooltip="{}" tabindex="0">{}</span>'.format(
+            escape(TAG_ABOUT.get(tag, '')), escape(tag),
+        )
+        for tag in tags
+    ))
 
 
 def validate(*, clue: str, answer: str, markup: str, formula: str) -> None:

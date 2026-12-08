@@ -20,7 +20,7 @@ from games.daily.catalog.cryptic import (
     task_enumeration,
 )
 from games.daily.page.section import ADVENT_SCHEDULE, CRYPTIC_SCHEDULE
-from games.puzzles.cryptic.explain import ExplainError, tags_for, validate as validate_explanation
+from games.puzzles.cryptic.explain import TAG_ABOUT, ExplainError, tags_for, validate as validate_explanation
 from games.puzzles.cryptic.hints import CRYPTIC_POINTS, sync_cryptic_hints
 
 # Authors recorded on every new day: advent tasks are Ира Броварь's (prod
@@ -181,12 +181,13 @@ def _cryptic_summary(task) -> str:
     return '{}. {}'.format(line, hints) if hints else line
 
 
-def _cryptic_tags(task) -> list[str]:
+def _cryptic_tags(task) -> list[dict[str, str]]:
     tags = task.tags or {}
-    return tags_for(
+    names = tags_for(
         clue=str(tags.get('cryptic_clue') or ''), answer=task.answer or '',
         markup=str(tags.get('cryptic_markup') or ''), formula=str(tags.get('cryptic_formula') or ''),
     )
+    return [{'name': name, 'about': TAG_ABOUT.get(name, '')} for name in names]
 
 
 def _cryptic_hint_usage(task) -> str:

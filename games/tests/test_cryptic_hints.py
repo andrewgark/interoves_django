@@ -18,7 +18,7 @@ FORMULA = 'анаг[Пьяный](МУЖЧИНА ЖЕ)'
 class HintHtmlTests(SimpleTestCase):
     def test_first_shows_only_tags(self):
         tags, _first, _second = hint_htmls(clue=CLUE, answer='ЖЕМЧУЖИНА', markup=MARKUP, formula=FORMULA)
-        self.assertIn('<span class="cx-tag">Анаграмма</span>', tags)
+        self.assertIn('>Анаграмма</span>', tags)
         self.assertNotIn('cx-line', tags)
         self.assertNotIn('мужчина', tags)
 
@@ -103,7 +103,7 @@ class CrypticHintPlayTests(TestCase):
         client.post('/send_hint_attempt/{}/'.format(self.task.pk), {'hint_number': '1', 'game_id': 'cryptic'})
         page = client.get('/cryptic/1/')
         self.assertContains(page, 'Подсказка: где определение')
-        self.assertNotContains(page, '<span class="cx-tag">Анаграмма</span>')
+        self.assertNotContains(page, '>Анаграмма</span>')
         self.assertContains(page, 'Увидеть разбор')
 
     def test_each_hint_costs_a_point(self):
@@ -115,7 +115,7 @@ class CrypticHintPlayTests(TestCase):
         self.assertContains(page, 'Раскрыть теги')
         self.assertNotContains(page, 'data-hints-toggle')
         self.assertNotContains(page, 'cx-explain--hint')
-        self.assertNotContains(page, '<span class="cx-tag">Анаграмма</span>')
+        self.assertNotContains(page, '>Анаграмма</span>')
         too_early = client.post('/send_hint_attempt/{}/'.format(self.task.pk),
                                 {'hint_number': '2', 'game_id': 'cryptic'}).json()
         self.assertEqual(too_early['status'], 'not_all_required_hints_taken')
@@ -124,13 +124,13 @@ class CrypticHintPlayTests(TestCase):
         self.assertEqual(res['status'], 'ok')
         page = client.get('/cryptic/1/')
         self.assertContains(page, 'cx-explain--hint', count=1)
-        self.assertContains(page, '<span class="cx-tag">Анаграмма</span>')
+        self.assertContains(page, '>Анаграмма</span>')
         self.assertContains(page, 'Узнать, где определение')
         client.post('/send_hint_attempt/{}/'.format(self.task.pk), {'hint_number': '2', 'game_id': 'cryptic'})
         page = client.get('/cryptic/1/')
         # Теги остаются, определение встаёт под ними.
         self.assertContains(page, 'cx-explain--hint', count=2)
-        self.assertContains(page, '<span class="cx-tag">Анаграмма</span>')
+        self.assertContains(page, '>Анаграмма</span>')
         self.assertContains(page, 'Увидеть разбор')
         client.post('/send_hint_attempt/{}/'.format(self.task.pk), {'hint_number': '3', 'game_id': 'cryptic'})
         page = client.get('/cryptic/1/')
@@ -147,7 +147,7 @@ class CrypticHintPlayTests(TestCase):
         page = client.get('/cryptic/1/')
         self.assertNotContains(page, 'cx-explain--hint')
         # После решения теги стоят над разбором.
-        self.assertContains(page, '<span class="cx-tag">Анаграмма</span>')
+        self.assertContains(page, '>Анаграмма</span>')
         self.assertContains(page, '💡💡💡 Взято 3 подсказки')
         self.assertNotContains(page, '🟥')
 
@@ -156,12 +156,12 @@ class CrypticHintPlayTests(TestCase):
         client.force_login(_user('cryptic_clean_tags'))
         client.post('/send_attempt/{}/'.format(self.task.pk), {'text': 'жемчужина', 'game_id': 'cryptic'})
         page = client.get('/cryptic/1/')
-        self.assertContains(page, '<span class="cx-tag">Анаграмма</span>')
+        self.assertContains(page, '>Анаграмма</span>')
 
     def test_console_rows_carry_tags(self):
         row = next(r for r in self.console.rows() if r.link_id == self.item['link_id'])
-        self.assertEqual(row.tags, ['Анаграмма'])
-        self.assertEqual(row.to_dict()['tags'], ['Анаграмма'])
+        self.assertEqual([tag['name'] for tag in row.to_dict()['tags']], ['Анаграмма'])
+        self.assertEqual(row.tags[0]['about'], 'Буквы куска фразы переставлены.')
 
     def test_share_lines_count_attempts_and_hints(self):
         for name, numbers, line in (('clean', (), '🔄 2 попытки'), ('one', ('1',), '💡 Взята 1 подсказка')):
@@ -246,11 +246,6 @@ class CrypticTagTests(SimpleTestCase):
                       '{Спор} | *внутри* (центра Сколково)', 'скрыт[внутри](ЦЕНТРА СКОЛКОВО)=РАСКОЛ'),
             ['Спрятанное слово'],
         )
-        self.assertEqual(
-            self.tags('Эдгар, затем рог у порога', 'ПОРОГ', '(Эдгар), *затем* (рог) | {у порога}',
-                      'склеить[затем](ЭДГАР=ПО, РОГ)'),
-            ['Склейка'],
-        )
 
     def test_several_tags_and_plain_plus(self):
         tags = self.tags(
@@ -259,6 +254,36 @@ class CrypticTagTests(SimpleTestCase):
             'вокруг[обнимает](ЩЕКА, КОТА=КОТ) + обр[обратный](СОН)',
         )
         self.assertEqual(tags, ['Наоборот', 'Вставка', 'Склейка'])
+
+    def test_substitution_but_not_a_word_form(self):
+        self.assertEqual(self.tags('Река это по', 'ПО', '(Река) | {это по}', 'РЕКА=ПО'), ['Подстановка'])
+        self.assertEqual(
+            self.tags('Эдгар, затем рог у порога', 'ПОРОГ', '(Эдгар), *затем* (рог) | {у порога}',
+                      'склеить[затем](ЭДГАР=ПО, РОГ)'),
+            ['Склейка', 'Подстановка'],
+        )
+        self.assertEqual(
+            self.tags('Моя фигура 0 лет назад', 'ТЕЛО', '{Моя фигура} | (0 лет) *назад*', 'обр[назад](0=О + ЛЕТ)'),
+            ['Наоборот', 'Склейка', 'Подстановка'],
+        )
+        # КОТА=КОТ — та же основа в нужной форме.
+        tags = self.tags(
+            'Щека обнимает кота, обратный сон котлета', 'ЩЕКОТКАНОС',
+            '(Щека) *обнимает* (кота), *обратный* (сон) | {котлета}',
+            'вокруг[обнимает](ЩЕКА, КОТА=КОТ) + обр[обратный](СОН)',
+        )
+        self.assertNotIn('Подстановка', tags)
+
+    def test_middle(self):
+        self.assertEqual(self.tags('Сердце пилота это ло', 'ЛО', '*Сердце* (пилота) | {это ло}', 'сер[Сердце](ПИЛОТА)'),
+                         ['Середина'])
+
+    def test_every_tag_has_an_explanation_on_hover(self):
+        from games.puzzles.cryptic.explain import TAG_ABOUT, TAG_ORDER
+
+        self.assertEqual(set(TAG_ORDER), set(TAG_ABOUT))
+        html = explanation_html(clue=CLUE, answer='ЖЕМЧУЖИНА', markup=MARKUP, formula=FORMULA)
+        self.assertIn('data-tooltip="Буквы куска фразы переставлены."', html)
 
     def test_words_side_by_side_are_a_charade(self):
         self.assertEqual(self.tags('Кот лет котлета', 'КОТЛЕТ', '(Кот) (лет) | {котлета}', 'КОТ ЛЕТ'), ['Склейка'])
@@ -285,4 +310,4 @@ class CrypticTagTests(SimpleTestCase):
     def test_explanation_shows_tags_escaped(self):
         html = explanation_html(clue='Прайд вёл назад!', answer='ЛЕВ', markup='{Прайд (вёл) *назад*}!',
                                 formula='обр[назад](ВЁЛ)')
-        self.assertIn('<span class="cx-tag">Semi-&amp;lit</span>', html)
+        self.assertIn('tabindex="0">Semi-&amp;lit</span>', html)

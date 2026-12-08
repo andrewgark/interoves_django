@@ -15089,6 +15089,8 @@ html.new-ui-dark {
   font-size: 0.85rem;
   line-height: 1.4;
 }
+.cx-tag[data-tooltip] { cursor: help; }
+.cx-tag:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent); outline-offset: 2px; }
 
 @container (max-width: 30rem) {
   /* Длинная часть переносится на несколько строк: по центру строки «плывут»,
