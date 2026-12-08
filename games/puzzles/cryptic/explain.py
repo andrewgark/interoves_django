@@ -105,7 +105,7 @@ TAG_ABOUT = {
     'Первые буквы': 'Берутся первые буквы нескольких слов подряд.',
     'Последние буквы': 'Берутся последние буквы слов.',
     'Через одну': 'Берутся чётные или нечётные буквы.',
-    'Середина': 'Берётся середина слова: средняя буква или две.',
+    'Середина': 'Берутся средние буквы слова: одна или несколько.',
     'Без буквы': 'У слова отрезано начало, конец или середина, или из него убраны буквы.',
     'Вставка': 'Одно слово помещается внутрь другого.',
     'Созвучие': 'Ответ звучит так же, как кусок фразы.',
@@ -544,6 +544,18 @@ def _middle_options(n: int) -> list[range]:
     return [range(m - 1, m + 1), range(m - 1, m), range(m, m + 1)]
 
 
+def _centered_options(n: int) -> list[range]:
+    """Середина для «сер»: кусок по центру, с краёв срезано поровну или с разницей
+    в одну букву (сердце МАДОННЫ — ДОН, О или ДО/ОН). Сначала самые короткие:
+    одна средняя буква — привычное чтение; какой кусок нужен, решает ответ или «=»."""
+    out = []
+    for length in range(1, n):
+        cut = n - length
+        for left in sorted({cut // 2, cut - cut // 2}):
+            out.append(range(left, left + length))
+    return out or [range(0)]
+
+
 def _evaluate_raw(node: FNode) -> list[_Variant]:
     if node.kind == 'op' and node.op == 'склеить':
         return _concat(node.args)
@@ -584,7 +596,7 @@ def _evaluate_raw(node: FNode) -> list[_Variant]:
         elif op == 'без_кон':
             out.append(_fix(text[:-1], picks, node.id))
         elif op == 'сер':
-            for mid in _middle_options(len(text)):
+            for mid in _centered_options(len(text)):
                 out.append(_fix(''.join(text[i] for i in mid), picks, node.id))
         elif op == 'без_сер':
             for mid in _middle_options(len(text)):
@@ -709,11 +721,13 @@ def _marks(node: FNode, picks: dict) -> tuple[tuple[int, ...], tuple[int, ...], 
         return (), _span(0, min(n, 1)), ()
     if op == 'без_кон':
         return (), _span(n - 1, min(n, 1)), ()
-    if op in ('сер', 'без_сер'):
-        for mid in _middle_options(n):
-            if op == 'сер' and ''.join(text[i] for i in mid) == result:
+    if op == 'сер':
+        for mid in _centered_options(n):
+            if ''.join(text[i] for i in mid) == result:
                 return tuple(mid), (), ()
-            if op == 'без_сер' and ''.join(ch for i, ch in enumerate(text) if i not in mid) == result:
+    if op == 'без_сер':
+        for mid in _middle_options(n):
+            if ''.join(ch for i, ch in enumerate(text) if i not in mid) == result:
                 return (), tuple(mid), ()
     return _NO_MARKS
 

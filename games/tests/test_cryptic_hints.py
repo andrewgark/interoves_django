@@ -275,7 +275,7 @@ class CrypticTagTests(SimpleTestCase):
         self.assertNotIn('Подстановка', tags)
 
     def test_middle(self):
-        self.assertEqual(self.tags('Сердце пилота это ло', 'ЛО', '*Сердце* (пилота) | {это ло}', 'сер[Сердце](ПИЛОТА)'),
+        self.assertEqual(self.tags('Сердце Мадонны река', 'ДОН', '*Сердце* (Мадонны) | {река}', 'сер[Сердце](МАДОННЫ)'),
                          ['Середина'])
 
     def test_every_tag_has_an_explanation_on_hover(self):

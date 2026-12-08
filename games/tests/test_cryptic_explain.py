@@ -168,6 +168,12 @@ class LanguageTests(SimpleTestCase):
         # у чётной длины подходит и одна средняя буква
         res = analyze(clue='Сердце сума у', answer='У', markup='*Сердце* (сума) | {у}', formula='сер[Сердце](СУМА)')
         self.assertEqual((res.errors, res.steps[0].hit), ([], (1,)))
+        # середина бывает и длиннее: с краёв срезано поровну
+        res = analyze(clue='Сердце Мадонны река', answer='ДОН', markup='*Сердце* (Мадонны) | {река}',
+                      formula='сер[Сердце](МАДОННЫ)')
+        self.assertEqual((res.errors, res.steps[0].hit), ([], (2, 3, 4)))
+        self.assertTrue(_errors('сер[Сердце](МАДОННЫ)', clue='Сердце Мадонны мадо', answer='МАДО',
+                                markup='*Сердце* (Мадонны) | {мадо}'))
         res = analyze(clue='Бессердечная сума сма', answer='СМА', markup='*Бессердечная* (сума) | {сма}',
                       formula='без_сер[Бессердечная](СУМА)')
         self.assertEqual((res.errors, res.steps[0].cut), ([], (1,)))
