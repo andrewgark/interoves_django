@@ -641,6 +641,9 @@ def task_group_page(
         ladder_results_url = ladder_word_results_path(ladder_offer.share_hash)
     elif game.id == LADDER_GAME_ID:
         ladder_results_url = ladder_word_results_path(public_task_segment)
+    elif game.id == 'cryptic' and draft_offer is None:
+        # A player's draft cryptic has no table; a published day has its own.
+        ladder_results_url = '/cryptic/{}/results/'.format(public_task_segment)
     else:
         ladder_results_url = None
 

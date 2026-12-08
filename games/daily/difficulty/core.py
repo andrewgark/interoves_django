@@ -44,11 +44,14 @@ class _DifficultyObservation:
     errors: str = ''
     defer_attempt_blob: bool = False
     median_attempts: bool = False
+    # «Сдаться» (games.gameplay.give_up) sends the author's answer: the Ok it
+    # leaves is not a solve, so such a player counts as never solving.
+    give_up_unsolved: bool = False
 
 
 # Adapter keys match DailyGameDefinition.difficulty_adapter_key.
 # The order is the historical placement sort and minute-refresh batch order.
-_DIFFICULTY_ORDER = ('ladder', 'alphabetty', 'salad', 'censorly')
+_DIFFICULTY_ORDER = ('ladder', 'alphabetty', 'salad', 'censorly', 'cryptic')
 _DIFFICULTY_OBSERVATIONS = {
     'ladder': _DifficultyObservation(help='hint_rows', errors='raddle'),
     'alphabetty': _DifficultyObservation(help='chain_hints', errors='non_ok'),
@@ -59,6 +62,8 @@ _DIFFICULTY_OBSERVATIONS = {
         defer_attempt_blob=True,
         median_attempts=True,
     ),
+    # One answer: wrong answers are errors, hints are hint rows.
+    'cryptic': _DifficultyObservation(help='hint_rows', errors='non_ok', give_up_unsolved=True),
 }
 
 
@@ -77,8 +82,10 @@ SUPPORTED_GAME_IDS = tuple(
 ) + tuple(
     game_id for game_id in _DIFFICULTY_DEFINITIONS if game_id not in _DIFFICULTY_ORDER
 )
+# A single-answer game (Криптики) has no task type of its own: its days are
+# ordinary 'default' tasks.
 TASK_TYPE_BY_GAME_ID = {
-    game_id: _DIFFICULTY_DEFINITIONS[game_id].task_type
+    game_id: _DIFFICULTY_DEFINITIONS[game_id].task_type or 'default'
     for game_id in SUPPORTED_GAME_IDS
 }
 
@@ -160,6 +167,14 @@ BASE_WEIGHTS = {
         'errors': 0.15,
         'help': 0.10,
         'unfinished': 0.20,
+    },
+    # A cryptic is one answer: how many reach for a hint or give up says more
+    # than in the other games.
+    'cryptic': {
+        'time': 0.35,
+        'errors': 0.15,
+        'help': 0.25,
+        'unfinished': 0.25,
     },
 }
 
@@ -387,19 +402,27 @@ def observe_actor_results(placement, *, now=None):
         attempts_by_actor[actor] = _attempts_of_played_revision(actor_attempts)
 
     help_actors = set()
+    gave_up_actors = set()
     if profile.help == 'hint_rows':
+        from games.gameplay.give_up import GIVE_UP_DESC
+
         hint_attempts = (
             HintAttempt.objects.filter(
                 hint__task_id__in=task_ids,
                 is_real_request=True,
                 replay_slot__isnull=True,
             )
-            .select_related('team', 'user')
+            .select_related('team', 'user', 'hint')
         )
         for hint_attempt in hint_attempts.iterator():
             actor = _actor_bucket(hint_attempt)
-            if actor is not None and not _actor_is_hidden(hint_attempt, hidden_anons):
-                help_actors.add(actor)
+            if actor is None or _actor_is_hidden(hint_attempt, hidden_anons):
+                continue
+            if hint_attempt.hint.desc == GIVE_UP_DESC:
+                if profile.give_up_unsolved:
+                    gave_up_actors.add(actor)
+                continue
+            help_actors.add(actor)
     elif profile.help == 'salad_payload':
         for actor, actor_attempts in attempts_by_actor.items():
             if any(_is_salad_hint(attempt) for attempt in actor_attempts):
@@ -439,7 +462,7 @@ def observe_actor_results(placement, *, now=None):
 
     rows = []
     for actor, actor_attempts in attempts_by_actor.items():
-        completed_index = next(
+        completed_index = None if actor in gave_up_actors else next(
             (index for index, attempt in enumerate(actor_attempts) if attempt.status == 'Ok'),
             None,
         )
@@ -461,7 +484,9 @@ def observe_actor_results(placement, *, now=None):
 
         first_at = actor_attempts[0].time
         completed_at = actor_attempts[completed_index].time if completed else None
-        abandoned = not completed and now - actor_attempts[-1].time >= UNFINISHED_WINDOW
+        abandoned = actor in gave_up_actors or (
+            not completed and now - actor_attempts[-1].time >= UNFINISHED_WINDOW
+        )
         if completed:
             time_seconds = _active_seconds(actor_attempts, completed_index)
         elif abandoned:

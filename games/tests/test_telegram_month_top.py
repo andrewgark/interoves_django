@@ -189,3 +189,17 @@ class MonthTopTickTests(TestCase):
         self.assertFalse(month_top.is_cancelled(NOVEMBER))
         edit.assert_not_called()
         self.assertTrue(answer.call_args.kwargs.get('show_alert'))
+
+
+class CrypticMonthTopTests(TestCase):
+    def test_cryptic_has_a_card_style(self):
+        from games.daily.registry import get_daily_game
+
+        self.assertTrue(get_daily_game('cryptic').capabilities.aggregate_results)
+        self.assertIn('cryptic', month_top.GAME_STYLES)
+        top = MonthTop(NOVEMBER, (
+            board('cryptic', 'Криптик', (('time', (row('Ольга', '0:45'),)),), perfect=3, releases=21),
+        ))
+        cards = build_cards(top)
+        self.assertEqual(len(cards), 1)
+        self.assertIn('Решили все 21 криптик', card_html(cards[0]))

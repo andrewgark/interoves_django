@@ -311,3 +311,20 @@ class CrypticTagTests(SimpleTestCase):
         html = explanation_html(clue='Прайд вёл назад!', answer='ЛЕВ', markup='{Прайд (вёл) *назад*}!',
                                 formula='обр[назад](ВЁЛ)')
         self.assertIn('tabindex="0">Semi-&amp;lit</span>', html)
+
+
+class CrypticResultsLinkTests(TestCase):
+    def test_day_links_its_results_table(self):
+        from allauth.socialaccount.models import SocialApp
+        from django.contrib.sites.models import Site
+
+        site, _ = Site.objects.get_or_create(id=1, defaults={'domain': 'testserver', 'name': 'test'})
+        for provider in ('google', 'vk', 'yandex'):
+            app, _ = SocialApp.objects.get_or_create(provider=provider, defaults={'name': provider, 'client_id': 't', 'secret': 't'})
+            app.sites.add(site)
+        _cryptic_game(start='2020-12-04T00:00:00+03:00')
+        console_for(CRYPTIC_GAME_ID).create(at_number=1, fields={'clue': CLUE, 'answer': 'ЖЕМЧУЖИНА'})
+        page = Client().get('/cryptic/1/')
+        self.assertEqual(page.status_code, 200)
+        self.assertIn('href="/cryptic/1/results/"', page.content.decode())
+        self.assertEqual(Client().get('/cryptic/1/results/').status_code, 200)

@@ -29,6 +29,7 @@ from games.models import (
     DailyTaskResultProjection,
     Game,
     HiddenAnonKey,
+    HintAttempt,
     PlayerCompletedGame,
     Profile,
     TaskGroup,
@@ -149,10 +150,24 @@ def _hint_counts(game, task_type, group_ids, actor=None):
     """``{(group_id, actor_key): hints}``; only actors with a stored trace.
 
     Every game keeps its hints differently: Лесенка in the result
-    projection, the others in the chain state (Цензурка's is read by key).
+    projection, a single-answer game (Криптики) in hint requests, the others
+    in the chain state (Цензурка's is read by key).
     """
     out = defaultdict(int)
     if not group_ids:
+        return out
+    if task_type is None:
+        from games.gameplay.give_up import GIVE_UP_DESC
+
+        qs = HintAttempt.objects.filter(
+            hint__task__task_group_id__in=group_ids, is_real_request=True, replay_slot__isnull=True,
+        ).exclude(hint__desc=GIVE_UP_DESC)
+        if actor is not None:
+            qs = qs.filter(_actor_row_q(actor))
+        for row in qs.values('hint__task__task_group_id', 'team_id', 'user_id', 'anon_key'):
+            key = _row_key(row)
+            if key:
+                out[(row['hint__task__task_group_id'], key)] += 1
         return out
     if task_type == 'raddle':
         qs = DailyTaskResultProjection.objects.filter(game=game, task_group_id__in=group_ids)

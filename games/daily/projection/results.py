@@ -19,6 +19,7 @@ DAILY_RESULTS_ADAPTERS = {
     'alphabetty': DailyResultsAdapter('alphabetty', 'alphabetty', 'alphabetty'),
     'censorly': DailyResultsAdapter('censorly', 'alphabetty', 'alphabetty'),
     'salad': DailyResultsAdapter('salad', 'standard', 'salad_words'),
+    'cryptic': DailyResultsAdapter('cryptic', 'standard', 'standard'),
 }
 
 

@@ -268,3 +268,25 @@ class CensorlyHintTests(TestCase):
         counts = _hint_counts(game, 'censorly', [group.pk])
         self.assertEqual(counts[(group.pk, ('user', str(user.pk)))], 3)
 
+
+
+class CrypticHintTests(TestCase):
+    def test_hints_are_hint_requests_without_give_up(self):
+        from games.community.game_month import _hint_counts, month_games
+        from games.models import Hint, HintAttempt, Task
+
+        Project.objects.get_or_create(pk='main', defaults={})
+        for name in ('Правила Десяточки', 'Правила турнирного режима', 'Правила тренировочного режима'):
+            HTMLPage.objects.get_or_create(name=name, defaults={'html': ''})
+        CheckerType.objects.get_or_create(pk='equals_with_possible_spaces')
+        game = Game.objects.create(id='gm_cryptic', name='К', author='t', author_extra='', project_id='main')
+        user = User.objects.create_user('gm_cryptic_hinter')
+        with patch('games.realtime.track_compat.track_task_change'):
+            group = TaskGroup.objects.create(label='gm-k')
+            task = Task.objects.create(task_group=group, number='1', checker_data='ОТВЕТ', text='')
+        for number, desc in (('1', 'раскрыть теги'), ('2', 'где определение'), ('999', 'give_up')):
+            hint = Hint.objects.create(task=task, number=number, desc=desc, points_penalty=1)
+            HintAttempt.objects.create(user=user, hint=hint, is_real_request=True)
+        counts = _hint_counts(game, None, [group.pk])
+        self.assertEqual(counts[(group.pk, ('user', str(user.pk)))], 2)
+        self.assertIn('cryptic', month_games())

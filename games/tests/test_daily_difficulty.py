@@ -1547,3 +1547,60 @@ class DifficultySchedulerTests(TestCase):
         snapshot = DailyGameDifficulty.objects.get(placement=placement)
         self.assertTrue(snapshot.dirty)
         self.assertEqual(snapshot.calculated_revision, 0)
+
+
+class CrypticDifficultyObservationTests(TestCase):
+    """Криптики: wrong answers are errors, hints are help, «Сдаться» is not a solve."""
+
+    def setUp(self):
+        from games.models import Hint
+
+        project, _ = Project.objects.get_or_create(id='sections')
+        CheckerType.objects.get_or_create(id='equals_with_possible_spaces')
+        self.game, _ = Game.objects.update_or_create(
+            id='cryptic', defaults={'name': 'Криптики', 'author': 'test', 'project': project, 'is_tournament': False},
+        )
+        group = TaskGroup.objects.create(label='Криптик 1')
+        self.placement = GameTaskGroup.objects.create(game=self.game, task_group=group, number='1', name='Криптик 1')
+        with patch('games.realtime.track_compat.track_task_change'):
+            self.task = Task.objects.create(
+                task_group=group, number='1', checker_id='equals_with_possible_spaces',
+                checker_data='ЖЕМЧУЖИНА', answer='ЖЕМЧУЖИНА', points=4,
+            )
+        self.hint = Hint.objects.create(task=self.task, number='1', desc='раскрыть теги', points_penalty=1)
+        self.give_up = Hint.objects.create(task=self.task, number='999', desc='give_up', points_penalty=3)
+
+    def _attempt(self, anon_key, when, status):
+        attempt = Attempt.manager.create(
+            anon_key=anon_key, task=self.task, game=self.game,
+            task_revision=self.task.attempt_revision, text='x', status=status, points=0,
+        )
+        Attempt.manager.filter(pk=attempt.pk).update(time=when)
+
+    def _hint(self, anon_key, hint):
+        from games.models import HintAttempt
+
+        HintAttempt.objects.create(anon_key=anon_key, hint=hint, is_real_request=True)
+
+    def test_hints_errors_and_give_up(self):
+        from games.daily.difficulty.core import SUPPORTED_GAME_IDS
+
+        self.assertIn('cryptic', SUPPORTED_GAME_IDS)
+        base = timezone.now() - timedelta(hours=2)
+        self._attempt('clean', base, 'Ok')
+        self._attempt('hinted', base, 'Wrong')
+        self._hint('hinted', self.hint)
+        self._attempt('hinted', base + timedelta(seconds=40), 'Ok')
+        self._attempt('quitter', base, 'Wrong')
+        self._hint('quitter', self.hint)
+        self._hint('quitter', self.give_up)
+        self._attempt('quitter', base + timedelta(seconds=90), 'Ok')
+
+        rows = {row['actor']: row for row in observe_actor_results(self.placement, now=timezone.now())}
+
+        self.assertEqual(set(rows), {'anon:clean', 'anon:hinted', 'anon:quitter'})
+        self.assertEqual((rows['anon:clean']['completed'], rows['anon:clean']['used_help']), (True, False))
+        self.assertEqual((rows['anon:hinted']['completed'], rows['anon:hinted']['used_help'], rows['anon:hinted']['errors']), (True, True, 1))
+        self.assertFalse(rows['anon:quitter']['completed'])
+        self.assertTrue(rows['anon:quitter']['abandoned'])
+        self.assertTrue(rows['anon:quitter']['unfinished'])
