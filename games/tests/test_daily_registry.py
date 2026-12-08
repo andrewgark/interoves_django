@@ -26,7 +26,9 @@ class DailyGameRegistryTests(TestCase):
         for definition in DAILY_GAME_REGISTRY.single_answer():
             self.assertIsNone(definition.task_type)
             self.assertFalse(definition.capabilities.release_reset)
-            self.assertFalse(definition.capabilities.aggregate_results)
+        # The advent has no monthly top; cryptics do (and the profile month view).
+        self.assertFalse(get_daily_game('advent').capabilities.aggregate_results)
+        self.assertTrue(get_daily_game('cryptic').capabilities.aggregate_results)
 
     def test_definition_connects_identity_to_schedule(self):
         salad = get_daily_game('salad')
