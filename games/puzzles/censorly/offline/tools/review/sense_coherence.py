@@ -1,0 +1,251 @@
+"""Find Censorly root clusters whose words Wiktionary does not relate.
+
+A cluster is what one Kuznetsova family opens as one: the family's lemmas
+of one ``sense:*``, or the bare lemmas of a family (unsplit, or the
+remainder of a split one). Its words should share a modern meaning.
+
+The signal is Wiktionary's «Родственные слова» (``wiktionary_related``):
+inside each cluster the lemmas are joined by those links, and a cluster
+that falls into several components is suspect. The largest component (by
+corpus tokens) is the core; every other component with corpus tokens is a
+candidate. On the data before 7ca2d144 this found сомнение in
+``sense:opinion`` (#10), осколок in ``sense:stab``, мочка in ``sense:lock``
+and врасплох on the bare плох; the sweep after it found попытка / опыт,
+голубь / голубой, скромный / кромка and чай / отчаяние.
+
+It complements ``sense_audit``, which reads Tikhonov roots inside senses:
+that one cannot see a homonymous root the Kuznetsova family itself lists
+(моч³ for мочка), nor a family that was never split.
+
+Each candidate carries hints:
+
+``elsewhere``
+    the other senses of the same family its related words land in: the
+    component probably belongs there (замыкание in ``wander_myk`` links to
+    замкнуть in ``lock``).
+``homonyms``
+    Wiktionary has several entries with different roots for one of its
+    lemmas (конёк, мочка, предание).
+
+A missing link is often just a short «Родственные слова» list (перебой in
+``sense:beat``), so the review decides. Reviewed components go to
+``lexical/data/sense_coherence_reviewed.tsv`` (``family sense lemmas
+verdict note``; ``lemmas`` space-separated, verdict ``keep``). A
+component sharing a lemma with a reviewed row of its cluster is skipped;
+``--all`` shows it again. A split component leaves the cluster, so it
+needs no row. Runtime never reads that file.
+
+Usage::
+
+    ../venv/interoves_django/bin/python -m \\
+        games.puzzles.censorly.offline.tools.review.sense_coherence \\
+        --count 40 --out /tmp/sense_coherence.tsv
+    … sense_coherence --family 'лам|лом'      # one family in full
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import os
+import sys
+from collections import defaultdict
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import django
+
+DATA = Path(__file__).resolve().parents[3] / 'lexical' / 'data'
+REVIEWED = DATA / 'sense_coherence_reviewed.tsv'
+REVIEWED_COLUMNS = ('family', 'sense', 'lemmas', 'verdict', 'note')
+BARE = '-'
+
+
+def _fold(word: str) -> str:
+    return word.lower().replace('ё', 'е')
+
+
+@dataclass
+class Candidate:
+    family: str
+    sense: str
+    members: list[str]
+    freq: int
+    core: list[str]
+    elsewhere: list[str] = field(default_factory=list)
+    homonyms: list[str] = field(default_factory=list)
+
+
+def components(lemmas, related) -> list[set[str]]:
+    """Connected components of ``lemmas`` under ``related`` links inside the set."""
+    left, found = set(lemmas), []
+    while left:
+        start = left.pop()
+        component, stack = {start}, [start]
+        while stack:
+            for other in related.get(stack.pop(), ()):
+                if other in left:
+                    left.discard(other)
+                    component.add(other)
+                    stack.append(other)
+        found.append(component)
+    return found
+
+
+def split_cluster(lemmas, related, freq) -> tuple[set[str], list[set[str]]]:
+    """(core, candidates): components with Wiktionary data, the core first by tokens."""
+    parts = [c for c in components(lemmas, related) if any(related.get(w) for w in c)]
+    if len(parts) < 2:
+        return set(), []
+    parts.sort(key=lambda c: (-sum(freq.get(w, 0) for w in c), min(c)))
+    return parts[0], parts[1:]
+
+
+def _frequencies() -> dict[str, int]:
+    with gzip.open(DATA / 'corpus_lemma_freq.tsv.gz', 'rt', encoding='utf-8') as stream:
+        next(stream)
+        found: dict[str, int] = defaultdict(int)
+        for line in stream:
+            lemma, tokens, *_rest = line.rstrip('\n').split('\t')
+            found[_fold(lemma)] += int(tokens)
+        return found
+
+
+def _related() -> dict[str, set[str]]:
+    links: dict[str, set[str]] = defaultdict(set)
+    with gzip.open(DATA / 'dictionaries' / 'wiktionary_related.tsv.gz', 'rt', encoding='utf-8') as stream:
+        for row in csv.DictReader(stream, delimiter='\t'):
+            a, b = _fold(row['lemma']), _fold(row['related'])
+            if a != b:
+                links[a].add(b)
+                links[b].add(a)
+    return links
+
+
+def _homonym_lemmas() -> set[str]:
+    """Lemmas with several Wiktionary entries that disagree on the root."""
+    roots: dict[str, set[tuple[str, ...]]] = defaultdict(set)
+    with gzip.open(DATA / 'dictionaries' / 'wiktionary_morphs.tsv.gz', 'rt', encoding='utf-8') as stream:
+        next(stream)
+        for line in stream:
+            parts = line.rstrip('\n').split('\t')
+            if len(parts) < 4:
+                continue
+            root = tuple(m.rsplit(':', 1)[0] for m in parts[3].split('/') if m.endswith(':ROOT'))
+            if root:
+                roots[_fold(parts[0])].add(root)
+    return {lemma for lemma, found in roots.items() if len(found) > 1}
+
+
+def load_reviewed() -> dict[tuple[str, str], set[str]]:
+    if not REVIEWED.exists():
+        return {}
+    with open(REVIEWED, encoding='utf-8', newline='') as stream:
+        reader = csv.DictReader(stream, delimiter='\t')
+        if tuple(reader.fieldnames or ()) != REVIEWED_COLUMNS:
+            raise RuntimeError(f'{REVIEWED.name}: expected columns {REVIEWED_COLUMNS}')
+        found: dict[tuple[str, str], set[str]] = defaultdict(set)
+        for row in reader:
+            found[(row['family'], row['sense'])].update(row['lemmas'].split())
+        return found
+
+
+def clusters() -> dict[tuple[str, str], set[str]]:
+    """(family, sense or BARE) → folded lemmas, as the runtime sense tables see them."""
+    from games.puzzles.censorly.lexical.sources import KUZNETSOVA
+    from games.puzzles.censorly.lexical.splits import ASSIGNMENTS
+
+    found: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for lemma, _root, family in KUZNETSOVA.rows():
+        lemma = _fold(lemma)
+        for sense in ASSIGNMENTS.get(lemma) or (BARE,):
+            found[(family, sense)].add(lemma)
+    return found
+
+
+def audit(*, min_freq: int, show_all: bool, families=(), senses=()) -> list[Candidate]:
+    freq, related, homonyms = _frequencies(), _related(), _homonym_lemmas()
+    reviewed = {} if show_all else load_reviewed()
+    found = clusters()
+    sense_of: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for (family, sense), lemmas in found.items():
+        for lemma in lemmas:
+            sense_of[(family, lemma)].add(sense)
+
+    def rank(words):
+        return sorted(words, key=lambda w: (-freq.get(w, 0), w))
+
+    out = []
+    for (family, sense), lemmas in found.items():
+        if families and family not in families or senses and sense not in senses:
+            continue
+        core, parts = split_cluster(lemmas, related, freq)
+        for part in parts:
+            tokens = sum(freq.get(w, 0) for w in part)
+            if tokens < min_freq or part & reviewed.get((family, sense), set()):
+                continue
+            elsewhere = sorted({
+                other for w in part for r in related.get(w, ())
+                for other in sense_of.get((family, r), ()) if other != sense
+            })
+            out.append(Candidate(
+                family, sense, rank(part), tokens, rank(core)[:8], elsewhere,
+                rank(part & homonyms),
+            ))
+    out.sort(key=lambda c: (-c.freq, c.family, c.sense, c.members))
+    return out
+
+
+def print_candidate(rank: int, c: Candidate, *, limit: int, stream=sys.stdout) -> None:
+    members = ' '.join(c.members[:limit]) + (f' …+{len(c.members) - limit}' if len(c.members) > limit else '')
+    hints = []
+    if c.elsewhere:
+        hints.append('elsewhere=' + ','.join(c.elsewhere))
+    if c.homonyms:
+        hints.append('homonyms=' + ','.join(c.homonyms))
+    print(f'{rank:4d} {c.freq:6d}  {c.family}  {c.sense}', file=stream)
+    print(f'        split? {members}', file=stream)
+    print(f'        core:  {" ".join(c.core)}' + (f'   [{"; ".join(hints)}]' if hints else ''), file=stream)
+
+
+def write_tsv(found: list[Candidate], path: Path) -> None:
+    with open(path, 'w', encoding='utf-8', newline='') as stream:
+        writer = csv.writer(stream, delimiter='\t', lineterminator='\n')
+        writer.writerow((
+            'rank', 'corpus_tokens', 'family', 'sense', 'members', 'core_sample', 'elsewhere', 'homonyms',
+        ))
+        for rank, c in enumerate(found, 1):
+            writer.writerow((
+                rank, c.freq, c.family, c.sense, ' '.join(c.members), ' '.join(c.core),
+                ','.join(c.elsewhere), ' '.join(c.homonyms),
+            ))
+
+
+def main(argv=None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--count', type=int, default=30, help='candidates to print (default 30)')
+    parser.add_argument('--min-freq', type=int, default=1, help='smallest corpus tokens of a candidate (default 1)')
+    parser.add_argument('--limit', type=int, default=10, help='members shown per candidate')
+    parser.add_argument('--family', action='append', default=[], help='only these Kuznetsova families')
+    parser.add_argument('--sense', action='append', default=[], help=f'only these senses ({BARE} for bare lemmas)')
+    parser.add_argument('--all', action='store_true', help='include reviewed components')
+    parser.add_argument('--out', type=Path, help='TSV with one row per candidate')
+    args = parser.parse_args(argv)
+
+    senses = {s if s == BARE or s.startswith('sense:') else f'sense:{s}' for s in args.sense}
+    found = audit(min_freq=args.min_freq, show_all=args.all, families=set(args.family), senses=senses)
+    for rank, candidate in enumerate(found[:args.count], 1):
+        print_candidate(rank, candidate, limit=args.limit)
+    if args.out:
+        write_tsv(found, args.out)
+    print(
+        f'SUMMARY candidates={len(found)} with_elsewhere={sum(1 for c in found if c.elsewhere)} '
+        f'with_homonyms={sum(1 for c in found if c.homonyms)} '
+        f'clusters={len({(c.family, c.sense) for c in found})}'
+    )
+
+
+if __name__ == '__main__':
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'interoves_django.settings')
+    django.setup()
+    main()

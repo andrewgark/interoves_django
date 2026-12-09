@@ -2900,6 +2900,9 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('отчаяние', 'чай'),
             ('одолеть', 'доля'),
             ('переправа', 'направление'),
+            ('кора', 'коричневый'),
+            ('прочий', 'прочный'),
+            ('прочь', 'прочный'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertFalse(opens(left, right))
@@ -2922,6 +2925,9 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('одолеть', 'преодолеть'),
             ('доля', 'долька'),
             ('направить', 'отправиться'),
+            ('кора', 'корка'),
+            ('корица', 'коричневый'),
+            ('прочный', 'упрочить'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertEqual(explain(left, right), 'root')

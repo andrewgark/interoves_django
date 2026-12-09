@@ -75,6 +75,7 @@
 | лист ревью базовых слов вне словарей (трек B) | `absent_sheet /tmp/gaps.tsv --count 160` (~1 мин, gaps из `coverage_report`) |
 | очереди кандидатов (opaque, authorization holes) | `candidate_miner --output-dir /tmp/miner` (~40 с) |
 | смыслы, в которых слились разные значения: члены смысла по корню Тихонова, `!` чужой корень (кладбище в lay), `~` приставка срослась с корнем (со+держ); проверенную группу запиши `keep` в `data/sense_audit_reviewed.tsv`; `--db` через `with_rds.sh --raw` поднимает смыслы с живыми жалобами; `--sense sense:X` — один смысл целиком | `review.sense_audit --out /tmp/sense_audit.tsv` (~10 с) |
+| слова одного кластера (семья + смысл, или голый остаток неразделённой семьи), которые Викисловарь не связывает «Родственными словами»: кусок вне главной компоненты — кандидат на сплит (сомнение в opinion, мочка в lock, голубь/голубой); `elsewhere=` — смыслы той же семьи, куда ведут его ссылки (слово лежит не там), `homonyms=` — омонимы с разным корнем; видит то, что `sense_audit` не может: омонимичный корень внутри семьи (моч³) и никогда не делённые семьи; много шума от коротких списков, проверенный кусок запиши `keep` в `data/sense_coherence_reviewed.tsv`; перед сплитом сверь `data/metrics/correctness_*.tsv` | `review.sense_coherence --out /tmp/coh.tsv` (~10 с); `--family 'кор¹'`, `--sense -` |
 | открывающие пары статьи | `candidates.article_candidates` |
 | пропущенные открытия статьи | `candidates.near_miss_candidates` |
 | Wiktionary: вердикт и гнёзда по каждой дыре | `wiktionary.compare --gaps-out /tmp/wk.tsv` (~1 мин) |

@@ -1729,3 +1729,28 @@ class SenseAuditTests(SimpleTestCase):
         self.assertEqual(groups['тяж'], 'core')
         self.assertEqual(groups['состяза'], 'fused')
         self.assertEqual(groups['дерн'], 'foreign')
+
+
+class SenseCoherenceTests(SimpleTestCase):
+    def test_unlinked_component_is_a_candidate_and_the_frequent_one_is_core(self):
+        from games.puzzles.censorly.offline.tools.review.sense_coherence import split_cluster
+
+        related = {
+            'мнение': {'мнить'}, 'мнить': {'мнение'},
+            'сомнение': {'сомневаться'}, 'сомневаться': {'сомнение'},
+        }
+        freq = {'мнение': 500, 'сомнение': 300}
+        core, candidates = split_cluster(
+            {'мнение', 'мнить', 'сомнение', 'сомневаться', 'возомнить'}, related, freq,
+        )
+        self.assertEqual(core, {'мнение', 'мнить'})
+        # возомнить has no Wiktionary list: no evidence either way.
+        self.assertEqual(candidates, [{'сомнение', 'сомневаться'}])
+        self.assertEqual(split_cluster({'мнение', 'мнить'}, related, freq), (set(), []))
+
+    def test_reviewed_table_parses(self):
+        from games.puzzles.censorly.offline.tools.review.sense_coherence import load_reviewed
+
+        reviewed = load_reviewed()
+        self.assertTrue(reviewed)
+        self.assertTrue(all(key[1] == '-' or key[1].startswith('sense:') for key in reviewed))
