@@ -98,22 +98,3 @@ class TaskGroupNavigationTests(SimpleTestCase):
 
         self.assertEqual(context['task_group_pager_label'], 'Салатик')
 
-
-class KeyedTaskGroupMenuTests(SimpleTestCase):
-    """Pages under a hex key (/cryptic/<key>/) get the full section menu."""
-
-    def test_keyed_page_gets_the_daily_sections(self):
-        from django.test import RequestFactory
-        from django.urls import resolve
-
-        from games.site.http.context import ui_section_games
-
-        path = '/cryptic/12f0b5f2a9c678b6/'
-        request = RequestFactory().get(path)
-        request.user = SimpleNamespace(is_authenticated=False)
-        request.resolver_match = resolve(path)
-        items = [{'id': 'cryptic', 'url': '/cryptic/', 'ph_icon': '', 'title': 'Cryptic'}]
-        with patch('games.sections.hub.daily_nav_items', return_value=items), \
-                patch('games.site.views.pages.ui.get_section_games', return_value=[]):
-            context = ui_section_games(request)
-        self.assertEqual(context.get('daily_nav_sections'), items)

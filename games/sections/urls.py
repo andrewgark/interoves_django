@@ -17,16 +17,11 @@ def section_root_urlpatterns(
     task_group_url_name='ui_section_task_group',
 ):
     """URL patterns to merge before /games/<id>/ hub routes and /games/<id>/<number>/ play."""
-    section_last_url_name = (
-        'ui_section_last'
-        if section_game_url_name.startswith('ui_')
-        else 'new_section_last'
-    )
-    salad_timing_url_name = (
-        'ui_salad_timing'
-        if section_game_url_name.startswith('ui_')
-        else 'new_salad_timing'
-    )
+    # Every page here needs a ui_/new_ name: the nav context processors
+    # (bell, profile badges) skip pages whose route has none.
+    prefix = 'ui' if section_game_url_name.startswith('ui_') else 'new'
+    section_last_url_name = prefix + '_section_last'
+    salad_timing_url_name = prefix + '_salad_timing'
     patterns = [
         path(
             'salad/<str:task_group_number>/timing/',
@@ -66,10 +61,12 @@ def section_root_urlpatterns(
         re_path(
             r'^(?P<game_id>' + _RESULTS_GAME_ID_RE + r')/(?P<number>\d+(?:\.\d+)?)/results/$',
             ui.section_task_results_page,
+            name=prefix + '_section_task_results',
         ),
         re_path(
             r'^(?P<game_id>week_task|advent|cryptic)/(?P<number>[a-f0-9]{16,32})/results/$',
             ui.section_task_results_page,
+            name=prefix + '_section_task_results_by_key',
         ),
         path(
             'section/ladder/results/',
@@ -118,8 +115,6 @@ def section_root_urlpatterns(
             ui.task_group_page,
             name=task_group_url_name,
         ),
-        # Named so ui_section_games recognises the page: unnamed, it left
-        # the menu with «Десяточки» alone.
         re_path(
             r'^(?P<game_id>week_task|advent|cryptic)/(?P<task_group_number>[a-f0-9]{16,32})/$',
             ui.task_group_page,

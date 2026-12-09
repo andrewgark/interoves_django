@@ -31,7 +31,7 @@ urlpatterns = [
     path('ladder/<str:task_group_number>/replay/', ui.replay_start, {'game_id': 'ladder'}),
     path('ladder/<str:task_group_number>/replay/exit/', ui.replay_exit, {'game_id': 'ladder'}),
     # Must precede ladder/<str>/ so "results" is not treated as a task-group number.
-    path('ladder/results/', ui.section_results_page, {'game_id': 'ladder'}),
+    path('ladder/results/', ui.section_results_page, {'game_id': 'ladder'}, name='new_ladder_results'),
     path('ladder/<str:task_group_number>/results/', ui.ladder_word_results_page, name='new_ladder_word_results'),
     path(
         'ladder/<str:task_group_number>/timing/',
