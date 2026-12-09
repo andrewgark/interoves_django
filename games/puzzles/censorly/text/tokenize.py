@@ -530,10 +530,28 @@ _GO_PAST_PLURALS = {
     'перешли': 'перейти',
     'нашли': 'найти',
 }
+# Words that make an oblique «цветов, цветами…» the flower, not the colour.
+# Listed beside it: plant parts and other plants («листьев, цветов и плодов»,
+# «из цветов, осоки и древесных ветвей», «венками, полевыми цветами»).
 _PLANT_PART_LEMMAS = frozenset({
     'лист', 'плод', 'семя', 'стебель', 'корень', 'бутон', 'лепесток',
     'ягода', 'побег', 'почка', 'шишка', 'ветвь', 'ветка', 'соцветие', 'тычинка', 'пестик',
+    'трава', 'осока', 'камыш', 'тростник', 'мох', 'злак', 'растение', 'дерево', 'куст',
+    'кустарник', 'фрукт', 'овощ', 'венок', 'букет', 'гирлянда',
 })
+# A head right before it, possibly through «из/для»: «венков из цветов»,
+# «букет цветов», «аромат цветов», «кувшинчики для цветов».
+_FLOWER_HEAD_LEMMAS = frozenset({
+    'венок', 'букет', 'гирлянда', 'клумба', 'ворох', 'охапка', 'корзина', 'ваза', 'горшок',
+    'кувшин', 'кувшинчик', 'аромат', 'запах', 'лепесток', 'нектар', 'пыльца', 'опыление',
+    'опылитель', 'срезка', 'магазин', 'продажа', 'торговец', 'приношение',
+})
+# An adjective right before it: «полевых цветов», «живыми цветами».
+_FLOWER_ADJECTIVE_LEMMAS = frozenset({
+    'полевой', 'луговой', 'искусственный', 'живой', 'дикий', 'садовый', 'комнатный',
+    'срезанный', 'свежий', 'засохший', 'увядший',
+})
+_FLOWER_HEAD_LINKS = frozenset({'из', 'для'})
 _COORDINATORS = frozenset({',', 'и', 'или', 'либо'})
 
 
@@ -549,10 +567,39 @@ def _is_coordinated_with(tokens: list[dict[str, Any]], index: int, lemmas: froze
                 joined = True
                 position = step(tokens, position)
                 continue
-            if joined and neighbour.get('kind') == 'content' and neighbour.get('lemma') in lemmas:
-                return True
+            if joined and neighbour.get('kind') == 'content':
+                if neighbour.get('lemma') in lemmas:
+                    return True
+                if _is_adjective(neighbour):
+                    # «осоки и древесных ветвей»: look past the modifier.
+                    position = step(tokens, position)
+                    continue
             break
     return False
+
+
+def _is_adjective(tok: dict[str, Any]) -> bool:
+    return any(
+        parse.tag.POS in {'ADJF', 'PRTF'} for parse in _dictionary_parses(tok.get('surface') or '')
+    )
+
+
+def _is_flower_plural(tokens: list[dict[str, Any]], index: int) -> bool:
+    """Whether an oblique «цветов, цветами…» is the flower (see the lemma sets)."""
+    if _is_coordinated_with(tokens, index, _PLANT_PART_LEMMAS):
+        return True
+    position = _previous_nonspace(tokens, index)
+    if position < 0:
+        return False
+    previous = tokens[position]
+    if normalize_surface(previous.get('surface') or '') in _FLOWER_HEAD_LINKS:
+        position = _previous_nonspace(tokens, position)
+        if position < 0:
+            return False
+        previous = tokens[position]
+    elif previous.get('kind') == 'content' and previous.get('lemma') in _FLOWER_ADJECTIVE_LEMMAS:
+        return True
+    return previous.get('kind') == 'content' and previous.get('lemma') in _FLOWER_HEAD_LEMMAS
 
 
 # «в одном и том же», «при всём том»: words that may stand between a
@@ -962,7 +1009,7 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
             )
             continue
 
-        if word in _FLOWER_PLURALS and _is_coordinated_with(tokens, index, _PLANT_PART_LEMMAS):
+        if word in _FLOWER_PLURALS and _is_flower_plural(tokens, index):
             tok['lemma'] = 'цветок'
             tok['context_reading'] = 'noun:цветок'
             tok['initially_open'] = False

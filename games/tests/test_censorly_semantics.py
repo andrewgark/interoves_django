@@ -1402,6 +1402,26 @@ class SemanticsTests(SimpleTestCase):
         for guess in ('лето', 'летний'):
             self.assertFalse(matching_lemmas(tokens, guess), guess)
 
+    def test_leta_forms_are_not_god(self):
+        # Complaint #426: «лета» opened for «год» through pymorphy's plural
+        # лета of год. Only bare «лет» stays год; the other лет- forms are лето.
+        from games.puzzles.censorly.lexical.match import ANALYZER, MATCHER
+
+        phrases = (
+            'Она ждала его все лета.', 'Человек в летах.', 'По летам он уже старик.',
+            'С летами приходит мудрость.',
+        )
+        for phrase in phrases:
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase)
+                for guess in ('год', 'годы', 'полёт', 'летать'):
+                    self.assertFalse(matching_lemmas(tokens, guess), guess)
+                self.assertTrue(matching_lemmas(tokens, 'лето'))
+        for surface in ('лета', 'летам', 'летами', 'летах'):
+            self.assertFalse(MATCHER.relation(ANALYZER.guess(surface), ANALYZER.target('год')), surface)
+            self.assertFalse(MATCHER.relation(ANALYZER.guess('год'), ANALYZER.target(surface)), surface)
+        self.assertTrue(matching_lemmas(tokenize_text('Прошло сто лет.'), 'год'))
+
     def test_drugom_reads_drugoi_only_under_a_prepositional_preposition(self):
         # Complaint #385: «другом» kept both друг and другой, so «друзьям»
         # opened «в другом месте» and «другие» opened «с другом».
@@ -1564,6 +1584,33 @@ class SemanticsTests(SimpleTestCase):
 
         colours = tokenize_text('Грибы бывают разных цветов.')
         self.assertEqual(next(t for t in colours if t.get('surface') == 'цветов')['lemma'], 'цвет')
+
+    def test_flower_guess_does_not_open_colour_through_an_oblique_plural(self):
+        # Complaint 417 (Русалка): «цветок» opened «цвет волос» through
+        # «венков из цветов, осоки и древесных ветвей» stored under цвет.
+        from games.puzzles.censorly.lexical.match import matching_lemmas
+
+        flowers = (
+            'Любовь к плетению венков из цветов, осоки и древесных ветвей.',
+            'Девушки украшали его венками, полевыми цветами, фруктами.',
+            'Кролик роняет букет цветов.',
+            'Обвивали гирляндами из цветов.',
+            'Это дерево цветёт ярко-розовыми цветами.',
+        )
+        for phrase in flowers[:4]:
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase + ' Цвет волос русый.')
+                flower = next(t for t in tokens if (t.get('surface') or '').startswith('цвет'))
+                self.assertEqual(flower['lemma'], 'цветок')
+                self.assertEqual(matching_lemmas(tokens, 'цветок'), {'цветок'})
+                self.assertEqual(matching_lemmas(tokens, 'цвет'), {'цвет'})
+        # Without a flower context the plural stays the colour, and a flower
+        # guess no longer reaches it or the other colour words.
+        for phrase in (flowers[4], 'Флаг красного и белого цветов.', 'Раскрашены разными цветами.'):
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase + ' Цвет волос русый.')
+                self.assertFalse(matching_lemmas(tokens, 'цветок') & {'цвет', 'цвета'})
+                self.assertIn('цвет', matching_lemmas(tokens, 'цвет'))
 
     def test_go_past_plural_is_not_the_send_imperative(self):
         # Complaint 371 (Ярослав Мудрый): «пошли на поляков» was stored under

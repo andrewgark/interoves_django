@@ -31,6 +31,9 @@ surface	lemma	pos	note
 ум	умереть	VERB	impossible verb form; the noun ум stays
 цвета	цвета	NOUN	rare citation noun would bypass the colour/flower split
 цветы	цвета	NOUN	rare citation noun would bypass the colour/flower split
+цветам	цвета	NOUN	the name Цвета; the colour/flower plural is цвет or цветок
+цветами	цвета	NOUN	the name Цвета; the colour/flower plural is цвет or цветок
+цветах	цвета	NOUN	the name Цвета; the colour/flower plural is цвет or цветок
 целей	целый	COMP	genitive plural of цель, not the comparative of целый
 намеренная	намерить	PRTF	намеренный and намерен are intent; the passive participle of намерить (measured out) is too rare to open measuring words
 намеренного	намерить	PRTF	намеренный and намерен are intent; the passive participle of намерить (measured out) is too rare to open measuring words
@@ -58,3 +61,7 @@ surface	lemma	pos	note
 саудитом	саудитом	NOUN	instrumental of саудит; a guessed name hides the root
 мавра	мавра	NOUN	genitive of мавр; the rare name Мавра hides the root
 галла	галла	NOUN	genitive of галл; a guessed place name hides the root
+лета	год	NOUN	«лета» is лето or the river Лета, not a plural of год; only bare «лет» stays год (fixed_readings)
+летам	год	NOUN	«летам» is лето or the river Лета, not a plural of год; only bare «лет» stays год (fixed_readings)
+летами	год	NOUN	«летами» is лето or the river Лета, not a plural of год; only bare «лет» stays год (fixed_readings)
+летах	год	NOUN	«летах» is лето or the river Лета, not a plural of год; only bare «лет» stays год (fixed_readings)
