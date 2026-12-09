@@ -900,18 +900,11 @@
     return parts.join('');
   }
 
-  function editableSlotsFilled(row) {
-    var inputs = row ? row.querySelectorAll('input[name="answers[]"][data-repl-editable]') : [];
-    if (!inputs.length) return false;
-    return Array.prototype.every.call(inputs, function (inp) { return !!String(inp.value || '').trim(); });
-  }
-
   global.ReplacementsBoard = Object.assign({
     init: init,
     applyRemote: applyRemote,
     setLineValues: setLineValues,
     lineText: lineText,
-    editableSlotsFilled: editableSlotsFilled,
     closeEditor: closeEditor,
   }, pure);
 })(typeof window !== 'undefined' ? window : globalThis);

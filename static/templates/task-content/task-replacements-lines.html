@@ -49,7 +49,7 @@
             <input type="hidden" name="game_id" value="{{ game.id }}">
             <input type="hidden" name="anon_key" class="new-anon-key-field" value="">
             <input type="hidden" name="line_index" value="{{ line_idx }}">
-            <button type="submit" class="new-replacements-check-btn" data-tooltip="Проверить" aria-label="Проверить строку {{ forloop.counter }}"><i class="ph ph-check" aria-hidden="true"></i></button>
+            <button type="submit" class="new-replacements-check-btn" data-tooltip="Проверить (Ctrl+Enter)" aria-label="Проверить строку {{ forloop.counter }}"><i class="ph ph-check" aria-hidden="true"></i></button>
           </form>
           <span class="new-replacements-line__attempts" data-tooltip="Попытки по этой строке">
             <span class="new-replacements-line__attempts-num">{{ line.attempts }}</span>{% if mode == 'tournament' %}/{{ rld.max_attempts }}{% endif %}

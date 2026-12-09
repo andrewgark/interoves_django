@@ -688,10 +688,6 @@
     });
     return out;
   }
-  /** В режиме «по строкам» проверку разрешаем только если все нерешённые места строки уже заполнены (после «Подставить» или в «По словам»). */
-  function replRowAllEditableWordSlotsFilled(row) {
-    return !!(window.ReplacementsBoard && window.ReplacementsBoard.editableSlotsFilled(row));
-  }
   function fillRowWordInputsFromParsed(row, parsed) {
     if (!parsed || !row || !window.ReplacementsBoard) return false;
     var lineIndex = parseInt(row.getAttribute('data-line-index'), 10);
@@ -718,7 +714,7 @@
     syncReplDraftFieldsFromGuesses(taskRoot, false);
     if (msg) {
       msg.style.display = 'block';
-      msg.textContent = 'Подставлено. Нажмите ✓ для проверки.';
+      msg.textContent = 'Подставлено. Проверить: ✓ или Ctrl+Enter.';
     }
   }
   function replacementsApplyFillWords(taskRoot) {
@@ -994,6 +990,20 @@
       taskRoot.querySelectorAll('[data-line-paste]').forEach(function (pf) {
         pf.addEventListener('input', function () { saveReplLinePastesDraft(taskRoot); });
         pf.addEventListener('change', function () { saveReplLinePastesDraft(taskRoot); });
+        // Enter: «Подставить». Ctrl+Enter (⌘+Enter): send the line, the field
+        // going in first (applyReplLineFieldBeforeSend); focus stays here.
+        pf.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter' || e.altKey || e.shiftKey || e.isComposing) return;
+          var row = pf.closest('tr.new-replacements-row');
+          if (!row) return;
+          e.preventDefault();
+          if (!e.ctrlKey && !e.metaKey) {
+            replacementsApplyFillOneLineRow(row, taskRoot);
+            return;
+          }
+          var form = row.querySelector('form.new-replacements-line-form');
+          if (form && form.getAttribute('data-submitting') !== '1') form.requestSubmit();
+        });
       });
     });
   }
@@ -1001,29 +1011,53 @@
 
   function prepareReplacementsJsonAnswers(form) {
     var row = form.closest('tr');
+    if (!row) return true;
+    form.querySelectorAll('input[name="answers"][data-repl-json]').forEach(function (n) { n.remove(); });
+    row.querySelectorAll('input[name="answers[]"]').forEach(function (inp) { inp.disabled = false; });
+    return true;
+  }
+  /*
+   * ✓ sends the words that stand in the text. A line typed into «По строкам»
+   * or «Весь текст» and not applied yet («Подставить») goes in first, so the
+   * check is of what the player sees, not of older words (a teammate's, or
+   * their own from before). False when that line cannot be read.
+   */
+  function applyReplLineFieldBeforeSend(form) {
+    var row = form.closest('tr.new-replacements-row');
     var taskRoot = form.closest('.new-replacements-task');
     if (!row || !taskRoot) return true;
-    form.querySelectorAll('input[name="answers"][data-repl-json]').forEach(function (n) { n.remove(); });
     var mode = taskRoot.getAttribute('data-ui-mode') || 'words';
-    var rowInputs = row.querySelectorAll('input[name="answers[]"]');
-    rowInputs.forEach(function (inp) { inp.disabled = false; });
     var msg = form.id ? document.querySelector('[data-msg-for="' + form.id + '"]') : null;
-    if (mode === 'whole') {
+    var n = parseInt(row.getAttribute('data-slot-count'), 10) || 0;
+    var container = row.querySelector('[data-repl-words-wrap]');
+    var raw = null;
+    if (mode === 'lines') {
+      var pf = row.querySelector('[data-line-paste]');
+      if (pf && pf.value !== pf.getAttribute('data-repl-mirrored')) raw = pf.value;
+    } else if (mode === 'whole') {
+      var ta = taskRoot.querySelector('.new-replacements-whole__textarea');
+      var li = parseInt(row.getAttribute('data-line-index'), 10);
+      if (ta && !isNaN(li)) {
+        var typed = splitWholeLines(ta.value)[li];
+        var mirrored = splitWholeLines(ta.getAttribute('data-repl-mirrored') || '')[li];
+        if (typed !== undefined && typed !== mirrored) raw = typed;
+      }
+    }
+    // An emptied field is not a line to send: the words in the text go.
+    if (raw === null || !raw.replace(/\s/g, '')) return true;
+    var parsed = parseReplLineAnswersSmart(container, raw, n);
+    if (!parsed) {
       if (msg) {
         msg.style.display = 'block';
-        msg.textContent = 'Сначала нажмите «Подставить» сверху, затем переключитесь на «По словам» или «По строкам» и проверьте строку (✓ или Enter).';
+        msg.textContent = mode === 'whole'
+          ? 'Не удалось разобрать эту строку в «Весь текст». Кавычки "…"/«…», Tab или целая строка как в тексте.'
+          : 'Не удалось разобрать строку. Кавычки "…"/«…», Tab или целая строка как в тексте.';
       }
       return false;
     }
-    if (mode === 'lines') {
-      if (!replRowAllEditableWordSlotsFilled(row)) {
-        if (msg) {
-          msg.style.display = 'block';
-          msg.textContent = 'Сначала нажмите «Подставить» у этой строки, чтобы перенести ответы в поля (или введите в «По словам»), затем нажмите ✓.';
-        }
-        return false;
-      }
-    }
+    fillRowWordInputsFromParsed(row, parsed);
+    if (mode === 'lines') replMirrorField(row.querySelector('[data-line-paste]'), replLineTextFromGuesses(row), true);
+    syncReplDraftFieldsFromGuesses(taskRoot, false);
     return true;
   }
 
@@ -2871,6 +2905,8 @@
     }
     if (form.classList.contains('new-replacements-line-form')) {
       if (form.getAttribute('data-repl-line-confirm') !== '1') {
+        // Before the dialog: its preview shows the line that will be sent.
+        if (!applyReplLineFieldBeforeSend(form)) return;
         var skipConfirm = false;
         try {
           skipConfirm = localStorage.getItem(REPL_LINE_CONFIRM_SKIP_KEY) === '1';
@@ -5001,6 +5037,9 @@
     if (active.matches('.new-replacements-check-btn')) {
       return { line: row.getAttribute('data-line-index') };
     }
+    if (active.matches('[data-line-paste]')) {
+      return { line: row.getAttribute('data-line-index'), paste: true };
+    }
     if (active.matches('[data-repl-slot-key]')) {
       return { line: row.getAttribute('data-line-index'), slotKey: active.getAttribute('data-repl-slot-key') };
     }
@@ -5023,6 +5062,16 @@
     if (at < 0) return;
     var row = rows[at];
     var target = null;
+    if (saved.paste) {
+      target = row.querySelector('[data-line-paste]');
+      if (target && isShown(target)) {
+        focusPreventScroll(target);
+        var end = target.value.length;
+        try { target.setSelectionRange(end, end); } catch (e) {}
+        return;
+      }
+      target = null;
+    }
     if (saved.slotKey) {
       row.querySelectorAll('[data-repl-slot-key]').forEach(function (el) {
         if (el.getAttribute('data-repl-slot-key') === saved.slotKey) target = el;
