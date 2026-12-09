@@ -5517,7 +5517,6 @@ lemma	senses	note
 стаптываться	sense:stomp	
 тапки	sense:slippers	sense_coherence queue (2026-12-09): тапки (slippers) are not топать.
 тапочки	sense:slippers	
-топ	sense:stomp	
 топнуть	sense:stomp	
 топот	sense:stomp	
 топотать	sense:stomp	
@@ -13412,11 +13411,11 @@ lemma	senses	note
 перетирание	sense:rub	
 подтирание	sense:rub	
 порубливать	sense:ruble	
-разрубленный	sense:ruble	
+разрубленный	sense:chop	sense_coherence queue (2026-12-09): рубленый is chopping, not рубль.
 рублевик	sense:ruble	
 рублевка	sense:ruble	
 рублевый	sense:ruble	
-рубленый	sense:ruble	
+рубленый	sense:chop	
 рублик	sense:ruble	
 рублишко	sense:ruble	
 рубль	sense:ruble	
@@ -14165,10 +14164,10 @@ lemma	senses	note
 перепереть	sense:shove	
 переть	sense:shove	
 переться	sense:shove	
-перила	sense:shove	
-перильный	sense:shove	
-перильца	sense:shove	
-перильчатый	sense:shove	
+перила	sense:railing	sense_coherence queue (2026-12-09): перила (a railing) are not переть.
+перильный	sense:railing	
+перильца	sense:railing	
+перильчатый	sense:railing	
 перка	sense:shove	
 поднапереть	sense:shove	
 подпереть	sense:shove	
@@ -17832,8 +17831,8 @@ lemma	senses	note
 убелить	sense:white	
 убелять	sense:white	
 бел	sense:white	
-бесцельность	sense:whole	
-бесцельный	sense:whole	
+бесцельность	sense:goal	
+бесцельный	sense:goal	sense_coherence queue (2026-12-09): бесцельный (aimless) is цель, not целый.
 нацело	sense:whole	
 нацеловаться	sense:kiss	sense_coherence queue (2026-12-09): поцеловать is kissing, not целый.
 поцеловать	sense:kiss	
@@ -18897,3 +18896,52 @@ lemma	senses	note
 кустарничество	sense:handicraft	
 кустарность	sense:handicraft	
 кустарщина	sense:handicraft	
+распахнуть	sense:fling_open	sense_coherence queue (2026-12-09): распахнуть, запахнуться (to fling open, to wrap) are not запах (a smell); распахивать, запахивать, опахивать stay bare, since the dictionary also files them under пахать.
+распахнуться	sense:fling_open	
+распашонка	sense:fling_open	
+нараспашку	sense:fling_open	
+запахнуться	sense:fling_open	
+отпахнуть	sense:fling_open	
+отпахнуться	sense:fling_open	
+опашень	sense:fling_open	
+опахало	sense:fan	sense_coherence queue (2026-12-09): опахало (a fan).
+опахнуть	sense:fan	
+опахнуться	sense:fan	
+дотла	sense:to_ashes	sense_coherence queue (2026-12-09): дотла (to ashes) is not потолок.
+бубны	sense:diamonds_suit	sense_coherence queue (2026-12-09): бубны (the suit of diamonds) are not бубен.
+бубновый	sense:diamonds_suit	
+бубновка	sense:diamonds_suit	
+окаянный	sense:cursed	sense_coherence queue (2026-12-09): окаянный (accursed) is not раскаяние.
+окаянство	sense:cursed	
+окаянствовать	sense:cursed	
+поршень	sense:piston	sense_coherence queue (2026-12-09): поршень (a piston) is not порхать.
+поршенек	sense:piston	
+поршневой	sense:piston	
+подстрекала	sense:instigate	sense_coherence queue (2026-12-09): подстрекать (to instigate) is not стрекотать.
+подстрекатель	sense:instigate	
+подстрекательница	sense:instigate	
+подстрекательский	sense:instigate	
+подстрекательство	sense:instigate	
+подстрекать	sense:instigate	
+подстрекаться	sense:instigate	
+подстрекнуть	sense:instigate	
+терпкий	sense:astringent	sense_coherence queue (2026-12-09): терпкий (astringent) is not терпеть.
+терпкость	sense:astringent	
+растлевать	sense:corrupt	sense_coherence queue (2026-12-09): растлить (to corrupt) is not тлеть.
+растлеваться	sense:corrupt	
+растление	sense:corrupt	
+растленный	sense:corrupt	
+растлитель	sense:corrupt	
+растлить	sense:corrupt	
+растлиться	sense:corrupt	
+тля	sense:aphid	sense_coherence queue (2026-12-09): тля (an aphid) is not тлеть.
+закрепостить	sense:review_fortress_serfdom	sense_coherence queue (2026-12-09): закрепостить (to enserf) is serfdom, not strength.
+закрепоститься	sense:review_fortress_serfdom	
+закрепощать	sense:review_fortress_serfdom	
+закрепощаться	sense:review_fortress_serfdom	
+закрепощение	sense:review_fortress_serfdom	
+раскрепостить	sense:review_fortress_serfdom	
+раскрепоститься	sense:review_fortress_serfdom	
+раскрепощать	sense:review_fortress_serfdom	
+раскрепощаться	sense:review_fortress_serfdom	
+раскрепощение	sense:review_fortress_serfdom	
