@@ -19836,3 +19836,89 @@ lemma	senses	note
 обезьянничать	sense:ape_copy	
 обезьянить	sense:ape_copy	
 слизнуть	-	big-family review (2026-12-09): reads fam:лиз through reviewed_derived_roots.tsv.
+королек	sense:kinglet	big-family review at 8 lemmas, 100 tokens (2026-12-09): королек (a kinglet, a bird) is not король.
+корольковый	sense:kinglet	
+обитель	sense:cloister	big-family review at 8 lemmas, 100 tokens (2026-12-09): обитель (a cloister) is not обитать.
+обительский	sense:cloister	
+захребетник	sense:sponger	big-family review at 8 lemmas, 100 tokens (2026-12-09): захребетник (a sponger) is not хребет.
+захребетница	sense:sponger	
+орлянка	sense:coin_toss	big-family review at 8 lemmas, 100 tokens (2026-12-09): орлянка (heads or tails) is not орел.
+орляк	sense:bracken	big-family review at 8 lemmas, 100 tokens (2026-12-09): орляк (bracken) is not орел.
+артачиться	sense:balk	big-family review at 8 lemmas, 100 tokens (2026-12-09): артачиться (to balk) is not рот.
+никудышник	sense:worthless	big-family review at 8 lemmas, 100 tokens (2026-12-09): никудышный (worthless) is not куда.
+никудышный	sense:worthless	
+клинок	sense:blade	big-family review at 8 lemmas, 100 tokens (2026-12-09): клинок (a blade) is not клин.
+клинковый	sense:blade	
+овчарка	sense:sheepdog	big-family review at 8 lemmas, 100 tokens (2026-12-09): овчарка (a sheepdog) is not овца.
+прошляпить	sense:miss_out	big-family review at 8 lemmas, 100 tokens (2026-12-09): прошляпить (to miss a chance) is not шляпа.
+утес	sense:cliff	big-family review at 8 lemmas, 100 tokens (2026-12-09): утес (a cliff) is not тесать.
+ущерб	sense:damage	big-family review at 8 lemmas, 100 tokens (2026-12-09): ущерб (damage) is not щербина.
+ущербный	sense:damage	
+ущербиться	sense:damage	
+ущербленный	sense:damage	
+ущербляться	sense:damage	
+ущербить	sense:damage	
+ущерблять	sense:damage	
+скрипка	sense:violin	big-family review at 8 lemmas, 100 tokens (2026-12-09): скрипка (a violin) is not скрип.
+скрипач	sense:violin	
+скрипичный	sense:violin	
+скрипачка	sense:violin	
+скрипчонка	sense:violin	
+скрипица	sense:violin	
+скрипочный	sense:violin	
+беседка	sense:gazebo	big-family review at 8 lemmas, 100 tokens (2026-12-09): беседка (a gazebo) is not беседа.
+беседочный	sense:gazebo	
+беседковые	sense:gazebo	
+помазанник	sense:anoint	big-family review at 8 lemmas, 100 tokens (2026-12-09): помазанник (the anointed) is not мазать.
+помазание	sense:anoint	
+смазливый	sense:pretty_face	big-family review at 8 lemmas, 100 tokens (2026-12-09): смазливый (pretty-faced) is not мазать.
+смазливость	sense:pretty_face	
+уязвимый	sense:vulnerable	big-family review at 8 lemmas, 100 tokens (2026-12-09): уязвимый (vulnerable) is not язва.
+уязвимость	sense:vulnerable	
+язвительный	sense:caustic	big-family review at 8 lemmas, 100 tokens (2026-12-09): язвительный (caustic) is not язва.
+язвительность	sense:caustic	
+сиятельный	sense:excellency	big-family review at 8 lemmas, 100 tokens (2026-12-09): сиятельство (Excellency) is not сиять.
+сиятельство	sense:excellency	
+оскорбление	sense:insult	big-family review at 8 lemmas, 100 tokens (2026-12-09): оскорбление (an insult) is not скорбь.
+оскорбительный	sense:insult	
+оскорбить	sense:insult	
+оскорблять	sense:insult	
+оскорбляться	sense:insult	
+оскорбиться	sense:insult	
+оскорбительница	sense:insult	
+оскорбительность	sense:insult	
+оскорбленный	sense:insult	
+оскорбитель	sense:insult	
+кануть	sense:vanish	big-family review at 8 lemmas, 100 tokens (2026-12-09): кануть (to vanish) is not капля.
+затылок	sense:nape	big-family review at 8 lemmas, 100 tokens (2026-12-09): затылок (the back of the head) is not тыл.
+затылочный	sense:nape	
+подзатылочный	sense:nape	
+затыльник	sense:nape	
+подзатылок	sense:nape	
+потылица	sense:nape	
+подзатыльник	sense:nape	
+небось	sense:probably	big-family review at 8 lemmas, 100 tokens (2026-12-09): небось (probably) is not бояться.
+трясина	sense:bog	big-family review at 8 lemmas, 100 tokens (2026-12-09): трясина (a bog) is not трясти.
+губчатый	sense:sponge	big-family review at 8 lemmas, 100 tokens (2026-12-09): губчатый (spongy) is губка, a sponge, not губа.
+губка	sense:sponge|fam:губ²	big-family review at 8 lemmas, 100 tokens (2026-12-09): губка is a sponge and a little lip; it keeps both readings.
+баста	sense:enough_interj	big-family review at 8 lemmas, 100 tokens (2026-12-09): баста (enough!) is not забастовка.
+лобок	sense:pubis	big-family review at 8 lemmas, 100 tokens (2026-12-09): лобок (the pubis) is not лоб.
+лобковый	sense:pubis	
+надлобковый	sense:pubis	
+шкурник	sense:self_seeker	big-family review at 8 lemmas, 100 tokens (2026-12-09): шкурник (a self-seeker) is not шкура.
+шкурнический	sense:self_seeker	
+шкурничать	sense:self_seeker	
+шкурничество	sense:self_seeker	
+разочарование	sense:disappoint	big-family review at 8 lemmas, 100 tokens (2026-12-09): разочарование (disappointment) is not очарование.
+разочаровать	sense:disappoint	
+разочароваться	sense:disappoint	
+разочаровывать	sense:disappoint	
+разочаровываться	sense:disappoint	
+разочарованный	sense:disappoint	
+разочарованность	sense:disappoint	
+дуло	sense:muzzle	big-family review at 8 lemmas, 100 tokens (2026-12-09): дуло (a gun muzzle) is not дуть.
+дульный	sense:muzzle	
+надульный	sense:muzzle	
+надульник	sense:muzzle	
+дульце	sense:muzzle	
+дуться	sense:sulk	big-family review at 8 lemmas, 100 tokens (2026-12-09): дуться (to sulk) is not дуть.
