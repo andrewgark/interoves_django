@@ -14670,13 +14670,13 @@ lemma	senses	note
 воодушевляться	sense:spirit	
 дух	sense:spirit	
 духовенство	sense:spirit	
-духовик	sense:spirit	
+духовик	sense:wind_instrument	
 духовитый	sense:spirit	
-духовка	sense:spirit	
+духовка	sense:oven	sense_coherence queue (2026-12-09): духовка (an oven) is not дух.
 духовник	sense:spirit	
 духовность	sense:spirit	
 духовный	sense:spirit	
-духовой	sense:spirit	
+духовой	sense:wind_instrument	sense_coherence queue (2026-12-09): духовой оркестр, духовик (wind instruments) are not дух.
 одушевить	sense:spirit	
 одушевиться	sense:spirit	
 одушевление	sense:spirit	
@@ -17270,28 +17270,28 @@ lemma	senses	note
 насильно	sense:violence	
 насильственный	sense:violence	
 снасильничать	sense:violence	
-ввязка	sense:viscous	
+ввязка	sense:binding	sense_coherence queue (2026-12-09): привязка, повязка, развязка (tying nouns) are binding, not вязкий.
 ввязнуть	sense:viscous	
-вывязка	sense:viscous	
-вязка	sense:viscous	
+вывязка	sense:binding	
+вязка	sense:binding|sense:knitting	sense_coherence queue (2026-12-09): вязка is tying and knitting.
 вязкий	sense:viscous	
 вязковатый	sense:viscous	
 вязкость	sense:viscous	
 вязнуть	sense:viscous	
-завязка	sense:viscous	
+завязка	sense:binding	
 завязнуть	sense:viscous	
-навязка	sense:viscous	
+навязка	sense:binding	
 навязнуть	sense:viscous	
-надвязка	sense:viscous	
-обвязка	sense:viscous	
-отвязка	sense:viscous	
-перевязка	sense:viscous	
-повязка	sense:viscous	
-подвязка	sense:viscous	
-привязка	sense:viscous	
-развязка	sense:viscous	
+надвязка	sense:binding	
+обвязка	sense:binding	
+отвязка	sense:binding	
+перевязка	sense:binding	
+повязка	sense:binding	
+подвязка	sense:binding	
+привязка	sense:binding	
+развязка	sense:binding	
 связка	sense:binding	sense_coherence queue (2026-12-09): связка (a bunch, a ligament) is binding, not viscous.
-увязка	sense:viscous	
+увязка	sense:binding	
 увязнуть	sense:viscous	
 насущность	sense:vital	
 насущный	sense:vital	
@@ -17412,7 +17412,7 @@ lemma	senses	note
 разношенный	sense:wear	
 снашивать	sense:wear	
 снашиваться	sense:wear	
-сношение	sense:wear	
+сношение	sense:relations	sense_coherence queue (2026-12-09): сношение (relations, intercourse) is not wearing.
 сношенный	sense:wear	
 перенашивать	sense:wear	
 перенашиваться	sense:wear	
@@ -18757,3 +18757,20 @@ lemma	senses	note
 погодить	sense:wait_a_bit	sense_coherence queue (2026-12-09): погодить (to wait a bit) is not погода.
 погодно	sense:yearly	sense_coherence queue (2026-12-09): погодно, погодок (by year, a sibling a year apart).
 погодок	sense:yearly	
+копыто	sense:hoof	sense_coherence queue (2026-12-09): копыто (a hoof) is not копать.
+копытный	sense:hoof	
+копытце	sense:hoof	
+копытчатый	sense:hoof	
+копытень	sense:hoof	
+закопытница	sense:hoof	
+скопытиться	sense:hoof	
+чеснок	sense:garlic	sense_coherence queue (2026-12-09): чеснок (garlic) is not чесать.
+чесночный	sense:garlic	
+чесночница	sense:garlic	
+чесночина	sense:garlic	
+чесночник	sense:garlic	
+чесночок	sense:garlic	
+обыденный	sense:mundane	sense_coherence queue (2026-12-09): обыденный (mundane) is not день.
+обыденность	sense:mundane	
+обыденщина	sense:mundane	
+прочить	sense:destine	sense_coherence queue (2026-12-09): прочить (to destine) is not прочий.

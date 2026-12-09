@@ -2936,6 +2936,14 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('жизнь', 'живот'),
             ('погода', 'погодить'),
             ('вязкий', 'связка'),
+            ('вязкий', 'повязка'),
+            ('копать', 'копыто'),
+            ('чесать', 'чеснок'),
+            ('дух', 'духовка'),
+            ('дух', 'духовой'),
+            ('носить', 'сношение'),
+            ('день', 'обыденный'),
+            ('прочий', 'прочить'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertFalse(opens(left, right))
@@ -2984,6 +2992,10 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('сечение', 'пересечение'),
             ('живот', 'животик'),
             ('связь', 'связка'),
+            ('связать', 'повязка'),
+            ('копыто', 'копытный'),
+            ('чеснок', 'чесночный'),
+            ('дух', 'духовный'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertEqual(explain(left, right), 'root')
