@@ -3,7 +3,7 @@ guess	target	relation	group	word_group	label	note
 хвост	прихвостень	root	fallback	common	OK	
 вишневый	вишня	root	fallback	common	OK	
 подговоренный	говорить	root	fallback	common	OK	
-рассекший	насекомое	root	fallback	common	OK	
+рассекший	насекомое	root	fallback	common	BAD	relabelled 2026-12-09: насекомое is an insect, not cutting
 вид	межвидовой	root	fallback	common	OK	
 таканье	так	root	fallback	common	OK	
 перекантовываться	кант	root	fallback	proper	BAD	кантоваться (idle) is not кант (edge)

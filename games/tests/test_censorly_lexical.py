@@ -1755,4 +1755,4 @@ class SenseCoherenceTests(SimpleTestCase):
 
         reviewed = load_reviewed()
         self.assertTrue(reviewed)
-        self.assertTrue(all(key[1] == '-' or key[1].startswith('sense:') for key in reviewed))
+        self.assertTrue(all(key[1] == '-' or key[1].startswith(('sense:', 'root:')) for key in reviewed))

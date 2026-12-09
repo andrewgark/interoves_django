@@ -7935,7 +7935,7 @@ lemma	senses	note
 печеночник	sense:liver	
 печеночный	sense:liver	
 печень	sense:liver	
-живот	sense:live|sense:abdomen	
+живот	sense:abdomen	sense_coherence queue (2026-12-09): живот is the belly in modern use, not жизнь.
 ссуда	sense:loan	
 ссудить	sense:loan	
 ссудный	sense:loan	
@@ -17290,7 +17290,7 @@ lemma	senses	note
 подвязка	sense:viscous	
 привязка	sense:viscous	
 развязка	sense:viscous	
-связка	sense:viscous	
+связка	sense:binding	sense_coherence queue (2026-12-09): связка (a bunch, a ligament) is binding, not viscous.
 увязка	sense:viscous	
 увязнуть	sense:viscous	
 насущность	sense:vital	
@@ -18713,3 +18713,47 @@ lemma	senses	note
 погрешность	sense:error_margin	sense_coherence queue (2026-12-09): погрешность, огрех (an error, a flaw) are not грех (a sin).
 огрех	sense:error_margin	
 прах	sense:ashes	sense_coherence queue (2026-12-09): прах (dust, ashes) is not порошок.
+безупречность	sense:reproach	sense_coherence queue (2026-12-09): упрек, безупречный (reproach) are not поперек, вопреки.
+безупречный	sense:reproach	
+попрек	sense:reproach	
+попрекать	sense:reproach	
+попрекнуть	sense:reproach	
+упрек	sense:reproach	
+упрекать	sense:reproach	
+упрекаться	sense:reproach	
+упрекнуть	sense:reproach	
+подушка	sense:pillow	sense_coherence queue (2026-12-09): подушка (a pillow) is not ухо.
+подушечка	sense:pillow	
+внушаемость	sense:instill	sense_coherence queue (2026-12-09): внушать, внушительный (to instil, imposing) are not ухо.
+внушать	sense:instill	
+внушаться	sense:instill	
+внушение	sense:instill	
+внушительность	sense:instill	
+внушительный	sense:instill	
+внушить	sense:instill	
+ушат	sense:tub	sense_coherence queue (2026-12-09): ушат (a tub).
+ушатный	sense:tub	
+подшипник	sense:bearing	sense_coherence queue (2026-12-09): подшипник (a bearing) is not шип.
+подшипниковый	sense:bearing	
+узник	sense:captive	sense_coherence queue (2026-12-09): узник, узы (a prisoner, bonds) are not узел (a knot).
+узница	sense:captive	
+узничество	sense:captive	
+узилище	sense:captive	
+соузник	sense:captive	
+соузница	sense:captive	
+узы	sense:captive	
+обуза	sense:burden	sense_coherence queue (2026-12-09): обуза (a burden).
+маятник	sense:pendulum	sense_coherence queue (2026-12-09): маятник (a pendulum) is not маяк.
+маятниковый	sense:pendulum	
+насекомое	sense:insect	sense_coherence queue (2026-12-09): насекомое (an insect) is not сечение.
+пасека	sense:apiary	sense_coherence queue (2026-12-09): пасека (an apiary).
+пасечник	sense:apiary	
+пасечный	sense:apiary	
+пресекать	sense:suppress	sense_coherence queue (2026-12-09): пресечь (to suppress).
+пресекаться	sense:suppress	
+пресечение	sense:suppress	
+пресечь	sense:suppress	
+пресечься	sense:suppress	
+погодить	sense:wait_a_bit	sense_coherence queue (2026-12-09): погодить (to wait a bit) is not погода.
+погодно	sense:yearly	sense_coherence queue (2026-12-09): погодно, погодок (by year, a sibling a year apart).
+погодок	sense:yearly	
