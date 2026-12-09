@@ -176,11 +176,14 @@ def clusters() -> dict[tuple[str, str], set[str]]:
     """(family, sense or BARE) → folded lemmas, as the runtime sense tables see them.
 
     A lemma without a sense whose root ``reviewed_derived_roots.tsv`` sets
-    (позвоночник → tikh:позвоноч) has already left its Kuznetsova family.
+    (позвоночник → tikh:позвоноч) has already left its Kuznetsova family. A
+    sense lemma with a ``semantic_roots.tsv`` identity sits in the families
+    that identity names (заторжествовать → торг²|торж²), not in the
+    dictionary's.
     """
     from games.puzzles.censorly.lexical.reviewed import DERIVED_ROOTS
     from games.puzzles.censorly.lexical.sources import KUZNETSOVA
-    from games.puzzles.censorly.lexical.splits import ASSIGNMENTS
+    from games.puzzles.censorly.lexical.splits import ASSIGNMENTS, SEMANTIC_ROOT_ASSIGNMENTS
 
     rerooted = {_fold(lemma) for lemma in DERIVED_ROOTS.data}
     found: dict[tuple[str, str], set[str]] = defaultdict(set)
@@ -188,8 +191,17 @@ def clusters() -> dict[tuple[str, str], set[str]]:
         lemma = _fold(lemma)
         if lemma in rerooted and lemma not in ASSIGNMENTS:
             continue
+        if lemma in ASSIGNMENTS and lemma in SEMANTIC_ROOT_ASSIGNMENTS:
+            continue
         for sense in ASSIGNMENTS.get(lemma) or (BARE,):
             found[(family, sense)].add(lemma)
+    for lemma, structures in SEMANTIC_ROOT_ASSIGNMENTS.items():
+        if lemma not in ASSIGNMENTS:
+            continue
+        for structure in structures:
+            if len(structure) == 1 and structure[0].startswith('fam:'):
+                for sense in ASSIGNMENTS[lemma]:
+                    found[(structure[0].removeprefix('fam:'), sense)].add(lemma)
     return found
 
 

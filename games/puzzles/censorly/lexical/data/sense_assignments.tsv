@@ -19110,3 +19110,39 @@ lemma	senses	note
 повторять	sense:repeat	
 повторяться	sense:repeat	
 вторить	sense:repeat	
+форменный	sense:uniform	big-family second look (2026-12-09): форменный (of a uniform; sheer) is not форма.
+форменка	sense:uniform	
+величать	sense:call_by_name	big-family second look (2026-12-09): величать (to call by name, to extol) is not великий.
+величаться	sense:call_by_name	
+величание	sense:call_by_name	
+величальный	sense:call_by_name	
+повеличать	sense:call_by_name	
+молодец	sense:well_done	big-family second look (2026-12-09): молодец, молодчина (well done) are not молодой.
+молодецкий	sense:well_done	
+молодечество	sense:well_done	
+молодцеватость	sense:well_done	
+молодцеватый	sense:well_done	
+молодчага	sense:well_done	
+молодчик	sense:well_done	
+молодчина	sense:well_done	
+вышколить	sense:drill_train	big-family second look (2026-12-09): вышколить (to drill) is not школа.
+вышколиться	sense:drill_train	
+золотуха	sense:scrofula	big-family second look (2026-12-09): золотуха (scrofula) is not золото.
+золотушный	sense:scrofula	
+золотник	sense:zolotnik	big-family second look (2026-12-09): золотник (a spool valve, an old weight) is not золото.
+золотниковый	sense:zolotnik	
+деревенеть	sense:stiffen	big-family second look (2026-12-09): одеревенеть (to go stiff, numb) is not дерево.
+задеревенелый	sense:stiffen	
+задеревенеть	sense:stiffen	
+одеревенелость	sense:stiffen	
+одеревенелый	sense:stiffen	
+одеревенение	sense:stiffen	
+одеревенеть	sense:stiffen	
+кисель	sense:kissel	big-family second look (2026-12-09): кисель (kissel) is not кислота.
+кисельный	sense:kissel	
+коренастый	sense:stocky	big-family second look (2026-12-09): коренастый (stocky) is not корень.
+коренастость	sense:stocky	
+броский	sense:striking	big-family second look (2026-12-09): броский (eye-catching) is not бросить.
+противный	sense:disgusting	big-family second look (2026-12-09): противный, опротиветь (disgusting) are not против.
+опротиветь	sense:disgusting	
+заторжествовать	sense:review_torg_triumph	big-family second look (2026-12-09): заторжествовать is торжествовать, not торговать; semantic_roots.tsv gives the торж² root.
