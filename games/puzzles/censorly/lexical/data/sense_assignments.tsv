@@ -19146,3 +19146,254 @@ lemma	senses	note
 противный	sense:disgusting	big-family second look (2026-12-09): противный, опротиветь (disgusting) are not против.
 опротиветь	sense:disgusting	
 заторжествовать	sense:review_torg_triumph	big-family second look (2026-12-09): заторжествовать is торжествовать, not торговать; semantic_roots.tsv gives the торж² root.
+языческий	sense:paganism	big-family review, 15 lemmas and 300 tokens (2026-12-09): язычество (paganism) is not язык.
+язычество	sense:paganism	
+язычница	sense:paganism	
+краюха	sense:crust	big-family review, 15 lemmas and 300 tokens (2026-12-09): краюха (a crust) is not край.
+краюшка	sense:crust	
+претить	sense:repugnant	big-family review, 15 lemmas and 300 tokens (2026-12-09): претить (to be repugnant) is not запретить.
+гроза	sense:thunderstorm	big-family review, 15 lemmas and 300 tokens (2026-12-09): гроза (a thunderstorm) is not угроза.
+грозовой	sense:thunderstorm	
+предгрозовой	sense:thunderstorm	
+предгрозье	sense:thunderstorm	
+безгрозный	sense:thunderstorm	
+клубника	sense:strawberry	big-family review, 15 lemmas and 300 tokens (2026-12-09): клубника is not клуб.
+клубничка	sense:strawberry	
+клубничник	sense:strawberry	
+клубничный	sense:strawberry	
+клубень	sense:tuber	big-family review, 15 lemmas and 300 tokens (2026-12-09): клубень (a tuber) is not клуб.
+клубенек	sense:tuber	
+клубеньковый	sense:tuber	
+клубневой	sense:tuber	
+клубок	sense:yarn_ball	big-family review, 15 lemmas and 300 tokens (2026-12-09): клубок (a ball of yarn) is not клуб.
+клубочек	sense:yarn_ball	
+клубочный	sense:yarn_ball	
+погружение	sense:immerse	big-family review, 15 lemmas and 300 tokens (2026-12-09): погружение (immersion) is not груз.
+погружаться	sense:immerse	
+погрузиться	sense:immerse	
+погрузить	sense:immerse|fam:груж|груз	big-family review, 15 lemmas and 300 tokens (2026-12-09): погрузить is both to load and to immerse.
+погружать	sense:immerse|fam:груж|груз	
+ветреник	sense:flighty	big-family review, 15 lemmas and 300 tokens (2026-12-09): ветреник (a flighty person) is not ветер.
+ветреница	sense:flighty	
+ветреничать	sense:flighty	
+ветреность	sense:flighty	
+ветреный	sense:flighty|fam:ветер|ветр	big-family review, 15 lemmas and 300 tokens (2026-12-09): ветреный is both windy and flighty.
+ветрянка	sense:chickenpox	big-family review, 15 lemmas and 300 tokens (2026-12-09): ветрянка (chickenpox) is not ветер.
+выжаривание	sense:fry	big-family review, 15 lemmas and 300 tokens (2026-12-09): жарить (to fry) is not жара (heat) or пожар.
+выжаривать	sense:fry	
+выжариваться	sense:fry	
+выжарить	sense:fry	
+выжариться	sense:fry	
+выжарки	sense:fry	
+дожаривание	sense:fry	
+дожаривать	sense:fry	
+дожариваться	sense:fry	
+дожарить	sense:fry	
+дожариться	sense:fry	
+жарево	sense:fry	
+жареный	sense:fry	
+жаренье	sense:fry	
+жарить	sense:fry	
+жариться	sense:fry	
+жаркое	sense:fry	
+жаровня	sense:fry	
+зажаривать	sense:fry	
+зажариваться	sense:fry	
+зажарить	sense:fry	
+зажариться	sense:fry	
+изжарить	sense:fry	
+изжариться	sense:fry	
+нажаривать	sense:fry	
+нажариваться	sense:fry	
+нажарить	sense:fry	
+нажариться	sense:fry	
+обжаривать	sense:fry	
+обжариваться	sense:fry	
+обжарить	sense:fry	
+обжариться	sense:fry	
+обжарка	sense:fry	
+обжарщица	sense:fry	
+отжаривать	sense:fry	
+отжарить	sense:fry	
+пережаривать	sense:fry	
+пережариваться	sense:fry	
+пережарить	sense:fry	
+пережариться	sense:fry	
+поджаривание	sense:fry	
+поджаривать	sense:fry	
+поджариваться	sense:fry	
+поджаристость	sense:fry	
+поджаристый	sense:fry	
+поджарить	sense:fry	
+поджариться	sense:fry	
+поджарка	sense:fry	
+пожарить	sense:fry	
+пожариться	sense:fry	
+прижарить	sense:fry	
+прожаривать	sense:fry	
+прожариваться	sense:fry	
+прожарить	sense:fry	
+прожариться	sense:fry	
+прожарка	sense:fry	
+сжарить	sense:fry	
+сжариться	sense:fry	
+ужаривать	sense:fry	
+ужариваться	sense:fry	
+ужарить	sense:fry	
+ужариться	sense:fry	
+поджарый	sense:lean_build	big-family review, 15 lemmas and 300 tokens (2026-12-09): поджарый (lean) is not жара.
+словак	sense:slovak	big-family review, 15 lemmas and 300 tokens (2026-12-09): словак (a Slovak) is not славянин.
+словацкий	sense:slovak	
+словачка	sense:slovak	
+словенец	sense:slovene	big-family review, 15 lemmas and 300 tokens (2026-12-09): словенец (a Slovene) is not славянин.
+словенка	sense:slovene	
+словенский	sense:slovene	
+глазунья	sense:fried_eggs	big-family review, 15 lemmas and 300 tokens (2026-12-09): глазунья (fried eggs) is not глаз.
+сглаз	sense:jinx	big-family review, 15 lemmas and 300 tokens (2026-12-09): сглазить (to jinx) is not глаз.
+сглазить	sense:jinx	
+оцепенение	sense:stupor	big-family review, 15 lemmas and 300 tokens (2026-12-09): оцепенеть (to freeze in a stupor) is not цепь.
+оцепенеть	sense:stupor	
+копенка	sense:haystack	big-family review, 15 lemmas and 300 tokens (2026-12-09): копна (a haystack) is not копить.
+копенный	sense:haystack	
+копна	sense:haystack	
+копнение	sense:haystack	
+копнильщик	sense:haystack	
+копнить	sense:haystack	
+копнища	sense:haystack	
+тать	sense:thief	big-family review, 15 lemmas and 300 tokens (2026-12-09): тать (a thief) is not тайна.
+татебный	sense:thief	
+татьба	sense:thief	
+поясница	sense:lower_back	big-family review, 15 lemmas and 300 tokens (2026-12-09): поясница (the lower back) is not пояс.
+поясничный	sense:lower_back	
+стесняться	sense:shy	big-family review, 15 lemmas and 300 tokens (2026-12-09): стесняться (to be shy) is not тесный.
+стеснительность	sense:shy	
+стеснительный	sense:shy	
+неукоснительный	sense:strict	big-family review, 15 lemmas and 300 tokens (2026-12-09): неукоснительный (strict) is not касаться.
+неукоснительность	sense:strict	
+вызубривание	sense:cram	big-family review, 15 lemmas and 300 tokens (2026-12-09): зубрить (to cram) is not зуб.
+вызубривать	sense:cram	
+вызубриваться	sense:cram	
+вызубрить	sense:cram	
+зубрение	sense:cram	
+зубрило	sense:cram	
+зубрильный	sense:cram	
+зубрить	sense:cram	
+зубриться	sense:cram	
+подзубривать	sense:cram	
+подзубриваться	sense:cram	
+подзубрить	sense:cram	
+позубрить	sense:cram	
+прозубривать	sense:cram	
+прозубрить	sense:cram	
+назубок	sense:cram	
+зубрежка	sense:cram	
+зубрила	sense:cram	
+зубрилка	sense:cram	
+зубристика	sense:cram	
+отзубрить	sense:cram	
+зазубривание	sense:cram|fam:зуб	big-family review, 15 lemmas and 300 tokens (2026-12-09): зазубрить is both to cram and to notch (зазубрина).
+зазубривать	sense:cram|fam:зуб	
+зазубриваться	sense:cram|fam:зуб	
+зазубрить	sense:cram|fam:зуб	
+бессребреник	sense:unmercenary	big-family review, 15 lemmas and 300 tokens (2026-12-09): бессребреник (an unmercenary person) is not серебро.
+бессребреница	sense:unmercenary	
+размозжить	sense:smash	big-family review, 15 lemmas and 300 tokens (2026-12-09): размозжить (to smash) is not мозг.
+размозженный	sense:smash	
+размозжиться	sense:smash	
+мозжить	sense:smash	
+крыльцо	sense:porch	big-family review, 15 lemmas and 300 tokens (2026-12-09): крыльцо (a porch) is not крыло.
+крылечко	sense:porch	
+надкрылечный	sense:porch	
+возбудимость	sense:excite	big-family review, 15 lemmas and 300 tokens (2026-12-09): возбудить (to excite, to initiate) is not будить.
+возбудитель	sense:excite	
+возбудительница	sense:excite	
+возбудительный	sense:excite	
+возбудить	sense:excite	
+возбудиться	sense:excite	
+возбуждаемость	sense:excite	
+возбуждать	sense:excite	
+возбуждаться	sense:excite	
+возбуждающий	sense:excite	
+возбуждение	sense:excite	
+возбужденность	sense:excite	
+возбужденный	sense:excite	
+побудитель	sense:prompt	big-family review, 15 lemmas and 300 tokens (2026-12-09): побудить (to prompt) is not будить.
+побудительность	sense:prompt	
+побудительный	sense:prompt	
+побудить	sense:prompt	
+побуждать	sense:prompt	
+побуждаться	sense:prompt	
+побуждение	sense:prompt	
+сочельник	sense:christmas_eve	big-family review, 15 lemmas and 300 tokens (2026-12-09): сочельник is not сок.
+вымащивание	sense:pave	big-family review, 15 lemmas and 300 tokens (2026-12-09): мостовая, вымостить (to pave) are not мост.
+вымащивать	sense:pave	
+вымащиваться	sense:pave	
+вымостить	sense:pave	
+вымоститься	sense:pave	
+замащивание	sense:pave	
+замащивать	sense:pave	
+замащиваться	sense:pave	
+замостить	sense:pave	
+замощение	sense:pave	
+замощенный	sense:pave	
+мостильщик	sense:pave	
+мостить	sense:pave	
+моститься	sense:pave	
+мостовая	sense:pave	
+мостовик	sense:pave	
+мостовина	sense:pave	
+мостовщик	sense:pave	
+мощение	sense:pave	
+мощеный	sense:pave	
+намостить	sense:pave	
+перемащивать	sense:pave	
+перемащиваться	sense:pave	
+перемостить	sense:pave	
+перемощение	sense:pave	
+промостить	sense:pave	
+домащивать	sense:pave	
+домащиваться	sense:pave	
+домостить	sense:pave	
+взмащивать	sense:perch	big-family review, 15 lemmas and 300 tokens (2026-12-09): примоститься, взмоститься (to perch) are not мост.
+взмащиваться	sense:perch	
+взмостить	sense:perch	
+взмоститься	sense:perch	
+примащивать	sense:perch	
+примащиваться	sense:perch	
+примостить	sense:perch	
+примоститься	sense:perch	
+умостить	sense:perch	
+умоститься	sense:perch	
+подмостки	sense:stage	big-family review, 15 lemmas and 300 tokens (2026-12-09): подмостки (the stage) are not мост.
+взмывать	sense:soar	big-family review, 15 lemmas and 300 tokens (2026-12-09): взмыть (to soar) is not мыть.
+погост	sense:graveyard	big-family review, 15 lemmas and 300 tokens (2026-12-09): погост (a graveyard) is not гость.
+погостный	sense:graveyard	
+соревнование	sense:compete	big-family review, 15 lemmas and 300 tokens (2026-12-09): соревнование (a competition) is not ревность.
+соревноваться	sense:compete	
+соревновательный	sense:compete	
+соревнователь	sense:compete	
+соревновать	sense:compete	
+посоревноваться	sense:compete	
+ревностный	sense:zeal	big-family review, 15 lemmas and 300 tokens (2026-12-09): ревностный (zealous) is not ревность (jealousy).
+ревнитель	sense:zeal	
+ревнительница	sense:zeal	
+ревностность	sense:zeal	
+пленительный	sense:captivating	big-family review, 15 lemmas and 300 tokens (2026-12-09): пленительный (captivating) is not плен.
+пленительность	sense:captivating	
+маслина	sense:olive	big-family review, 15 lemmas and 300 tokens (2026-12-09): маслина (an olive) is not масло.
+маслинный	sense:olive	
+маслиновый	sense:olive	
+масленица	sense:maslenitsa	big-family review, 15 lemmas and 300 tokens (2026-12-09): масленица is not масло.
+масленичный	sense:maslenitsa	
+пескарь	sense:gudgeon	big-family review, 15 lemmas and 300 tokens (2026-12-09): пескарь (a gudgeon) is not песок.
+пропесочить	sense:scold	big-family review, 15 lemmas and 300 tokens (2026-12-09): пропесочить (to scold) is not песок.
+черепаха	sense:turtle	big-family review, 15 lemmas and 300 tokens (2026-12-09): черепаха (a turtle) is not череп.
+черепаший	sense:turtle	
+черепашка	sense:turtle	
+черепашина	sense:turtle	
+черепаховый	sense:turtle	
+черепица	sense:tile	big-family review, 15 lemmas and 300 tokens (2026-12-09): черепица (a roof tile) is not череп.
+черепитчатый	sense:tile	
+черепичина	sense:tile	
+черепичный	sense:tile	
+снегирь	sense:bullfinch	big-family review, 15 lemmas and 300 tokens (2026-12-09): снегирь (a bullfinch) is not снег.

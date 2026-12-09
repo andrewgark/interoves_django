@@ -275,10 +275,22 @@ class SenseAssignmentTable(ReviewedTable):
     """lemma → its sense readings, overriding ``SenseRuleTable``.
 
     ``senses`` is ``|``-separated (several readings of one spelling) or
-    ``-`` (no sense even where a family rule would give one).
+    ``-`` (no sense even where a family rule would give one). A family name
+    keeps its own ``|`` (``sense:immerse|fam:груж|груз``): a part without a
+    ``sense:``, ``root:`` or ``fam:`` prefix continues the ``fam:`` before it.
     """
 
-    NAME_RE = re.compile(r'^(?:sense|root|fam):[^\s|+]+$')
+    NAME_RE = re.compile(r'^(?:sense|root):[^\s|+]+$|^fam:[^\s|+]+(?:\|[^\s|+:]+)*$')
+
+    @staticmethod
+    def _split(raw: str) -> tuple[str, ...]:
+        names: list[str] = []
+        for part in raw.split('|'):
+            if names and names[-1].startswith('fam:') and ':' not in part:
+                names[-1] += '|' + part
+            else:
+                names.append(part)
+        return tuple(names)
 
     def _build(self, rows) -> dict[str, tuple[str, ...]]:
         found: dict[str, tuple[str, ...]] = {}
@@ -286,7 +298,7 @@ class SenseAssignmentTable(ReviewedTable):
             lemma, raw = fold(row['lemma']), row['senses']
             if not lemma or not raw:
                 self.fail(f'invalid row: {row}')
-            names = () if raw == '-' else tuple(raw.split('|'))
+            names = () if raw == '-' else self._split(raw)
             if any(not self.NAME_RE.fullmatch(name) for name in names) or len(set(names)) != len(names):
                 self.fail(f'invalid senses {raw!r} for {lemma}')
             if lemma in found:

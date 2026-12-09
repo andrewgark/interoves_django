@@ -150,7 +150,7 @@ guess	target	relation	group	word_group	label	note
 основа	основный	root	kuznetsova	common	OK	
 помогать	помочь	root	kuznetsova	common	OK	
 программа	программный	root	kuznetsova	common	OK	
-погружение	нагрузка	root	kuznetsova	common	OK	
+погружение	нагрузка	root	kuznetsova	common	BAD	big-family review 2026-12-09: погружение (immersion) is split from нагрузка (a load)
 развитие	развиваться	root	kuznetsova	common	OK	
 постановить	постановка	root	kuznetsova	common	OK	
 форма	сформироваться	root	kuznetsova	common	OK	

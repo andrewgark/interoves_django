@@ -1757,6 +1757,17 @@ class SenseCoherenceTests(SimpleTestCase):
         self.assertTrue(reviewed)
         self.assertTrue(all(key[1] == '-' or key[1].startswith(('sense:', 'root:')) for key in reviewed))
 
+    def test_sense_assignment_reading_may_name_a_family_with_a_bar(self):
+        from games.puzzles.censorly.lexical.reviewed.table import SenseAssignmentTable
+
+        split = SenseAssignmentTable._split
+        self.assertEqual(split('sense:immerse|fam:груж|груз'), ('sense:immerse', 'fam:груж|груз'))
+        self.assertEqual(split('fam:груж|груз|sense:immerse'), ('fam:груж|груз', 'sense:immerse'))
+        self.assertEqual(split('sense:a|sense:b'), ('sense:a', 'sense:b'))
+        for name in split('sense:immerse|fam:груж|груз'):
+            self.assertTrue(SenseAssignmentTable.NAME_RE.fullmatch(name), name)
+        self.assertFalse(SenseAssignmentTable.NAME_RE.fullmatch('sense:a|b'))
+
     def test_big_families_are_split_or_reviewed_as_one_meaning(self):
         from games.puzzles.censorly.offline.tools.review import sense_coherence
 
