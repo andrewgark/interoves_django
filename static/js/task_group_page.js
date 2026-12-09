@@ -141,6 +141,23 @@
     catch (e) { try { el.focus(); } catch (e2) {} }
   }
 
+  // Disabling the focused submit button (the ✓ of a Замены line) drops focus
+  // to <body>, and Tab would then start over from the top of the page. Give it
+  // back once the button is enabled again, unless the player has moved on. A
+  // card redrawn meanwhile has a new button under the same form id.
+  function reenableSubmitButton(btn, form, hadFocus) {
+    if (!btn) return;
+    btn.disabled = false;
+    if (!hadFocus) return;
+    var active = document.activeElement;
+    if (active && active !== document.body) return;
+    if (!btn.isConnected) {
+      var freshForm = form && form.id ? document.getElementById(form.id) : null;
+      btn = freshForm ? freshForm.querySelector('button[type=submit]') : null;
+    }
+    if (btn && !btn.disabled) focusPreventScroll(btn);
+  }
+
   // ── Raddle state machine ────────────────────────────────────────────────
   // Single owner of "is the user typing right now". Native focus is not that
   // answer: Android keeps an input focused after Back dismisses the keyboard.
@@ -375,6 +392,7 @@
     if (!submitBtn && form.id) {
       submitBtn = document.querySelector('button[type="submit"][form="' + form.id + '"]');
     }
+    var submitHadFocus = !!submitBtn && document.activeElement === submitBtn;
     if (submitBtn) submitBtn.disabled = true;
     var msg = form.querySelector('.new-attempt-msg');
     if (!msg && form.id) {
@@ -411,7 +429,7 @@
       .then(parseFetchJson)
       .then(function (data) {
         if (form && form.dataset) form.dataset.submitting = '0';
-        if (submitBtn) submitBtn.disabled = false;
+        reenableSubmitButton(submitBtn, form, submitHadFocus);
         if (!data || !data.status) {
           if (msg) msg.textContent = T('Ошибка: пустой ответ.');
           return;
@@ -558,7 +576,7 @@
       })
       .catch(function (err) {
         if (form && form.dataset) form.dataset.submitting = '0';
-        if (submitBtn) submitBtn.disabled = false;
+        reenableSubmitButton(submitBtn, form, submitHadFocus);
         // No network: the checked answer waits in the queue (a resend after a
         // lost response is answered by its client_event_id, not counted twice).
         if (ordinarySent && !(err && err.httpStatus)
@@ -1013,18 +1031,25 @@
     var row = form && form.closest ? form.closest('tr') : null;
     return row ? buildFullAnswerLineFromWordsRow(row) : '';
   }
+  // The ✓ the dialog was opened from: focus goes back to it on close, so a
+  // confirmed line is sent from the button and keeps it (reenableSubmitButton).
+  var replLineConfirmReturnFocus = null;
   function closeReplLineConfirmModal() {
     var modal = document.getElementById('new-repl-line-confirm-modal');
     pendingReplLineForm = null;
+    var returnFocus = replLineConfirmReturnFocus;
+    replLineConfirmReturnFocus = null;
     if (!modal) return;
     modal.setAttribute('hidden', '');
     modal.classList.remove('is-open');
     document.body.style.overflow = '';
+    if (returnFocus && returnFocus.isConnected) focusPreventScroll(returnFocus);
   }
   function openReplLineConfirmModal(form) {
     var modal = document.getElementById('new-repl-line-confirm-modal');
     if (!modal) return;
     pendingReplLineForm = form;
+    replLineConfirmReturnFocus = document.activeElement !== document.body ? document.activeElement : null;
     var previewEl = document.getElementById('new-repl-line-confirm-preview');
     if (previewEl) {
       var line = buildReplacementsLinePreviewFromForm(form);
@@ -4964,6 +4989,69 @@
     return holder.firstElementChild ? holder.firstElementChild.outerHTML : html;
   }
 
+  // Замены: the card is redrawn after every line sent (and on a teammate's
+  // find), which would drop focus from the line's ✓ or a word in the text.
+  // Keep it there, so Tab and Shift+Tab go on from the same place.
+  function captureActiveReplacements(tid) {
+    var active = document.activeElement;
+    var card = document.getElementById('new-task-' + tid);
+    if (!active || !card || !card.contains(active)) return null;
+    var row = active.closest('tr.new-replacements-row');
+    if (!row) return null;
+    if (active.matches('.new-replacements-check-btn')) {
+      return { line: row.getAttribute('data-line-index') };
+    }
+    if (active.matches('[data-repl-slot-key]')) {
+      return { line: row.getAttribute('data-line-index'), slotKey: active.getAttribute('data-repl-slot-key') };
+    }
+    return null;
+  }
+  function isShown(el) {
+    return !!el && el.getClientRects().length > 0;
+  }
+  // Runs after applyHideSolved: a solved line may be hidden by then.
+  function restoreActiveReplacements(tid, saved) {
+    var card = saved && document.getElementById('new-task-' + tid);
+    if (!card) return;
+    var active = document.activeElement;
+    if (active && active !== document.body) return;
+    var rows = Array.prototype.slice.call(card.querySelectorAll('tr.new-replacements-row'));
+    var at = -1;
+    rows.forEach(function (r, i) {
+      if (r.getAttribute('data-line-index') === saved.line) at = i;
+    });
+    if (at < 0) return;
+    var row = rows[at];
+    var target = null;
+    if (saved.slotKey) {
+      row.querySelectorAll('[data-repl-slot-key]').forEach(function (el) {
+        if (el.getAttribute('data-repl-slot-key') === saved.slotKey) target = el;
+      });
+      // A word found right is no longer a button; focus stays on it all the
+      // same (Ctrl+Enter from a word), and Tab goes on to the next word.
+      if (target && !target.matches('button')) target.setAttribute('tabindex', '-1');
+    }
+    if (!target && !row.classList.contains('new-replacements-row--solved')) {
+      target = row.querySelector('button.new-replacements-check-btn');
+    }
+    if (!target) {
+      // A solved line's ✓ is a mark, not a button: it takes focus only from
+      // here, and Tab goes on to the line's «Ответ» or the next line.
+      target = row.querySelector('.new-replacements-check-btn--done');
+      if (target) target.setAttribute('tabindex', '-1');
+    }
+    if (!isShown(target)) {
+      // The solved line is hidden: the ✓ of the nearest line still open.
+      target = null;
+      var order = rows.slice(at + 1).concat(rows.slice(0, at).reverse());
+      for (var i = 0; i < order.length && !target; i++) {
+        var btn = order[i].querySelector('button.new-replacements-check-btn');
+        if (isShown(btn)) target = btn;
+      }
+    }
+    if (target && !target.disabled) focusPreventScroll(target);
+  }
+
   function captureActiveOrdinaryInput(tid) {
     var active = document.activeElement;
     var form = ordinaryTextFieldForm(active);
@@ -5024,6 +5112,7 @@
     var reopenAttempts = {};
     var activeRaddleInputs = {};
     var activeOrdinaryInputs = {};
+    var activeReplacements = {};
     var openHints = window.InterovesTaskHints
       ? window.InterovesTaskHints.captureOpen(Object.keys(map))
       : {};
@@ -5039,6 +5128,7 @@
       captureEditedOrdinaryAnswer(tid);
       activeRaddleInputs[tid] = captureActiveRaddleInput(tid);
       activeOrdinaryInputs[tid] = captureActiveOrdinaryInput(tid) || takeHintDraft(tid);
+      activeReplacements[tid] = captureActiveReplacements(tid);
       var current = document.getElementById('prop-attempts-' + tid);
       if (!current) return;
       var highlighted = current.querySelector('.new-attempts__row--just-submitted');
@@ -5095,6 +5185,9 @@
         inp.value = anonKey;
       });
       applyHideSolved();
+      Object.keys(activeReplacements).forEach(function (tid) {
+        restoreActiveReplacements(tid, activeReplacements[tid]);
+      });
       window.InterovesTaskVotes.sync();
     });
     return handledCount;

@@ -406,6 +406,21 @@
     return Object.keys(changes).length;
   }
 
+  // ─── Ctrl+Enter: send the line ───
+
+  // Ctrl+Enter (⌘+Enter on a Mac) on a word of the text, or in its editor,
+  // sends that word's line as its ✓ would. Focus stays on the word.
+  function isSendLineKey(e) {
+    return e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !e.isComposing;
+  }
+
+  function sendLineOf(slotEl) {
+    var row = slotEl && slotEl.closest('tr');
+    var form = row && row.querySelector('form.new-replacements-line-form');
+    if (!form || form.getAttribute('data-submitting') === '1') return;
+    if (typeof form.requestSubmit === 'function') form.requestSubmit();
+  }
+
   // ─── Editor ───
 
   function rememberedScope() {
@@ -448,6 +463,13 @@
       saveEditor('');
     });
     editorEl.addEventListener('keydown', function (e) {
+      if (isSendLineKey(e)) {
+        e.preventDefault();
+        var slotEl = editor && editor.mode === 'slot' ? findAnchor() : null;
+        saveEditor(editorEl.querySelector('[data-repl-editor-input]').value);
+        if (slotEl) sendLineOf(slotEl);
+        return;
+      }
       if (e.key === 'Escape') {
         e.preventDefault();
         closeEditor(true);
@@ -745,6 +767,14 @@
   // ─── Public API ───
 
   function bindRoot(b) {
+    b.root.addEventListener('keydown', function (e) {
+      if (!isSendLineKey(e) || !e.target || !e.target.closest) return;
+      var slotEl = e.target.closest('[data-repl-slot-key]');
+      if (!slotEl || !b.root.contains(slotEl)) return;
+      // Enter on a slot button would open its editor.
+      e.preventDefault();
+      sendLineOf(slotEl);
+    });
     b.root.addEventListener('click', function (e) {
       var t = e.target;
       if (!t || !t.closest) return;
