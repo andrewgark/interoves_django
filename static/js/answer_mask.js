@@ -6,9 +6,11 @@
  * см. collect_answer_masks в games/task_group/task_group_context.py. Здесь
  * поле получает серые квадратики, ширину по маске и моноширинные буквы в
  * клетках; лишнего не ввести, пробел и дефис маска ставит сама
- * (RaddleMaskedInput + IMask). Заполненная маска сразу отправляет ответ;
- * уже проверенный ответ сам не уходит снова. Сервер сравнивает ответ без
- * пробелов и знаков, так что литералы маски в значении поля не мешают.
+ * (RaddleMaskedInput + IMask). Ответ уходит только по «Проверить» или
+ * Enter: заполненная маска сама его не отправляет, чтобы опечатку в
+ * последней букве можно было исправить без лишней попытки. Сервер сравнивает
+ * ответ без пробелов и знаков, так что литералы маски в значении поля не
+ * мешают.
  *
  * Карточка перерисовывается после каждого ответа, поэтому разметка
  * применяется заново при изменениях DOM.
@@ -24,15 +26,7 @@
     latin: 'Ответ — латинскими буквами',
     digits: 'Ответ — цифрами',
   };
-  // Последний проверенный ответ каждой формы: автопроверка не шлёт его снова,
-  // например когда страница возвращает в поле прошлый неверный ответ.
-  var lastChecked = {};
-
   function M() { return global.RaddleMaskedInput; }
-
-  function formKey(form) {
-    return form.getAttribute('data-task-id') || form.id || 'answer';
-  }
 
   function scriptOf(form) {
     return form.getAttribute('data-answer-script') || 'cyrillic';
@@ -40,21 +34,6 @@
 
   function lettersOf(input) {
     return M().extractLetters(input.value, scriptOf(input.form));
-  }
-
-  function rememberChecked(form) {
-    var input = form && form.querySelector ? form.querySelector(FIELD + '[data-answer-masked="1"]') : null;
-    if (input && M()) lastChecked[formKey(form)] = lettersOf(input);
-  }
-
-  function autoCheck(input, letters) {
-    var form = input.form;
-    if (!form || input.readOnly || input.disabled) return false;
-    if (form.dataset && form.dataset.submitting === '1') return false;
-    if (lastChecked[formKey(form)] === letters) return false;
-    if (typeof form.requestSubmit === 'function') form.requestSubmit();
-    else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    return true;
   }
 
   function maskElement(format) {
@@ -142,7 +121,7 @@
     input.setAttribute('data-raddle-format', format);
     input.setAttribute('data-raddle-script', script);
     input.placeholder = format.replace(/#/g, '◼');
-    M().bindInput(input, { onComplete: autoCheck });
+    M().bindInput(input, {});
     watchAside(row, line);
     input.addEventListener('masked-input:reject', function (e) {
       showScriptHint(input.form, e.detail && e.detail.reason);
@@ -191,8 +170,6 @@
 
   function start() {
     apply(document);
-    // Любой ответ (автопроверка, Enter, кнопка) запоминается до отправки.
-    document.addEventListener('submit', function (e) { rememberChecked(e.target); }, true);
     if (typeof MutationObserver === 'function') {
       // Одна разметка на пачку изменений DOM, но до отрисовки: микрозадача.
       var queued = false;
@@ -206,9 +183,7 @@
 
   global.AnswerMask = {
     apply: apply,
-    autoCheck: autoCheck,
     stacked: stacked,
-    rememberChecked: rememberChecked,
   };
 
   if (typeof document === 'undefined') return;
