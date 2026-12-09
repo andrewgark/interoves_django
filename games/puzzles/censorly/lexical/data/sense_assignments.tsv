@@ -4743,8 +4743,8 @@ lemma	senses	note
 взъесться	sense:eat	
 въедание	sense:eat	
 въедаться	sense:eat	
-въедливость	sense:eat	
-въедливый	sense:eat	
+въедливость	sense:nitpicky	
+въедливый	sense:nitpicky	sense_coherence queue, thirteenth pass (2026-12-09): въедливый (nit-picking) is not есть.
 въедчивость	sense:eat	
 въедчивый	sense:eat	
 въесться	sense:eat	
@@ -6814,17 +6814,17 @@ lemma	senses	note
 дерновый	sense:turf	
 дерть	sense:hold	
 дерьмо	sense:crap	sense_coherence queue, tenth pass (2026-12-09): дерьмо is not держать.
-дерюга	sense:hold	
-дерюжина	sense:hold	
-дерюжка	sense:hold	
-дерюжный	sense:hold	
+дерюга	sense:tear	sense_coherence queue, thirteenth pass (2026-12-09): дерюга (sackcloth) is драть, not держать.
+дерюжина	sense:tear	
+дерюжка	sense:tear	
+дерюжный	sense:tear	
 деряба	sense:hold	
 додержать	sense:hold	
 додержаться	sense:hold	
 додерживать	sense:hold	
 додерживаться	sense:hold	
-задернелый	sense:hold	
-задерновать	sense:hold	
+задернелый	sense:turf	
+задерновать	sense:turf	sense_coherence queue, thirteenth pass (2026-12-09): задерновать is дерн, not держать.
 издержать	sense:expense	Sense audit 2026-11-25: split from sense:hold
 издержаться	sense:expense	Sense audit 2026-11-25: split from sense:hold
 издерживать	sense:expense	Sense audit 2026-11-25: split from sense:hold
@@ -6898,7 +6898,7 @@ lemma	senses	note
 удержаться	sense:hold	
 удерживать	sense:hold	
 удерживаться	sense:hold	
-удирать	sense:hold	
+удирать	sense:flee	
 преосвященный	sense:holy	
 преосвященство	sense:holy	
 святейшество	sense:holy	
@@ -9116,20 +9116,20 @@ lemma	senses	note
 вздорный	sense:nonsense	
 вздорщик	sense:nonsense	
 вздорщица	sense:nonsense	
-задор	sense:nonsense	
-задорина	sense:nonsense	
-задоринка	sense:nonsense	
-задориться	sense:nonsense	
-задорный	sense:nonsense	
-задорщик	sense:nonsense	
+задор	sense:fervor	sense_coherence queue, thirteenth pass (2026-12-09): задор (fervour) is not вздор (nonsense).
+задорина	sense:fervor	
+задоринка	sense:fervor	
+задориться	sense:fervor	
+задорный	sense:fervor	
+задорщик	sense:fervor	
 повздорить	sense:nonsense	
-подзадоривать	sense:nonsense	
-подзадорить	sense:nonsense	
+подзадоривать	sense:fervor	
+подзадорить	sense:fervor	
 раздор	sense:discord	Sense audit 2026-11-25, single lemmas
-раззадоривать	sense:nonsense	
-раззадориваться	sense:nonsense	
-раззадорить	sense:nonsense	
-раззадориться	sense:nonsense	
+раззадоривать	sense:fervor	
+раззадориваться	sense:fervor	
+раззадорить	sense:fervor	
+раззадориться	sense:fervor	
 замет	sense:note	
 приметка	sense:note	
 приметочный	sense:note	
@@ -15933,7 +15933,7 @@ lemma	senses	note
 сдирщик	sense:tear	
 содрать	sense:tear	
 содраться	sense:tear	
-удрать	sense:tear	
+удрать	sense:flee	sense_coherence queue, thirteenth pass (2026-12-09): удрать, удирать (to run off) are one verb; they sat in tear and hold.
 высказать	sense:tell	
 высказаться	sense:tell	
 высказывание	sense:tell	
@@ -19569,3 +19569,43 @@ lemma	senses	note
 разворковаться	sense:coo	
 воркун	sense:coo	
 воркунья	sense:coo	
+воздыхатель	sense:admirer	sense_coherence queue, thirteenth pass (2026-12-09): воздыхатель (an admirer) is not дыхание.
+воздыхательница	sense:admirer	
+денщик	sense:batman	sense_coherence queue, thirteenth pass (2026-12-09): денщик (an officer's servant) is not день.
+денщицкий	sense:batman	
+инок	sense:monk	sense_coherence queue, thirteenth pass (2026-12-09): инок (a monk) is not иначе.
+инокиня	sense:monk	
+иноческий	sense:monk	
+иночество	sense:monk	
+квитанция	sense:receipt	sense_coherence queue, thirteenth pass (2026-12-09): квитанция (a receipt) is not поквитаться.
+квитанционный	sense:receipt	
+неприкаянность	sense:restless	sense_coherence queue, thirteenth pass (2026-12-09): неприкаянный (restless) is not раскаяние.
+неприкаянный	sense:restless	
+копошиться	sense:bustle	sense_coherence queue, thirteenth pass (2026-12-09): копошиться (to bustle) is not копать.
+закопошиться	sense:bustle	
+склока	sense:squabble	sense_coherence queue, thirteenth pass (2026-12-09): склока (a squabble) is not клок.
+склоченный	sense:squabble	
+склочить	sense:squabble	
+склочник	sense:squabble	
+склочница	sense:squabble	
+склочничать	sense:squabble	
+склочнический	sense:squabble	
+склочничество	sense:squabble	
+склочный	sense:squabble	
+улизнуть	sense:slip_away	sense_coherence queue, thirteenth pass (2026-12-09): улизнуть (to slip away) is not лизать.
+улюлюкать	sense:hoot	sense_coherence queue, thirteenth pass (2026-12-09): улюлюкать (to hoot) is not люлька.
+улюлюканье	sense:hoot	
+умудриться	sense:contrive	sense_coherence queue, thirteenth pass (2026-12-09): умудриться (to manage to) is not мудрый.
+умудряться	sense:contrive	
+взныть	sense:whine	sense_coherence queue, thirteenth pass (2026-12-09): ныть, нытик (to whine, to ache) are not уныние.
+заныть	sense:whine	
+изнывать	sense:whine	
+изныть	sense:whine	
+ноющий	sense:whine	
+нытик	sense:whine	
+ныть	sense:whine	
+нытье	sense:whine	
+поныть	sense:whine	
+оселок	sense:whetstone	sense_coherence queue, thirteenth pass (2026-12-09): оселок (a whetstone) is not ось.
+костяника	sense:stone_bramble	sense_coherence queue, thirteenth pass (2026-12-09): костяника (stone bramble) is not кость.
+костяничный	sense:stone_bramble	

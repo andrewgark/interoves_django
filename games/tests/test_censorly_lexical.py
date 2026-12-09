@@ -1755,7 +1755,7 @@ class SenseCoherenceTests(SimpleTestCase):
 
         reviewed = load_reviewed()
         self.assertTrue(reviewed)
-        self.assertTrue(all(key[1] == '-' or key[1].startswith(('sense:', 'root:')) for key in reviewed))
+        self.assertTrue(all(key[1] == '-' or key[1].startswith(('sense:', 'root:', 'fam:')) for key in reviewed))
 
     def test_sense_assignment_reading_may_name_a_family_with_a_bar(self):
         from games.puzzles.censorly.lexical.reviewed.table import SenseAssignmentTable
