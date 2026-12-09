@@ -3261,12 +3261,12 @@ lemma	senses	note
 подрядчик	sense:contract	
 подряжать	sense:contract	
 подряжаться	sense:contract	
-занадобиться	sense:convenient	
-надобиться	sense:convenient	
-надобно	sense:convenient	
-надобность	sense:convenient	
-надобный	sense:convenient	
-понадобиться	sense:convenient	
+занадобиться	sense:need	
+надобиться	sense:need	Sense coherence sweep (2026-12-09): понадобиться, надобность (need) are not удобный (convenient).
+надобно	sense:need	
+надобность	sense:need	
+надобный	sense:need	
+понадобиться	sense:need	
 удобно	sense:convenient	
 удобность	sense:convenient	
 удобный	sense:convenient	
@@ -4172,15 +4172,15 @@ lemma	senses	note
 отправляться	sense:direct	
 отправной	sense:direct	
 отправочный	sense:direct	
-переправа	sense:direct	
-переправить	sense:direct	
-переправиться	sense:direct	
-переправка	sense:direct	
-переправление	sense:direct	
-переправлять	sense:direct	
-переправляться	sense:direct	
-переправочный	sense:direct	
-переправщик	sense:direct	
+переправа	sense:crossing	Sense coherence sweep (2026-12-09): переправа (a crossing).
+переправить	sense:crossing	
+переправиться	sense:crossing	
+переправка	sense:crossing	
+переправление	sense:crossing	
+переправлять	sense:crossing	
+переправляться	sense:crossing	
+переправочный	sense:crossing	
+переправщик	sense:crossing	
 запропаститься	sense:disappear	
 запропасть	sense:disappear	
 напропалую	sense:disappear	
@@ -4560,7 +4560,7 @@ lemma	senses	note
 запивать	sense:drink	
 запиваться	sense:drink	
 запивоха	sense:drink	
-запировать	sense:drink	
+запировать	sense:feast	
 запить	sense:drink	
 запоем	sense:drink	
 запой	sense:drink	
@@ -4609,12 +4609,12 @@ lemma	senses	note
 перепой	sense:drink	
 пивать	sense:drink	
 пивнушка	sense:drink	
-пир	sense:drink	
-пировать	sense:drink	
-пирушка	sense:drink	
-пиршественный	sense:drink	
-пиршество	sense:drink	
-пиршествовать	sense:drink	
+пир	sense:feast	Sense coherence sweep (2026-12-09): пир (a feast) is not пить.
+пировать	sense:feast	
+пирушка	sense:feast	
+пиршественный	sense:feast	
+пиршество	sense:feast	
+пиршествовать	sense:feast	
 питейный	sense:drink	
 питейщик	sense:drink	
 питие	sense:drink	
@@ -4623,10 +4623,10 @@ lemma	senses	note
 питье	sense:drink	
 питьевой	sense:drink	
 питься	sense:drink	
-пиявистый	sense:drink	
-пиявица	sense:drink	
-пиявка	sense:drink	
-пиявочный	sense:drink	
+пиявистый	sense:leech	
+пиявица	sense:leech	
+пиявка	sense:leech	Sense coherence sweep (2026-12-09): пиявка (a leech) is not пить.
+пиявочный	sense:leech	
 подвыпить	sense:drink	
 подпаивать	sense:drink	
 подпаиваться	sense:drink	
@@ -4643,7 +4643,7 @@ lemma	senses	note
 поильный	sense:drink	
 пойка	sense:drink	
 попивать	sense:drink	
-попировать	sense:drink	
+попировать	sense:feast	
 попить	sense:drink	
 попоить	sense:drink	
 попойка	sense:drink	
@@ -4672,11 +4672,11 @@ lemma	senses	note
 упаиваться	sense:drink	
 упиваться	sense:drink	
 упиться	sense:drink	
-упоение	sense:drink	
-упоенность	sense:drink	
-упоенный	sense:drink	
-упоительность	sense:drink	
-упоительный	sense:drink	
+упоение	sense:rapture	Sense coherence sweep (2026-12-09): упоение, упоительный (rapture, delightful) are not пить.
+упоенность	sense:rapture	
+упоенный	sense:rapture	
+упоительность	sense:rapture	
+упоительный	sense:rapture	
 упоить	sense:drink	
 выгнанный	sense:drive_away	
 выгнать	sense:drive_away	
@@ -5147,15 +5147,15 @@ lemma	senses	note
 слюногон	sense:expelling_remedy	
 слюногонный	sense:expelling_remedy	
 безопытный	sense:experience	
-испытание	sense:experience	
-испытанный	sense:experience	
-испытатель	sense:experience	
-испытательный	sense:experience	
-испытать	sense:experience	
-испытуемый	sense:experience	
-испытующий	sense:experience	
-испытывать	sense:experience	
-испытываться	sense:experience	
+испытание	sense:experience|sense:attempt	Sense coherence sweep (2026-12-09): испытать is both experience (опыт) and trying (попытка); опыт and попытка stay apart.
+испытанный	sense:experience|sense:attempt	
+испытатель	sense:experience|sense:attempt	
+испытательный	sense:experience|sense:attempt	
+испытать	sense:experience|sense:attempt	
+испытуемый	sense:experience|sense:attempt	
+испытующий	sense:experience|sense:attempt	
+испытывать	sense:experience|sense:attempt	
+испытываться	sense:experience|sense:attempt	
 опыт	sense:experience	
 опытник	sense:experience	
 опытница	sense:experience	
@@ -5163,10 +5163,10 @@ lemma	senses	note
 опытничество	sense:experience	
 опытность	sense:experience	
 опытный	sense:experience	
-попытать	sense:experience	
-попытаться	sense:experience	
-попытка	sense:experience	
-пытаться	sense:experience	
+попытать	sense:attempt	Sense coherence sweep (2026-12-09): попытка, пытаться (to try) are not опыт (experience).
+попытаться	sense:attempt	
+попытка	sense:attempt	
+пытаться	sense:attempt	
 наторелый	sense:expertise	These тор- derivatives have distinct current meanings: acquired expertise, making a path, a blockage, and generosity.
 натореть	sense:expertise	
 поднатореть	sense:expertise	
@@ -18407,3 +18407,176 @@ lemma	senses	note
 выбираться	sense:review_make_way|sense:review_choice	Complaints #422-#423 (2026-12-09): imperfective -ся is also a passive (константа должна выбираться = be chosen); the perfective выбраться only moves.
 подбираться	sense:review_make_way|sense:review_taking	
 перебираться	sense:review_make_way|sense:review_taking	
+голубой	sense:blue	Sense coherence sweep (2026-12-09): голубой (light blue) is not голубь (pigeon).
+голубоватый	sense:blue	
+голубеть	sense:blue	
+голубизна	sense:blue	
+заголубеть	sense:blue	
+поголубеть	sense:blue	
+голубенький	sense:blue	
+голубика	sense:blue	
+голубец	sense:cabbage_roll	Sense coherence sweep (2026-12-09): голубец (a cabbage roll) is neither blue nor a pigeon.
+скромный	sense:modest	Sense coherence sweep (2026-12-09): скромный (modest) is not кромка (an edge).
+скромность	sense:modest	
+скромник	sense:modest	
+скромница	sense:modest	
+скромничать	sense:modest	
+скромненький	sense:modest	
+кромсать	sense:shred	Sense coherence sweep (2026-12-09): кромсать (to shred).
+искромсать	sense:shred	
+накромсать	sense:shred	
+окромсать	sense:shred	
+откромсать	sense:shred	
+перекромсать	sense:shred	
+покромсать	sense:shred	
+раскромсать	sense:shred	
+кромка	sense:edge	Sense coherence sweep (2026-12-09): кромка (an edge).
+кромочка	sense:edge	
+кромочный	sense:edge	
+кромчатый	sense:edge	
+покромка	sense:edge	
+покромочный	sense:edge	
+кроме	sense:except	Sense coherence sweep (2026-12-09): кроме (except).
+окромя	sense:except	
+кромешный	sense:pitch_dark	Sense coherence sweep (2026-12-09): кромешный (pitch-dark).
+кромешник	sense:pitch_dark	
+укромный	sense:secluded	Sense coherence sweep (2026-12-09): укромный (secluded).
+укромность	sense:secluded	
+закром	sense:granary	Sense coherence sweep (2026-12-09): закром (a grain bin).
+повиноваться	sense:obey	Sense coherence sweep (2026-12-09): повиноваться (to obey) is not вина (guilt).
+повиновение	sense:obey	
+присяга	sense:oath	Sense coherence sweep (2026-12-09): присяга (an oath).
+присягать	sense:oath	
+присягнуть	sense:oath	
+присяжный	sense:oath	
+посягательство	sense:encroach	Sense coherence sweep (2026-12-09): посягать (to encroach) is not присяга.
+посягать	sense:encroach	
+посягнуть	sense:encroach	
+осязаемость	sense:touch	Sense coherence sweep (2026-12-09): осязать (to touch).
+осязаемый	sense:touch	
+осязание	sense:touch	
+осязательность	sense:touch	
+осязательный	sense:touch	
+осязать	sense:touch	
+беспрепятственность	sense:obstacle	Sense coherence sweep (2026-12-09): препятствие (an obstacle) is not распять.
+беспрепятственный	sense:obstacle	
+воспрепятствовать	sense:obstacle	
+препятствие	sense:obstacle	
+препятствовать	sense:obstacle	
+препона	sense:obstacle	
+препинание	sense:punctuation	Sense coherence sweep (2026-12-09): знаки препинания.
+распинать	sense:crucify	Sense coherence sweep (2026-12-09): распять (to crucify).
+распинаться	sense:crucify	
+распятие	sense:crucify	
+распятый	sense:crucify	
+распять	sense:crucify	
+перепонка	sense:membrane	Sense coherence sweep (2026-12-09): перепонка (a membrane).
+перепоночный	sense:membrane	
+перепончатый	sense:membrane	
+пинать	sense:kick	Sense coherence sweep (2026-12-09): пнуть, запинаться (to kick, to stumble).
+пинаться	sense:kick	
+пнуть	sense:kick	
+запинаться	sense:kick	
+запинка	sense:kick	
+запнуться	sense:kick	
+запинание	sense:kick	
+напнуться	sense:kick	
+пялить	sense:stretch_pyal	Sense coherence sweep (2026-12-09): пялить, напялить (to stretch, to pull on, to stare).
+пялиться	sense:stretch_pyal	
+пялка	sense:stretch_pyal	
+пяльцы	sense:stretch_pyal	
+впяливание	sense:stretch_pyal	
+впяливать	sense:stretch_pyal	
+впяливаться	sense:stretch_pyal	
+впялить	sense:stretch_pyal	
+впялиться	sense:stretch_pyal	
+выпяливание	sense:stretch_pyal	
+выпяливать	sense:stretch_pyal	
+выпяливаться	sense:stretch_pyal	
+выпялить	sense:stretch_pyal	
+выпялиться	sense:stretch_pyal	
+напяливание	sense:stretch_pyal	
+напяливать	sense:stretch_pyal	
+напяливаться	sense:stretch_pyal	
+напялить	sense:stretch_pyal	
+напялиться	sense:stretch_pyal	
+отпяливать	sense:stretch_pyal	
+отпялить	sense:stretch_pyal	
+распяливание	sense:stretch_pyal	
+распяливать	sense:stretch_pyal	
+распяливаться	sense:stretch_pyal	
+распялить	sense:stretch_pyal	
+спяливать	sense:stretch_pyal	
+спяливаться	sense:stretch_pyal	
+спялить	sense:stretch_pyal	
+постигать	sense:comprehend	Sense coherence sweep (2026-12-09): постичь (to comprehend) is not достичь (to reach).
+постигаться	sense:comprehend	
+постигнуть	sense:comprehend	
+постижение	sense:comprehend	
+постижимый	sense:comprehend	
+постичь	sense:comprehend	
+непостижный	sense:comprehend	
+подвергать	sense:subject_to	Sense coherence sweep (2026-12-09): подвергнуть (to subject to).
+подвергаться	sense:subject_to	
+подвергнуть	sense:subject_to	
+подвергнуться	sense:subject_to	
+подверженность	sense:subject_to	
+свергать	sense:overthrow	Sense coherence sweep (2026-12-09): свергнуть, повергнуть (to overthrow).
+свергаться	sense:overthrow	
+свергнуть	sense:overthrow	
+свергнуться	sense:overthrow	
+свержение	sense:overthrow	
+повергать	sense:overthrow	
+повергаться	sense:overthrow	
+повергнуть	sense:overthrow	
+повергнуться	sense:overthrow	
+извергать	sense:erupt	Sense coherence sweep (2026-12-09): извергать, извержение (to erupt).
+извергаться	sense:erupt	
+извергнуть	sense:erupt	
+извергнуться	sense:erupt	
+извержение	sense:erupt	
+изверженность	sense:erupt	
+изверг	sense:fiend	Sense coherence sweep (2026-12-09): изверг (a fiend).
+опровергатель	sense:refute	Sense coherence sweep (2026-12-09): опровергнуть (to refute).
+опровергать	sense:refute	
+опровергаться	sense:refute	
+опровергнуть	sense:refute	
+опровергнуться	sense:refute	
+опровержение	sense:refute	
+опровержимый	sense:refute	
+отвергать	sense:reject	Sense coherence sweep (2026-12-09): отвергнуть (to reject).
+отвергаться	sense:reject	
+отвергнуть	sense:reject	
+отверженец	sense:reject	
+отверженный	sense:reject	
+приверженец	sense:adherent	Sense coherence sweep (2026-12-09): приверженец (an adherent).
+приверженка	sense:adherent	
+приверженность	sense:adherent	
+приверженный	sense:adherent	
+отчаиваться	sense:despair	Sense coherence sweep (2026-12-09): отчаяние (despair) is not чай.
+отчаяние	sense:despair	
+отчаянность	sense:despair	
+отчаянный	sense:despair	
+отчаяться	sense:despair	
+нечаянный	sense:inadvertent	Sense coherence sweep (2026-12-09): нечаянный, невзначай (inadvertent).
+нечаянность	sense:inadvertent	
+невзначай	sense:inadvertent	
+чаять	sense:hope_chayat	Sense coherence sweep (2026-12-09): чаять (to hope); the particle and tea чай stay bare.
+чаяние	sense:hope_chayat	
+чаемый	sense:hope_chayat	
+чаемость	sense:hope_chayat	
+чать	sense:hope_chayat	
+чаятельно	sense:hope_chayat	
+чаятельный	sense:hope_chayat	
+одолевать	sense:overcome	Sense coherence sweep (2026-12-09): одолеть, преодолеть (to overcome) are not доля (a share).
+одолеваться	sense:overcome	
+одоление	sense:overcome	
+одолеть	sense:overcome	
+преодолевание	sense:overcome	
+преодолевать	sense:overcome	
+преодолеваться	sense:overcome	
+преодоление	sense:overcome	
+преодолеть	sense:overcome	
+преодолимый	sense:overcome	
+неодолимость	sense:overcome	
+неодолимый	sense:overcome	
