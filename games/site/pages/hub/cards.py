@@ -150,8 +150,10 @@ def _build_hub_section_cards(request, *, team):
             # Its puzzles are in English, so the card is English on the Russian
             # main page too: «Today's Puzzle», «All puzzles».
             if game_id == 'advent':
-                card['new_label'] = 'NEW'
                 card['ui_lang'] = LANG_EN
+            # NEW moved from the advent to the cryptics on 9 December 2026.
+            if game_id == 'cryptic':
+                card['new_label'] = 'NEW'
             # The streak is rendered from the initial response, so project the
             # CTA's solved state here as well instead of waiting for one JSON
             # request per card after the page has loaded.
