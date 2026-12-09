@@ -6,8 +6,8 @@ sense:step	проступ	keep	2026-11-25 batch 1
 sense:red	красн	keep	2026-11-25 batch 1
 sense:know	невеж/навед	keep	2026-11-25 batch 1
 sense:understand	поня/поним	keep	2026-11-25 batch 1
-sense:age_maturity	возраст	keep	2026-11-25 batch 1
-sense:age_maturity	взросл	keep	2026-11-25 batch 1
+sense:age	возраст	keep	2026-11-25 batch 1
+sense:adult	взросл	keep	2026-11-25 batch 1
 sense:art	искусств/ыскусственн	keep	2026-11-25 batch 1
 sense:review_relative	родн	keep	2026-11-25 batch 1
 sense:image	отображ/отобраз	keep	2026-11-25 batch 1

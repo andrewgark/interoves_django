@@ -233,7 +233,7 @@ guess	target	relation	group	word_group	label	note
 послаблять	слабый	root	kuznetsova	common	OK	
 спирт	спиртовой	root	kuznetsova	common	OK	
 вторичный	повторяться	root	kuznetsova	common	BAD	complaint #437 (2026-12-09): повторять (to repeat) is split from второй, вторичный
-возраст	взрослый	root	kuznetsova	common	OK	
+возраст	взрослый	root	kuznetsova	common	BAD	complaints #438-#439 (2026-12-09): возраст (age) is split from взрослый (an adult)
 отправляться	направление	root	kuznetsova	common	OK	
 очажок	очаг	root	kuznetsova	common	OK	
 разработка	работа	root	kuznetsova	common	OK	

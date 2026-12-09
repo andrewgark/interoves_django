@@ -355,19 +355,19 @@ lemma	senses	note
 приставлять	sense:affix	
 приставляться	sense:affix	
 приставной	sense:affix	
-взрослеть	sense:age_maturity	
-взрослый	sense:age_maturity	
-возраст	sense:age_maturity	
-возрастной	sense:age_maturity	
-недоросль	sense:age_maturity	
-недоросток	sense:age_maturity	
-переросток	sense:age_maturity	
-повзрослеть	sense:age_maturity	
-повозрастной	sense:age_maturity	
-подростковый	sense:age_maturity	
-подросток	sense:age_maturity	
-подросточек	sense:age_maturity	
-предросток	sense:age_maturity	
+взрослеть	sense:adult	complaints #438-#439 (2026-12-09): взрослый (an adult) is not возраст.
+взрослый	sense:adult	
+возраст	sense:age	complaints #438-#439 (2026-12-09): возраст (age) is not взрослый or подросток; the old age_maturity cluster is split three ways.
+возрастной	sense:age	
+недоросль	sense:teen	
+недоросток	sense:teen	
+переросток	sense:teen	
+повзрослеть	sense:adult	
+повозрастной	sense:age	
+подростковый	sense:teen	
+подросток	sense:teen	complaints #438-#439 (2026-12-09): подросток (a teenager) is not возраст.
+подросточек	sense:teen	
+предросток	sense:teen	
 согласие	sense:agree	
 согласительный	sense:agree	
 согласить	sense:agree	
