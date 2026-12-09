@@ -16,3 +16,4 @@ sense:review_deem	root:count
 sense:review_day24	fam:тк|ток²|точ²|тык|тыч	The dictionary files сутки and суточный under different families; one root keeps the sense together.
 sense:pretence	fam:твар|твор¹	The dictionary files притворство, притворный under твор¹ and притвориться, притворяться under твор² (closing); one root keeps pretence together.
 sense:goal	fam:цел¹	The dictionary files цель under цел¹ and бесцельный under цел² (whole); one root keeps the goal together.
+sense:review_rest	fam:дых|дыш	The dictionary files отдых under дых and отдохнуть under дох (breath); one root keeps rest together.

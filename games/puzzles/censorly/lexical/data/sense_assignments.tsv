@@ -1374,7 +1374,7 @@ lemma	senses	note
 сгибать	sense:bend	
 сгибаться	sense:bend	
 сгибнуть	sense:bend	
-сгинуть	sense:bend	
+сгинуть	sense:perish	sense_coherence queue, eleventh pass (2026-12-09): сгинуть (to vanish, to perish) is not гнуть.
 согбенный	sense:bend	
 согнутый	sense:bend	
 согнуть	sense:bend	
@@ -1725,7 +1725,7 @@ lemma	senses	note
 вдохновительный	sense:inspiration	Sense audit 2026-11-25: split from sense:breath
 вдохновить	sense:inspiration	Sense audit 2026-11-25: split from sense:breath
 вдохновиться	sense:inspiration	Sense audit 2026-11-25: split from sense:breath
-вдохновленность	sense:breath	
+вдохновленность	sense:inspiration	sense_coherence queue, eleventh pass (2026-12-09): вдохновленность is inspiration, not breath.
 вдохновлять	sense:inspiration	Sense audit 2026-11-25: split from sense:breath
 вдохновляться	sense:inspiration	Sense audit 2026-11-25: split from sense:breath
 вдохнуть	sense:breath	
@@ -1735,10 +1735,10 @@ lemma	senses	note
 выдох	sense:breath	
 выдохнуть	sense:breath	
 выдохнуться	sense:breath	
-отдохновение	sense:breath	
-отдохнуть	sense:breath	
-передохнуть	sense:breath	
-подвздошный	sense:breath	
+отдохновение	sense:review_rest	
+отдохнуть	sense:review_rest	sense_coherence queue, eleventh pass (2026-12-09): отдохнуть is отдых (rest), not вдох; sense_roots.tsv gives rest one root.
+передохнуть	sense:review_rest	
+подвздошный	sense:iliac	sense_coherence queue, eleventh pass (2026-12-09): подвздошный (iliac) is not вздох.
 продохнуть	sense:breath	
 настаивание	sense:brew	
 настаивать	sense:brew	
@@ -2517,13 +2517,13 @@ lemma	senses	note
 гражданственность	sense:citizen	
 гражданственный	sense:citizen	
 гражданство	sense:citizen	
-выгораживание	sense:city	
-выгораживать	sense:city	
-выгораживаться	sense:city	
-выгородить	sense:city	
-выгородиться	sense:city	
+выгораживание	sense:fence	sense_coherence queue, eleventh pass (2026-12-09): загородить, отгородить are fencing like загораживать; the perfectives had stayed with город.
+выгораживать	sense:fence	
+выгораживаться	sense:fence	
+выгородить	sense:fence	
+выгородиться	sense:fence	
 город	sense:city	
-городить	sense:city	
+городить	sense:fence	
 городишко	sense:city	
 городище	sense:city	
 городки	sense:city	
@@ -2537,28 +2537,28 @@ lemma	senses	note
 городошница	sense:city	
 городошный	sense:city	
 городской	sense:city	
-городьба	sense:city	
+городьба	sense:fence	
 горожанин	sense:city	
 горожанка	sense:city	
 загорода	sense:city	
-загородить	sense:city	
-загородиться	sense:city	
-загородка	sense:city	
+загородить	sense:fence	
+загородиться	sense:fence	
+загородка	sense:fence	
 загородный	sense:city	
-нагородить	sense:city	
-обгородить	sense:city	
-обгородиться	sense:city	
-отгородить	sense:city	
-отгородиться	sense:city	
-отгородка	sense:city	
-подгородить	sense:city	
+нагородить	sense:fence	
+обгородить	sense:fence	
+обгородиться	sense:fence	
+отгородить	sense:fence	
+отгородиться	sense:fence	
+отгородка	sense:fence	
+подгородить	sense:fence	
 подгородный	sense:city	
-пригораживать	sense:city	
+пригораживать	sense:fence	
 пригород	sense:city	
-пригородить	sense:city	
+пригородить	sense:fence	
 пригородный	sense:city	
-разгородить	sense:city	
-разгородиться	sense:city	
+разгородить	sense:fence	
+разгородиться	sense:fence	
 междугородный	sense:city	
 междугородний	sense:city	
 взыск	sense:claim_suit	
@@ -5379,8 +5379,8 @@ lemma	senses	note
 преграждение	sense:fence	
 разгораживать	sense:fence	
 разгораживаться	sense:fence	
-согражданин	sense:fence	
-согражданка	sense:fence	
+согражданин	sense:citizen	sense_coherence queue, eleventh pass (2026-12-09): согражданин is гражданин, not ограда.
+согражданка	sense:citizen	
 перегородчатый	sense:fence	
 волокнистость	sense:fiber	
 волокнистый	sense:fiber	
@@ -17159,13 +17159,13 @@ lemma	senses	note
 горница	sense:upper_room	
 горничная	sense:upper_room	
 моча	sense:urine	
-мочага	sense:urine	
-мочажина	sense:urine	
-мочалистый	sense:urine	
-мочалить	sense:urine	
-мочалка	sense:urine	
-мочало	sense:urine	
-мочальный	sense:urine	
+мочага	sense:wet	sense_coherence queue, eleventh pass (2026-12-09): мочага (a wet hollow) is wet, not моча.
+мочажина	sense:wet	
+мочалистый	sense:bast	sense_coherence queue, eleventh pass (2026-12-09): мочало, мочалка (bast, a washcloth) are not моча.
+мочалить	sense:bast	
+мочалка	sense:bast	
+мочало	sense:bast	
+мочальный	sense:bast	
 мочевина	sense:urine	
 мочевой	sense:urine	
 ростовщик	sense:usury	
@@ -17614,8 +17614,8 @@ lemma	senses	note
 мокренек	sense:wet	
 мокрехонек	sense:wet	
 мокрец	sense:wet	
-мокрица	sense:wet	
-мокричник	sense:wet	
+мокрица	sense:woodlouse	sense_coherence queue, eleventh pass (2026-12-09): мокрица (a woodlouse) is not мокрый.
+мокричник	sense:woodlouse	
 мокричные	sense:wet	
 мокрота	sense:wet	
 мокротина	sense:wet	
@@ -19439,3 +19439,62 @@ lemma	senses	note
 стрекозий	sense:dragonfly	
 стрекозиный	sense:dragonfly	
 мякина	sense:chaff	sense_coherence queue, tenth pass (2026-12-09): мякина (chaff) is not мягкий.
+подхалим	sense:sycophant	sense_coherence queue, eleventh pass (2026-12-09): подхалим (a sycophant) is not нахал.
+подхалимаж	sense:sycophant	
+подхалимистый	sense:sycophant	
+подхалимничать	sense:sycophant	
+подхалимский	sense:sycophant	
+подхалимство	sense:sycophant	
+подхалимствовать	sense:sycophant	
+подхалюза	sense:sycophant	
+подхалюзничать	sense:sycophant	
+холуй	sense:lackey	sense_coherence queue, eleventh pass (2026-12-09): холуй (a lackey) is not нахал.
+холуйский	sense:lackey	
+холуйство	sense:lackey	
+холуйствовать	sense:lackey	
+хрущ	sense:cockchafer	sense_coherence queue, eleventh pass (2026-12-09): хрущ (a cockchafer) is not хруст.
+хрущик	sense:cockchafer	
+проворный	sense:nimble	sense_coherence queue, eleventh pass (2026-12-09): проворный (nimble) is not предварительный.
+проворство	sense:nimble	
+спроворить	sense:nimble	
+веснушка	sense:freckle	
+весноватый	sense:freckle	
+взвинченность	sense:agitated	sense_coherence queue, eleventh pass (2026-12-09): взвинченный (wound up, agitated) is not винт.
+взвинченный	sense:agitated	
+взвинчивание	sense:agitated	
+взвинчивать	sense:agitated	
+взвинчиваться	sense:agitated	
+гвоздика	sense:carnation	sense_coherence queue, eleventh pass (2026-12-09): гвоздика (a carnation, cloves) is not гвоздь.
+гвозичный	sense:carnation	
+грянуть	sense:burst_out	sense_coherence queue, eleventh pass (2026-12-09): грянуть, нагрянуть (to burst out, to descend on) are not грядущий.
+грянуться	sense:burst_out	
+нагрянуть	sense:burst_out	
+ожерелье	sense:necklace	sense_coherence queue, eleventh pass (2026-12-09): ожерелье (a necklace) is not жерло.
+ожерельице	sense:necklace	
+поколение	sense:generation	sense_coherence queue, eleventh pass (2026-12-09): поколение (a generation) is not колено.
+поколенный	sense:generation	
+кочка	sense:hummock	sense_coherence queue, eleventh pass (2026-12-09): кочка (a hummock) is not кочан.
+кочкарник	sense:hummock	
+кочкарь	sense:hummock	
+кочковатость	sense:hummock	
+кочковатый	sense:hummock	
+закоченелый	sense:numb_cold	sense_coherence queue, eleventh pass (2026-12-09): окоченеть (to go numb with cold) is not кочан.
+закоченеть	sense:numb_cold	
+коченеть	sense:numb_cold	
+окоченевать	sense:numb_cold	
+окоченелость	sense:numb_cold	
+окоченелый	sense:numb_cold	
+окоченеть	sense:numb_cold	
+случать	sense:mating	sense_coherence queue, eleventh pass (2026-12-09): случка (mating) is not разлука.
+случить	sense:mating	
+случка	sense:mating	
+случник	sense:mating	
+случной	sense:mating	
+никлый	sense:droop	sense_coherence queue, eleventh pass (2026-12-09): поникнуть (to droop) is not проникнуть.
+поникать	sense:droop	
+поникнуть	sense:droop	
+поникший	sense:droop	
+никнуть	sense:droop	
+навзничь	sense:supine	sense_coherence queue, eleventh pass (2026-12-09): навзничь (on one's back) is not проникнуть.
+ублюдок	sense:bastard	sense_coherence queue, eleventh pass (2026-12-09): ублюдок is not блуждать.
+ублюдочный	sense:bastard	

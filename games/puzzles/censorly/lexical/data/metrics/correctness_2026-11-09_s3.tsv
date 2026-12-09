@@ -193,7 +193,7 @@ guess	target	relation	group	word_group	label	note
 цепочка	цепной	root	kuznetsova	common	OK	
 богатый	богатство	root	kuznetsova	common	OK	
 великий	увеличиться	root	kuznetsova	common	OK	
-загородить	город	root	kuznetsova	common	OK	
+загородить	город	root	kuznetsova	common	BAD	sense_coherence eleventh pass 2026-12-09: загородить (to fence off) joins загораживать in fence, apart from город
 указывать	указанный	root	kuznetsova	common	OK	
 суд	судебный	root	kuznetsova	common	OK	
 разведка	сведение	root	kuznetsova	common	OK	
