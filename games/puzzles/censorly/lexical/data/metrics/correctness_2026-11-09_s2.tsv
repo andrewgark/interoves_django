@@ -81,7 +81,7 @@ guess	target	relation	group	word_group	label	note
 критик	раскритиковать	root	reviewed_row	common	OK	
 граф	графство	root	reviewed_row	common	OK	
 реальный	реализация	root	reviewed_row	common	OK	
-полутень	оттенок	root	reviewed_row	common	OK	
+полутень	оттенок	root	reviewed_row	common	BAD	relabelled 2026-12-09: оттенок is a hue, полутень a shadow
 субтропический	тропический	root	reviewed_row	common	OK	
 организация	организовать	root	reviewed_row	common	OK	
 морфологический	морфология	root	reviewed_row	common	OK	

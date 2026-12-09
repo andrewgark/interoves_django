@@ -18638,3 +18638,78 @@ lemma	senses	note
 бездна	sense:abyss	User review (2026-12-09): бездна (an abyss) is not дно (a bottom).
 подонок	sense:scum	User review (2026-12-09): подонок (a scoundrel) is not дно.
 подоночный	sense:scum	
+оттенок	sense:hue	sense_coherence queue (2026-12-09): оттенок (a hue) is not тень (a shadow).
+оттенить	sense:hue	
+оттенять	sense:hue	
+оттеняться	sense:hue	
+товарищ	sense:comrade	sense_coherence queue (2026-12-09): товарищ (a comrade) is not товар (goods).
+товарищеский	sense:comrade	
+товарищество	sense:comrade	
+сотоварищ	sense:comrade	
+сотоварищество	sense:comrade	
+товарка	sense:comrade	
+платье	sense:dress	sense_coherence queue (2026-12-09): платье (a dress) is not полотно or платок.
+платьевщица	sense:dress	
+платьице	sense:dress	
+платьишко	sense:dress	
+платяной	sense:dress	
+плательный	sense:dress	
+полотно	sense:cloth	sense_coherence queue (2026-12-09): полотно, полотенце (cloth, a towel).
+полотенце	sense:cloth	
+полотнище	sense:cloth	
+полотняный	sense:cloth	
+полотенечный	sense:cloth	
+заплата	sense:patch	sense_coherence queue (2026-12-09): заплата (a patch).
+заплатанный	sense:patch	
+заплатать	sense:patch	
+заплатка	sense:patch	
+заплаточка	sense:patch	
+заплаточный	sense:patch	
+платать	sense:patch	
+платанный	sense:patch	
+кузнечик	sense:grasshopper	sense_coherence queue (2026-12-09): кузнечик (a grasshopper) is not кузнец.
+чешуя	sense:scales	sense_coherence queue (2026-12-09): чешуя (scales) is not чесать.
+чешуйка	sense:scales	
+чешуйчатый	sense:scales	
+чешуйница	sense:scales	
+напроказить	sense:prank	sense_coherence queue (2026-12-09): проказник (a prankster) is not исказить.
+напроказничать	sense:prank	
+проказить	sense:prank	
+проказливость	sense:prank	
+проказливый	sense:prank	
+проказник	sense:prank	
+проказница	sense:prank	
+проказничать	sense:prank	
+прокаженный	sense:leprosy	sense_coherence queue (2026-12-09): прокаженный (a leper).
+проказа	sense:leprosy|sense:prank	sense_coherence queue (2026-12-09): проказа is leprosy and a prank.
+неказистый	sense:homely	sense_coherence queue (2026-12-09): неказистый (plain-looking).
+неказистость	sense:homely	
+кратный	sense:multiple	sense_coherence queue (2026-12-09): кратный (a multiple of) is not короткий.
+кратность	sense:multiple	
+крат	sense:multiple	
+выпуклый	sense:convex	sense_coherence queue (2026-12-09): выпуклый, вспучиться (convex, to bulge) are not пучок.
+выпуклость	sense:convex	
+выпуклина	sense:convex	
+вспучиваемость	sense:convex	
+вспучивание	sense:convex	
+вспучивать	sense:convex	
+вспучиваться	sense:convex	
+вспучить	sense:convex	
+вспучиться	sense:convex	
+выпучивание	sense:convex	
+выпучивать	sense:convex	
+выпучиваться	sense:convex	
+выпучить	sense:convex	
+выпучиться	sense:convex	
+пучение	sense:convex	
+пучить	sense:convex	
+пучиться	sense:convex	
+распученный	sense:convex	
+распучивать	sense:convex	
+распучить	sense:convex	
+пучина	sense:sea_depth	sense_coherence queue (2026-12-09): пучина (the deep).
+пучинный	sense:sea_depth	
+пукать	sense:fart	sense_coherence queue (2026-12-09): пукать.
+погрешность	sense:error_margin	sense_coherence queue (2026-12-09): погрешность, огрех (an error, a flaw) are not грех (a sin).
+огрех	sense:error_margin	
+прах	sense:ashes	sense_coherence queue (2026-12-09): прах (dust, ashes) is not порошок.

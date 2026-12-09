@@ -151,13 +151,21 @@ def load_reviewed() -> dict[tuple[str, str], set[str]]:
 
 
 def clusters() -> dict[tuple[str, str], set[str]]:
-    """(family, sense or BARE) → folded lemmas, as the runtime sense tables see them."""
+    """(family, sense or BARE) → folded lemmas, as the runtime sense tables see them.
+
+    A lemma without a sense whose root ``reviewed_derived_roots.tsv`` sets
+    (позвоночник → tikh:позвоноч) has already left its Kuznetsova family.
+    """
+    from games.puzzles.censorly.lexical.reviewed import DERIVED_ROOTS
     from games.puzzles.censorly.lexical.sources import KUZNETSOVA
     from games.puzzles.censorly.lexical.splits import ASSIGNMENTS
 
+    rerooted = {_fold(lemma) for lemma in DERIVED_ROOTS.data}
     found: dict[tuple[str, str], set[str]] = defaultdict(set)
     for lemma, _root, family in KUZNETSOVA.rows():
         lemma = _fold(lemma)
+        if lemma in rerooted and lemma not in ASSIGNMENTS:
+            continue
         for sense in ASSIGNMENTS.get(lemma) or (BARE,):
             found[(family, sense)].add(lemma)
     return found
