@@ -197,20 +197,6 @@ def analytics_bootstrap(request):
     }
 
 
-def site_page_url_name(request) -> str:
-    """Route name of a player-facing page, or '' for any other route.
-
-    Player pages are named ui_*, new_* or project_*; the nav badges and the
-    bell show only there. An unnamed route counts as not a page, so every
-    page route needs a name (test_site_page_routes guards the main ones).
-    """
-    match = getattr(request, 'resolver_match', None)
-    url_name = (match.url_name or '') if match else ''
-    if url_name.startswith(('ui_', 'new_', 'project_')):
-        return url_name
-    return ''
-
-
 def ui_section_games(request):
     """Section menu of the header, built only where a page shows it.
 
@@ -300,53 +286,84 @@ def ui_language(request):
     }
 
 
+def _authenticated_user(request):
+    user = getattr(request, 'user', None)
+    if user is not None and getattr(user, 'is_authenticated', False):
+        return user
+    return None
+
+
+def _lazy_nav_value(compute, default, event):
+    """A header badge value computed only if the page renders the header.
+
+    Every page on site/base.html shows the same header, so these values are
+    offered on every request; pages without the header (admin, JSON
+    fragments) never evaluate them and pay nothing.
+    """
+    from django.utils.functional import SimpleLazyObject
+
+    def load():
+        try:
+            return compute()
+        except Exception:
+            logger.exception('event=%s', event)
+            return default
+
+    return SimpleLazyObject(load)
+
+
 def feedback_nav(request):
     """Unread admin replies for the profile icon badge (not realtime)."""
-    if not site_page_url_name(request):
-        return {}
-    user = getattr(request, 'user', None)
-    if not user or not getattr(user, 'is_authenticated', False):
+    user = _authenticated_user(request)
+    if user is None:
         return {'has_unread_feedback': False}
-    try:
+
+    def compute():
         from games.site.pages.profile.feedback import user_has_unread_feedback
 
-        return {'has_unread_feedback': user_has_unread_feedback(user)}
-    except Exception:
-        return {'has_unread_feedback': False}
+        return user_has_unread_feedback(user)
+
+    return {'has_unread_feedback': _lazy_nav_value(compute, False, 'feedback_nav_failed')}
 
 
 def friends_nav(request):
     """Pending incoming friend requests for the nav badge (cached per user)."""
-    if not site_page_url_name(request):
-        return {}
-    user = getattr(request, 'user', None)
-    if not user or not getattr(user, 'is_authenticated', False):
+    user = _authenticated_user(request)
+    if user is None:
         return {'friend_requests_count': 0}
-    try:
+
+    def compute():
         from games.community.friends import incoming_count
 
-        return {'friend_requests_count': incoming_count(user.pk)}
-    except Exception:
-        return {'friend_requests_count': 0}
+        return incoming_count(user.pk)
+
+    return {'friend_requests_count': _lazy_nav_value(compute, 0, 'friends_nav_failed')}
 
 
 def notifications_nav(request):
     """Bell badge; opening a page also answers the notifications that point to it."""
-    url_name = site_page_url_name(request)
-    if not url_name:
+    user = _authenticated_user(request)
+    if user is None:
         return {}
-    user = getattr(request, 'user', None)
-    if not user or not getattr(user, 'is_authenticated', False):
-        return {}
-    try:
-        from games.notifications.service import badge_count, mark_read_for_page
+    match = getattr(request, 'resolver_match', None)
+    url_name = (match.url_name or '') if match else ''
+    if url_name and request.method == 'GET':
+        try:
+            from games.notifications.service import mark_read_for_page
 
-        if request.method == 'GET':
             mark_read_for_page(user, url_name)
-        return {'notifications_enabled': True, 'notifications_badge': badge_count(user.pk)}
-    except Exception:
-        logger.exception('event=notifications_nav_failed user=%s', user.pk)
-        return {}
+        except Exception:
+            logger.exception('event=notifications_mark_read_failed user=%s', user.pk)
+
+    def compute():
+        from games.notifications.service import badge_count
+
+        return badge_count(user.pk)
+
+    return {
+        'notifications_enabled': True,
+        'notifications_badge': _lazy_nav_value(compute, 0, 'notifications_nav_failed'),
+    }
 
 
 def link_preview(request):

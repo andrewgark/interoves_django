@@ -284,6 +284,10 @@ class InboxViewTests(NotificationFixture):
         self.row = Notification.objects.get(user=self.vera)
         self.client.force_login(self.vera)
 
+    def test_public_pages_show_the_bell_too(self):
+        page = self.client.get('/about/')
+        self.assertContains(page, 'data-bell-count')
+
     def test_bell_shows_badge_and_dropdown_clears_it(self):
         from django.urls import reverse
 
