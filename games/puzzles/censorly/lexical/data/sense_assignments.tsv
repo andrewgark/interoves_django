@@ -805,18 +805,18 @@ lemma	senses	note
 поначальствовать	sense:authority	
 автомобиль	sense:automobile	
 автомобильный	sense:automobile	
-неотвратимость	sense:aversion	
-неотвратимый	sense:aversion	
+неотвратимость	sense:prevent	
+неотвратимый	sense:prevent	
 отвратительный	sense:aversion	
-отвратить	sense:aversion	
+отвратить	sense:prevent|sense:aversion	sense_coherence queue, tenth pass (2026-12-09): отвратить is both to avert and to repel.
 отвратный	sense:aversion	
-отвращать	sense:aversion	
-отвращаться	sense:aversion	
+отвращать	sense:prevent|sense:aversion	
+отвращаться	sense:prevent|sense:aversion	
 отвращение	sense:aversion	
-предотвратить	sense:aversion	
-предотвращать	sense:aversion	
-предотвращаться	sense:aversion	
-предотвращение	sense:aversion	
+предотвратить	sense:prevent	sense_coherence queue, tenth pass (2026-12-09): предотвратить, неотвратимый (to prevent, inevitable) are not отвращение (disgust).
+предотвращать	sense:prevent	
+предотвращаться	sense:prevent	
+предотвращение	sense:prevent	
 пристав	sense:bailiff	
 приставочный	sense:bailiff	
 жальник	sense:barrow	
@@ -4242,8 +4242,8 @@ lemma	senses	note
 проспоривать	sense:dispute	
 проспорить	sense:dispute	
 распор	sense:dispute	
-распорка	sense:dispute	
-распорочный	sense:dispute	
+распорка	sense:support	sense_coherence queue, tenth pass (2026-12-09): распорка (a strut) props like опора, not спор.
+распорочный	sense:support	
 спор	sense:dispute	
 спорить	sense:dispute	
 спорность	sense:dispute	
@@ -6813,7 +6813,7 @@ lemma	senses	note
 дерноватый	sense:hold	
 дерновый	sense:turf	
 дерть	sense:hold	
-дерьмо	sense:hold	
+дерьмо	sense:crap	sense_coherence queue, tenth pass (2026-12-09): дерьмо is not держать.
 дерюга	sense:hold	
 дерюжина	sense:hold	
 дерюжка	sense:hold	
@@ -10097,12 +10097,12 @@ lemma	senses	note
 вещать	sense:proclaim	
 вещаться	sense:proclaim	
 повещать	sense:proclaim	
-увещание	sense:proclaim	
-увещатель	sense:proclaim	
-увещательный	sense:proclaim	
-увещать	sense:proclaim	
-увещевание	sense:proclaim	
-увещевать	sense:proclaim	
+увещание	sense:exhort	sense_coherence queue, tenth pass (2026-12-09): увещевать (to exhort) is not вещать (to broadcast).
+увещатель	sense:exhort	
+увещательный	sense:exhort	
+увещать	sense:exhort	
+увещевание	sense:exhort	
+увещевать	sense:exhort	
 перепроизводить	sense:produce	«воспроизводить» and its derivatives belong to sense:reproduction.
 перепроизводство	sense:produce	
 произведение	sense:produce	
@@ -10396,15 +10396,15 @@ lemma	senses	note
 перетягивание	sense:pull	
 тянутый	sense:pull	
 расправа	sense:punish	
-безукоризненность	sense:punish_kar	
-безукоризненный	sense:punish_kar	
+безукоризненность	sense:reproach	
+безукоризненный	sense:reproach	sense_coherence queue, tenth pass (2026-12-09): безукоризненный (impeccable) is укор, not кара.
 кара	sense:punish_kar	
 караемость	sense:punish_kar	
 каратель	sense:punish_kar	
 карательный	sense:punish_kar	
 карать	sense:punish_kar	
 караться	sense:punish_kar	
-непокорливый	sense:punish_kar	
+непокорливый	sense:submit	sense_coherence queue, tenth pass (2026-12-09): непокорливый (insubordinate) is покорный, not кара.
 непокорство	sense:submit	Sense audit 2026-11-25, single lemmas
 покарать	sense:punish_kar	
 расправиться	sense:punish|sense:straighten	
@@ -17748,12 +17748,12 @@ lemma	senses	note
 беловатый	sense:white	
 беловик	sense:white	
 беловой	sense:white	
-белуга	sense:white	
-белужий	sense:white	
+белуга	sense:beluga	sense_coherence queue, tenth pass (2026-12-09): белуга (a sturgeon) is not белый.
+белужий	sense:beluga	
 белужина	sense:white	
 белужинка	sense:white	
-белуха	sense:white	
-белуший	sense:white	
+белуха	sense:beluga_whale	sense_coherence queue, tenth pass (2026-12-09): белуха (a white whale) is not белый.
+белуший	sense:beluga_whale	
 белый	sense:white	
 бельковый	sense:white	
 бельмастый	sense:white	
@@ -19397,3 +19397,45 @@ lemma	senses	note
 черепичина	sense:tile	
 черепичный	sense:tile	
 снегирь	sense:bullfinch	big-family review, 15 lemmas and 300 tokens (2026-12-09): снегирь (a bullfinch) is not снег.
+извилина	sense:winding	sense_coherence queue, tenth pass (2026-12-09): извилистый (winding) is not вилять.
+извилистость	sense:winding	
+извилистый	sense:winding	
+развилина	sense:fork_branch	sense_coherence queue, tenth pass (2026-12-09): развилка (a fork in a road) is not вилять.
+развилистый	sense:fork_branch	
+развилка	sense:fork_branch	
+развилок	sense:fork_branch	
+крыжовник	sense:gooseberry	sense_coherence queue, tenth pass (2026-12-09): крыжовник is not крыж.
+крыжовенный	sense:gooseberry	
+лютик	sense:buttercup	sense_coherence queue, tenth pass (2026-12-09): лютик (a buttercup) is not лютый.
+лютиковые	sense:buttercup	
+пищаль	sense:arquebus	sense_coherence queue, tenth pass (2026-12-09): пищаль (an arquebus) is not писк.
+пищальный	sense:arquebus	
+осанистость	sense:posture	sense_coherence queue, tenth pass (2026-12-09): осанка (posture) is not сан (a rank).
+осанистый	sense:posture	
+осанка	sense:posture	
+приосаниваться	sense:posture	
+приосаниться	sense:posture	
+сопло	sense:nozzle	sense_coherence queue, tenth pass (2026-12-09): сопло (a nozzle) is not сопля.
+сопловой	sense:nozzle	
+сап	sense:glanders	sense_coherence queue, tenth pass (2026-12-09): сап (glanders) is not сопеть.
+сапной	sense:glanders	
+саповый	sense:glanders	
+смородина	sense:currant	sense_coherence queue, tenth pass (2026-12-09): смородина (currant) is not смрад.
+смородинка	sense:currant	
+смородинник	sense:currant	
+смородинный	sense:currant	
+смородиновка	sense:currant	
+смородиновый	sense:currant	
+смородовый	sense:currant	
+смерд	sense:serf	sense_coherence queue, tenth pass (2026-12-09): смерд (a peasant of old Rus) is not смердеть.
+вздымать	sense:heave	sense_coherence queue, tenth pass (2026-12-09): вздымать (to heave) is not дым.
+вздыматься	sense:heave	
+гой	sense:goy	sense_coherence queue, tenth pass (2026-12-09): гой is not изгой.
+незадача	sense:mishap	sense_coherence queue, tenth pass (2026-12-09): незадача (a mishap) is not задача.
+незадачливость	sense:mishap	
+незадачливый	sense:mishap	
+задачливый	sense:mishap	
+стрекоза	sense:dragonfly	sense_coherence queue, tenth pass (2026-12-09): стрекоза is not стрекотать.
+стрекозий	sense:dragonfly	
+стрекозиный	sense:dragonfly	
+мякина	sense:chaff	sense_coherence queue, tenth pass (2026-12-09): мякина (chaff) is not мягкий.
