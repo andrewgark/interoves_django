@@ -17756,9 +17756,9 @@ lemma	senses	note
 белуший	sense:beluga_whale	
 белый	sense:white	
 бельковый	sense:white	
-бельмастый	sense:white	
-бельмо	sense:white	
-бельмовой	sense:white	
+бельмастый	sense:leucoma	
+бельмо	sense:leucoma	sense_coherence queue, twelfth pass (2026-12-09): бельмо (a leucoma) is not белый.
+бельмовой	sense:leucoma	
 бельчатник	sense:white	
 беляк	sense:white	
 беляна	sense:white	
@@ -19498,3 +19498,74 @@ lemma	senses	note
 навзничь	sense:supine	sense_coherence queue, eleventh pass (2026-12-09): навзничь (on one's back) is not проникнуть.
 ублюдок	sense:bastard	sense_coherence queue, eleventh pass (2026-12-09): ублюдок is not блуждать.
 ублюдочный	sense:bastard	
+опрятность	sense:tidy	sense_coherence queue, twelfth pass (2026-12-09): опрятный (tidy) is not прятать.
+опрятный	sense:tidy	
+ринуться	sense:rush	sense_coherence queue, twelfth pass (2026-12-09): ринуться (to rush) is not рой.
+изринуть	sense:rush	
+отринуть	sense:spurn	sense_coherence queue, twelfth pass (2026-12-09): отринуть (to spurn) is not рой.
+реять	sense:hover	sense_coherence queue, twelfth pass (2026-12-09): реять (to flutter) is not рой.
+зареять	sense:hover	
+рьяность	sense:zealous	sense_coherence queue, twelfth pass (2026-12-09): рьяный (zealous) is not рой.
+рьяный	sense:zealous	
+застегивание	sense:fasten	sense_coherence queue, twelfth pass (2026-12-09): застегнуть (to button up) is not стегать (to whip, to quilt).
+застегивать	sense:fasten	
+застегиваться	sense:fasten	
+застегнуть	sense:fasten	
+застегнуться	sense:fasten	
+застежка	sense:fasten	
+отстегивать	sense:fasten	
+отстегиваться	sense:fasten	
+отстегнуть	sense:fasten	
+отстегнуться	sense:fasten	
+отстежка	sense:fasten	
+отстежной	sense:fasten	
+пристегивать	sense:fasten	
+пристегиваться	sense:fasten	
+пристегнуть	sense:fasten	
+пристежка	sense:fasten	
+пристежной	sense:fasten	
+расстегивать	sense:fasten	
+расстегиваться	sense:fasten	
+расстегнутый	sense:fasten	
+расстегнуть	sense:fasten	
+расстегнуться	sense:fasten	
+расстежка	sense:fasten	
+расстежной	sense:fasten	
+состегивать	sense:fasten	
+состегиваться	sense:fasten	
+состегнуть	sense:fasten	
+расстегай	sense:rasstegai	sense_coherence queue, twelfth pass (2026-12-09): расстегай (a pie) is not стегать.
+расстегайчик	sense:rasstegai	
+истошный	sense:shrill	sense_coherence queue, twelfth pass (2026-12-09): истошный (shrill) is not тошнота.
+дотошность	sense:meticulous	sense_coherence queue, twelfth pass (2026-12-09): дотошный (meticulous) is not тошнота.
+дотошный	sense:meticulous	
+зашепелявить	sense:lisp	sense_coherence queue, twelfth pass (2026-12-09): шепелявить (to lisp) is not шептать.
+ошепеляветь	sense:lisp	
+шепелеватость	sense:lisp	
+шепелеватый	sense:lisp	
+шепелявить	sense:lisp	
+шепелявость	sense:lisp	
+шепелявый	sense:lisp	
+пришепетывание	sense:lisp	
+пришепетывать	sense:lisp	
+бай	sense:lull	
+баю	sense:lull	
+баюканье	sense:lull	
+баюкать	sense:lull	
+баюшки	sense:lull	
+забаюкать	sense:lull	
+побаюкать	sense:lull	
+убаюкать	sense:lull	
+убаюкивание	sense:lull	
+убаюкивать	sense:lull	
+бобина	sense:bobbin	sense_coherence queue, twelfth pass (2026-12-09): бобина (a bobbin) is not боб.
+бобинка	sense:bobbin	
+пробор	sense:hair_parting	sense_coherence queue, twelfth pass (2026-12-09): пробор (a hair parting) is not брать.
+воркованье	sense:coo	sense_coherence queue, twelfth pass (2026-12-09): ворковать (to coo) is not ворчать.
+ворковать	sense:coo	
+заворковать	sense:coo	
+поворковать	sense:coo	
+проворковать	sense:coo	
+разворковаться	sense:coo	
+воркун	sense:coo	
+воркунья	sense:coo	
