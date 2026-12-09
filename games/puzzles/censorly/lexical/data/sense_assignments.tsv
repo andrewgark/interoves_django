@@ -359,15 +359,15 @@ lemma	senses	note
 взрослый	sense:adult	
 возраст	sense:age	complaints #438-#439 (2026-12-09): возраст (age) is not взрослый or подросток; the old age_maturity cluster is split three ways.
 возрастной	sense:age	
-недоросль	sense:teen	
-недоросток	sense:teen	
-переросток	sense:teen	
+недоросль	sense:dunce	complaints #438-#439 follow-up (2026-12-09): недоросль (a dunce, after Fonvizin) is not подросток.
+недоросток	sense:undersized	complaints #438-#439 follow-up (2026-12-09): недоросток (undersized) is not подросток.
+переросток	sense:overage	complaints #438-#439 follow-up (2026-12-09): переросток (overage, overgrown) is not подросток.
 повзрослеть	sense:adult	
 повозрастной	sense:age	
 подростковый	sense:teen	
 подросток	sense:teen	complaints #438-#439 (2026-12-09): подросток (a teenager) is not возраст.
 подросточек	sense:teen	
-предросток	sense:teen	
+предросток	sense:presprout	complaints #438-#439 follow-up (2026-12-09): предросток (a botanical term) is not подросток.
 согласие	sense:agree	
 согласительный	sense:agree	
 согласить	sense:agree	
@@ -2288,7 +2288,7 @@ lemma	senses	note
 часовенный	sense:chapel	
 часовня	sense:chapel	
 вразрядку	sense:discharge	
-заряд	sense:charge	
+заряд	sense:charge	Complaint #314: a charge (зарядить, заряженный) does not open a shell (снаряд).
 зарядить	sense:charge	
 зарядиться	sense:charge	
 зарядка	sense:charge	
@@ -11110,7 +11110,7 @@ lemma	senses	note
 четкий	sense:review_clear	четкий (clear, precise) is not читать/считать.
 четкость	sense:review_clear	
 соитие	sense:review_coitus	соитие is not сойтись/идти.
-наиболее	sense:review_comparative_more	Наиболее forms superlatives like более forms comparatives.
+наиболее	sense:review_comparative_more	Наиболее forms superlatives like более forms comparatives, not the size of большой. Complaint #203 stays closed.
 доходчивость	sense:review_comprehensible	
 доходчивый	sense:review_comprehensible	
 вследствие	sense:review_consequence	
