@@ -54,7 +54,7 @@ guess	target	relation	group	word_group	label	note
 доброта	неодобрение	root	rule	common	OK	
 оптический	оптически	root	rule	common	OK	
 неважный	важный	root	rule	common	OK	
-неволя	позволять	root	rule	common	OK	
+неволя	позволять	root	rule	common	BAD	relabelled 2026-12-09: позволить is permission, воля will (user review)
 ненапрасный	напрасный	root	rule	common	OK	
 совместно	несовместимый	root	rule	common	OK	
 нефигурный	фигурка	root	rule	common	OK	

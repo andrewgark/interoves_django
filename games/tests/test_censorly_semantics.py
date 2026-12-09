@@ -2903,6 +2903,15 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('кора', 'коричневый'),
             ('прочий', 'прочный'),
             ('прочь', 'прочный'),
+            # User review of the sense_coherence queue.
+            ('борьба', 'оборона'),
+            ('воля', 'позволить'),
+            ('неволя', 'позволять'),
+            ('заряд', 'разряд'),
+            ('клятва', 'проклятие'),
+            ('ополчение', 'полк'),
+            ('бездна', 'дно'),
+            ('подонок', 'дно'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertFalse(opens(left, right))
@@ -2928,6 +2937,14 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('кора', 'корка'),
             ('корица', 'коричневый'),
             ('прочный', 'упрочить'),
+            ('оборона', 'оборонительный'),
+            ('позволить', 'дозволить'),
+            ('воля', 'вольный'),
+            ('разрядка', 'разрядить'),
+            ('клятва', 'поклясться'),
+            ('проклятие', 'проклятый'),
+            ('полк', 'полковник'),
+            ('дно', 'бездонный'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertEqual(explain(left, right), 'root')

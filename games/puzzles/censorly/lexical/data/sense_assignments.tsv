@@ -2287,7 +2287,7 @@ lemma	senses	note
 часовенка	sense:chapel	
 часовенный	sense:chapel	
 часовня	sense:chapel	
-вразрядку	sense:charge	
+вразрядку	sense:discharge	
 заряд	sense:charge	
 зарядить	sense:charge	
 зарядиться	sense:charge	
@@ -2303,15 +2303,15 @@ lemma	senses	note
 перезарядка	sense:charge	
 перезаряжать	sense:charge	
 перезаряжаться	sense:charge	
-разряд	sense:charge	
-разрядить	sense:charge	
-разрядиться	sense:charge	
-разрядка	sense:charge	
-разрядник	sense:charge	
-разрядный	sense:charge	
-разряжать	sense:charge	
-разряжаться	sense:charge	
-разряженный	sense:charge	
+разряд	sense:discharge	User review (2026-12-09): разряд, разрядка (discharge, a rank, spacing) are not заряд (a charge).
+разрядить	sense:discharge	
+разрядиться	sense:discharge	
+разрядка	sense:discharge	
+разрядник	sense:discharge	
+разрядный	sense:discharge	
+разряжать	sense:discharge	
+разряжаться	sense:discharge	
+разряженный	sense:discharge	
 зарядовый	sense:charge	
 устав	sense:charter	
 уставный	sense:charter	
@@ -18172,18 +18172,18 @@ lemma	senses	note
 споспешествовать	sense:review_assist	Archaic «to assist»
 поспешествовать	sense:review_assist	
 успеваемость	sense:review_success	School performance is success, not being on time
-позволять	sense:review_will_freedom|sense:permit	неволя → позволять is a labelled OPEN (s3/s4); permit joins позволить and дозволить
-позволить	sense:review_will_freedom|sense:permit	
-позволяться	sense:review_will_freedom|sense:permit	
-позволение	sense:review_will_freedom|sense:permit	
-позволенный	sense:review_will_freedom|sense:permit	
-позволительный	sense:review_will_freedom|sense:permit	
-дозволить	sense:review_will_freedom|sense:permit	
-дозволение	sense:review_will_freedom|sense:permit	
-дозволяться	sense:review_will_freedom|sense:permit	
-дозволенный	sense:review_will_freedom|sense:permit	
-дозволительный	sense:review_will_freedom|sense:permit	
-дозволять	sense:review_will_freedom|sense:permit	
+позволять	sense:permit	
+позволить	sense:permit	
+позволяться	sense:permit	
+позволение	sense:permit	User review (2026-12-09): позволить (to allow) is not воля (will).
+позволенный	sense:permit	
+позволительный	sense:permit	
+дозволить	sense:permit	
+дозволение	sense:permit	
+дозволяться	sense:permit	
+дозволенный	sense:permit	
+дозволительный	sense:permit	
+дозволять	sense:permit	
 изволить	sense:deign	Deign, not permit
 соизволить	sense:deign	
 изволение	sense:deign	
@@ -18607,3 +18607,34 @@ lemma	senses	note
 упрочнение	sense:durable	
 упрочнить	sense:durable	
 разупрочнение	sense:durable	
+оборона	sense:defense	User review (2026-12-09): оборона (defence) is not борьба (struggle).
+оборонец	sense:defense	
+оборонительный	sense:defense	
+оборонить	sense:defense	
+оборониться	sense:defense	
+оборонный	sense:defense	
+оборонческий	sense:defense	
+оборончество	sense:defense	
+обороняемость	sense:defense	
+оборонять	sense:defense	
+обороняться	sense:defense	
+клясть	sense:curse	User review (2026-12-09): проклятие, заклятие (a curse, a spell) are not клятва (an oath).
+клятый	sense:curse	
+проклясть	sense:curse	
+проклятие	sense:curse	
+проклятый	sense:curse	
+распроклятый	sense:curse	
+заклясть	sense:curse	
+заклятие	sense:curse	
+заклятый	sense:curse	
+ополчать	sense:militia	User review (2026-12-09): ополчение (a militia) is not полк (a regiment).
+ополчаться	sense:militia	
+ополченец	sense:militia	
+ополчение	sense:militia	
+ополченный	sense:militia	
+ополченский	sense:militia	
+ополчить	sense:militia	
+ополчиться	sense:militia	
+бездна	sense:abyss	User review (2026-12-09): бездна (an abyss) is not дно (a bottom).
+подонок	sense:scum	User review (2026-12-09): подонок (a scoundrel) is not дно.
+подоночный	sense:scum	
