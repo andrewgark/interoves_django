@@ -27,15 +27,18 @@ class DailyTaskFooterPartialTests(SimpleTestCase):
         self.assertIn('href="/glowbyte/games/example/2/"', html)
         self.assertIn('Десяточка 11 в Glowbyte №2', html)
 
-    def test_cryptic_credits_minutecryptic(self):
+    def test_cryptic_credits_mathers_and_minutecryptic(self):
         from games.sections.hub import section_format_credit_context
 
         html = render_to_string(
             'site/partials/daily_task_footer.html', section_format_credit_context('cryptic'),
         )
 
+        self.assertIn('href="https://en.wikipedia.org/wiki/Edward_Powys_Mathers"', html)
+        self.assertIn('>Эдвардом Поуисом Мазерсом</a>', html)
         self.assertIn('href="https://minutecryptic.com"', html)
-        self.assertIn('мы благодарны им за идею криптиков', html)
+        self.assertIn('похожий ежедневный формат на английском вы можете найти на', html)
+        self.assertNotIn('Автор формата', html)
 
     def test_daily_context_does_not_require_task_group_fallbacks(self):
         html = render_to_string(

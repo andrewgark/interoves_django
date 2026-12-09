@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.safestring import mark_safe
 
 from games.daily.catalog.alphabetty import (
     ALPHABETTY_GAME_ID,
@@ -242,9 +243,15 @@ SECTION_HUB_META = {
         # Карточка «Скоро!» появляется с этой даты (МСК), запуск — по расписанию.
         'visible_from': '2026-12-01',
         'title_from_game': True,
-        'format_credit_url': 'https://minutecryptic.com',
-        'format_credit_name': 'minutecryptic.com',
-        'format_credit_text': 'криптиков',
+        # Своя подпись вместо «Автор формата — …»: у криптиков автор — не сайт.
+        'format_credit_html': (
+            'Криптики были придуманы 100 лет назад '
+            '<a href="https://en.wikipedia.org/wiki/Edward_Powys_Mathers" '
+            'target="_blank" rel="noopener noreferrer">Эдвардом Поуисом Мазерсом</a>, '
+            'а похожий ежедневный формат на английском '
+            'вы можете найти на <a href="https://minutecryptic.com" '
+            'target="_blank" rel="noopener noreferrer">minutecryptic.com</a>'
+        ),
         'create_url_name': 'ui_create_cryptic',
         'create_label': 'Создать свой Криптик',
         # Ссылку «Создать» показываем только после выхода первого криптика.
@@ -376,6 +383,7 @@ def section_format_credit_context(section_id):
         'daily_format_credit_url': url,
         'daily_format_credit_name': meta.get('format_credit_name') or '',
         'daily_format_credit_text': meta.get('format_credit_text') or '',
+        'daily_format_credit_html': mark_safe(meta.get('format_credit_html') or ''),
     }
 
 

@@ -29,6 +29,8 @@
 </p>
 {% endif %}
 
-{% if daily_format_credit_url %}
+{% if daily_format_credit_html %}
+<p class="new-raddle-task__credit">{{ daily_format_credit_html }}</p>
+{% elif daily_format_credit_url %}
 <p class="new-raddle-task__credit">{% ui "Автор формата —" %} <a href="{{ daily_format_credit_url }}" target="_blank" rel="noopener noreferrer">{{ daily_format_credit_name }}</a>, {% ui "мы благодарны им за идею" %} {{ daily_format_credit_text }}</p>
 {% endif %}
