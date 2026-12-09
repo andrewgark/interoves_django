@@ -457,6 +457,35 @@ assert.strictEqual(Path.offerShareFromPath('/alphabetty/41ffddf256ae6df6/'), '41
   assert.strictEqual(Path.isHistoryNavigation(win('navigate'), { persisted: false }), false);
 })();
 
+(function testQueuedWordClaimsTheLongestUnconfirmedStretch() {
+  function entry(id, scope, sessionId, claimed) {
+    var fields = [['path', '[0,1]']];
+    if (sessionId) fields.push(['timing_session_id', sessionId]);
+    if (claimed != null) fields.push(['timing_unconfirmed_ms', String(claimed)]);
+    return { id: id, scope: scope, fields: fields };
+  }
+  var first = entry('a', '7619', 'tab-1', null);
+  var queued = [
+    first,
+    entry('b', '7619', 'tab-1', 60000),
+    entry('c', '7619', 'tab-1', 190000),
+    entry('d', '7619', 'tab-2', 900000),
+    entry('e', '8000', 'tab-1', 500000)
+  ];
+  assert.strictEqual(
+    Path.queuedSaladClaimMs(first, queued, null), 190000,
+    'the first word sent from another page claims what the last queued word saw'
+  );
+  assert.strictEqual(
+    Path.queuedSaladClaimMs(first, queued, { sessionId: 'tab-1', unconfirmedMs: 200000 }), 200000,
+    'on the board itself the live timer may know a longer stretch'
+  );
+  assert.strictEqual(
+    Path.queuedSaladClaimMs(first, queued, { sessionId: 'tab-9', unconfirmedMs: 200000 }), 190000
+  );
+  assert.strictEqual(Path.queuedSaladClaimMs(entry('x', '7619', '', null), queued, null), 0, 'no session: no claim');
+})();
+
 console.log('new_word_salad.test.js: ok');
 
 (function testQueuedSaladVerdict() {

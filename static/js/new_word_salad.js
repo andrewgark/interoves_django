@@ -693,11 +693,66 @@
     return saladOutbox;
   }
 
+  // The page's daily timer: its session and the visible time the server has
+  // not confirmed (lost heartbeats, no network).
+  function saladTimerClaim() {
+    var doc = global.document;
+    var timerRoot = doc && doc.querySelector('[data-daily-timer]');
+    var sessionId = (timerRoot && timerRoot.getAttribute('data-timing-session-id')) || '';
+    var api = global.interovesDailySolveTimer;
+    var timer = api && api.current;
+    var unconfirmedMs = sessionId && timer && typeof timer.unconfirmedMs === 'function'
+      ? Math.max(0, Math.floor(Number(timer.unconfirmedMs()) || 0))
+      : 0;
+    return { sessionId: sessionId, unconfirmedMs: unconfirmedMs };
+  }
+
+  function entryField(entry, name) {
+    var found = '';
+    (entry.fields || []).forEach(function (pair) {
+      if (pair[0] === name) found = String(pair[1]);
+    });
+    return found;
+  }
+
+  // A queued word revives its timer session on the server before it may
+  // complete the game, which freezes the time (2026-12-08: words found without
+  // the network were sent from the next page, and the game ended at 0:00).
+  // Every word of the session claims the longest stretch any of them saw:
+  // the first one to arrive is the one the server credits.
+  // ``live`` is this page's timer claim when the page shows the entry's board,
+  // otherwise null: the session belongs to the tab, not to a game, so another
+  // game's page has the same one, and its timer's time is not this salad's.
+  function queuedSaladClaimMs(entry, queued, live) {
+    var sessionId = entryField(entry, 'timing_session_id');
+    if (!sessionId) return 0;
+    var claimed = 0;
+    (queued || []).concat([entry]).forEach(function (item) {
+      if (String(item.scope) !== String(entry.scope)) return;
+      if (entryField(item, 'timing_session_id') !== sessionId) return;
+      claimed = Math.max(claimed, Number(entryField(item, 'timing_unconfirmed_ms')) || 0);
+    });
+    if (live && live.sessionId === sessionId) claimed = Math.max(claimed, Number(live.unconfirmedMs) || 0);
+    return Math.floor(claimed);
+  }
+
+  function stampSaladTimerClaim(body, entry) {
+    var queue = saladQueue();
+    var doc = global.document;
+    var onBoard = !!doc && Array.prototype.some.call(
+      doc.querySelectorAll('[data-word-salad-root]'),
+      function (root) { return root.getAttribute('data-task-id') === String(entry.scope); }
+    );
+    var claimed = queuedSaladClaimMs(entry, queue ? queue.entries(entry.scope) : [], onBoard ? saladTimerClaim() : null);
+    if (claimed > 0) body.set('timing_unconfirmed_ms', String(claimed));
+  }
+
   // 'sent' / 'retry' / 'drop' for InterovesOutbox.flush.
   function sendQueuedSaladPath(entry) {
     var taskId = String(entry.scope);
     var body = new FormData();
     entry.fields.forEach(function (pair) { body.append(pair[0], pair[1]); });
+    stampSaladTimerClaim(body, entry);
     if (global.InterovesPageCsrf) global.InterovesPageCsrf.stampFormData(body);
     // A request that never settles would hold the whole queue (and the
     // hints) forever; the resend is safe, client_event_id dedupes it.
@@ -1778,6 +1833,11 @@
         var eventId = global.InterovesClientEventId.create();
         body.set('client_event_id', eventId);
         body.set('client_verdict', verdict);
+        var timing = saladTimerClaim();
+        if (timing.sessionId) {
+          body.set('timing_session_id', timing.sessionId);
+          if (timing.unconfirmedMs > 0) body.set('timing_unconfirmed_ms', String(timing.unconfirmedMs));
+        }
         var entry = {
           id: eventId,
           scope: root.getAttribute('data-task-id') || '',
@@ -2241,6 +2301,7 @@
     feedbackForResult: feedbackForResult,
     boardIsFresh: boardIsFresh,
     queuedSaladVerdict: queuedSaladVerdict,
+    queuedSaladClaimMs: queuedSaladClaimMs,
     isHistoryNavigation: isHistoryNavigation,
     INSTANT_BOARD_MAX_AGE_MS: INSTANT_BOARD_MAX_AGE_MS,
     flushAnalyticsEvents: flushAnalyticsEvents,

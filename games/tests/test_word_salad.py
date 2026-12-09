@@ -750,6 +750,50 @@ class WordSaladTests(TestCase):
         self.assertEqual(payload['daily_timing']['status'], DailySolveTiming.STATUS_COMPLETED)
         self.assertTrue(payload['daily_timing']['completed'])
 
+    def test_queued_word_credits_unconfirmed_time_before_it_completes_the_game(self):
+        # 2026-12-08, salad #109: the timer started, the network went away for
+        # three minutes, and the next page sent the queued words. The last one
+        # completed the game with the lease stale since the start: 0:00.
+        from uuid import uuid4
+
+        from games.daily.timing import ACTION_START, apply_timing_event
+
+        anon_key = 'word-salad-offline-stretch'
+        session_id = str(uuid4())
+        apply_timing_event(
+            game=self.game, task_group=self.tg, anon_key=anon_key,
+            action=ACTION_START, session_id=session_id, event_id=str(uuid4()), seq=1,
+        )
+        timing = DailySolveTiming.objects.get(game=self.game, task_group=self.tg, anon_key=anon_key)
+        started = timezone.now() - timedelta(minutes=3, seconds=20)
+        timing.team_interval_started_at = started
+        timing.save(update_fields=['team_interval_started_at'])
+        timing.sessions.filter(session_id=session_id).update(
+            started_at=started, last_heartbeat_at=started,
+        )
+
+        with patch.dict('games.ops.analytics.events.GAME_KIND_BY_ID', {self.game.id: 'salad'}), \
+                patch('games.site.views.game.attempt.track_actor_task_change'):
+            response = self._post(
+                '/send_attempt/{}/'.format(self.task.pk),
+                {
+                    'game_id': self.game.pk,
+                    'anon_key': anon_key,
+                    'action': 'solve',
+                    'path': json.dumps(_path()),
+                    'correct_only': '1',
+                    'timing_session_id': session_id,
+                    'timing_unconfirmed_ms': '190000',
+                },
+            )
+
+        self.assertEqual(response.json()['status'], 'ok')
+        self.assertTrue(response.json()['word_salad_correct'])
+        timing.refresh_from_db()
+        self.assertEqual(timing.status, DailySolveTiming.STATUS_COMPLETED)
+        self.assertEqual(timing.client_credited_ms, 190000)
+        self.assertGreaterEqual(timing.frozen_ms, 190000)
+
     def test_correct_only_saves_matching_word_salad_path(self):
         with patch('games.site.views.game.attempt.track_actor_task_change'):
             response = self._post(

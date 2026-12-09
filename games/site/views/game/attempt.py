@@ -5,6 +5,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from games.daily.timing import record_gameplay_activity
 from games.gameplay.attempts import check_attempt  # noqa: F401  (re-exported to older importers)
 from games.gameplay.client_checks import CLIENT_VERDICTS, audit_duplicate_verdict
 from games.gameplay.client_events import parse_client_event_id
@@ -95,6 +96,7 @@ def process_send_attempt(request, task_id):
     if isinstance(move, SaladSync):
         return _process_word_salad_sync_finds(request, ctx)
 
+    _revive_timer_lease(ctx, request.POST)
     outcome = submit_move(ctx, move, submitter_profile=submitter_profile(request), observer=request)
     if outcome.kind == 'replay_required':
         return dict(REPLAY_REQUIRED)
@@ -116,6 +118,26 @@ def process_send_attempt(request, task_id):
     if effects.analytics_events:
         result['analytics_events'] = effects.analytics_events
     return _move_response(request, result, outcome, move)
+
+
+def _revive_timer_lease(ctx, post):
+    """Let a move that names its page's timer session confirm that lease.
+
+    The Word Salad queue sends words found without the network later, maybe
+    from another page of the site. Its claim for the time the timer could not
+    confirm must reach the timer before the move: the last word completes the
+    game and freezes the time. The server bounds the claim (client_credit_ms).
+    """
+    session_id = post.get('timing_session_id')
+    if not session_id or ctx.replay_slot is not None:
+        return
+    record_gameplay_activity(
+        game=ctx.game,
+        task_group=ctx.task.task_group,
+        session_id=session_id,
+        claimed_ms=post.get('timing_unconfirmed_ms'),
+        **ctx.actor,
+    )
 
 
 def read_move(task, post):
