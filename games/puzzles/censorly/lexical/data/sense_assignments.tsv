@@ -1081,14 +1081,14 @@ lemma	senses	note
 сбой	sense:beat	
 сбойка	sense:beat	
 сбойный	sense:beat	
-убиваться	sense:beat	
-убиение	sense:beat	
-убиенный	sense:beat	
-убийственность	sense:beat	
-убийственный	sense:beat	
-убийство	sense:beat	
-убийца	sense:beat	
-убиться	sense:beat	
+убиваться	sense:review_killed	
+убиение	sense:review_killed	
+убиенный	sense:review_killed	
+убийственность	sense:review_killed	
+убийственный	sense:review_killed	
+убийство	sense:review_killed	
+убийца	sense:review_killed	Complaints #418-#434 (2026-12-09): killing (убийца, убийство) is not beating (избить).
+убиться	sense:review_killed	
 убоина	sense:beat	
 бия	sense:beat	
 сбивание	sense:beat	
@@ -5986,7 +5986,7 @@ lemma	senses	note
 возвращать	sense:giveback	
 возвращаться	sense:giveback	
 возвращение	sense:giveback	
-предание	sense:give|sense:tradition	
+предание	sense:tradition	Complaints #418-#434 (2026-12-09): предание (a legend) is not давать.
 гладиатор	sense:gladiator	
 гладиаторский	sense:gladiator	
 бесславие	sense:glory	
@@ -7378,13 +7378,13 @@ lemma	senses	note
 отсоединение	sense:join	
 отсоединить	sense:join	
 отсоединяться	sense:join	
-отмычка	sense:join_link	
-отмычный	sense:join_link	
+отмычка	sense:lock	
+отмычный	sense:lock	
 перемычка	sense:join_link	
-размыкивать	sense:join_link	
-размыкиваться	sense:join_link	
-размычка	sense:join_link	
-смычечный	sense:join_link	
+размыкивать	sense:lock	
+размыкиваться	sense:lock	
+размычка	sense:lock	
+смычечный	sense:bow_violin	
 смычка	sense:join_link	
 смычный	sense:join_link	
 смычок	sense:bow_violin	Sense audit 2026-11-25, single lemmas
@@ -7392,8 +7392,8 @@ lemma	senses	note
 сомкнутый	sense:join_link	
 сомкнуть	sense:join_link	
 сомкнуться	sense:join_link	
-умычка	sense:join_link	
-умычный	sense:join_link	
+умычка	sense:abduct	
+умычный	sense:abduct	
 прилучить	sense:joining	
 посуставный	sense:joint	
 сочлен	sense:joint	
@@ -7962,14 +7962,14 @@ lemma	senses	note
 замочек	sense:lock	
 замочник	sense:lock	
 замочный	sense:lock	
-мочечный	sense:lock	
-мочка	sense:lock	
-мочковатый	sense:lock	
-мочковый	sense:lock	
+мочечный	sense:lobe	
+мочка	sense:lobe	Complaints #418-#434 (2026-12-09): мочка уха (an ear lobe) and мочковатый корень are not замок.
+мочковатый	sense:lobe	
+мочковый	sense:lobe	
 отомкнуть	sense:lock	
 отомкнуться	sense:lock	
-подперемычный	sense:lock	
-примкнуть	sense:lock	
+подперемычный	sense:join_link	
+примкнуть	sense:join_link	
 разомкнуть	sense:lock	
 разомкнуться	sense:lock	
 упечатать	sense:lock_up	
@@ -9227,13 +9227,13 @@ lemma	senses	note
 оперироваться	sense:operation	
 возомнить	sense:opinion	Kuznetsova audit K1 (2026-11-17): doubt (сомневаться) is сомнение and мнение, not remembering (упоминать).
 мнение	sense:opinion	
-несомненный	sense:opinion	
+несомненный	sense:doubt	
 несомнительный	sense:opinion	
-сомневаться	sense:opinion	
-сомнение	sense:opinion	
-сомнительность	sense:opinion	
-сомнительный	sense:opinion	
-усомниться	sense:opinion	
+сомневаться	sense:doubt	
+сомнение	sense:doubt	Complaints #418-#434 (2026-12-09): doubt (сомнение, сомневаться) is not opinion (мнение).
+сомнительность	sense:doubt	
+сомнительный	sense:doubt	
+усомниться	sense:doubt	
 приспособленец	sense:opportunism	
 приспособленческий	sense:opportunism	
 приспособленчество	sense:opportunism	
@@ -10759,10 +10759,10 @@ lemma	senses	note
 запоминаться	sense:remember	
 запомнить	sense:remember	
 запомниться	sense:remember	
-мнительность	sense:remember	
-мнительный	sense:remember	
-мнить	sense:remember	
-мниться	sense:remember	
+мнительность	sense:opinion	
+мнительный	sense:opinion	
+мнить	sense:opinion	Complaints #418-#434 (2026-12-09): мнить (to fancy) is opinion, not memory.
+мниться	sense:opinion	
 напоминание	sense:remember	
 напоминать	sense:remember	
 напоминаться	sense:remember	
@@ -14829,56 +14829,56 @@ lemma	senses	note
 исколотый	sense:stab	
 исколоть	sense:stab	
 исколоться	sense:stab	
-колка	sense:stab	
+колка	sense:cleave	Complaints #418-#434 (2026-12-09): колоть дрова: splitting, chipping and schism (осколок, раскол, откол, колун) are not pricking (укол, колючий).
 колкий	sense:stab	
 колкость	sense:stab	
 колонуть	sense:stab	
-колотый	sense:stab	
-колоть	sense:stab	
+колотый	sense:stab|sense:cleave	
+колоть	sense:stab|sense:cleave	Complaints #418-#434 (2026-12-09): колоть and its prefixed verbs both prick and split (наколоть дров, сколоть лёд).
 колотье	sense:stab	
-колоться	sense:stab	
+колоться	sense:stab|sense:cleave	
 кольнуть	sense:stab	
 колючесть	sense:stab	
 колючий	sense:stab	
 колючка	sense:stab	
 колющий	sense:stab	
-надкалывать	sense:stab	
-надкалываться	sense:stab	
-надкол	sense:stab	
-надколоть	sense:stab	
-накалывать	sense:stab	
-накалываться	sense:stab	
+надкалывать	sense:cleave	
+надкалываться	sense:cleave	
+надкол	sense:cleave	
+надколоть	sense:cleave	
+накалывать	sense:stab|sense:cleave	
+накалываться	sense:stab|sense:cleave	
 наколка	sense:stab	
-наколоть	sense:stab	
+наколоть	sense:stab|sense:cleave	
 наколоться	sense:stab	
 наколыш	sense:stab	
-обкалывать	sense:stab	
-обкалываться	sense:stab	
-обколка	sense:stab	
-обколоть	sense:stab	
-околевать	sense:stab	
-околеть	sense:stab	
-осколок	sense:stab	
-осколочный	sense:stab	
-откалывать	sense:stab	
-откалываться	sense:stab	
-откол	sense:stab	
-отколка	sense:stab	
-отколоть	sense:stab	
-отколоться	sense:stab	
-перекалывать	sense:stab	
-перекалываться	sense:stab	
-переколеть	sense:stab	
-переколоть	sense:stab	
-переколоться	sense:stab	
+обкалывать	sense:stab|sense:cleave	
+обкалываться	sense:stab|sense:cleave	
+обколка	sense:cleave	
+обколоть	sense:stab|sense:cleave	
+околевать	sense:croak	Complaints #418-#434 (2026-12-09): околеть (an animal dies) is not колоть.
+околеть	sense:croak	
+осколок	sense:cleave	
+осколочный	sense:cleave	
+откалывать	sense:cleave	
+откалываться	sense:cleave	
+откол	sense:cleave	
+отколка	sense:cleave	
+отколоть	sense:cleave	
+отколоться	sense:cleave	
+перекалывать	sense:stab|sense:cleave	
+перекалываться	sense:stab|sense:cleave	
+переколеть	sense:croak	
+переколоть	sense:stab|sense:cleave	
+переколоться	sense:stab|sense:cleave	
 подкалывать	sense:stab	
 подкалываться	sense:stab	
 подколка	sense:stab	
 подколоть	sense:stab	
 покалывание	sense:stab	
 покалывать	sense:stab	
-поколеть	sense:stab	
-поколоть	sense:stab	
+поколеть	sense:croak	
+поколоть	sense:stab|sense:cleave	
 прикалывать	sense:stab	
 прикалываться	sense:stab	
 прикол	sense:stab	
@@ -14891,27 +14891,27 @@ lemma	senses	note
 прокол	sense:stab	
 проколка	sense:stab	
 проколоть	sense:stab	
-раскалывание	sense:stab	
-раскалывать	sense:stab	
-раскалываться	sense:stab	
-раскол	sense:stab	
-расколка	sense:stab	
-расколотый	sense:stab	
-расколоть	sense:stab	
-расколоться	sense:stab	
-раскольник	sense:stab	
-раскольница	sense:stab	
-раскольнический	sense:stab	
-раскольничество	sense:stab	
-раскольничий	sense:stab	
-скалывальщик	sense:stab	
-скалывать	sense:stab	
-скалываться	sense:stab	
-скол	sense:stab	
-сколка	sense:stab	
-сколок	sense:stab	
-сколоть	sense:stab	
-сколоться	sense:stab	
+раскалывание	sense:cleave	
+раскалывать	sense:cleave	
+раскалываться	sense:cleave	
+раскол	sense:cleave	
+расколка	sense:cleave	
+расколотый	sense:cleave	
+расколоть	sense:cleave	
+расколоться	sense:cleave	
+раскольник	sense:cleave	
+раскольница	sense:cleave	
+раскольнический	sense:cleave	
+раскольничество	sense:cleave	
+раскольничий	sense:cleave	
+скалывальщик	sense:cleave	
+скалывать	sense:stab|sense:cleave	
+скалываться	sense:stab|sense:cleave	
+скол	sense:cleave	
+сколка	sense:stab|sense:cleave	
+сколок	sense:cleave	
+сколоть	sense:stab|sense:cleave	
+сколоться	sense:stab|sense:cleave	
 укалывать	sense:stab	
 укалываться	sense:stab	
 укол	sense:stab	
@@ -14930,7 +14930,7 @@ lemma	senses	note
 заколка	sense:stake	
 кол	sense:stake	
 колок	sense:stake	
-колун	sense:stake	
+колун	sense:cleave	
 колышек	sense:stake	
 выстаивание	sense:stand	
 выстаивать	sense:stand	
@@ -17336,31 +17336,31 @@ lemma	senses	note
 странствование	sense:wander	
 странствователь	sense:wander	
 странствовать	sense:wander	
-замыкание	sense:wander_myk	
-замыкать	sense:wander_myk	
-замыкаться	sense:wander_myk	
+замыкание	sense:lock	Complaints #418-#434 (2026-12-09): замыкать, размыкать and отмычка lock and unlock like замкнуть.
+замыкать	sense:lock	
+замыкаться	sense:lock	
 мыканье	sense:wander_myk	
 мыкать	sense:wander_myk	
 мыкаться	sense:wander_myk	
 намыкаться	sense:wander_myk	
-отмыкать	sense:wander_myk	
-отмыкаться	sense:wander_myk	
+отмыкать	sense:lock	
+отмыкаться	sense:lock	
 помыкать	sense:wander_myk	
 помыкаться	sense:wander_myk	
 пресмыкательство	sense:grovel	Sense audit 2026-11-25: split from sense:wander_myk
 пресмыкаться	sense:grovel	Sense audit 2026-11-25: split from sense:wander_myk
 пресмыкающееся	sense:reptile	Sense audit 2026-11-25, single lemmas
 пресмыкающийся	sense:grovel	Sense audit 2026-11-25: split from sense:wander_myk
-примыкание	sense:wander_myk	
-примыкать	sense:wander_myk	
-размыкание	sense:wander_myk	
-размыкатель	sense:wander_myk	
-размыкать	sense:wander_myk	
-размыкаться	sense:wander_myk	
-смыкать	sense:wander_myk	
-смыкаться	sense:wander_myk	
-умыкание	sense:wander_myk	
-умыкать	sense:wander_myk	
+примыкание	sense:join_link	
+примыкать	sense:join_link	
+размыкание	sense:lock	
+размыкатель	sense:lock	
+размыкать	sense:lock	
+размыкаться	sense:lock	
+смыкать	sense:join_link	Complaints #418-#434 (2026-12-09): смыкать and примкнуть join like сомкнуть.
+смыкаться	sense:join_link	
+умыкание	sense:abduct	Complaints #418-#434 (2026-12-09): умыкнуть (to abduct) is neither мыкаться nor смычка.
+умыкать	sense:abduct	
 предупредительность	sense:warn	
 предупредительный	sense:warn	
 предупредить	sense:warn	
@@ -18394,3 +18394,16 @@ lemma	senses	note
 меньшевиствующий	sense:menshevik	
 меньшевистский	sense:menshevik	
 меньшевичка	sense:menshevik	
+коньки	sense:skate	Complaints #418-#434 (2026-12-09): коньки (skates) and конёк are not конь.
+конек	sense:skate	
+преломить	sense:refraction	Complaints #418-#434 (2026-12-09): преломление (refraction) is not ломать.
+преломиться	sense:refraction	
+преломление	sense:refraction	
+преломленный	sense:refraction	
+преломляемость	sense:refraction	
+преломлять	sense:refraction	
+преломляться	sense:refraction	
+врасплох	sense:unawares	Complaints #418-#434 (2026-12-09): врасплох (by surprise) is not плохой.
+выбираться	sense:review_make_way|sense:review_choice	Complaints #422-#423 (2026-12-09): imperfective -ся is also a passive (константа должна выбираться = be chosen); the perfective выбраться only moves.
+подбираться	sense:review_make_way|sense:review_taking	
+перебираться	sense:review_make_way|sense:review_taking	

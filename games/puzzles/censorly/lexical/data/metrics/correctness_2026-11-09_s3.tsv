@@ -197,7 +197,7 @@ guess	target	relation	group	word_group	label	note
 указывать	указанный	root	kuznetsova	common	OK	
 суд	судебный	root	kuznetsova	common	OK	
 разведка	сведение	root	kuznetsova	common	OK	
-разбитый	убийство	root	kuznetsova	common	OK	
+разбитый	убийство	root	kuznetsova	common	BAD	relabelled 2026-12-09: убийство is killing, разбитый beating (complaint #421)
 вожделеть	вожделенный	root	kuznetsova	common	OK	
 значение	значительный	root	kuznetsova	common	OK	
 прорастать	возрастать	root	kuznetsova	common	OK	

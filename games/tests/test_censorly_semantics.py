@@ -2778,6 +2778,62 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
                 self.assertEqual(explain(left, right), 'root')
                 self.assertEqual(explain(right, left), 'root')
 
+    def test_reported_mermaid_and_mirror_senses_are_split(self):
+        # Complaints 418-434 (Русалка, Зеркало).
+        for guess, target in (
+            ('сломать', 'преломления'),
+            ('укол', 'осколки'),
+            ('замок', 'мочку'),
+            ('плохой', 'врасплох'),
+            ('коньки', 'коня'),
+            ('забрать', 'забирались'),
+            ('забрать', 'забираются'),
+            ('убийца', 'избили'),
+            ('мнение', 'сомнение'),
+            ('предание', 'давала'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+
+        for left, right in (
+            ('ломать', 'преломление'),
+            ('колоть', 'околеть'),
+            ('замыкание', 'мыкаться'),
+            ('умыкать', 'смычка'),
+            ('конь', 'конёк'),
+            ('бить', 'убийство'),
+            ('помнить', 'мнительный'),
+            ('давать', 'предание'),
+            ('забрать', 'добраться'),
+        ):
+            with self.subTest(left=left, right=right):
+                self.assertFalse(opens(left, right))
+                self.assertFalse(opens(right, left))
+
+        for left, right in (
+            ('колоть', 'укол'),
+            ('колоть', 'осколок'),
+            ('раскол', 'осколок'),
+            ('замок', 'замыкание'),
+            ('сомкнуть', 'примыкать'),
+            ('мочка', 'мочковатый'),
+            ('убить', 'убийца'),
+            ('сомнение', 'несомненный'),
+            ('мнение', 'мнить'),
+            ('забраться', 'забираться'),
+            ('разбор', 'разобраться'),
+            ('удалой', 'разудалый'),
+            ('конь', 'конюшня'),
+            ('преломление', 'преломлять'),
+            ('ломать', 'перелом'),
+            ('плохой', 'оплошность'),
+        ):
+            with self.subTest(left=left, right=right):
+                self.assertEqual(explain(left, right), 'root')
+                self.assertEqual(explain(right, left), 'root')
+        # «выбираться» is also a passive of выбирать: константа должна выбираться.
+        self.assertEqual(explain('выбор', 'выбираться'), 'root')
+
         # Not split: промер is measuring, and «суда» in this article are ships.
         for guess, target in (
             ('измерениям', 'промера'),

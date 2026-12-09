@@ -1183,13 +1183,14 @@ class LexicalResolverTests(SimpleTestCase):
         self.assertFalse(gameplay_opens('дракон', 'драконовский'))
         self.assertTrue(gameplay_opens('драконовски', 'драконовский'))
 
-    def test_kuznetsova_audit_k1_doubt_is_opinion(self):
+    def test_kuznetsova_audit_k1_doubt_is_not_memory_or_opinion(self):
         def gameplay_opens(guess, target):
             return bool(matching_lemmas(tokenize_text(target), guess))
 
         self.assertFalse(gameplay_opens('сомневаться', 'упоминаться'))
         self.assertTrue(gameplay_opens('сомнение', 'сомневаться'))
-        self.assertTrue(gameplay_opens('мнение', 'сомнительный'))
+        # Relabelled 2026-12-09 (complaint #419): doubt is its own sense.
+        self.assertFalse(gameplay_opens('мнение', 'сомнительный'))
         self.assertTrue(gameplay_opens('помнить', 'упоминание'))
 
     def test_fallback_audit_e3_false_openings(self):

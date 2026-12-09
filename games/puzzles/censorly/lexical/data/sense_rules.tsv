@@ -215,7 +215,7 @@ family	pattern	sense	note
 вед¹|веж|вежд¹|вест|вещ¹	(?:вест|извест|оповест|повест|предвест|предвещ|уведом|возвест|возвещ|навещ|навест).*	sense:news	
 вед¹|веж|вежд¹|вест|вещ¹	(?:ведомств|ведомост|завед|подведом).*	sense:administration	
 вед¹|веж|вежд¹|вест|вещ¹	.*	sense:know	
-да¹|даж	удал(?:ь|ой|ость|ец)	sense:review_daring	удаль, удалой (daring) are not давать.
+да¹|даж	(?:раз|на)?удал.*	sense:review_daring	удаль, удалой (daring) are not давать.
 да¹|даж	(?:зада|незада|озада).*	sense:task	
 да¹|даж	(?:прода|продаж).*	sense:sell	
 да¹|даж	(?:дар|одар|подар|задар|надар|обдар|отдар|передар).*	sense:gift	
@@ -273,7 +273,8 @@ family	pattern	sense	note
 бер|бир|бор¹|бр¹	(?:собор|соборность|соборный|соборование|соборовать|собороваться|соборянин)	sense:review_church	
 бер|бир|бор¹|бр¹	(?:собр|сбир|сбор|собир).*	sense:review_assembly	
 бер|бир|бор¹|бр¹	забор.*	sense:review_fence	
-бер|бир|бор¹|бр¹	разбор.*	sense:review_analysis	
+бер|бир|бор¹|бр¹	(?:разбор|разбир|разобр|неразбер).*	sense:review_analysis	Complaints #422-#423 (2026-12-09): разобраться, разбирательство are sorting out, like разбор.
+бер|бир|бор¹|бр¹	(?:вз|взо|за|про|до|вы|пере|под|подо)(?:бира|бра)ться	sense:review_make_way	Complaints #422-#423 (2026-12-09): забраться, добраться, пробраться move oneself somewhere; they are not забрать.
 бер|бир|бор¹|бр¹	.*	sense:review_taking	
 пут²	(?:попутчик|попутчица|сопутник|сопутница|сопутный|сопутствовать|сопутствующий|спутник|спутница|спутничество)	sense:review_companion	A companion or satellite can accompany a journey, but is not the journey itself. Keep the companion derivatives together.
 пут²	.*	sense:review_travel_path	
