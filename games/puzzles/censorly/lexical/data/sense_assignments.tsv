@@ -15001,7 +15001,7 @@ lemma	senses	note
 устоять	sense:stand	
 устояться	sense:stand	
 стоя	sense:stand	
-паровой	sense:steam	Steam-related «паровой» is a homonym of «пара» meaning a pair.
+паровой	-	sense_coherence fourteenth pass (2026-12-09): паровой is пар (steam); with its own sense it opened nothing, and пара (a pair) does not reach the bare пар root.
 крутизна	sense:steep	
 крутой	sense:steep	
 крутость	sense:steep	
@@ -19609,3 +19609,35 @@ lemma	senses	note
 оселок	sense:whetstone	sense_coherence queue, thirteenth pass (2026-12-09): оселок (a whetstone) is not ось.
 костяника	sense:stone_bramble	sense_coherence queue, thirteenth pass (2026-12-09): костяника (stone bramble) is not кость.
 костяничный	sense:stone_bramble	
+опарыш	sense:maggot	sense_coherence queue, fourteenth pass (2026-12-09): опарыш (a maggot) is not пар.
+плошка	sense:small_bowl	sense_coherence queue, fourteenth pass (2026-12-09): плошка (a small bowl) is not сплошной.
+плошечка	sense:small_bowl	
+плошечный	sense:small_bowl	
+прок	sense:benefit	sense_coherence queue, fourteenth pass (2026-12-09): прок, впрок (use, for the future) are not прочий, прочь.
+впрок	sense:benefit	
+пыхтеть	sense:puff	sense_coherence queue, fourteenth pass (2026-12-09): пыхтеть, запыхаться (to puff, to get out of breath) are not вспышка.
+попыхтеть	sense:puff	
+пропыхтеть	sense:puff	
+пыхтение	sense:puff	
+запыхтеть	sense:puff	
+отпыхтеться	sense:puff	
+запыхаться	sense:puff	
+впопыхах	sense:puff	
+пышечка	sense:lush	sense_coherence queue, fourteenth pass (2026-12-09): пышный, пышка (lush, a bun) are not вспышка.
+пышка	sense:lush	
+пышность	sense:lush	
+пышный	sense:lush	
+свиристель	sense:waxwing	sense_coherence queue, fourteenth pass (2026-12-09): свиристель (a waxwing) is not свирель.
+свиристелка	sense:waxwing	
+свиристеть	sense:waxwing	
+свищевой	sense:fistula	sense_coherence queue, fourteenth pass (2026-12-09): свищ (a fistula) is not свист.
+свищ	sense:fistula	
+свищеватый	sense:fistula	
+семенить	sense:mince_steps	sense_coherence queue, fourteenth pass (2026-12-09): семенить (to mince along) is not семя.
+слепень	sense:horsefly	sense_coherence queue, fourteenth pass (2026-12-09): слепень (a horsefly) is not слепой.
+теша	sense:fish_belly	sense_coherence queue, fourteenth pass (2026-12-09): теша (fish belly) is not потеха.
+тешка	sense:fish_belly	
+удила	sense:bridle_bit	sense_coherence queue, fourteenth pass (2026-12-09): удила (a bridle bit) are not удочка.
+вычура	sense:ornate	sense_coherence queue, fourteenth pass (2026-12-09): вычурный (ornate) is not чураться.
+вычурность	sense:ornate	
+вычурный	sense:ornate	
