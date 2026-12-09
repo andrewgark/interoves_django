@@ -78,7 +78,7 @@ SINGLE_FAMILIES = DATA / 'sense_single_families.tsv'
 SINGLE_FAMILIES_COLUMNS = ('family', 'note')
 CUT_READINGS = DATA / 'sense_cut_readings.tsv'
 CUT_READINGS_COLUMNS = ('lemma', 'family', 'note')
-BIG_FAMILY_LEMMAS = 8
+BIG_FAMILY_LEMMAS = 6
 BIG_FAMILY_TOKENS = 100
 BARE = '-'
 
