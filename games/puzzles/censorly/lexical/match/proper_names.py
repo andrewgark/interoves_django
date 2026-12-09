@@ -915,6 +915,12 @@ PAIR_RELATIONS: tuple[tuple[str, str], ...] = (
     # Pymorphy guesses «Мооса» from «оса» and misses the surname Моос
     # (the Mohs hardness scale).
     ('моос', 'мооса'),
+    # Pymorphy does not know the surname Пропп (Vladimir Propp) and has no
+    # dictionary reading for any of its forms; link the singular paradigm.
+    ('пропп', 'проппа'),
+    ('пропп', 'проппу'),
+    ('пропп', 'проппом'),
+    ('пропп', 'проппе'),
     # Pymorphy has no nominative «Кир» (Cyrus): it parses «Кир» only as
     # genitive plural of «Кира». «Киром» does carry the lemma «кир».
     ('кир', 'киром'),

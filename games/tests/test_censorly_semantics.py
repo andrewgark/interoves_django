@@ -4019,6 +4019,7 @@ class ConfirmedSingleTokenRelationTests(SimpleTestCase):
 PRODUCTION_CONFIRMED_CENSORLY_CASES = (
     # Snapshot of the confirmed Censorly word reports from production.
     ('моос', 'Мооса', 'OPEN'),
+    ('пропп', 'Проппа', 'OPEN'),
     ('сказка', 'высказать', 'CLOSED'),
     ('имеются', 'занимался', 'CLOSED'),
     ('народ', 'рождественской', 'CLOSED'),
@@ -4083,6 +4084,15 @@ class NewConfirmedSingleTokenRelationTests(SimpleTestCase):
         self.assertIn('мооса', matching_lemmas(tokens, 'моос'))
         self.assertNotIn('мооса', matching_lemmas(tokens, 'оса'))
 
+    def test_propp_surname_opens_every_case_form(self):
+        from games.puzzles.censorly.lexical.match import matching_lemmas
+        from games.puzzles.censorly.text.tokenize import tokenize_text
+
+        tokens = tokenize_text('По Проппу, у Проппа, с Проппом, о Проппе.')
+        self.assertEqual({'проппа', 'пропп'}, matching_lemmas(tokens, 'пропп'))
+        self.assertEqual({'проппа', 'пропп'}, matching_lemmas(tokens, 'проппом'))
+        self.assertFalse(matching_lemmas(tokens, 'проп'))
+
     def test_substantivized_pltm_nouns_share_adjective_root(self):
         from games.puzzles.censorly.lexical.match import matching_lemmas
         from games.puzzles.censorly.text.tokenize import tokenize_text
@@ -4145,7 +4155,7 @@ class NewConfirmedSingleTokenRelationTests(SimpleTestCase):
     def test_confirmed_proper_pairs_are_bidirectional(self):
         from games.puzzles.censorly.lexical.match.proper_names import PAIR_RELATIONS
 
-        self.assertEqual(len(PAIR_RELATIONS), 640)
+        self.assertEqual(len(PAIR_RELATIONS), 644)
         def article(word):
             # Names are capitalized in article text; a lowercase word is not a name.
             return word[:1].upper() + word[1:]
