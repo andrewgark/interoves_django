@@ -153,7 +153,7 @@ guess	target	relation	group	word_group	label	note
 озерный	озеро	root	kuznetsova	common	OK	
 доделываться	деятельность	root	kuznetsova	common	OK	
 превышать	высокий	root	kuznetsova	common	OK	
-подавлять	давление	root	kuznetsova	common	OK	
+подавлять	давление	root	kuznetsova	common	BAD	big-family review 2026-12-09: подавлять (to suppress) is split from давление (pressure)
 высота	высокий	root	kuznetsova	common	OK	
 всматривание	смотреть	root	kuznetsova	common	OK	
 ламповщица	лампа	root	kuznetsova	common	OK	

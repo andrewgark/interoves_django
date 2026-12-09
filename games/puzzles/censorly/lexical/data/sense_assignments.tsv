@@ -4722,7 +4722,6 @@ lemma	senses	note
 спиться	sense:drunk	
 пьянство	sense:drunk	
 пьянить	sense:drunk	
-уточка	sense:duck	
 поединок	sense:duel	
 помет	sense:dung_mark	
 пометный	sense:dung_mark	
@@ -5523,7 +5522,7 @@ lemma	senses	note
 топотня	sense:stomp	
 утаптывать	sense:stomp	
 утаптываться	sense:stomp	
-утопать	sense:flood_drown	
+утопать	sense:review_sinking	multi-family check (2026-12-09): утопать is sinking like утонуть, not stomping.
 утопывать	sense:stomp	
 утопываться	sense:stomp	
 обтекание	sense:flow	
@@ -8226,7 +8225,6 @@ lemma	senses	note
 соложение	sense:malt	
 соложеный	sense:malt	
 солощий	sense:malt	
-манный	sense:manna	
 образ	sense:manner	A confirmed report: изображались must not open «образом» (таким образом), so образ stays manner only.
 особняк	sense:mansion	
 особнячок	sense:mansion	
@@ -9133,7 +9131,6 @@ lemma	senses	note
 раззадорить	sense:nonsense	
 раззадориться	sense:nonsense	
 замет	sense:note	
-заметка	sense:note	
 приметка	sense:note	
 приметочный	sense:note	
 насадка	sense:nozzle	
@@ -13770,7 +13767,7 @@ lemma	senses	note
 зрелище	sense:see	
 зрелищный	sense:see	
 зрение	sense:see	
-зреть	sense:see	
+зреть	sense:see|sense:ripen	multi-family check (2026-12-09): зреть is both to see (зрение) and to ripen (созреть).
 зримый	sense:see	
 зритель	sense:see	
 зрительница	sense:see	
@@ -13977,7 +13974,6 @@ lemma	senses	note
 участие	sense:share	
 участник	sense:share	
 участница	sense:share	
-долевой	sense:share_adj	
 исполовник	sense:sharecropping	Working land «исполу», for half of the harvest.
 исполовничать	sense:sharecropping	
 исполовничество	sense:sharecropping	
@@ -18945,3 +18941,154 @@ lemma	senses	note
 раскрепощать	sense:review_fortress_serfdom	
 раскрепощаться	sense:review_fortress_serfdom	
 раскрепощение	sense:review_fortress_serfdom	
+учредилка	sense:institution	big-family review (2026-12-09): учреждение, учредить (to found an institution) are not очередь.
+учредиловец	sense:institution	
+учредиловка	sense:institution	
+учредиловский	sense:institution	
+учредитель	sense:institution	
+учредительница	sense:institution	
+учредительный	sense:institution	
+учредительский	sense:institution	
+учредительство	sense:institution	
+учредить	sense:institution	
+учредиться	sense:institution	
+учреждать	sense:institution	
+учреждаться	sense:institution	
+учреждение	sense:institution	
+учрежденский	sense:institution	
+учрежденческий	sense:institution	
+учрежденьице	sense:institution	
+вынудить	sense:compel	big-family review (2026-12-09): вынудить, принуждение (to compel) are not нужно (needed).
+вынуждать	sense:compel	
+вынуждаться	sense:compel	
+вынуждение	sense:compel	
+вынужденный	sense:compel	
+понудительный	sense:compel	
+понудить	sense:compel	
+понуждать	sense:compel	
+понуждение	sense:compel	
+принудиловка	sense:compel	
+принудительность	sense:compel	
+принудительный	sense:compel	
+принудить	sense:compel	
+принуждать	sense:compel	
+принуждаться	sense:compel	
+принуждение	sense:compel	
+принужденность	sense:compel	
+принужденный	sense:compel	
+нуда	sense:tedious	big-family review (2026-12-09): нудный (tedious) is not нужно.
+нудить	sense:tedious	
+нудность	sense:tedious	
+нудный	sense:tedious	
+дворец	sense:palace	big-family review (2026-12-09): дворец, придворный (a palace, the court) are not двор (a yard).
+дворцовый	sense:palace	
+придворный	sense:palace	
+придворок	sense:palace	
+дворецкий	sense:palace	
+дворянин	sense:nobility	big-family review (2026-12-09): дворянин (a nobleman) is not двор.
+дворянка	sense:nobility	
+дворяночка	sense:nobility	
+дворянский	sense:nobility	
+дворянство	sense:nobility	
+дворянчик	sense:nobility	
+выдворение	sense:expel	big-family review (2026-12-09): выдворить (to expel) is not двор.
+выдворить	sense:expel	
+выдвориться	sense:expel	
+выдворять	sense:expel	
+выдворяться	sense:expel	
+водворение	sense:install_settle	big-family review (2026-12-09): водворить (to install, to settle) is not двор.
+водворитель	sense:install_settle	
+водворительница	sense:install_settle	
+водворить	sense:install_settle	
+водвориться	sense:install_settle	
+водворять	sense:install_settle	
+водворяться	sense:install_settle	
+дворняга	sense:mongrel	big-family review (2026-12-09): дворняга (a mongrel) is not двор.
+дворняжка	sense:mongrel	
+подавить	sense:suppress	big-family review (2026-12-09): подавить, подавление (to suppress) are not давление (pressure).
+подавление	sense:suppress	
+подавленность	sense:suppress	
+подавленный	sense:suppress	
+подавлять	sense:suppress	
+подавляющий	sense:suppress	
+подавиться	sense:choke	big-family review (2026-12-09): подавиться (to choke) is not давить.
+удавить	sense:strangle	big-family review (2026-12-09): удавить, удавка (to strangle) are not давить.
+удавиться	sense:strangle	
+удавка	sense:strangle	
+удавление	sense:strangle	
+удавленник	sense:strangle	
+удав	sense:boa	big-family review (2026-12-09): удав (a boa) is not давить.
+удавовые	sense:boa	
+командирование	sense:business_trip	big-family review (2026-12-09): командировка (a business trip) is not команда.
+командированный	sense:business_trip	
+командировать	sense:business_trip	
+командироваться	sense:business_trip	
+командировка	sense:business_trip	
+командировочный	sense:business_trip	
+откомандирование	sense:business_trip	
+откомандировать	sense:business_trip	
+откомандировывать	sense:business_trip	
+откомандировываться	sense:business_trip	
+прикомандирование	sense:business_trip	
+прикомандировать	sense:business_trip	
+прикомандироваться	sense:business_trip	
+прикомандировывать	sense:business_trip	
+прикомандировываться	sense:business_trip	
+раскомандировать	sense:business_trip	
+раскомандировка	sense:business_trip	
+раскомандировочный	sense:business_trip	
+избегать	sense:avoid	big-family review (2026-12-09): избежать, неизбежный (to avoid, inevitable) are not бежать.
+избегнуть	sense:avoid	
+избежание	sense:avoid	
+избежать	sense:avoid	
+неизбежность	sense:avoid	
+неизбежный	sense:avoid	
+прибегнуть	sense:resort	big-family review (2026-12-09): прибегнуть, прибежище (to resort, a refuge) are not бежать.
+прибежище	sense:resort	
+искупитель	sense:atonement	big-family review (2026-12-09): искупить, искупление (to atone) are not купить.
+искупительный	sense:atonement	
+искупить	sense:atonement	
+искупиться	sense:atonement	
+искупление	sense:atonement	
+леденец	sense:candy	big-family review (2026-12-09): леденец (a lollipop) is not лед.
+леденцовый	sense:candy	
+леденчик	sense:candy	
+леденечный	sense:candy	
+лучина	sense:splinter	big-family review (2026-12-09): лучина (a splinter) is not луч.
+лучинка	sense:splinter	
+лучинный	sense:splinter	
+лучинушка	sense:splinter	
+игристый	sense:sparkling	big-family review (2026-12-09): игристый (sparkling) is not игра.
+градина	sense:hail	multi-family check (2026-12-09): градина is hail like град; without the sense it no longer opened град.
+градинка	sense:hail	
+градовой	sense:hail	
+градом	sense:hail	
+вызревание	sense:ripen	multi-family check (2026-12-09): созреть, зрелый (to ripen) keep one sense, so зреть can read both see and ripen.
+вызревать	sense:ripen	
+вызреть	sense:ripen	
+дозревание	sense:ripen	
+дозревать	sense:ripen	
+дозрелый	sense:ripen	
+дозреть	sense:ripen	
+зрелость	sense:ripen	
+зрелый	sense:ripen	
+зрельник	sense:ripen	
+зрельня	sense:ripen	
+назревание	sense:ripen	
+назревать	sense:ripen	
+назреть	sense:ripen	
+перезревать	sense:ripen	
+перезрелка	sense:ripen	
+перезрелость	sense:ripen	
+перезрелый	sense:ripen	
+перезреть	sense:ripen	
+созревание	sense:ripen	
+созревать	sense:ripen	
+созрелый	sense:ripen	
+созреть	sense:ripen	
+незрелый	sense:ripen	
+недозрелый	sense:ripen	
+заметка	-	multi-family check (2026-12-09): its root is set in reviewed_derived_roots.tsv.
+долевой	-	multi-family check (2026-12-09): its root is set in reviewed_derived_roots.tsv.
+манный	-	multi-family check (2026-12-09): its root is set in reviewed_derived_roots.tsv.
+уточка	-	multi-family check (2026-12-09): its root is set in reviewed_derived_roots.tsv.

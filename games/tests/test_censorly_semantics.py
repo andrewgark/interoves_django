@@ -1088,7 +1088,6 @@ class SemanticsTests(SimpleTestCase):
     def test_sweep_family_has_clear_lexicalized_splits(self):
         clusters = {
             'сметана': 'sense:dairy',
-            'заметка': 'sense:note',
             'разметка': 'sense:marking',
             'опрометчивый': 'sense:reckless',
         }
@@ -1097,10 +1096,13 @@ class SemanticsTests(SimpleTestCase):
                 self.assertTrue(_has_sense_structure(word, root))
                 self.assertFalse(opens(word, 'метнул'))
                 self.assertFalse(opens('метнул', word))
+        # заметка leaves the sweep family for the notice one (reviewed_derived_roots.tsv).
+        self.assertFalse(opens('заметка', 'метнул'))
+        self.assertFalse(opens('метнул', 'заметка'))
+        self.assertTrue(opens('заметка', 'заметить'))
 
     def test_sweep_family_remaining_lexicalized_clusters_are_separate(self):
         clusters = {
-            'заметка': 'sense:note',
             'приметка': 'sense:note',
             'наметка': 'sense:sewing_baste',
             'сметка': 'sense:sewing_baste',
@@ -2275,9 +2277,12 @@ class SemanticsTests(SimpleTestCase):
             'серед|сред', 'дл|дол²', 'удар', 'рав|ров²', 'верх|верш¹',
             'гад²|гаж', 'тр¹', 'след|слеж',
         }
+        # A lemma whose root reviewed_derived_roots.tsv sets has left its family.
+        from games.puzzles.censorly.lexical.reviewed import DERIVED_ROOTS
+
         missing = []
         for lemma, _root, family in KUZNETSOVA.rows():
-            if family in wanted and lemma not in SENSES:
+            if family in wanted and lemma not in SENSES and lemma not in DERIVED_ROOTS.data:
                 missing.append(f'{family}:{lemma}')
         self.assertEqual(missing, [])
 
@@ -2998,6 +3003,27 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('рубль', 'рубленый'),
             ('целый', 'бесцельный'),
             ('топать', 'топ'),
+            ('очередь', 'учреждение'),
+            ('нужно', 'вынудить'),
+            ('нужно', 'нудный'),
+            ('двор', 'дворец'),
+            ('двор', 'дворянин'),
+            ('двор', 'выдворить'),
+            ('давление', 'подавить'),
+            ('давить', 'удавка'),
+            ('команда', 'командировка'),
+            ('бежать', 'избежать'),
+            ('купить', 'искупление'),
+            ('лед', 'леденец'),
+            ('луч', 'лучина'),
+            ('игра', 'игристый'),
+            ('город', 'град'),
+            ('зрение', 'созреть'),
+            ('заметать', 'заметка'),
+            ('длина', 'долевой'),
+            ('обман', 'манный'),
+            ('течь', 'уточка'),
+            ('топать', 'утопать'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertFalse(opens(left, right))
@@ -3072,6 +3098,20 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('рубить', 'рубленый'),
             ('цель', 'бесцельный'),
             ('топать', 'топнуть'),
+            ('учредить', 'учредитель'),
+            ('принуждение', 'вынудить'),
+            ('двор', 'дворник'),
+            ('давить', 'давление'),
+            ('бежать', 'побег'),
+            ('купить', 'покупка'),
+            ('град', 'градина'),
+            ('зреть', 'созреть'),
+            ('зреть', 'зрение'),
+            ('заметить', 'заметка'),
+            ('доля', 'долевой'),
+            ('манка', 'манный'),
+            ('утка', 'уточка'),
+            ('утонуть', 'утопать'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertEqual(explain(left, right), 'root')

@@ -35,6 +35,22 @@ component sharing a lemma with a reviewed row of its cluster is skipped;
 ``--all`` shows it again. A split component leaves the cluster, so it
 needs no row. Runtime never reads that file.
 
+Two checks keep families from being skipped (``--checks`` lists what they
+find; ``test_censorly_lexical`` requires both lists to be empty):
+
+big unsplit families
+    a Kuznetsova family of at least ``BIG_FAMILY_LEMMAS`` lemmas and
+    ``BIG_FAMILY_TOKENS`` corpus tokens with no sense on any lemma. Split it,
+    or record it as one meaning in ``sense_single_families.tsv``
+    (``family note``).
+cut readings
+    a sense reaches every family of its lemma. When the dictionary files a
+    lemma under two families and no other lemma of one of them shares the
+    sense, that reading opens none of its relatives (выкупать with
+    ``sense:bathe`` lost купить; градина lost град). Give the relatives the
+    sense, leave the lemma bare, add a second reading, or record the cut as
+    intended in ``sense_cut_readings.tsv`` (``lemma family note``).
+
 Usage::
 
     ../venv/interoves_django/bin/python -m \\
@@ -58,6 +74,12 @@ import django
 DATA = Path(__file__).resolve().parents[3] / 'lexical' / 'data'
 REVIEWED = DATA / 'sense_coherence_reviewed.tsv'
 REVIEWED_COLUMNS = ('family', 'sense', 'lemmas', 'verdict', 'note')
+SINGLE_FAMILIES = DATA / 'sense_single_families.tsv'
+SINGLE_FAMILIES_COLUMNS = ('family', 'note')
+CUT_READINGS = DATA / 'sense_cut_readings.tsv'
+CUT_READINGS_COLUMNS = ('lemma', 'family', 'note')
+BIG_FAMILY_LEMMAS = 20
+BIG_FAMILY_TOKENS = 1000
 BARE = '-'
 
 
@@ -171,6 +193,77 @@ def clusters() -> dict[tuple[str, str], set[str]]:
     return found
 
 
+def _read_table(path: Path, columns: tuple[str, ...]) -> list[dict[str, str]]:
+    with open(path, encoding='utf-8', newline='') as stream:
+        reader = csv.DictReader(stream, delimiter='\t')
+        if tuple(reader.fieldnames or ()) != columns:
+            raise RuntimeError(f'{path.name}: expected columns {columns}')
+        return list(reader)
+
+
+def load_single_families() -> dict[str, str]:
+    """family → note from ``sense_single_families.tsv``."""
+    return {row['family']: row['note'] for row in _read_table(SINGLE_FAMILIES, SINGLE_FAMILIES_COLUMNS)}
+
+
+def load_cut_readings() -> dict[tuple[str, str], str]:
+    """(lemma, family) → note from ``sense_cut_readings.tsv``."""
+    return {
+        (row['lemma'], row['family']): row['note']
+        for row in _read_table(CUT_READINGS, CUT_READINGS_COLUMNS)
+    }
+
+
+def sensed_families() -> set[str]:
+    return {family for family, sense in clusters() if sense != BARE}
+
+
+def big_unsplit_families(freq=None) -> dict[str, tuple[int, int]]:
+    """family → (lemmas, corpus tokens) for big families with no sense at all."""
+    freq = _frequencies() if freq is None else freq
+    members: dict[str, set[str]] = defaultdict(set)
+    for (family, _sense), lemmas in clusters().items():
+        members[family] |= lemmas
+    sensed = sensed_families()
+    found = {}
+    for family, lemmas in members.items():
+        tokens = sum(freq.get(w, 0) for w in lemmas)
+        if family not in sensed and len(lemmas) >= BIG_FAMILY_LEMMAS and tokens >= BIG_FAMILY_TOKENS:
+            found[family] = (len(lemmas), tokens)
+    return found
+
+
+def cut_readings() -> dict[tuple[str, str], str]:
+    """(lemma, family) → the lemma's senses, for readings no family relative shares.
+
+    Only senses that take the dictionary family as their root count: a
+    ``sense_roots.tsv`` sense and a lemma with an explicit
+    ``semantic_roots.tsv`` identity do not reach the families.
+    """
+    from games.puzzles.censorly.lexical.reviewed import SENSE_ROOTS
+    from games.puzzles.censorly.lexical.splits import ASSIGNMENTS, SEMANTIC_ROOT_ASSIGNMENTS
+
+    found = clusters()
+    families: dict[str, set[str]] = defaultdict(set)
+    members: dict[str, set[str]] = defaultdict(set)
+    for (family, _sense), lemmas in found.items():
+        members[family] |= lemmas
+        for lemma in lemmas:
+            families[lemma].add(family)
+    rooted = SENSE_ROOTS.data
+    cut = {}
+    for lemma, senses in ASSIGNMENTS.items():
+        if len(families.get(lemma, ())) < 2 or lemma in SEMANTIC_ROOT_ASSIGNMENTS:
+            continue
+        own = [s for s in senses if s.startswith('sense:') and s not in rooted]
+        if not own:
+            continue
+        for family in families[lemma]:
+            if members[family] - {lemma} and all(found[(family, s)] == {lemma} for s in own):
+                cut[(lemma, family)] = '|'.join(own)
+    return cut
+
+
 def audit(*, min_freq: int, show_all: bool, families=(), senses=()) -> list[Candidate]:
     freq, related, homonyms = _frequencies(), _related(), _homonym_lemmas()
     reviewed = {} if show_all else load_reviewed()
@@ -238,7 +331,19 @@ def main(argv=None) -> None:
     parser.add_argument('--sense', action='append', default=[], help=f'only these senses ({BARE} for bare lemmas)')
     parser.add_argument('--all', action='store_true', help='include reviewed components')
     parser.add_argument('--out', type=Path, help='TSV with one row per candidate')
+    parser.add_argument('--checks', action='store_true', help='list unreviewed big unsplit families and cut readings')
     args = parser.parse_args(argv)
+
+    if args.checks:
+        single = load_single_families()
+        for family, (lemmas, tokens) in sorted(big_unsplit_families().items(), key=lambda kv: -kv[1][1]):
+            if family not in single:
+                print(f'big unsplit\t{family}\t{lemmas} lemmas\t{tokens} tokens')
+        reviewed_cuts = load_cut_readings()
+        for (lemma, family), senses in sorted(cut_readings().items()):
+            if (lemma, family) not in reviewed_cuts:
+                print(f'cut reading\t{lemma}\t{family}\t{senses}')
+        return
 
     senses = {s if s == BARE or s.startswith('sense:') else f'sense:{s}' for s in args.sense}
     found = audit(min_freq=args.min_freq, show_all=args.all, families=set(args.family), senses=senses)

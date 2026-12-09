@@ -1756,3 +1756,51 @@ class SenseCoherenceTests(SimpleTestCase):
         reviewed = load_reviewed()
         self.assertTrue(reviewed)
         self.assertTrue(all(key[1] == '-' or key[1].startswith(('sense:', 'root:')) for key in reviewed))
+
+    def test_big_families_are_split_or_reviewed_as_one_meaning(self):
+        from games.puzzles.censorly.offline.tools.review import sense_coherence
+
+        single = sense_coherence.load_single_families()
+        found = set(sense_coherence.big_unsplit_families()) - set(single)
+        self.assertFalse(
+            sorted(found),
+            'big families with no sense: split them or add them to sense_single_families.tsv '
+            '(sense_coherence --checks)',
+        )
+        stale = set(single) & sense_coherence.sensed_families()
+        self.assertFalse(sorted(stale), 'sense_single_families.tsv names a family that is split now')
+        unknown = set(single) - {family for family, _sense in sense_coherence.clusters()}
+        self.assertFalse(sorted(unknown), 'sense_single_families.tsv names an unknown family')
+
+    def test_cut_readings_are_reviewed(self):
+        from games.puzzles.censorly.offline.tools.review import sense_coherence
+
+        found = set(sense_coherence.cut_readings())
+        listed = set(sense_coherence.load_cut_readings())
+        self.assertFalse(
+            sorted(found - listed),
+            'a sense cuts these lemmas off the other family they are filed under: share the sense, '
+            'pick one family in reviewed_derived_roots.tsv, or add them to sense_cut_readings.tsv '
+            '(sense_coherence --checks)',
+        )
+        self.assertFalse(sorted(listed - found), 'sense_cut_readings.tsv lists a reading that is no longer cut')
+
+    def test_cut_reading_needs_a_family_relative_with_the_sense(self):
+        from unittest import mock
+
+        from games.puzzles.censorly.offline.tools.review import sense_coherence
+
+        found = {
+            ('купа', 'sense:bathe'): {'купаться', 'выкупать'},
+            ('куп', sense_coherence.BARE): {'купить'},
+            ('куп', 'sense:bathe'): {'выкупать'},
+            ('ут', 'sense:duck'): {'утка', 'уточка'},
+            ('теч', 'sense:duck'): {'уточка'},
+        }
+        assignments = {'купаться': ('sense:bathe',), 'выкупать': ('sense:bathe',), 'утка': ('sense:duck',),
+                       'уточка': ('sense:duck',)}
+        with mock.patch.object(sense_coherence, 'clusters', return_value=found), \
+                mock.patch('games.puzzles.censorly.lexical.splits.ASSIGNMENTS', assignments):
+            cut = sense_coherence.cut_readings()
+        # выкупать lost купить; уточка has no relative under теч to lose.
+        self.assertEqual(cut, {('выкупать', 'куп'): 'sense:bathe'})

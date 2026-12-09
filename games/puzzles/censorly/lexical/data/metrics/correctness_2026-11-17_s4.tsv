@@ -216,7 +216,7 @@ guess	target	relation	group	word_group	label	note
 обоснование	основание	root	kuznetsova	common	OK	
 культурный	культура	root	kuznetsova	common	OK	
 римский	римлянин	root	kuznetsova	common	OK	
-бежать	избежать	root	kuznetsova	common	OK	
+бежать	избежать	root	kuznetsova	common	BAD	big-family review 2026-12-09: избежать (to avoid) is split from бежать (to run)
 осуждать	суд	root	kuznetsova	common	OK	
 американский	американец	root	kuznetsova	common	OK	
 полностью	полный	root	kuznetsova	common	OK	
