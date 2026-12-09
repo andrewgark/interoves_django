@@ -155,7 +155,7 @@ class CognateGoldTests(SimpleTestCase):
         self.assertTrue(opens('конец', 'кончать'))
         self.assertTrue(opens('нога', 'ножка'))
         self.assertTrue(opens('пять', 'пятый'))
-        self.assertTrue(opens('новый', 'вновь'))
+        self.assertTrue(opens('новый', 'обновить'))
         self.assertTrue(opens('мёд', 'медовый'))
         self.assertFalse(opens('вода', 'водить'))
         self.assertFalse(opens('вода', 'пчеловод'))

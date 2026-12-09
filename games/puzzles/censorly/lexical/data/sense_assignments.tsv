@@ -19092,3 +19092,21 @@ lemma	senses	note
 долевой	-	multi-family check (2026-12-09): its root is set in reviewed_derived_roots.tsv.
 манный	-	multi-family check (2026-12-09): its root is set in reviewed_derived_roots.tsv.
 уточка	-	multi-family check (2026-12-09): its root is set in reviewed_derived_roots.tsv.
+снова	sense:again	complaints #436-#437 (2026-12-09): снова, вновь, заново (again) are not новый, новость.
+вновь	sense:again	
+заново	sense:again	
+наново	sense:again	
+сызнова	sense:again	
+неповторимость	sense:repeat	complaints #436-#437 (2026-12-09): повторить, повтор (to repeat) are not второй, вторник.
+неповторимый	sense:repeat	
+неповторяемый	sense:repeat	
+повтор	sense:repeat	
+повторение	sense:repeat	
+повторительный	sense:repeat	
+повторить	sense:repeat	
+повториться	sense:repeat	
+повторный	sense:repeat	
+повторяемость	sense:repeat	
+повторять	sense:repeat	
+повторяться	sense:repeat	
+вторить	sense:repeat	
