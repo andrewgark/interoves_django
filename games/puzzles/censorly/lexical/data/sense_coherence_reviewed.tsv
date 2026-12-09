@@ -527,3 +527,112 @@ family	sense	lemmas	verdict	note
 лаз|лез¹|лес²	sense:review_climbing	лестничный	keep	2026-12-09 sixth pass: same meaning
 лг|лж|лож²|лыг|лыж²	-	лжец	keep	2026-12-09 sixth pass: same meaning
 лик¹|лиц|лич	sense:review_presence	безналичный	keep	2026-12-09 sixth pass: same meaning
+маз	-	смазывать смазываться	keep	2026-12-09 seventh pass: same meaning
+молв	-	безмолвие безмолвный безмолвствовать	keep	2026-12-09 seventh pass: same meaning
+общ	sense:commune	сообща	keep	2026-12-09 seventh pass: same meaning
+прок|проч	sense:durable	упрочнение упрочнить	keep	2026-12-09 seventh pass: same meaning
+рог	-	ороговеть ороговение ороговелость ороговелый роговеть	keep	2026-12-09 seventh pass: same meaning
+род|рож²|рожд	sense:review_birth_origin	прирожденный	keep	2026-12-09 seventh pass: same meaning
+род|рож²|рожд	sense:review_relative	сродство	keep	2026-12-09 seventh pass: same meaning
+ряд|ряж¹	sense:order	распорядок	keep	2026-12-09 seventh pass: same meaning
+ста(j)|сто(j)	sense:halt	приостановка	keep	2026-12-09 seventh pass: same meaning
+сыр	-	сырец сырца	keep	2026-12-09 seventh pass: same meaning
+тул¹	-	втулка втулочный втулочка	keep	2026-12-09 seventh pass: same meaning
+тя|тяг|тяж|тяз	sense:pull	обтянутый обтягивать обтягиваться обтяжечный обтяжка обтяжчик обтяжчица обтянуть обтянуться	keep	2026-12-09 seventh pass: same meaning
+ч³|чес²|чет|чит|чт	-	зачитываться зачитывать	keep	2026-12-09 seventh pass: same meaning
+ч³|чес²|чет|чит|чт	root:read	считывать	keep	2026-12-09 seventh pass: same meaning
+ч¹|чин²	sense:conception	зачаточный	keep	2026-12-09 seventh pass: same meaning
+ба(j)¹	-	байка баять	keep	2026-12-09 seventh pass: same meaning
+би(j)|бо(j)¹|бь	sense:beat	прибой прибойный	keep	2026-12-09 seventh pass: same meaning
+важ²|важд|вед²|вес²|вод¹|вож¹|вожд	sense:derive	довестись	keep	2026-12-09 seventh pass: same meaning
+вер¹	sense:verify	выверить выверять выверка выверяться	keep	2026-12-09 seventh pass: same meaning
+верг|верж	sense:overthrow	повергнуть повергать повергаться повергнуться	keep	2026-12-09 seventh pass: same meaning
+веред|вред|вреж|врежд	sense:review_pest_or_neutralization	обезвредить обезвредиться	keep	2026-12-09 seventh pass: same meaning
+ган|гн|гон	sense:drive_away	выгонять выгоняться	keep	2026-12-09 seventh pass: same meaning
+гар|гор²	sense:burn	гарь гарный	keep	2026-12-09 seventh pass: same meaning
+гре	-	прогреваться	keep	2026-12-09 seventh pass: same meaning
+да¹|даж	sense:give	вдаваться	keep	2026-12-09 seventh pass: same meaning
+дам	-	дамский	keep	2026-12-09 seventh pass: same meaning
+де(j)|де	sense:review_finishing	отделаться отделываться	keep	2026-12-09 seventh pass: same meaning
+дох|дош	sense:breath	отдохнуть отдохновение	keep	2026-12-09 seventh pass: same meaning
+дьяк|дьяч	-	дьякон	keep	2026-12-09 seventh pass: same meaning
+жа¹|жим|жм|жом	sense:review_press	сжимаемость	keep	2026-12-09 seventh pass: same meaning
+жал¹	sense:pity	безжалостный безжалостность	keep	2026-12-09 seventh pass: same meaning
+игор|игр|ыгр	-	обыгрываться	keep	2026-12-09 seventh pass: same meaning
+кла|клад|клаж|клас	sense:lay	перекладина	keep	2026-12-09 seventh pass: same meaning
+мг|ми|миг	sense:blink	мигать мигом подмигнуть мигалка мигание мигнуть перемигиваться перемигнуться подмигивание подмигивать	keep	2026-12-09 seventh pass: same meaning
+меж|межд	sense:review_between	промежность меж между промеж	keep	2026-12-09 seventh pass: same meaning
+мк|мок²|моч³|мык|мыч²	sense:join_link	смыкаться	keep	2026-12-09 seventh pass: same meaning
+па¹|пад|паж|пас¹|пащ	sense:fall	падаль	keep	2026-12-09 seventh pass: same meaning
+пас²	sense:herd	выпас	keep	2026-12-09 seventh pass: same meaning
+перст|перч²	-	наперсток перст перстень наперсточный наперстянка перстенек	keep	2026-12-09 seventh pass: same meaning
+петел|петл	-	петлить	keep	2026-12-09 seventh pass: same meaning
+пояс	-	поясность	keep	2026-12-09 seventh pass: same meaning
+рек²|реч²|риц|рок|роч|рош²	sense:prophecy	предрекать	keep	2026-12-09 seventh pass: same meaning
+сад|саж|сажд|сед¹|сед|сес|сид|сиж¹|сяд	sense:seat_plant	подсад	keep	2026-12-09 seventh pass: same meaning
+сад|саж|сажд|сед¹|сед|сес|сид|сиж¹|сяд	sense:shrink_settle	усадка усадочный	keep	2026-12-09 seventh pass: same meaning
+сал²|сол¹	-	солончак солончаковый	keep	2026-12-09 seventh pass: same meaning
+свят|свяч|свящ	sense:dedicate_initiate	посвящаться	keep	2026-12-09 seventh pass: same meaning
+сматр|смотр	sense:review_inspection	досмотр досмотреть досматривать досмотрщик досмотрщица	keep	2026-12-09 seventh pass: same meaning
+тач¹|тек|теч|ток¹|точ¹	sense:drain	бессточный	keep	2026-12-09 seventh pass: same meaning
+тр¹	sense:three	троичный	keep	2026-12-09 seventh pass: same meaning
+тя|тяг|тяж|тяз	sense:heavy	тяж	keep	2026-12-09 seventh pass: same meaning
+тя|тяг|тяж|тяз	sense:pull	тягач	keep	2026-12-09 seventh pass: same meaning
+ум	sense:confusion	недоразумение	keep	2026-12-09 seventh pass: same meaning
+ч³|чес²|чет|чит|чт	sense:count	насчитать насчитаться	keep	2026-12-09 seventh pass: same meaning
+ч³|чес²|чет|чит|чт	sense:review_calculate	причитаться	keep	2026-12-09 seventh pass: same meaning
+числ	sense:review_enrollment	отчислить отчислиться	keep	2026-12-09 seventh pass: same meaning
+член	sense:segmentation	вычленение вычленить вычленять вычленяться	keep	2026-12-09 seventh pass: same meaning
+ч⁴	-	ничейный ничей	keep	2026-12-09 seventh pass: same meaning
+ближ|близ	sense:approximate	приближенно	keep	2026-12-09 seventh pass: same meaning
+важ⁴|вез|вож³|воз	-	перевозиться	keep	2026-12-09 seventh pass: same meaning
+век¹|веч¹	sense:century	извечный извечность	keep	2026-12-09 seventh pass: same meaning
+вел²|вл|вол¹	sense:review_will_freedom	невольник неволить невольница невольничий невольнический невольничество	keep	2026-12-09 seventh pass: same meaning
+верх|верш¹	sense:accomplish	свершиться	keep	2026-12-09 seventh pass: same meaning
+ворач|ворот¹|вороч|врат¹|вращ	sense:rotate	сворачивать сворачиваться	keep	2026-12-09 seventh pass: same meaning
+ган|гн|гон	sense:drive_away	отогнать	keep	2026-12-09 seventh pass: same meaning
+дн²|дон	-	днище	keep	2026-12-09 seventh pass: same meaning
+е¹|ед|ес²|я³|яд	sense:eat	заесть	keep	2026-12-09 seventh pass: same meaning
+жи	sense:cohabitation	уживаться ужиться уживчивость уживчивый	keep	2026-12-09 seventh pass: same meaning
+зар|зер|зир|зор|зр	sense:see	обозримый	keep	2026-12-09 seventh pass: same meaning
+зар|зер|зир|зор|зр	sense:supervise	беспризорник беспризорница беспризорность беспризорный	keep	2026-12-09 seventh pass: same meaning
+кащ|кост|кощ	sense:review_bone	костяк	keep	2026-12-09 seventh pass: same meaning
+крас¹|краш	sense:red	краснуха	keep	2026-12-09 seventh pass: same meaning
+лик¹|лиц|лич	sense:review_personal	безличный безличие безличность обезличение обезличенный обезличивание обезличивать обезличиваться обезличить обезличиться обезличка	keep	2026-12-09 seventh pass: same meaning
+ма⁴|ман¹	sense:deceive	обманка	keep	2026-12-09 seventh pass: same meaning
+молач|молот|молоч¹	sense:review_threshing	намолотить намолотиться	keep	2026-12-09 seventh pass: same meaning
+нз|низ²|нож¹|ноз	sense:pierce	вонзать вонзить вонзиться вонзаться	keep	2026-12-09 seventh pass: same meaning
+плюс|плюск|плющ²	-	плюска	keep	2026-12-09 seventh pass: same meaning
+полн	sense:fill	восполнить	keep	2026-12-09 seventh pass: same meaning
+пуск|пуст¹|пущ²	sense:emit	испустить	keep	2026-12-09 seventh pass: same meaning
+рек²|реч²|риц|рок|роч|рош²	sense:vice	порочить опорочить	keep	2026-12-09 seventh pass: same meaning
+рук|руч¹|руш¹	sense:review_officer_rank	подпоручик	keep	2026-12-09 seventh pass: same meaning
+сад|саж|сажд|сед¹|сед|сес|сид|сиж¹|сяд	sense:sit	восседать	keep	2026-12-09 seventh pass: same meaning
+сл²|стел|стил|стл|стол	sense:spread	выстлать	keep	2026-12-09 seventh pass: same meaning
+сум	-	сума	keep	2026-12-09 seventh pass: same meaning
+сын	-	пасынок пасынкование пасынковать	keep	2026-12-09 seventh pass: same meaning
+та(j)¹	-	потайной	keep	2026-12-09 seventh pass: same meaning
+талк|толк¹|толок|толоч¹|толч	sense:push	натолкнуться наталкиваться	keep	2026-12-09 seventh pass: same meaning
+тач¹|тек|теч|ток¹|точ¹	sense:flow	обтекать	keep	2026-12-09 seventh pass: same meaning
+черк	sense:review_essay	очерковый	keep	2026-12-09 seventh pass: same meaning
+чест|чещ	sense:honor	обесчестить обесчеститься	keep	2026-12-09 seventh pass: same meaning
+чин¹	sense:review_rank_order	чиновничий чиновничество чиновница чиновнический	keep	2026-12-09 seventh pass: same meaning
+числ	sense:review_accounting	начисляться	keep	2026-12-09 seventh pass: same meaning
+числ	sense:review_calculation	вычислитель	keep	2026-12-09 seventh pass: same meaning
+чу	sense:review_feeling	предчувствие предчувствовать предчувствоваться	keep	2026-12-09 seventh pass: same meaning
+бв|бы	sense:review_departure	отбывать	keep	2026-12-09 seventh pass: same meaning
+важ²|важд|вед²|вес²|вод¹|вож¹|вожд	sense:bring_under	подводиться	keep	2026-12-09 seventh pass: same meaning
+вал	sense:topple	повальный	keep	2026-12-09 seventh pass: same meaning
+вел²|вл|вол¹	sense:review_will_freedom	произвольность	keep	2026-12-09 seventh pass: same meaning
+ви|во(j)¹|вь	sense:winding	обвивать обвиваться обвить обвиться	keep	2026-12-09 seventh pass: same meaning
+вис	-	нависать навислый	keep	2026-12-09 seventh pass: same meaning
+воп	-	вопиять вопиющий	keep	2026-12-09 seventh pass: same meaning
+вяж|вяз²	sense:knitting	вяжущий	keep	2026-12-09 seventh pass: same meaning
+гаг	-	гага гагачий	keep	2026-12-09 seventh pass: same meaning
+гар|гор²	sense:burn	перегорать перегорание перегореть перегар перегарный перегорелый	keep	2026-12-09 seventh pass: same meaning
+глас|глаш|голос	sense:announce	глашатай	keep	2026-12-09 seventh pass: same meaning
+глат|глот|глощ	-	заглатывать заглатываться	keep	2026-12-09 seventh pass: same meaning
+гораж|город|горож|град¹|гражд	sense:garden	изгородь	keep	2026-12-09 seventh pass: same meaning
+ду	-	дульный дуло дульце	keep	2026-12-09 seventh pass: same meaning
+ду	-	сдувать	keep	2026-12-09 seventh pass: same meaning
+дуб	sense:review_oak	дубина	keep	2026-12-09 seventh pass: same meaning

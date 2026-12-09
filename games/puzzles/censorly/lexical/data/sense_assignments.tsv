@@ -6798,7 +6798,7 @@ lemma	senses	note
 дербенник	sense:hold	
 дербенниковые	sense:hold	
 дербина	sense:hold	
-дерен	sense:hold	
+дерен	sense:turf	sense_coherence queue (2026-12-09): дерен is дерн, not держать.
 держава	sense:hold	
 державка	sense:hold	
 державный	sense:hold	
@@ -17254,10 +17254,10 @@ lemma	senses	note
 омерзеть	sense:vile	
 омерзительность	sense:vile	
 омерзительный	sense:vile	
-промерзание	sense:vile	
-промерзать	sense:vile	
-промерзлый	sense:vile	
-промерзнуть	sense:vile	
+промерзание	sense:frost	sense_coherence queue (2026-12-09): промерзнуть (to freeze through) is frost, not мерзкий.
+промерзать	sense:frost	
+промерзлый	sense:frost	
+промерзнуть	sense:frost	
 изнасилование	sense:violence	
 изнасиловать	sense:violence	
 насилие	sense:violence	
@@ -17835,9 +17835,9 @@ lemma	senses	note
 бесцельность	sense:whole	
 бесцельный	sense:whole	
 нацело	sense:whole	
-нацеловаться	sense:whole	
-поцеловать	sense:whole	
-поцеловаться	sense:whole	
+нацеловаться	sense:kiss	sense_coherence queue (2026-12-09): поцеловать is kissing, not целый.
+поцеловать	sense:kiss	
+поцеловаться	sense:kiss	
 уцелеть	sense:whole	
 целизна	sense:whole	
 целик	sense:whole	
@@ -18821,3 +18821,33 @@ lemma	senses	note
 упрямство	sense:stubborn	
 упрямствовать	sense:stubborn	
 упрямый	sense:stubborn	
+лукавец	sense:sly	sense_coherence queue (2026-12-09): лукавый (sly) is not лук, лука (a bow, a bend).
+лукавинка	sense:sly	
+лукавить	sense:sly	
+лукавица	sense:sly	
+лукавость	sense:sly	
+лукавство	sense:sly	
+лукавый	sense:sly	
+слукавить	sense:sly	
+лукно	sense:basket	sense_coherence queue (2026-12-09): лукошко (a basket).
+лукошечко	sense:basket	
+лукошечный	sense:basket	
+лукошко	sense:basket	
+майка	sense:tshirt	sense_coherence queue (2026-12-09): майка (a T-shirt) is not май.
+ненастье	sense:bad_weather	sense_coherence queue (2026-12-09): ненастье (bad weather) is not наст (a snow crust).
+ненастный	sense:bad_weather	
+заненаститься	sense:bad_weather	
+курок	sense:trigger	sense_coherence queue (2026-12-09): курок (a trigger) is not курица.
+курковый	sense:trigger	
+лужицкий	sense:sorbian	sense_coherence queue (2026-12-09): лужицкий (Sorbian) is not луг.
+лужичанин	sense:sorbian	
+лужичанка	sense:sorbian	
+оральный	sense:oral	sense_coherence queue (2026-12-09): оральный (oral) is not орать.
+плюсна	sense:metatarsus	sense_coherence queue (2026-12-09): плюсна (the metatarsus) is not сплюснуть.
+плюсневой	sense:metatarsus	
+предплюсна	sense:metatarsus	
+предплюсневой	sense:metatarsus	
+гривна	sense:hryvnia	sense_coherence queue (2026-12-09): гривна, гривенник (coins) are not грива (a mane).
+гривенник	sense:hryvnia	
+гривенка	sense:hryvnia	
+гривенничек	sense:hryvnia	
