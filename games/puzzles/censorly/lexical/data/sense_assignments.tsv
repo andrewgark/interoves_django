@@ -8944,9 +8944,9 @@ lemma	senses	note
 взмутиться	sense:muddy	
 взмучивать	sense:muddy	
 взмучиваться	sense:muddy	
-возмущать	sense:unrest	sense_coherence queue (2026-12-09): возмущение, невозмутимый (indignation, imperturbable) are not мутный.
-возмущаться	sense:unrest	
-возмущение	sense:unrest	
+возмущать	sense:outrage	sense_coherence queue (2026-12-09): возмутить, возмущение (to outrage) are not смута (turmoil).
+возмущаться	sense:outrage	
+возмущение	sense:outrage	
 замутить	sense:muddy	
 замутиться	sense:muddy	
 замутнеть	sense:muddy	
@@ -8960,8 +8960,8 @@ lemma	senses	note
 мутовка	sense:muddy	
 мутовчатый	sense:muddy	
 намутить	sense:muddy	
-невозмутимость	sense:unrest	
-невозмутимый	sense:unrest	
+невозмутимость	sense:outrage	
+невозмутимый	sense:outrage	
 омут	sense:muddy	
 омутистый	sense:muddy	
 омуточек	sense:muddy	
@@ -17144,12 +17144,12 @@ lemma	senses	note
 сплочение	sense:unite	
 сплоченность	sense:unite	
 сплоченный	sense:unite	
-возмутитель	sense:unrest	
-возмутительница	sense:unrest	
-возмутительность	sense:unrest	
-возмутительный	sense:unrest	
-возмутить	sense:unrest	
-возмутиться	sense:unrest	
+возмутитель	sense:outrage	
+возмутительница	sense:outrage	
+возмутительность	sense:outrage	
+возмутительный	sense:outrage	
+возмутить	sense:outrage	
+возмутиться	sense:outrage	
 смута	sense:unrest	
 смутитель	sense:unrest	
 смутить	sense:embarrass	sense_coherence queue (2026-12-09): смутить, смущение (to embarrass) are neither мутный nor смута.
@@ -18804,3 +18804,20 @@ lemma	senses	note
 притворяться	sense:pretence	
 кустарный	sense:handicraft	sense_coherence queue (2026-12-09): кустарный (handicraft) is not куст.
 спица	sense:spoke	sense_coherence queue (2026-12-09): спица (a spoke, a knitting needle) is not спичка.
+посох	sense:staff	sense_coherence queue (2026-12-09): посох (a staff) is not соха (a plough).
+посошковый	sense:staff	
+посошок	sense:staff	
+ягодица	sense:buttock	sense_coherence queue (2026-12-09): ягодица (a buttock) is not ягода.
+ягодичный	sense:buttock	
+ботинок	sense:boot	sense_coherence queue (2026-12-09): ботинок (a boot) is not бот (a boat).
+ботиночек	sense:boot	
+ботиночный	sense:boot	
+заупрямиться	sense:stubborn	sense_coherence queue (2026-12-09): упрямый (stubborn) is not прямой.
+переупрямить	sense:stubborn	
+поупрямиться	sense:stubborn	
+упрямец	sense:stubborn	
+упрямиться	sense:stubborn	
+упрямица	sense:stubborn	
+упрямство	sense:stubborn	
+упрямствовать	sense:stubborn	
+упрямый	sense:stubborn	

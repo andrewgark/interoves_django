@@ -2956,6 +2956,11 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('спичка', 'спица'),
             ('мутный', 'возмущение'),
             ('смута', 'смущение'),
+            ('смута', 'возмущение'),
+            ('соха', 'посох'),
+            ('ягода', 'ягодица'),
+            ('бот', 'ботинок'),
+            ('прямой', 'упрямый'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertFalse(opens(left, right))
@@ -3013,6 +3018,9 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('возмутить', 'возмущение'),
             ('смутить', 'смущение'),
             ('борода', 'бородатый'),
+            ('смута', 'смутьян'),
+            ('упрямый', 'упрямство'),
+            ('прямой', 'выпрямить'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertEqual(explain(left, right), 'root')
