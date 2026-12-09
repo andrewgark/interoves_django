@@ -6794,7 +6794,7 @@ lemma	senses	note
 выдерживаться	sense:hold	
 выдержка	sense:hold	
 дер	sense:hold	
-дерба	sense:hold	
+дерба	sense:turf	
 дербенник	sense:hold	
 дербенниковые	sense:hold	
 дербина	sense:hold	
@@ -6808,12 +6808,12 @@ lemma	senses	note
 держатель	sense:hold	
 держать	sense:hold	
 держаться	sense:hold	
-дерн	sense:hold	
-дернина	sense:hold	
-дернистость	sense:hold	
-дернистый	sense:hold	
+дерн	sense:turf	sense_coherence queue (2026-12-09): дерн (turf) is not держать.
+дернина	sense:turf	
+дернистость	sense:turf	
+дернистый	sense:turf	
 дерноватый	sense:hold	
-дерновый	sense:hold	
+дерновый	sense:turf	
 дерть	sense:hold	
 дерьмо	sense:hold	
 дерюга	sense:hold	
@@ -8944,13 +8944,13 @@ lemma	senses	note
 взмутиться	sense:muddy	
 взмучивать	sense:muddy	
 взмучиваться	sense:muddy	
-возмущать	sense:muddy	
-возмущаться	sense:muddy	
-возмущение	sense:muddy	
+возмущать	sense:unrest	sense_coherence queue (2026-12-09): возмущение, невозмутимый (indignation, imperturbable) are not мутный.
+возмущаться	sense:unrest	
+возмущение	sense:unrest	
 замутить	sense:muddy	
 замутиться	sense:muddy	
 замутнеть	sense:muddy	
-засмущаться	sense:muddy	
+засмущаться	sense:embarrass	
 мутить	sense:muddy	
 мутиться	sense:muddy	
 мутнеть	sense:muddy	
@@ -8960,8 +8960,8 @@ lemma	senses	note
 мутовка	sense:muddy	
 мутовчатый	sense:muddy	
 намутить	sense:muddy	
-невозмутимость	sense:muddy	
-невозмутимый	sense:muddy	
+невозмутимость	sense:unrest	
+невозмутимый	sense:unrest	
 омут	sense:muddy	
 омутистый	sense:muddy	
 омуточек	sense:muddy	
@@ -8974,10 +8974,10 @@ lemma	senses	note
 помутнение	sense:muddy	
 помутнеть	sense:muddy	
 помутнить	sense:muddy	
-смущать	sense:muddy	
-смущаться	sense:muddy	
-смущение	sense:muddy	
-смущенный	sense:muddy	
+смущать	sense:embarrass	
+смущаться	sense:embarrass	
+смущение	sense:embarrass	
+смущенный	sense:embarrass	
 мутноватый	sense:muddy	
 множитель	sense:multiply	
 множительный	sense:multiply	
@@ -10073,9 +10073,9 @@ lemma	senses	note
 присутствовать	sense:presence	
 присутствующий	sense:presence	
 наседать	sense:press_on	
-притвор	sense:pretence	
+притвор	sense:review_closing	
 притвора	sense:pretence	
-притворить	sense:pretence	
+притворить	sense:review_closing	
 притворность	sense:pretence	
 притворный	sense:pretence	
 притворство	sense:pretence	
@@ -10083,7 +10083,7 @@ lemma	senses	note
 притворщик	sense:pretence	
 притворщица	sense:pretence	
 притворяла	sense:pretence	
-притворять	sense:pretence	
+притворять	sense:review_closing	
 острог	sense:prison	
 острога	sense:prison	
 острожек	sense:prison	
@@ -17152,8 +17152,8 @@ lemma	senses	note
 возмутиться	sense:unrest	
 смута	sense:unrest	
 смутитель	sense:unrest	
-смутить	sense:unrest	
-смутиться	sense:unrest	
+смутить	sense:embarrass	sense_coherence queue (2026-12-09): смутить, смущение (to embarrass) are neither мутный nor смута.
+смутиться	sense:embarrass	
 смутность	sense:unrest	
 смутный	sense:unrest	
 смутьян	sense:unrest	
@@ -18774,3 +18774,33 @@ lemma	senses	note
 обыденность	sense:mundane	
 обыденщина	sense:mundane	
 прочить	sense:destine	sense_coherence queue (2026-12-09): прочить (to destine) is not прочий.
+весло	sense:oar	sense_coherence queue (2026-12-09): весло (an oar) is not веселый.
+весельный	sense:oar	
+весельце	sense:oar	
+веслище	sense:oar	
+подвесельник	sense:oar	
+подвесельный	sense:oar	
+обаяние	sense:charm	sense_coherence queue (2026-12-09): обаяние (charm) is not басня.
+обаятельность	sense:charm	
+обаятельный	sense:charm	
+ноготь	sense:nail	sense_coherence queue (2026-12-09): ноготь (a nail) is not нога.
+ноготок	sense:nail	
+ноготки	sense:nail	
+ногтевой	sense:nail	
+ногтистый	sense:nail	
+ногтяной	sense:nail	
+подноготная	sense:nail	
+прядь	sense:lock_of_hair	sense_coherence queue (2026-12-09): прядь (a lock of hair) is not прясть.
+прядка	sense:lock_of_hair	
+подошва	sense:sole	sense_coherence queue (2026-12-09): подошва (a sole) is not шов.
+подошвенный	sense:sole	
+бородавка	sense:wart	sense_coherence queue (2026-12-09): бородавка (a wart) is not борода.
+бородавочка	sense:wart	
+бородавочник	sense:wart	
+бородавочный	sense:wart	
+бородавчатка	sense:wart	
+бородавчатый	sense:wart	
+притвориться	sense:pretence	sense_coherence queue (2026-12-09): притвориться (to pretend) is pretence; притворить (to close) is closing.
+притворяться	sense:pretence	
+кустарный	sense:handicraft	sense_coherence queue (2026-12-09): кустарный (handicraft) is not куст.
+спица	sense:spoke	sense_coherence queue (2026-12-09): спица (a spoke, a knitting needle) is not спичка.

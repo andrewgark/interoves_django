@@ -14,3 +14,4 @@ sense:review_titles_headings	root:chief	заголовок belongs with загл
 sense:small	fam:мал⁴|мел|мол¹	мелюзга has no dictionary root of its own; it shares the root of мелкий.
 sense:review_deem	root:count	
 sense:review_day24	fam:тк|ток²|точ²|тык|тыч	The dictionary files сутки and суточный under different families; one root keeps the sense together.
+sense:pretence	fam:твар|твор¹	The dictionary files притворство, притворный under твор¹ and притвориться, притворяться under твор² (closing); one root keeps pretence together.
