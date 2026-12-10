@@ -533,7 +533,8 @@ class DifficultyObservationTests(TestCase):
             },
         )
         keys = ['fan-{}'.format(index) for index in range(12)]
-        for edition in range(3):
+        # Four, since the lowest-numbered one is the debut and is no baseline.
+        for edition in range(4):
             past = GameTaskGroup.objects.create(
                 game=self.game,
                 task_group=TaskGroup.objects.create(label='history {}'.format(edition)),
@@ -954,6 +955,8 @@ class DifficultyHistoricalNormTests(TestCase):
                 'project': Project.objects.get_or_create(id='sections')[0],
             },
         )
+        # The debut stays out of the cutoffs, so it must not be one of the 20.
+        self._placement(ladder, 9919)
         snapshots = []
         for index in range(20):
             rating = 2.0 + index * 0.1
@@ -972,6 +975,48 @@ class DifficultyHistoricalNormTests(TestCase):
         hardest, easiest = (DailyGameDifficulty.objects.get(pk=row.pk) for row in (snapshots[-1], snapshots[0]))
         self.assertEqual((hardest.stars, hardest.payload['stars']), (5, 5))
         self.assertEqual(easiest.stars, 1)
+
+    def test_debut_is_rated_but_stays_out_of_norm_and_cutoffs(self):
+        from games.daily.difficulty.core import _actor_histories
+
+        ladder, _ = Game.objects.get_or_create(
+            id='ladder',
+            defaults={
+                'name': 'Ladder',
+                'author': 'test',
+                'project': Project.objects.get_or_create(id='sections')[0],
+            },
+        )
+        debut = self._placement(ladder, 9800)
+        later = self._placement(ladder, 9801)
+        current = self._placement(ladder, 9802)
+        _write_snapshot(debut, n=40, stars=5, payload={
+            'metrics': {'median_time': 1000}, 'adjusted_rating': 5.0, 'is_visible': True, 'stars': 5,
+        })
+        _write_snapshot(later, n=40, stars=3, payload={
+            'metrics': {'median_time': 100}, 'adjusted_rating': 3.0, 'is_visible': True, 'stars': 3,
+        })
+
+        norm = refresh_historical_norm('ladder')
+
+        self.assertEqual(norm.typical_time, 100)
+        # The debut keeps its own stars.
+        self.assertEqual(DailyGameDifficulty.objects.get(placement=debut).stars, 5)
+
+        published = timezone.now()
+        for index, placement in enumerate((debut, later)):
+            DailyDifficultyActorResult.objects.create(
+                placement=placement, game_id='ladder', actor='user:1', completed=True,
+                published_at=published - timedelta(days=2 - index), time_seconds=60,
+            )
+        histories = _actor_histories(
+            current, {'user:1'}, published_at=published, debut_pk=debut.pk,
+        )
+        self.assertEqual(len(histories['user:1']), 1)
+
+        result = calculate_game_difficulty(debut, metrics=_metrics(n=40), actor_rows=[])
+        self.assertTrue(result['is_debut'])
+        self.assertTrue(result['is_visible'])
 
     def test_rerank_skips_snapshot_rewritten_after_read(self):
         ladder, _ = Game.objects.get_or_create(

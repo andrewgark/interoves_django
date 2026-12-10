@@ -612,7 +612,9 @@ def _norm_values_from_snapshots(game_id):
     rows = DailyGameDifficulty.objects.filter(
         placement__game_id=game_id,
         placement__is_deferred=False,
-    ).exclude(GameTaskGroup.random_game_link_q('placement__')).only('n', 'payload')
+    ).exclude(
+        GameTaskGroup.random_game_link_q('placement__'),
+    ).exclude(placement_id=debut_placement_pk(game_id)).only('n', 'payload')
     for row in rows.iterator():
         payload = row.payload or {}
         metrics = payload.get('metrics') or {}
@@ -807,11 +809,18 @@ def _rate_ratio(observed, expected):
     return (observed_rate + RATE_EPSILON) / (expected_rate + RATE_EPSILON)
 
 
-def _actor_histories(placement, actor_keys, *, published_at):
-    """Up to ``PAIRED_HISTORY_WINDOW`` earlier outcomes per player, newest first."""
+def _actor_histories(placement, actor_keys, *, published_at, debut_pk=None):
+    """Up to ``PAIRED_HISTORY_WINDOW`` earlier outcomes per player, newest first.
+
+    The debut (``debut_pk``) is no one's baseline: everybody was learning the
+    rules there, so it would make every later edition look easy.
+    """
     histories = defaultdict(list)
     if published_at is None or not actor_keys:
         return histories
+    skipped = {placement.pk}
+    if debut_pk is not None:
+        skipped.add(debut_pk)
     keys = sorted(actor_keys)
     for start in range(0, len(keys), PAIRED_ACTOR_CHUNK):
         rows = (
@@ -820,7 +829,7 @@ def _actor_histories(placement, actor_keys, *, published_at):
                 actor__in=keys[start:start + PAIRED_ACTOR_CHUNK],
                 published_at__lt=published_at,
             )
-            .exclude(placement_id=placement.pk)
+            .exclude(placement_id__in=skipped)
             .order_by('actor', '-published_at')
             .values(
                 'actor', 'completed', 'abandoned', 'time_seconds',
@@ -973,25 +982,30 @@ def rate_difficulty_metrics(game_id, metrics, norm, *, ratios=None):
     }
 
 
-def is_debut_edition(placement):
-    """The first scheduled edition of a game measures learning the format.
+def debut_placement_pk(game_id):
+    """The first scheduled edition of a game, or None while it has none.
 
-    Nobody has earlier editions there, so the within-player comparison cannot
-    correct for it, and players new to the rules quit far more often: every
-    game's debut used to rank among its hardest. It shows no stars and stays
-    out of the star cutoffs (both follow ``is_visible``).
+    The debut measures learning the format: nobody has earlier editions there,
+    so the within-player comparison cannot correct for it, and players new to
+    the rules quit far more often (every game's debut used to rank among its
+    hardest). It still shows its own stars, but stays out of everything other
+    editions are rated against: the norm, the star cutoffs and the players'
+    histories.
     """
-    first = GameTaskGroup.try_number_key(placement.number)
-    if first is None:
-        return False
     numbers = GameTaskGroup.objects.filter(
-        game_id=placement.game_id,
+        game_id=game_id,
         is_deferred=False,
-    ).exclude(GameTaskGroup.random_game_link_q()).exclude(pk=placement.pk).values_list('number', flat=True)
-    return not any(
-        key is not None and key < first
-        for key in map(GameTaskGroup.try_number_key, numbers)
-    )
+    ).exclude(GameTaskGroup.random_game_link_q()).values_list('pk', 'number')
+    keyed = [
+        (key, pk)
+        for pk, key in ((pk, GameTaskGroup.try_number_key(number)) for pk, number in numbers)
+        if key is not None
+    ]
+    return min(keyed)[1] if keyed else None
+
+
+def is_debut_edition(placement):
+    return placement.pk == debut_placement_pk(placement.game_id)
 
 
 def calculate_game_difficulty(placement, *, now=None, metrics=None, actor_rows=None, save=False):
@@ -1011,17 +1025,17 @@ def calculate_game_difficulty(placement, *, now=None, metrics=None, actor_rows=N
         metrics = aggregate_actor_results(placement.game_id, actor_rows)
     norm = historical_norm(placement, metrics, now=now)
     classic = classic_difficulty_ratios(metrics, norm)
+    debut_pk = debut_placement_pk(placement.game_id)
     histories = _actor_histories(
         placement,
         {row['actor'] for row in actor_rows or ()},
         published_at=published_at_for_placement(placement),
+        debut_pk=debut_pk,
     )
     paired = paired_difficulty_ratios(actor_rows, histories)
     ratios, blend_weights = blend_difficulty_ratios(classic, paired)
     rating = rate_difficulty_metrics(placement.game_id, metrics, norm, ratios=ratios)
-    debut = is_debut_edition(placement)
-    if debut:
-        rating.update(is_visible=False, is_preliminary=False)
+    debut = placement.pk == debut_pk
     result = {
         'is_debut': debut,
         'game_id': placement.game_id,
