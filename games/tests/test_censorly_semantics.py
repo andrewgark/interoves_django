@@ -1697,6 +1697,25 @@ class SemanticsTests(SimpleTestCase):
             with self.subTest(guess=guess):
                 self.assertIn('извинение', matching_lemmas(text, guess))
 
+    def test_child_and_children_share_one_root(self):
+        # дети is the plural of ребенок, so the реб and дет families read as
+        # one root for children (sense_roots.tsv); childishness, детина,
+        # детище and детинец keep senses of their own.
+        opened = (
+            ('ребенок', 'детство'), ('детей', 'детский'), ('ребята', 'детвора'),
+            ('дитя', 'ребенок'), ('бездетный', 'ребенок'), ('ребячество', 'ребячиться'),
+        )
+        closed = (
+            ('ребенок', 'ребячество'), ('детский', 'ребячество'),
+            ('ребенок', 'детина'), ('детство', 'детище'), ('ребенок', 'детинец'),
+        )
+        for guess, target in opened:
+            with self.subTest(guess=guess, target=target):
+                self.assertNotEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
+        for guess, target in closed:
+            with self.subTest(guess=guess, target=target):
+                self.assertEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
+
     def test_contextual_readings_are_stored_per_article_occurrence(self):
         from games.puzzles.censorly.lexical.context import (
             CITY_ABBR,
