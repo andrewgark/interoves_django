@@ -924,7 +924,7 @@ lemma	senses	note
 выбойка	sense:beat	
 выбойчатый	sense:beat	
 добивать	sense:beat	
-добиваться	sense:beat	
+добиваться	sense:achieve|sense:beat	aspect check (2026-12-10): добиваться is the imperfective of добиться as well as of добить.
 добить	sense:beat	
 добиться	sense:achieve	Sense audit 2026-11-25, single lemmas
 забивание	sense:beat	
@@ -1256,7 +1256,7 @@ lemma	senses	note
 довериться	sense:believe	
 доверчивость	sense:believe	
 доверчивый	sense:believe	
-доверять	sense:believe	
+доверять	sense:believe|sense:delegation	aspect check (2026-12-10): доверять is to trust and the imperfective of доверить.
 доверяться	sense:believe	
 заверение	sense:certify	Sense audit 2026-11-25: split from sense:believe
 заверитель	sense:certify	Sense audit 2026-11-25: split from sense:believe
@@ -3344,7 +3344,7 @@ lemma	senses	note
 страна	sense:country	
 соцстрана	sense:country	
 поветовый	sense:county	
-вычитать	sense:count|root:read	
+вычитать	sense:review_subtract|root:read	aspect check (2026-12-10): вычита́ть is to subtract (вычесть, вычитание); вы́читать is to proofread.
 вычитывать	sense:count|root:read	
 вычитываться	sense:count|root:read	
 считывать	sense:count|root:read	
@@ -4190,7 +4190,7 @@ lemma	senses	note
 пропасть	sense:disappear	
 пропащий	sense:disappear	
 скидка	sense:discount	
-скидывать	sense:discount	
+скидывать	sense:throw|sense:discount	aspect check (2026-12-10): скидывать is the imperfective of скинуть and to knock off a price.
 скидываться	sense:discount	
 скидывание	sense:discount	
 опала	sense:disgrace	
@@ -4890,7 +4890,7 @@ lemma	senses	note
 совпадание	sense:encounter	
 совпадать	sense:coincide	Sense audit 2026-11-25: split from sense:encounter
 совпадение	sense:coincide	Sense audit 2026-11-25: split from sense:encounter
-совпасть	sense:encounter	
+совпасть	sense:coincide	aspect check (2026-12-10): совпасть is the perfective of совпадать.
 достаток	sense:enough	
 достаточность	sense:enough	
 достаточный	sense:enough	
@@ -4939,8 +4939,8 @@ lemma	senses	note
 разровнитель	sense:equal	
 разровнять	sense:equal	
 сравнение	sense:compare	Sense audit 2026-11-25: split from sense:equal
-сравнивать	sense:equal	
-сравниваться	sense:equal	
+сравнивать	sense:compare|sense:equal	aspect check (2026-12-10): сравнивать is to compare (сравнить) and to level (сравнять).
+сравниваться	sense:compare|sense:equal	aspect check (2026-12-10): сравниваться is сравнивать, of oneself.
 сравнимость	sense:equal	
 сравнимый	sense:compare	Sense audit 2026-11-25: split from sense:equal
 сравнительно	sense:compare	Sense audit 2026-11-25: split from sense:equal
@@ -6189,7 +6189,7 @@ lemma	senses	note
 хват	sense:grab	
 хватануть	sense:grab	
 хватательный	sense:grab	
-хватать	sense:grab	
+хватать	sense:grab|sense:suffice	aspect check (2026-12-10): хватать is to grab and, impersonally, to suffice (хватить).
 хвататься	sense:grab	
 хватик	sense:grab	
 хватка	sense:grab	
@@ -8788,7 +8788,7 @@ lemma	senses	note
 безнравственный	sense:morality	
 нравственность	sense:morality	
 нравственный	sense:morality	
-поучать	sense:moralize	поучительный is moralising, not schooling.
+поучать	sense:moralize|sense:instruct	aspect check (2026-12-10): поучать is to lecture and the imperfective of поучить.
 поучение	sense:moralize	
 поучивать	sense:moralize	
 поучительность	sense:moralize	
@@ -9384,7 +9384,7 @@ lemma	senses	note
 ряженье	sense:outfit	
 несусветный	sense:outlandish	
 застава	sense:outpost	
-заставать	sense:outpost	
+заставать	sense:catch	aspect check (2026-12-10): заставать is the imperfective of застать.
 заставный	sense:outpost	
 заставочный	sense:outpost	
 перевес	sense:outweigh	
@@ -10804,7 +10804,7 @@ lemma	senses	note
 отрицательный	sense:renunciation	
 отрицать	sense:renunciation	
 отрицаться	sense:renunciation	
-представать	sense:represent	
+представать	sense:appear	aspect check (2026-12-10): представать is the imperfective of предстать.
 представитель	sense:represent	
 представительница	sense:represent	
 представительность	sense:represent	
@@ -13033,8 +13033,8 @@ lemma	senses	note
 покатываться	sense:roll	
 покатый	sense:roll	
 покачивание	sense:roll	
-покачивать	sense:roll	
-покачиваться	sense:roll	
+покачивать	sense:rock	aspect check (2026-12-10): покачивать is качать, not катать.
+покачиваться	sense:rock	aspect check (2026-12-10): покачиваться is качаться, not кататься.
 предзакатный	sense:roll	
 прикат	sense:roll	
 прикатать	sense:roll	
@@ -18233,8 +18233,8 @@ lemma	senses	note
 наизнанку	sense:review_reverse_side	
 прихлебатель	sense:sponger	Sense audit 2026-11-25: split from sense:review_consuming
 прихлебательство	sense:sponger	
-наведываться	sense:visit	Sense audit 2026-11-25
-наведаться	sense:visit	
+наведываться	sense:review_visit	aspect check (2026-12-10): наведываться is навещать.
+наведаться	sense:review_visit	aspect check (2026-12-10): наведаться is навестить.
 пустельга	sense:kestrel	Sense audit 2026-11-25, single lemmas
 скостить	sense:reduce_debt	Sense audit 2026-11-25, single lemmas
 безотчетный	sense:instinctive	Sense audit 2026-11-25, single lemmas
@@ -20437,3 +20437,17 @@ lemma	senses	note
 жалиться	sense:sting	reflexive check (2026-12-10): жалиться is жалить (to sting).
 подштукатуриваться	-	reflexive check (2026-12-10): reads fam:штукатур through reviewed_derived_roots.tsv.
 взгромождаться	-	reflexive check (2026-12-10): reads fam:громад|громожд|громозд through reviewed_derived_roots.tsv.
+прочесть	root:read	aspect check (2026-12-10): прочесть is прочитать.
+дочесть	root:read	aspect check (2026-12-10): дочесть is дочитать.
+перечесть	root:read|sense:count	aspect check (2026-12-10): перечесть is перечитать and пересчитать.
+сменивать	sense:review_change	aspect check (2026-12-10): сменивать is the imperfective of сменить.
+смениваться	sense:review_change	aspect check (2026-12-10): смениваться is the imperfective of смениться.
+потребить	sense:consumption	aspect check (2026-12-10): потребить is the perfective of потреблять.
+прибегать	sense:resort|fam:бег|беж	aspect check (2026-12-10): прибегать is to run up and the imperfective of прибегнуть.
+чистка	sense:review_cleaning	aspect check (2026-12-10): чистка is чистить.
+чиститься	sense:review_cleaning	aspect check (2026-12-10): чиститься is чистить.
+начистить	sense:review_cleaning	aspect check (2026-12-10): начистить is чистить.
+начиститься	sense:review_cleaning	aspect check (2026-12-10): начиститься is чистить.
+подчистить	sense:review_cleaning	aspect check (2026-12-10): подчистить is чистить.
+подчиститься	sense:review_cleaning	aspect check (2026-12-10): подчиститься is чистить.
+подчистка	sense:review_cleaning	aspect check (2026-12-10): подчистка is чистить.

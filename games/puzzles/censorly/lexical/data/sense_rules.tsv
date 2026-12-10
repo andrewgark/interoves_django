@@ -169,7 +169,7 @@ family	pattern	sense	note
 лаг|лег²|леж|леч²|лог|лож¹	прилож.*	sense:review_attachment	
 лаг|лег²|леж|леч²|лог|лож¹	(?:осложн|сложн|усложн).*	sense:review_complex	
 лаг|лег²|леж|леч²|лог|лож¹	(?:логов|логищ|лог).*	sense:review_den	
-лаг|лег²|леж|леч²|лог|лож¹	(?:леж|лег|лечь|належ|залег|возлеж|возлег|возлеч|вылеж|долеж|отлеж|отлеч|перележ|перелеч|полеж|прилеж|прилечь|пролеж|пролечь|подлечь|слег|улеж|улечь|слечь).*	sense:review_lying	
+лаг|лег²|леж|леч²|лог|лож¹	(?:леж|лег|лечь|належ|залег|залеч|возлеж|возлег|возлеч|вылеж|долеж|отлеж|отлеч|перележ|перелеч|полеж|прилеж|прилечь|пролеж|пролег|пролечь|подлечь|слег|улеж|улечь|слечь).*	sense:review_lying	
 лаг|лег²|леж|леч²|лог|лож¹	.*	sense:review_laying	
 ем|им¹|йм|ним|ня|ым²|я¹|∅	взятк.*	sense:review_bribe	
 ем|им¹|йм|ним|ня|ым²|я¹|∅	преимущ.*	sense:review_advantage	
@@ -295,7 +295,7 @@ family	pattern	sense	note
 черт¹|черч	(?!(?:черти|чертеж|чертеч))(?:черт|чёрт).*	sense:review_devil	
 черт¹|черч	.*	sense:review_drawing	
 хит|хич|хищ	(?:восхит|восхищ).*	sense:review_admiration	
-хит|хич|хищ	(?:похит|похищ|расхит|хищ).*	sense:review_theft	
+хит|хич|хищ	(?:похит|похищ|расхит|расхищ|хищ).*	sense:review_theft	
 хит|хич|хищ	предвосхи[тщ].*	sense:review_anticipation	предвосхитить (anticipate) is not расхищать.
 хит|хич|хищ	.*	sense:review_cunning	
 вид|вист	(?:завидеть|навидаться)	sense:review_seeing	Завидеть and навидаться are seeing; завиднеться is being visible. Envy and hatred are two senses.
@@ -427,8 +427,8 @@ family	pattern	sense	note
 сов²|су	.*	sense:review_insertion	
 пят²|пяч	опять	sense:review_again	опять (again) is not пятка.
 пят²|пяч	запят(?:ая|ой)	sense:review_comma	запятая (comma) is not пятка.
-пят²|пяч	(?:выпят|впяч|напяч|отпяч|подпяч|пропяч|спяч).*	sense:review_protrusion	
-пят²|пяч	(?:пятит|пятить|попят|отпят|вспят).*	sense:review_retreat	
+пят²|пяч	(?:выпят|выпяч|впяч|напяч|подпяч|пропят|пропяч|спяч).*|(?:впят|напят|подпят)(?:ить|иться)	sense:review_protrusion	
+пят²|пяч	(?:пятит|пятить|попят|отпят|отпяч|вспят).*	sense:review_retreat	
 пят²|пяч	.*	sense:review_five_heel	
 спе	(?:спеш|наспех|поспеш|заспеш).*	sense:review_haste	
 спе	(?:успеш|преусп|успех|безуспеш).*	sense:review_success	Success, split from being on time (complaint 363)
@@ -468,7 +468,7 @@ family	pattern	sense	note
 то|тон²|топ²	.*	sense:review_sinking	
 зван|звен²|звон²	(?:зван|вызван|назван|дозван|обзван|перезван).*	sense:review_calling	
 зван|звен²|звон²	.*	sense:review_ringing	
-блес|блеск|блест|блист	блесн.*	sense:review_lure	
+блес|блеск|блест|блист	блесн(?!ут).*	sense:review_lure	
 блес|блеск|блест|блист	.*	sense:review_shine	
 глад¹|глаж	(?:гладил|гладк|гладыш|гладь).*	sense:review_smooth	
 глад¹|глаж	.*	sense:review_ironing	
@@ -568,7 +568,7 @@ family	pattern	sense	note
 дабр|добр	одобр.*	sense:review_approval	одобрить (approve) is not добрый.
 дабр|добр	.*	sense:review_kindness	
 стерег|стереж|стереч|стораж|сторож|страж	(?:остерег|остереч|предостерег|предостереч).*	sense:review_warning	
-стерег|стереж|стереч|стораж|сторож|страж	подстерег.*	sense:review_ambush	
+стерег|стереж|стереч|стораж|сторож|страж	(?:подстер|подсторож|подстораж).*	sense:review_ambush	
 стерег|стереж|стереч|стораж|сторож|страж	(?:осторож|предосторож|насторож|неосторож).*	sense:review_caution	осторожный (careful) is not сторож.
 стерег|стереж|стереч|стораж|сторож|страж	.*	sense:review_guard	
 лест|лещ²|льст|льщ	прелест.*	sense:review_charm_beauty	
