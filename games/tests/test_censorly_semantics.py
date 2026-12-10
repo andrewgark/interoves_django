@@ -1672,6 +1672,31 @@ class SemanticsTests(SimpleTestCase):
         self.assertIn('отход', matching_lemmas(walking, 'ходить'))
         self.assertIn('отход', matching_lemmas(walking, 'отходы'))
 
+    def test_complaints_441_to_447_children_birth_darkness_apology(self):
+        # #447: «детей» is the plural of ребенок and also the дет root of
+        # детство. #446: «родом» is birth origin, so родился opens it.
+        # #442-444: «те», «том», «теми» are forms of тот, not темь.
+        # #441: извинение is not обвинение. #445: крыльцо is not крыло.
+        from games.puzzles.censorly.lexical.match import matching_lemmas
+
+        text = tokenize_text(
+            'Брежнев любил детей, а детям дарили подарки. Он был родом из '
+            'Каменского. Русалки с теми же крыльями в том озере, и те пели. '
+            'Он ответил извинениями.',
+        )
+        for guess in ('детство', 'детский', 'ребенок', 'дети'):
+            with self.subTest(guess=guess):
+                self.assertIn('ребенок', matching_lemmas(text, guess))
+        for guess in ('родился', 'род'):
+            with self.subTest(guess=guess):
+                self.assertIn('род', matching_lemmas(text, guess))
+        self.assertEqual(matching_lemmas(text, 'темный'), set())
+        self.assertEqual(matching_lemmas(text, 'обвинение'), set())
+        self.assertEqual(matching_lemmas(text, 'крыльцо'), set())
+        for guess in ('извиниться', 'извинить', 'извинять', 'извиняться'):
+            with self.subTest(guess=guess):
+                self.assertIn('извинение', matching_lemmas(text, guess))
+
     def test_contextual_readings_are_stored_per_article_occurrence(self):
         from games.puzzles.censorly.lexical.context import (
             CITY_ABBR,
