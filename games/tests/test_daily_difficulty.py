@@ -1597,13 +1597,15 @@ class DifficultySchedulerTests(TestCase):
 class CrypticDifficultyObservationTests(TestCase):
     """Криптики: wrong answers are errors, hints are help, «Сдаться» is not a solve."""
 
+    GAME_ID = 'cryptic'
+
     def setUp(self):
         from games.models import Hint
 
         project, _ = Project.objects.get_or_create(id='sections')
         CheckerType.objects.get_or_create(id='equals_with_possible_spaces')
         self.game, _ = Game.objects.update_or_create(
-            id='cryptic', defaults={'name': 'Криптики', 'author': 'test', 'project': project, 'is_tournament': False},
+            id=self.GAME_ID, defaults={'name': self.GAME_ID, 'author': 'test', 'project': project, 'is_tournament': False},
         )
         group = TaskGroup.objects.create(label='Криптик 1')
         self.placement = GameTaskGroup.objects.create(game=self.game, task_group=group, number='1', name='Криптик 1')
@@ -1630,7 +1632,7 @@ class CrypticDifficultyObservationTests(TestCase):
     def test_hints_errors_and_give_up(self):
         from games.daily.difficulty.core import SUPPORTED_GAME_IDS
 
-        self.assertIn('cryptic', SUPPORTED_GAME_IDS)
+        self.assertIn(self.GAME_ID, SUPPORTED_GAME_IDS)
         base = timezone.now() - timedelta(hours=2)
         self._attempt('clean', base, 'Ok')
         self._attempt('hinted', base, 'Wrong')
@@ -1649,3 +1651,30 @@ class CrypticDifficultyObservationTests(TestCase):
         self.assertFalse(rows['anon:quitter']['completed'])
         self.assertTrue(rows['anon:quitter']['abandoned'])
         self.assertTrue(rows['anon:quitter']['unfinished'])
+
+
+class AdventDifficultyTests(CrypticDifficultyObservationTests):
+    """New Year Hunt is rated like a cryptic, against its own norm, in English on its English pages."""
+
+    GAME_ID = 'advent'
+
+    def test_weighted_like_a_cryptic(self):
+        rating = rate_difficulty_metrics('advent', _metrics(), _norm())
+        self.assertEqual(rating['weights'], rate_difficulty_metrics('cryptic', _metrics(), _norm())['weights'])
+
+    def test_badge_follows_the_page_language(self):
+        from games.daily.difficulty.core import _public_context
+        from games.site.ui_copy import LANG_EN, reset_ui_page_lang, set_ui_page_lang
+
+        result = {'is_visible': True, 'stars': 4, 'is_preliminary': False}
+        self.assertEqual(_public_context(result)['tooltip'], 'Сложность: Сложная')
+        token = set_ui_page_lang(LANG_EN)
+        try:
+            badge = _public_context(result)
+            preliminary = _public_context({**result, 'is_preliminary': True})
+        finally:
+            reset_ui_page_lang(token)
+        self.assertEqual(badge['tooltip'], 'Difficulty: Hard')
+        self.assertEqual(badge['aria_label'], 'Difficulty: 4 of 5, hard.')
+        self.assertIsNone(preliminary['tooltip'])
+        self.assertEqual(preliminary['aria_label'], 'Difficulty: 4 of 5, hard. Preliminary rating.')

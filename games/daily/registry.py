@@ -233,6 +233,8 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         projection_adapter_key='attempts_info',
         completion_adapter_key='standard',
         recheck_adapter_key='chain',
+        # Rated like a cryptic (one answer, hints, give-up), against its own norm.
+        difficulty_adapter_key='cryptic',
         channel_post_key='advent',
         archive_shows_answers=True,
     ),

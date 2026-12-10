@@ -51,7 +51,7 @@ class _DifficultyObservation:
 
 # Adapter keys match DailyGameDefinition.difficulty_adapter_key.
 # The order is the historical placement sort and minute-refresh batch order.
-_DIFFICULTY_ORDER = ('ladder', 'alphabetty', 'salad', 'censorly', 'cryptic')
+_DIFFICULTY_ORDER = ('ladder', 'alphabetty', 'salad', 'censorly', 'cryptic', 'advent')
 _DIFFICULTY_OBSERVATIONS = {
     'ladder': _DifficultyObservation(help='hint_rows', errors='raddle'),
     'alphabetty': _DifficultyObservation(help='chain_hints', errors='non_ok'),
@@ -82,8 +82,9 @@ SUPPORTED_GAME_IDS = tuple(
 ) + tuple(
     game_id for game_id in _DIFFICULTY_DEFINITIONS if game_id not in _DIFFICULTY_ORDER
 )
-# A single-answer game (Криптики) has no task type of its own: its days are
-# ordinary 'default' tasks.
+# A single-answer game (Криптики, New Year Hunt) has no task type of its own:
+# its days are ordinary 'default' tasks. Games sharing an adapter key share how
+# they are observed and weighted, but each keeps its own norm and star cutoffs.
 TASK_TYPE_BY_GAME_ID = {
     game_id: _DIFFICULTY_DEFINITIONS[game_id].task_type or 'default'
     for game_id in SUPPORTED_GAME_IDS
@@ -142,6 +143,7 @@ PAIRED_PRIOR_N = 10
 PAIRED_ACTOR_CHUNK = 500
 PAIRED_COMPONENTS = ('time', 'attempts', 'errors', 'help', 'unfinished')
 
+# Keyed by difficulty adapter key.
 BASE_WEIGHTS = {
     'ladder': {
         'time': 0.45,
@@ -220,11 +222,15 @@ def _safe_state(raw):
     return state if isinstance(state, dict) else {}
 
 
-def _observation(game_id):
+def _adapter_key(game_id):
     definition = _DIFFICULTY_DEFINITIONS.get(game_id)
-    if definition is None:
+    return definition.difficulty_adapter_key if definition is not None else game_id
+
+
+def _observation(game_id):
+    if game_id not in _DIFFICULTY_DEFINITIONS:
         return None
-    return _DIFFICULTY_OBSERVATIONS.get(definition.difficulty_adapter_key)
+    return _DIFFICULTY_OBSERVATIONS.get(_adapter_key(game_id))
 
 
 def _is_unrated_placement(placement) -> bool:
@@ -943,7 +949,7 @@ def rate_difficulty_metrics(game_id, metrics, norm, *, ratios=None):
         'help': ratio_score(ratios['help'], EFFORT_RATIO_BOUNDS),
         'unfinished': ratio_score(ratios['unfinished'], EFFORT_RATIO_BOUNDS),
     }
-    configured = BASE_WEIGHTS[game_id]
+    configured = BASE_WEIGHTS[_adapter_key(game_id)]
     available_weights = {
         component: weight
         for component, weight in configured.items()
@@ -1477,28 +1483,43 @@ def mark_daily_difficulty_dirty(*, task_id=None, game_id=None, task_group_id=Non
     )
 
 
+STAR_LABELS_EN = {
+    1: 'Very easy',
+    2: 'Easy',
+    3: 'Medium',
+    4: 'Hard',
+    5: 'Very hard',
+}
+
+
 def _public_context(result):
+    """The badge of a visible rating, in the language of the page being built."""
+    from games.site.ui_copy import LANG_EN, ui_page_lang
+
     if not result or not result.get('is_visible'):
         return None
     stars = int(result['stars'])
     preliminary = bool(result['is_preliminary'])
     stars_text = '{}{}'.format('★' * stars, '☆' * (5 - stars))
-    label = STAR_LABELS[stars]
-    if preliminary:
-        tooltip = None
-        aria_label = 'Сложность: {} из 5 — {}. Предварительная оценка.'.format(
-            stars, label.lower(),
-        )
+    if ui_page_lang() == LANG_EN:
+        label = STAR_LABELS_EN[stars]
+        tooltip = 'Difficulty: {}'.format(label)
+        aria_label = 'Difficulty: {} of 5, {}.'.format(stars, label.lower())
+        if preliminary:
+            aria_label += ' Preliminary rating.'
     else:
+        label = STAR_LABELS[stars]
         tooltip = 'Сложность: {}'.format(label)
         aria_label = 'Сложность: {} из 5 — {}.'.format(stars, label.lower())
+        if preliminary:
+            aria_label += ' Предварительная оценка.'
     return {
         **result,
         'show': True,
         'stars_text': stars_text,
         'star_slots': [index < stars for index in range(5)],
         'label': label,
-        'tooltip': tooltip,
+        'tooltip': None if preliminary else tooltip,
         'aria_label': aria_label,
     }
 

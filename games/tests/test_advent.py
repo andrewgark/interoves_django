@@ -516,6 +516,25 @@ class EnglishInterfaceTests(TestCase):
         self.assertEqual(aggregate.status_code, 200)
         self.assertContains(aggregate, 'Results filters')
 
+    def test_hunt_difficulty_badge_is_english(self):
+        from games.models import DailyGameDifficulty
+
+        _advent_game(start='2020-12-01T00:00:00+03:00')
+        item = _advent_day(1)
+        placement = GameTaskGroup.objects.get(game_id=ADVENT_GAME_ID, task_group_id=item['task_group_id'])
+        DailyGameDifficulty.objects.update_or_create(placement=placement, defaults={
+            'n': 40, 'stars': 4,
+            'payload': {'n': 40, 'stars': 4, 'is_visible': True, 'is_preliminary': False},
+        })
+        client = _english(Client())
+        client.force_login(_user('advent_difficulty'))
+        for page in (client.get('/advent/1/'), client.get('/advent/')):
+            self.assertContains(page, 'data-tooltip="Difficulty: Hard"')
+            self.assertNotContains(page, 'Сложность:')
+        russian = Client()
+        russian.force_login(_user('advent_difficulty_ru'))
+        self.assertContains(russian.get('/advent/1/'), 'data-tooltip="Сложность: Сложная"')
+
     def test_cryptic_hub_stays_russian(self):
         _cryptic_game(start='2020-12-04T00:00:00+03:00')
         client = _english(Client())
