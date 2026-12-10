@@ -1711,6 +1711,19 @@ class SemanticsTests(SimpleTestCase):
             with self.subTest(guess=guess):
                 self.assertEqual(matching_lemmas(text, guess), set())
 
+    def test_complaint_450_imaginary_is_not_opinion(self):
+        # #450 (Бритва Оккама): «мнимой» also read as a participle of мнить
+        # (sense:opinion), so мнение opened it. мнимый stands apart.
+        from games.puzzles.censorly.lexical.match import matching_lemmas
+
+        text = tokenize_text('Мнимой сущностью назвали мнимую величину.')
+        for guess in ('мнение', 'мнить', 'мнительный'):
+            with self.subTest(guess=guess):
+                self.assertEqual(matching_lemmas(text, guess), set())
+        for guess in ('мнимый', 'мнимость'):
+            with self.subTest(guess=guess):
+                self.assertEqual(matching_lemmas(text, guess), {'мнимый'})
+
     def test_child_and_children_share_one_root(self):
         # дети is the plural of ребенок, so the реб and дет families read as
         # one root for children (sense_roots.tsv); childishness, детина,
