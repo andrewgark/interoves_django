@@ -521,6 +521,80 @@ class LadderOfferFlowTests(TestCase):
         self.assertEqual(result['status'], 'ok')
         self.assertTrue(Attempt.manager.filter(task=task, user=self.other).exists())
 
+    def _schedule_slot(self, number, words, *, authors):
+        """A ladder in the schedule with no offer behind it, written by ``authors``."""
+        offer = create_offer(self.staff)
+        update_offer_content(offer, words=words, hints=['подсказка'], author='')
+        send_offer(offer)
+        accept_offer(offer)
+        LadderOffer.objects.filter(pk=offer.pk).delete()
+        offer.task_group.authors.set([user.profile for user in authors])
+        link = GameTaskGroup.objects.get(game=self.game, task_group_id=offer.task_group_id)
+        link.number = str(number)
+        link.save(update_fields=['number'])
+        return link
+
+    def test_create_page_lists_published_ladders_the_player_wrote_without_offer(self):
+        self.game.tags = {
+            **(self.game.tags or {}),
+            LADDER_PUBLISH_START_TAG: '2020-01-01T00:00:00+03:00',
+        }
+        self.game.save(update_fields=['tags'])
+        mine = self._schedule_slot(3, ['КОТ', 'РОТ'], authors=[self.user, self.other])
+        self._schedule_slot(90000, ['ДОМ', 'СОМ'], authors=[self.user])  # not out yet
+        self._schedule_slot(4, ['ЛЕС', 'ВЕС'], authors=[self.other])
+        own_offer = create_offer(self.user)
+        update_offer_content(own_offer, words=['МАК', 'РАК'], hints=['м→р'], author='Анна')
+        send_offer(own_offer)
+        accept_offer(own_offer)
+        own_offer.task_group.authors.set([self.user.profile])
+
+        c = Client()
+        c.force_login(self.user)
+        rows = c.get('/create_ladder/').context['offers_json']
+
+        self.assertEqual([row['id'] for row in rows], [own_offer.pk, 'slot-{}'.format(mine.pk)])
+        slot = rows[1]
+        self.assertEqual(slot['play_url'], '/ladder/{}/'.format(mine.share_hash))
+        self.assertEqual(slot['production_number'], 3)
+        self.assertEqual(slot['words'], ['КОТ', 'РОТ'])
+        self.assertFalse(slot['can_edit'])
+
+    @override_settings(CLUB_ARCHIVE_GATING_ENABLED=True)
+    def test_other_player_can_solve_archived_schedule_slot_by_slot_hash(self):
+        """A ladder made directly in the schedule shares its slot hash instead."""
+        from games.sections.placement_share import allocate_share_hash
+
+        self.game.tags = {
+            **(self.game.tags or {}),
+            LADDER_PUBLISH_START_TAG: '2020-01-01T00:00:00+03:00',
+        }
+        self.game.save(update_fields=['tags'])
+        offer = create_offer(self.user)
+        update_offer_content(offer, words=['КОТ', 'РОТ'], hints=['к→р'], author='Анна')
+        send_offer(offer)
+        accept_offer(offer, at_number=1)
+        LadderOffer.objects.filter(pk=offer.pk).delete()
+        link = GameTaskGroup.objects.get(game=self.game, task_group_id=offer.task_group_id)
+        link.share_hash = allocate_share_hash()
+        link.save(update_fields=['share_hash'])
+        task = Task.objects.get(task_group=link.task_group, number='1')
+        client = Client()
+        client.force_login(self.other)
+        self.assertEqual(client.get('/ladder/1/').status_code, 403)
+        self.assertEqual(client.get('/ladder/{}/'.format(link.share_hash)).status_code, 200)
+
+        payload = {'game_id': LADDER_GAME_ID, 'word_index': '1', 'word': 'РОТ'}
+        url = '/send_attempt/{}/'.format(task.pk)
+        self.assertEqual(client.post(url, payload).json()['status'], 'no_access')
+        self.assertEqual(
+            client.post(url, dict(payload, offer_share='0' * 16)).json()['status'],
+            'no_access',
+        )
+        result = client.post(url, dict(payload, offer_share=link.share_hash)).json()
+        self.assertEqual(result['status'], 'ok')
+        self.assertTrue(Attempt.manager.filter(task=task, user=self.other).exists())
+
     def test_delete_accepted_slot_keeps_offer_task(self):
         from games.console.games.ladder import delete_ladder
 

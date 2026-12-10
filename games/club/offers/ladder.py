@@ -429,6 +429,65 @@ def list_user_offers(user: User) -> list[OfferRow]:
     return [serialize_offer(o) for o in qs]
 
 
+def list_user_authored_ladders(user: User) -> list[dict[str, Any]]:
+    """Published ladders that name ``user`` among their authors but came from no offer of theirs.
+
+    Rows have the keys the "Мои Лесенки" list reads from an offer; ``play_url``
+    is the slot's own share hash, which opens the ladder after it leaves the
+    free archive window too.
+    """
+    from django.db.models import Prefetch
+
+    from games.daily.catalog.ladder import is_ladder_number_published
+    from games.models import GameTaskGroup
+    from games.sections.paths import section_play_path
+
+    try:
+        game = get_ladder_game()
+    except LadderSupportError:
+        return []
+    links = (
+        GameTaskGroup.objects.filter(
+            game=game, is_deferred=False, task_group__authors__user=user,
+        )
+        .exclude(task_group__ladder_offer__user=user)
+        .select_related('task_group')
+        .prefetch_related(
+            Prefetch('task_group__tasks', queryset=Task.objects.filter(number='1')),
+        )
+        .distinct()
+    )
+    rows = []
+    for link in links:
+        try:
+            number = int(link.number)
+        except (TypeError, ValueError):
+            continue
+        if not is_ladder_number_published(game, number):
+            continue
+        if not link.share_hash:
+            link.save(update_fields=['share_hash'])  # save() allocates it
+        task = next(iter(link.task_group.tasks.all()), None)
+        payload = _parse_task_payload(task)
+        published_at = ladder_publish_at(game, number)
+        rows.append({
+            'id': 'slot-{}'.format(link.pk),
+            'kind': 'slot',
+            'status_label': 'Вышла',
+            'share_hash': link.share_hash,
+            'play_url': section_play_path(LADDER_GAME_ID, link.share_hash),
+            'production_number': number,
+            'production_publish_date': published_at.date().isoformat() if published_at else None,
+            'admin_note': '',
+            'word_count': int(payload.get('word_count') or 0),
+            'words_preview': payload.get('words_preview') or '',
+            'words': list(payload.get('words') or []),
+            'can_edit': False,
+        })
+    rows.sort(key=lambda row: -row['production_number'])
+    return rows
+
+
 def list_sent_offers() -> list[OfferRow]:
     qs = (
         _offers_queryset_base()

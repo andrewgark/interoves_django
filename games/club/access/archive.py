@@ -238,6 +238,21 @@ def club_archive_number_for_task(game, task):
     return str(link.number)
 
 
+def _slot_share_matches(game, task, token) -> bool:
+    from games.models import GameTaskGroup
+    from games.sections.placement_share import is_share_hash_segment
+
+    token = str(token or '').strip().lower()
+    if not task.task_group_id or not is_share_hash_segment(token):
+        return False
+    return GameTaskGroup.objects.filter(
+        game=game,
+        task_group_id=task.task_group_id,
+        share_hash=token,
+        is_deferred=False,
+    ).exists()
+
+
 def user_can_access_task_archive(user, game, task, *, now=None, offer_share=None) -> bool:
     if desyatka_requires_club(game):
         return user_can_access_desyatka(user, game, now=now)
@@ -255,6 +270,11 @@ def user_can_access_task_archive(user, game, task, *, now=None, offer_share=None
             offer = getter(offer_share)
             if offer is not None and offer.task_group_id == task.task_group_id:
                 return True
+        # A slot made directly in the schedule has no offer: its own hash
+        # (``GameTaskGroup.share_hash``) is the shareable URL and opens the
+        # archived edition the same way.
+        if _slot_share_matches(game, task, offer_share):
+            return True
     number = club_archive_number_for_task(game, task)
     if number is None:
         return True

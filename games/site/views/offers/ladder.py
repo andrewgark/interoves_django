@@ -12,6 +12,7 @@ from games.club.link import offer_profile_error
 from games.club.offers.ladder import (
     LadderOfferError,
     create_offer,
+    list_user_authored_ladders,
     list_user_offers,
     profile_display_name,
     profile_ready_for_offers,
@@ -35,14 +36,15 @@ def _offer_for_user(request, offer_id):
     )
 
 
-def _profile_context(profile, *, ready, missing, offers, profile_error=None):
+def _profile_context(profile, *, ready, missing, offers, authored=(), profile_error=None):
     return {
         'page_title': 'Создать свою Лесенку',
         'profile_ready': ready,
         'profile_missing': missing,
         'profile': profile,
         'offers': offers,
-        'offers_json': [offer.to_dict() for offer in offers],
+        # Ladders the player wrote without an offer follow their own offers.
+        'offers_json': [offer.to_dict() for offer in offers] + list(authored),
         'show_sections_nav': True,
         'profile_error': profile_error,
     }
@@ -71,8 +73,9 @@ def offer_ladder_page(request):
         return redirect('new_create_ladder')
 
     offers = list_user_offers(request.user) if ready else []
+    authored = list_user_authored_ladders(request.user) if ready else []
     return render(request, 'ui/offer_ladder.html', _profile_context(
-        profile, ready=ready, missing=missing, offers=offers,
+        profile, ready=ready, missing=missing, offers=offers, authored=authored,
     ))
 
 
