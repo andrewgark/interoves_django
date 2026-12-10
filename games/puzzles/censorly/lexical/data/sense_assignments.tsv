@@ -10825,7 +10825,7 @@ lemma	senses	note
 опорочивать	sense:vice	Sense audit 2026-11-25: split from sense:reproach
 опорочиваться	sense:vice	Sense audit 2026-11-25: split from sense:reproach
 опорочить	sense:vice	Sense audit 2026-11-25: split from sense:reproach
-опорочиться	sense:reproach	
+опорочиться	sense:vice	reflexive check (2026-12-10): опорочиться is the reflexive of опорочить.
 перекоры	sense:reproach	
 перекоряться	sense:reproach	
 порицание	sense:vice	Sense audit 2026-11-25: split from sense:reproach
@@ -11103,8 +11103,8 @@ lemma	senses	note
 обхождение	sense:review_circumvention	
 обойти	sense:review_circumvention	
 обойтись	sense:review_circumvention	
-убирать	sense:review_cleaning	
-убраться	sense:review_cleaning	
+убирать	sense:review_taking|sense:review_cleaning	reflexive check (2026-12-10): убрать, убирать, убраться, убираться all mean both to take away and to tidy up.
+убраться	sense:review_taking|sense:review_cleaning	reflexive check (2026-12-10): убрать, убирать, убраться, убираться all mean both to take away and to tidy up.
 чистить	sense:review_cleaning	
 почистить	sense:review_cleaning	
 четкий	sense:review_clear	четкий (clear, precise) is not читать/считать.
@@ -12756,7 +12756,7 @@ lemma	senses	note
 прорывной	sense:rip	
 прорывщик	sense:rip	
 разорванный	sense:rip	
-разорваться	sense:rip	
+разорваться	sense:review_break|sense:rip	reflexive check (2026-12-10): разорваться is the reflexive of разорвать (to break off) as well as рвать.
 разрывной	sense:rip	
 рванина	sense:rip	
 рвануть	sense:rip|sense:explode	Рваться / рвануть also means to blow up (снаряды рвутся).
@@ -20421,3 +20421,19 @@ lemma	senses	note
 надменность	sense:arrogant	
 закавыка	sense:snag_hitch	big-family review at 3 lemmas, 5 tokens (2026-12-10): закавыка (a snag) is not кавычка.
 свитка	sense:svitka_coat	big-family review at 2 lemmas, 10 tokens (2026-12-10): свитка (a peasant coat) is not свита (a retinue).
+смениться	sense:review_change	reflexive check (2026-12-10): смениться is the passive of сменить.
+поменяться	sense:review_change	reflexive check (2026-12-10): поменяться is поменять, of oneself or each other.
+потребляться	sense:consumption	reflexive check (2026-12-10): потребляться is the passive of потреблять.
+истребляться	sense:extermination	reflexive check (2026-12-10): истребляться is the passive of истреблять.
+электризоваться	sense:electricity	reflexive check (2026-12-10): the reflexive of электризовать.
+электрифицироваться	sense:electricity	reflexive check (2026-12-10): the reflexive of электрифицировать.
+убрать	sense:review_taking|sense:review_cleaning	reflexive check (2026-12-10): убрать, убирать, убраться, убираться all mean both to take away and to tidy up.
+убираться	sense:review_taking|sense:review_cleaning	reflexive check (2026-12-10): убрать, убирать, убраться, убираться all mean both to take away and to tidy up.
+разрешиться	sense:permission|fam:реш	reflexive check (2026-12-10): разрешиться is to be allowed (разрешить) and to be resolved (решить).
+разрешаться	sense:permission|fam:реш	reflexive check (2026-12-10): разрешаться is to be allowed (разрешать) and to be resolved (решать).
+копошить	sense:bustle	reflexive check (2026-12-10): копошить is копошиться.
+ёжить	sense:shrivel	reflexive check (2026-12-10): ёжить (to hunch) is ёжиться.
+скопытить	sense:hoof	reflexive check (2026-12-10): скопытить is скопытиться.
+жалиться	sense:sting	reflexive check (2026-12-10): жалиться is жалить (to sting).
+подштукатуриваться	-	reflexive check (2026-12-10): reads fam:штукатур through reviewed_derived_roots.tsv.
+взгромождаться	-	reflexive check (2026-12-10): reads fam:громад|громожд|громозд through reviewed_derived_roots.tsv.
