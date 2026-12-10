@@ -3484,6 +3484,7 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('ряса', 'ряска'),
             ('воздымать', 'надменный'),
             ('кавычка', 'закавыка'),
+            ('свита', 'свитка'),
         ):
             with self.subTest(left=left, right=right):
                 self.assertFalse(opens(left, right))
