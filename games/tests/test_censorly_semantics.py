@@ -1716,6 +1716,43 @@ class SemanticsTests(SimpleTestCase):
             with self.subTest(guess=guess, target=target):
                 self.assertEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
 
+    def test_person_and_people_share_one_root(self):
+        # люди is the plural of человек, so the человек and люд families read
+        # as one root for people (sense_roots.tsv); humaneness, the
+        # Incarnation, crowded places, unsociability and полюдье stay apart.
+        opened = (
+            ('людской', 'человек'), ('человеческий', 'людской'), ('людей', 'человеческий'),
+            ('человечный', 'бесчеловечный'), ('людный', 'безлюдный'),
+        )
+        closed = (
+            ('человек', 'человечный'), ('людской', 'бесчеловечный'),
+            ('человек', 'вочеловечиться'), ('люди', 'людный'),
+            ('люди', 'нелюдимый'), ('люди', 'полюдье'),
+        )
+        for guess, target in opened:
+            with self.subTest(guess=guess, target=target):
+                self.assertNotEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
+        for guess, target in closed:
+            with self.subTest(guess=guess, target=target):
+                self.assertEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
+
+    def test_complaints_448_449_commemoration_and_tom(self):
+        # #448 (Русалка): воспоминания opened поминовения; commemoration of
+        # the dead and a mention are not a memory. поминать keeps both.
+        # #449: «том» in «о том, как» is тот, not тьма.
+        from games.puzzles.censorly.lexical.match import matching_lemmas
+
+        text = tokenize_text(
+            'Слово произошло от праздника поминовения предков. Есть легенда о '
+            'том, как отец привязал её тело к столбу. Об этом упоминание в летописи.',
+        )
+        self.assertEqual(matching_lemmas(text, 'воспоминания'), set())
+        self.assertEqual(matching_lemmas(text, 'тьмы'), set())
+        self.assertIn('поминовение', matching_lemmas(text, 'поминки'))
+        self.assertIn('поминовение', matching_lemmas(text, 'поминать'))
+        self.assertIn('упоминание', matching_lemmas(text, 'упомянуть'))
+        self.assertNotEqual(explain_pair('поминать', 'вспоминать')['runtime_reason'], 'CLOSED')
+
     def test_contextual_readings_are_stored_per_article_occurrence(self):
         from games.puzzles.censorly.lexical.context import (
             CITY_ABBR,

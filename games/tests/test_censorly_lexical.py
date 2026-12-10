@@ -1191,7 +1191,9 @@ class LexicalResolverTests(SimpleTestCase):
         self.assertTrue(gameplay_opens('сомнение', 'сомневаться'))
         # Relabelled 2026-12-09 (complaint #419): doubt is its own sense.
         self.assertFalse(gameplay_opens('мнение', 'сомнительный'))
-        self.assertTrue(gameplay_opens('помнить', 'упоминание'))
+        # Relabelled 2026-12-10 (complaint #448): a mention is its own sense.
+        self.assertFalse(gameplay_opens('помнить', 'упоминание'))
+        self.assertTrue(gameplay_opens('помнить', 'напоминание'))
 
     def test_fallback_audit_e3_false_openings(self):
         def gameplay_opens(guess, target):

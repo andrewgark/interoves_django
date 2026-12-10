@@ -10765,30 +10765,30 @@ lemma	senses	note
 напомнить	sense:remember	
 опоминаться	sense:remember	
 опомниться	sense:remember	
-помин	sense:remember	
-поминальный	sense:remember	
-поминание	sense:remember	
-поминать	sense:remember	
-поминаться	sense:remember	
-поминки	sense:remember	
-поминовение	sense:remember	
+помин	sense:commemorate	complaint #448 (2026-12-10): поминовение, поминки (commemoration of the dead) are not воспоминание (a memory).
+поминальный	sense:commemorate	
+поминание	sense:commemorate	
+поминать	sense:commemorate|sense:remember	complaint #448 (2026-12-10): поминать, помянуть mean both to commemorate and to recall.
+поминаться	sense:commemorate|sense:remember	
+поминки	sense:commemorate	
+поминовение	sense:commemorate	
 помнить	sense:remember	
 помниться	sense:remember	
-помянутый	sense:remember	
-помянуть	sense:remember	
+помянутый	sense:commemorate|sense:remember	
+помянуть	sense:commemorate|sense:remember	
 попомнить	sense:remember	
 припоминание	sense:remember	
 припоминать	sense:remember	
 припоминаться	sense:remember	
 припомнить	sense:remember	
 припомниться	sense:remember	
-упоминание	sense:remember	
-упоминать	sense:remember	
-упоминаться	sense:remember	
-упоминовение	sense:remember	
+упоминание	sense:mention	complaint #448 (2026-12-10): упоминание (a mention) is not воспоминание (a memory).
+упоминать	sense:mention	
+упоминаться	sense:mention	
+упоминовение	sense:mention	
 упомнить	sense:remember	
-упомянутый	sense:remember	
-упомянуть	sense:remember	
+упомянутый	sense:mention	
+упомянуть	sense:mention	
 оказание	sense:render	
 оказать	sense:render	
 оказаться	sense:render	
@@ -20198,3 +20198,48 @@ lemma	senses	note
 детинушка	sense:big_lad	
 детище	sense:brainchild	ребенок/дети merge (2026-12-10): детище (a brainchild) is not a child.
 детинец	sense:citadel	ребенок/дети merge (2026-12-10): детинец (a citadel, a kremlin) is not a child.
+человек	sense:human	человек/люди merge (2026-12-10): люди is the plural of человек, so the человек and люд families share one root (sense_roots.tsv).
+человечек	sense:human	
+человеческий	sense:human	
+человечество	sense:human	
+человечий	sense:human	
+человечишка	sense:human	
+человечище	sense:human	
+человечина	sense:human	
+человечественный	sense:human	
+очеловечение	sense:human	
+очеловечивать	sense:human	
+очеловечиваться	sense:human	
+очеловечить	sense:human	
+очеловечиться	sense:human	
+люди	sense:human	
+люд	sense:human	
+людишки	sense:human	
+людской	sense:human	
+нелюди	sense:human	
+человечный	sense:humane	человек/люди merge (2026-12-10): человечный (humane), бесчеловечный (cruel) are about kindness, not people.
+человечность	sense:humane	
+бесчеловечный	sense:humane	
+бесчеловечность	sense:humane	
+бесчеловечие	sense:humane	
+вочеловечение	sense:incarnation	человек/люди merge (2026-12-10): вочеловечиться (the Incarnation) is theology.
+вочеловеченный	sense:incarnation	
+вочеловечиться	sense:incarnation	
+людный	sense:populous	человек/люди merge (2026-12-10): людный, безлюдный (crowded, deserted) are about places.
+людность	sense:populous	
+людно	sense:populous	
+полюднеть	sense:populous	
+безлюдный	sense:populous	
+безлюдье	sense:populous	
+безлюдеть	sense:populous	
+обезлюдение	sense:populous	
+обезлюдеть	sense:populous	
+обезлюдить	sense:populous	
+нелюдим	sense:unsociable	человек/люди merge (2026-12-10): нелюдимый (unsociable) is a character trait.
+нелюдимка	sense:unsociable	
+нелюдимость	sense:unsociable	
+нелюдимый	sense:unsociable	
+полюдье	sense:tribute_round	человек/люди merge (2026-12-10): полюдье (a prince's tribute round) is history.
+сверхчеловек	sense:human	человек/люди merge (2026-12-10): still about people.
+сверхчеловеческий	sense:human	человек/люди merge (2026-12-10): still about people.
+нечеловеческий	sense:human	человек/люди merge (2026-12-10): still about people.
