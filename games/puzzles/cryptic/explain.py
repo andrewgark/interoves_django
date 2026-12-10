@@ -63,11 +63,13 @@ OPS: dict[str, Op] = {
     'вокруг': Op('вставить внутрь', arity=2),
     'замена': Op('замена', arity=2),
     'звук': Op('звучит как', trusted=True),
+    # Омоглиф: знак похож на буквы формой (0 — О, ручка — П). Индикатора часто нет.
+    'вид': Op('на вид', trusted=True),
     # То же, что ``X − Y`` и ``A + B``, но с индикатором.
     'убрать': Op('убрать', arity=2),
     'склеить': Op('склеить', arity=0),  # 0 — сколько угодно, от двух
 }
-_OP_ALIASES = {'чет': 'чёт', 'нечет': 'нечёт'}
+_OP_ALIASES = {'чет': 'чёт', 'нечет': 'нечёт', 'омоглиф': 'вид'}
 
 # Теги криптика — названия приёмов из правил (site/_cryptic_rules_body.html),
 # в том же порядке. Выводятся из разбора; игрок видит их после решения или
@@ -94,6 +96,7 @@ _OP_TAGS = {
     'вокруг': 'Вставка',
     'звук': 'Созвучие',
     'замена': 'Замена',
+    'вид': 'Омоглиф',
 }
 TAG_ORDER = tuple(dict.fromkeys(
     list(_OP_TAGS.values()) + [TAG_SUBSTITUTION, TAG_DOUBLE_DEFINITION, TAG_LIT, TAG_SEMI_LIT]
@@ -113,6 +116,7 @@ TAG_ABOUT = {
     'Вставка': 'Одно слово помещается внутрь другого.',
     'Созвучие': 'Ответ звучит так же, как кусок фразы.',
     'Замена': 'Одна буква меняется на другую.',
+    'Омоглиф': 'Знак или предмет заменяется буквой, похожей на него формой.',
     TAG_SUBSTITUTION: 'Слово фразы заменяется связанным с ним коротким: синонимом, сокращением, символом.',
     TAG_DOUBLE_DEFINITION: 'Обе части — определения одного слова в разных смыслах.',
     TAG_LIT: 'Вся фраза — и определение, и игра с буквами.',
@@ -578,7 +582,7 @@ def _evaluate_raw(node: FNode) -> list[_Variant]:
             text, _ = _fixed(variant, 'вложенного шага')
             out.append(_Variant([('anag' if op == 'анаг' else 'hid', text, node.id)], variant.picks))
             continue
-        if op == 'звук':
+        if op in ('звук', 'вид'):
             out.append(_Variant([('fix', '', [])], variant.picks))
             continue
         text, words = _fixed(variant, '«{}»'.format(op))
@@ -881,7 +885,7 @@ def _analyze(*, clue: str, answer: str, markup: str, formula: str) -> Explanatio
             if node.indicator:
                 colors[node.id] = len(bound) % PALETTE_SIZE + 1
                 bound.append(node)
-            elif node.op not in ('склеить', 'убрать'):
+            elif node.op not in ('склеить', 'убрать', 'вид'):
                 res.warnings.append('У «{}» нет индикатора: обычно его подсказывает слово в подсказке'.format(node.op))
             for arg in node.args:
                 scan(arg, node)
@@ -978,7 +982,7 @@ def _formula_tags(tree: FNode, lit: str = '', picks: Optional[dict] = None) -> l
 
 
 def _is_substitution(source: str, result: str) -> bool:
-    """«ЭДГАР=ПО», «СОБАКУ=ПЁС», «0=О» — подстановка; «КОТА=КОТ», «ЖЕНУ=ЖЕНА» — та же
+    """«ЭДГАР=ПО», «СОБАКУ=ПЁС», «НОЛЬ=О» — подстановка (цифра 0 — это ``вид(0)=О``); «КОТА=КОТ», «ЖЕНУ=ЖЕНА» — та же
     основа в нужной форме, не приём."""
     common = 0
     for a, b in zip(source, result):
