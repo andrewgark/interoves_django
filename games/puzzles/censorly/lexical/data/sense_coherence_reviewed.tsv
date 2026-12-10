@@ -1871,3 +1871,12 @@ family	sense	lemmas	verdict	note
 зенит	sense:anti_aircraft	зенитчик зенитчица	keep	2026-12-09 big-family review: same meaning
 люд	sense:populous	людный людно	keep	2026-12-10 человек/люди merge: same meaning
 бос	-	босой	keep	2026-12-10 big-family review: same meaning
+лаг|лег²|леж|леч²|лог|лож¹	sense:review_lying	пролегать	keep	2026-12-11 coherence review: пролегать lies like залегать (aspect check)
+бег|беж	sense:resort	прибегнуть	keep	2026-12-11 coherence review: прибегнуть is the perfective of прибегать
+реш	fam:реш	разрешиться	keep	2026-12-11 coherence review: разрешиться reads разрешить like разрешаться
+вед¹|веж|вежд¹|вест|вещ¹	sense:review_visit	наведываться наведаться	keep	2026-12-11 coherence review: наведаться is навестить
+лаг|лег²|леж|леч²|лог|лож¹	sense:review_lying	залечь	keep	2026-12-11 coherence review: залечь lies like залегать
+пят²|пяч	sense:review_protrusion	впячиваться	keep	2026-12-11 coherence review: впячиваться is впятить, protrusion
+ста(j)|сто(j)	sense:catch	заставать	keep	2026-12-11 coherence review: заставать is the imperfective of застать
+хлыст|хлыщ	sense:khlyst_sect	хлыстовский	keep	2026-12-11 coherence review: the Khlysty sect, one meaning
+чист|чищ	sense:review_cleaning	подчистить подчиститься	keep	2026-12-11 coherence review: подчистить is cleaning like чистить
