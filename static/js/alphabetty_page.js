@@ -812,7 +812,12 @@
   });
 
   function submitWord(heldWord) {
-    if (busy || state.won) return;
+    if (state.won) return;
+    if (busy) {
+      // The field already holds the next word: keep it, say why Enter did nothing.
+      if (!heldWord && normalizeWord(input.value)) showMsg('Проверяем предыдущее слово…');
+      return;
+    }
     var word = heldWord || normalizeWord(input.value);
     if (!word) {
       showMsg('Введите слово', 'error');
@@ -835,6 +840,13 @@
     stateGen += 1;
     actorSyncGeneration += 1;
     var headers = gameplayHeaders();
+    var GuessResponse = window.AlphabettyGuessResponse;
+    // Empty the field now, not when the answer comes (see clearsOnSend).
+    if (GuessResponse.clearsOnSend(normalizeWord(input.value), word)) input.value = '';
+    function restoreRejectedWord() {
+      var back = GuessResponse.restoreRejected(input.value, word);
+      if (back !== null) input.value = back;
+    }
     function recoverGuessFromState() {
       if (!stateUrl) return Promise.reject(new Error('Состояние игры недоступно'));
       var url = stateUrl;
@@ -858,7 +870,6 @@
         if (!Array.isArray(data.guesses) || data.guesses.indexOf(word) < 0) {
           throw new Error('Ответ не найден в состоянии игры');
         }
-        input.value = '';
         expanded = {};
         showMsg(data.won ? 'Верно!' : '');
       });
@@ -870,7 +881,6 @@
       instantWin = true;
       state.won = true;
       state.secret = word;
-      input.value = '';
       showMsg('Верно!', 'ok');
       preservePageScroll(renderBoard);
     }
@@ -879,7 +889,7 @@
       instantWin = false;
       state.won = false;
       state.secret = secretBeforeWin;
-      input.value = word;
+      restoreRejectedWord();
       preservePageScroll(renderBoard);
     }
     var pageVerdict = instantSpec && window.OfflineVerify
@@ -936,6 +946,7 @@
           applyState(data);
         }
         if (data.status === 'invalid') {
+          restoreRejectedWord();
           showMsg(data.error || 'Слова нет в словаре', 'error', { suggestWord: word });
           focusInput();
           return;
@@ -950,19 +961,19 @@
           // a lost/late first response or another request that won the race.
           applyState(data);
           if (recoveredDuplicate) {
-            input.value = '';
             showMsg('');
             return;
           }
+          restoreRejectedWord();
           showMsg(data.error || 'Уже вводили', 'error');
           focusInput();
           return;
         }
         if (data.status === 'error') {
+          restoreRejectedWord();
           showMsg(data.error || 'Ошибка', 'error');
           return;
         }
-        input.value = '';
         expanded = {};
         applyState(data);
         if (data.status === 'correct') showMsg('Верно!', 'ok');
@@ -974,6 +985,7 @@
         // before showing a false network error to the player.
         return recoverGuessFromState().catch(function () {
           undoInstantWin();
+          restoreRejectedWord();
           showMsg((e && e.message) || 'Сеть недоступна', 'error');
         });
       })
@@ -1090,9 +1102,8 @@
           hideSuggest();
           if (status === 'ok' || status === 'already_pending' || status === 'already_in_dict') {
             // Слово уже в личном (или общем) словаре — сразу зачитываем как отгадку.
-            input.value = wordToReplay;
             busy = false;
-            submitWord();
+            submitWord(wordToReplay);
             return;
           }
           var msg = (data && (data.message || data.error)) || 'Готово';
@@ -1107,14 +1118,26 @@
     });
   }
 
-  input.addEventListener('input', function () {
+  // Capitals and letters only, but not while a soft keyboard composes a word:
+  // rewriting the value mid-composition (a lowercase letter from a keyboard
+  // that ignores autocapitalize) breaks Android IMEs, letters stop appearing.
+  var composing = false;
+  function normalizeInput() {
     if (state.won) return;
-    var start = input.selectionStart;
     var next = normalizeWord(input.value);
     if (input.value !== next) {
       input.value = next;
       try { input.setSelectionRange(next.length, next.length); } catch (e) {}
     }
+  }
+  input.addEventListener('compositionstart', function () { composing = true; });
+  input.addEventListener('compositionend', function () {
+    composing = false;
+    normalizeInput();
+  });
+  input.addEventListener('input', function (e) {
+    if (composing || (e && e.isComposing)) return;
+    normalizeInput();
   });
 
   applyState(state);

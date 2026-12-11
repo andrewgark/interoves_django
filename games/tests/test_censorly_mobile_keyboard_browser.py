@@ -3,6 +3,10 @@
 A found word closes the keyboard (the player wants to see what opened), a miss
 keeps it for the next attempt, and any tap outside the input closes it. Short
 results appear as a fading toast instead of growing the mobile dock.
+
+The field empties as a guess is sent, so a slow answer never wipes the next
+word the player is already typing (bug #381), and a stalled request times out
+instead of leaving every Enter ignored.
 """
 
 import json
@@ -62,12 +66,15 @@ TOAST_TEXT = '() => (document.querySelector(".censorly-toast") || {}).textConten
 @skipUnless(os.environ.get('INTEROVES_LIVE_BROWSER_TESTS') == '1', 'Requires Chromium')
 class CensorlyMobileKeyboardBrowserTests(SimpleTestCase):
     @contextmanager
-    def _phone(self, responses):
+    def _phone(self, responses, held=None, clock=False):
+        """``responses[path] = None`` holds the request: it lands in ``held``."""
         from playwright.sync_api import sync_playwright
 
         def handle(route):
             path = route.request.url[len(ORIGIN):]
-            if path in responses:
+            if path in responses and responses[path] is None:
+                held.append(route)
+            elif path in responses:
                 route.fulfill(content_type='application/json', body=json.dumps(responses[path]))
             elif path.endswith('.js'):
                 route.fulfill(path=str(ROOT / 'static/js' / path.lstrip('/')))
@@ -83,6 +90,8 @@ class CensorlyMobileKeyboardBrowserTests(SimpleTestCase):
                     viewport={'width': 390, 'height': 760}, has_touch=True, is_mobile=True,
                 )
                 page = context.new_page()
+                if clock:
+                    page.clock.install()
                 page.route(ORIGIN + '/**', handle)
                 page.goto(ORIGIN + '/play')
                 self.assertTrue(page.evaluate(
@@ -90,6 +99,11 @@ class CensorlyMobileKeyboardBrowserTests(SimpleTestCase):
                 ))
                 yield page
             finally:
+                for route in held or []:
+                    try:
+                        route.abort()
+                    except Exception:
+                        pass
                 browser.close()
 
     def _submit(self, page, word):
@@ -139,3 +153,50 @@ class CensorlyMobileKeyboardBrowserTests(SimpleTestCase):
             self.assertTrue(page.evaluate(ACTIVE_IS_INPUT))
             page.tap('.censorly-tok--mask')
             self.assertFalse(page.evaluate(ACTIVE_IS_INPUT))
+
+    def test_typing_during_a_check_survives_the_answer(self):
+        hit = {'word': 'сидит', 'lemma': 'сидит', 'hits': 1, 'token_ids': [2]}
+        held = []
+        responses = {'/guess': None}
+        with self._phone(responses, held) as page:
+            page.tap('#censorly-word')
+            page.fill('#censorly-word', 'сидит')
+            page.press('#censorly-word', 'Enter')
+            page.wait_for_function('() => document.getElementById("censorly-submit").disabled')
+            self.assertEqual(page.input_value('#censorly-word'), '')
+
+            page.keyboard.type('дом')
+            page.press('#censorly-word', 'Enter')
+            self.assertIn('Проверяем предыдущее слово', page.evaluate(TOAST_TEXT))
+            self.assertEqual(len(held), 1)
+
+            held[0].fulfill(content_type='application/json', body=json.dumps(dict(
+                _state(['сидит'], [hit]), status='hit', hits=1, newly_revealed=[2],
+            )))
+            page.wait_for_function('() => !document.getElementById("censorly-submit").disabled')
+            # A found word closes the keyboard, but not under a word being typed.
+            self.assertEqual(page.input_value('#censorly-word'), 'дом')
+            self.assertTrue(page.evaluate(ACTIVE_IS_INPUT))
+
+    def test_rejected_word_comes_back_for_fixing(self):
+        responses = {'/guess': dict(_state([], []), status='invalid', error='Введите одно слово')}
+        with self._phone(responses) as page:
+            self._submit(page, 'кот!')
+            self.assertEqual(page.input_value('#censorly-word'), 'кот!')
+            self.assertTrue(page.evaluate(ACTIVE_IS_INPUT))
+
+    def test_stalled_guess_times_out(self):
+        held = []
+        responses = {'/guess': None}
+        with self._phone(responses, held, clock=True) as page:
+            page.tap('#censorly-word')
+            page.fill('#censorly-word', 'кот')
+            page.press('#censorly-word', 'Enter')
+            page.wait_for_function('() => document.getElementById("censorly-submit").disabled')
+            page.clock.run_for(16000)
+            page.wait_for_function('() => !document.getElementById("censorly-submit").disabled')
+            self.assertIn('Сервер не ответил', page.evaluate(
+                '() => (document.querySelector(".censorly-toast") || document.getElementById("censorly-feedback")).textContent'
+            ))
+            # The word comes back and can be sent again.
+            self.assertEqual(page.input_value('#censorly-word'), 'кот')

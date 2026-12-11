@@ -1,7 +1,9 @@
 (function () {
   'use strict';
 
-  var guessFeedbackHelper = window.CensorlyGuessFeedback || {
+  // Same rules as static/js/censorly_guess_feedback.js, for a page that got an
+  // older copy of it.
+  var fallbackGuessFeedback = {
     feedback: function (data, submittedWord) {
       var word = (data && data.guess_word) || submittedWord || '';
       if (data && data.status === 'duplicate') return 'Слово «' + word + '» уже вводили';
@@ -10,10 +12,22 @@
       }
       return (data && data.error) || 'Не удалось отправить';
     },
-    shouldClearInput: function (status) {
-      return status === 'duplicate' || status === 'initially_open' || status === 'already_open';
+    restoreValue: function (status, currentValue, submittedValue) {
+      if (status !== 'invalid' && status !== 'error') return null;
+      if (String(currentValue || '') !== '') return null;
+      return submittedValue || null;
+    },
+    shouldCloseKeyboard: function (hasRevealToShow, currentValue) {
+      return !!hasRevealToShow && String(currentValue || '') === '';
     },
   };
+  var loadedGuessFeedback = window.CensorlyGuessFeedback;
+  var guessFeedbackHelper = loadedGuessFeedback && loadedGuessFeedback.restoreValue
+    ? loadedGuessFeedback
+    : fallbackGuessFeedback;
+  // A guess or hint that hangs on a bad mobile network must not block the
+  // field forever: every Enter is ignored while a move is in flight.
+  var MOVE_TIMEOUT_MS = 15000;
 
   function csrfToken() {
     var input = document.querySelector('#censorly-form input[name=csrfmiddlewaretoken]');
@@ -1502,11 +1516,24 @@
     };
     if (token) headers['X-Interoves-Gameplay-Context'] = token;
     withPlayMode(headers, root);
-    return fetch(url, {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = null;
+    var timeout = new Promise(function (resolve, reject) {
+      timer = setTimeout(function () {
+        if (controller) {
+          try { controller.abort(); } catch (err) {}
+        }
+        var error = new Error('timeout');
+        error.timedOut = true;
+        reject(error);
+      }, MOVE_TIMEOUT_MS);
+    });
+    var request = fetch(url, {
       method: 'POST',
       credentials: 'same-origin',
       headers: headers,
       body: JSON.stringify(body),
+      signal: controller ? controller.signal : undefined,
     }).then(function (res) {
       return res.text().then(function (text) {
         var data = null;
@@ -1540,6 +1567,9 @@
         }
         return data;
       });
+    });
+    return Promise.race([request, timeout]).finally(function () {
+      clearTimeout(timer);
     });
   }
 
@@ -1865,6 +1895,13 @@
       input.addEventListener('blur', function () {
         if (isTouchDevice()) keyboardClosedAt = Date.now();
       });
+      // While a guess is checked the submit button is disabled, so Enter does
+      // not even submit the form: say why the next word waits.
+      input.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Enter' || !busy || !(input.value || '').trim()) return;
+        ev.preventDefault();
+        setFeedback(root, 'Проверяем предыдущее слово…', 'info', true);
+      });
       var submitBtn = root.querySelector('#censorly-submit');
       if (submitBtn) {
         submitBtn.addEventListener('mousedown', function (ev) {
@@ -1889,8 +1926,11 @@
         .then(function (data) {
           if (!handleReplayFlags(root, data)) onResult(data);
         })
-        .catch(function () {
-          setFeedback(root, 'Сеть недоступна', 'error');
+        .catch(function (error) {
+          var timedOut = !!(error && error.timedOut);
+          setFeedback(root, timedOut ? 'Сервер не ответил, попробуйте ещё раз' : 'Сеть недоступна', 'error');
+          // The server may still have taken the move: let a sync show it.
+          if (timedOut) actorSyncPending = true;
         })
         .finally(function () {
           busy = false;
@@ -1936,7 +1976,6 @@
         if (data.status !== 'error' || hasRenderableState(data)) {
           applyState(root, data);
         }
-        if (guessFeedbackHelper.shouldClearInput(data.status)) input.value = '';
         if (data.status === 'duplicate' && Number.isInteger(data.active_guess_index)) {
           focusGuess(root, data.active_guess_index, true);
           return guessTokenIds(root, data.active_guess_index);
@@ -1961,7 +2000,6 @@
           revealTokenIds = data.active_token_ids;
         }
       }
-      input.value = '';
       var newly = data.newly_revealed || [];
       flashTokenIds(root, newly);
       if (newly.length) revealTokenIds = newly;
@@ -1994,23 +2032,41 @@
     if (form) {
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
-        if (busy || !input || input.disabled) return;
+        if (!input || input.disabled) return;
         var word = (input.value || '').trim();
         if (!word) return;
+        if (busy) {
+          // The field holds the next word: keep it, say why Enter did nothing.
+          setFeedback(root, 'Проверяем предыдущее слово…', 'info', true);
+          return;
+        }
         var submit = root.querySelector('#censorly-submit');
         var revealTokenIds = null;
+        // No response (network, timeout) counts as an error: the word comes back.
+        var outcome = 'error';
         setSubmitBusy(submit, true);
         setFeedback(root, '');
+        // Empty the field now, not when the answer comes: the player may type
+        // the next word meanwhile, and a late `value = ''` would wipe it (and
+        // break an Android keyboard's composition mid-word).
+        input.value = '';
         runMove(guessUrl, { word: word }, function (data) {
+          outcome = (data && data.status) || 'error';
           revealTokenIds = showGuessResult(data, word);
         }, function () {
           setSubmitBusy(submit, false);
           var hasRevealToShow = !!(revealTokenIds && revealTokenIds.length);
           if (input && !input.disabled) {
+            var restored = guessFeedbackHelper.restoreValue(outcome, input.value, word);
+            if (restored !== null) input.value = restored;
             // Touch: a found word closes the keyboard so the opened text is
-            // visible; a miss keeps it up for the next attempt.
-            if (isTouchDevice() && hasRevealToShow) input.blur();
-            else input.focus();
+            // visible, unless the player already types the next word; a miss
+            // keeps it up for the next attempt.
+            if (isTouchDevice() && guessFeedbackHelper.shouldCloseKeyboard(hasRevealToShow, input.value)) {
+              input.blur();
+            } else {
+              input.focus();
+            }
           }
           if (hasRevealToShow) {
             afterKeyboardSettles(function () {

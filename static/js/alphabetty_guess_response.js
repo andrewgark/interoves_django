@@ -24,6 +24,20 @@
     return 'Не удалось проверить слово. Попробуйте ещё раз.';
   }
 
+  // The field is emptied as the guess is sent, so the player can type the next
+  // word meanwhile; a late `value = ''` after the response would wipe that
+  // (and break an Android keyboard's composition mid-word). Only the sent word
+  // itself is cleared: a field the player already changed is left alone.
+  function clearsOnSend(currentWord, sentWord) {
+    return !!sentWord && currentWord === sentWord;
+  }
+
+  // A word the server did not take comes back for fixing, but only into an
+  // empty field, never over what the player typed while it was checked.
+  function restoreRejected(currentValue, sentWord) {
+    return String(currentValue || '') === '' && sentWord ? sentWord : null;
+  }
+
   // A request the network never answers must not hold the page: the guess
   // form ignores presses while one is in flight, so a stalled POST left
   // «Проверить» dead until a reload (bug #359, 2026-11-23, Chrome on macOS:
@@ -65,6 +79,8 @@
 
   var api = {
     shouldRecoverDuplicate: shouldRecoverDuplicate,
+    clearsOnSend: clearsOnSend,
+    restoreRejected: restoreRejected,
     isHtmlBody: isHtmlBody,
     transportErrorMessage: transportErrorMessage,
     fetchWithTimeout: fetchWithTimeout,

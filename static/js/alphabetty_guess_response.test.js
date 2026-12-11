@@ -18,6 +18,17 @@ assert.strictEqual(
   false,
   'a malformed duplicate response must not be treated as confirmed state'
 );
+// Sending empties only the word that was sent, not one typed after it.
+assert.strictEqual(GuessResponse.clearsOnSend('ГОД', 'ГОД'), true);
+assert.strictEqual(GuessResponse.clearsOnSend('ГОРОД', 'ГОД'), false,
+  'a word typed while the timer held the guess stays in the field');
+assert.strictEqual(GuessResponse.clearsOnSend('', ''), false);
+// A rejected word comes back only into an empty field.
+assert.strictEqual(GuessResponse.restoreRejected('', 'ГОД'), 'ГОД');
+assert.strictEqual(GuessResponse.restoreRejected('ГО', 'ГОД'), null,
+  'never over the next word the player started while the guess was checked');
+assert.strictEqual(GuessResponse.restoreRejected('', ''), null);
+
 assert.strictEqual(GuessResponse.isHtmlBody('<!DOCTYPE html><html></html>'), true);
 assert.strictEqual(GuessResponse.isHtmlBody('\n<!doctype html>'), true);
 assert.strictEqual(GuessResponse.isHtmlBody('{"status":"later"}'), false);
