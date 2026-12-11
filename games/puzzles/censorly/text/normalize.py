@@ -28,6 +28,9 @@ def normalize_surface(text: str) -> str:
     return s
 
 
+_NAME_GRAMMEMES = frozenset({'Surn', 'Name', 'Patr'})
+
+
 def lemma_of(word: str) -> str:
     """Lemma via pymorphy3; empty string if input empty."""
     n = normalize_surface(word)
@@ -35,6 +38,22 @@ def lemma_of(word: str) -> str:
         return ''
     try:
         folded = normalize_surface(get_norm_form(n))
+        # A word written in lowercase is not a name: «толстой коркой» is
+        # толстый, «черновыми» is черновой, whatever pymorphy ranks first.
+        plain = strip_combining_marks(word or '').strip()
+        if plain and plain == plain.lower() and 'ё' not in plain:
+            from games.puzzles.core.norm_matcher import MORPH_ANALYZER
+
+            parses = MORPH_ANALYZER.parse(n)
+            if parses and parses[0].tag.grammemes & _NAME_GRAMMEMES:
+                common = next((
+                    parse for parse in parses
+                    if not parse.tag.grammemes & _NAME_GRAMMEMES
+                    and parse.methods_stack
+                    and type(parse.methods_stack[0][0]).__name__ == 'DictionaryAnalyzer'
+                ), None)
+                if common is not None:
+                    return normalize_surface(common.normal_form)
         # A written ё rules out a lemma the folded spelling picked: «чёрт» is
         # not the genitive plural of черта, «озёр» is not озеры. When the ё
         # spelling can still be that lemma (неё → она), the choice stands.

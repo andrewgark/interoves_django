@@ -1917,6 +1917,23 @@ class DeadSoulsAuditTests(SimpleTestCase):
             ('выступление', 'уступил', 'уступить', False), ('приступ', 'уступил', 'уступить', False),
             ('уступка', 'уступил', 'уступить', True), ('ступень', 'уступы', 'уступ', True),
             ('прикладной', 'заклада', 'заклад', False), ('вклад', 'заклада', 'заклад', True),
+            ('оклад', 'заклада', 'заклад', False), ('приклад', 'заклада', 'заклад', False),
+            ('класть', 'заклада', 'заклад', True), ('окладной', 'оклад', 'оклад', True),
+        ])
+
+    def test_the_surname_tolstoy_and_the_adjective_are_apart(self):
+        from games.puzzles.censorly.text.normalize import lemma_of
+
+        self.assertEqual(lemma_of('Толстой'), 'толстой')
+        # Lowercase words are not names: «толстой коркой», «боков», «черновыми».
+        self.assertEqual(lemma_of('толстой'), 'толстый')
+        self.assertEqual(lemma_of('боков'), 'бок')
+        self.assertEqual(lemma_of('черновыми'), 'черновой')
+        self.assertEqual(lemma_of('вера'), 'вера')
+        self.assertPairs([
+            ('толстый', 'Толстому', 'толстой', False), ('толщина', 'Толстому', 'толстой', False),
+            ('толстой', 'Толстому', 'толстой', True), ('толстовский', 'Толстому', 'толстой', True),
+            ('толстяк', 'толстой', 'толстый', True), ('толстый', 'толстому', 'толстый', True),
         ])
 
     def test_povesti_is_the_noun_unless_an_infinitive_is_governed(self):

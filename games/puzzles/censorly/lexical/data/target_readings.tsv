@@ -77,3 +77,6 @@ surface	article_lemma	allowed	mode	note
 были	быть	быть	filter	past of быть, not the plural of быль (быль, былина opened every быть)
 повести	повесть	повесть	substitute	the noun повесть: the infinitive повести (chosen by the tokenizer after решил, нужно) let водить, повод open «Повести о капитане Копейкине» and kept повесть out (2026-12-11)
 черт	черт	черт	filter	the devil, chosen from a written «чёрт»: черта, черты (line, trait) opened «чёрт побери» (Мёртвые души, 2026-12-11)
+толстой	толстый	толстый	substitute	the adjective in lowercase («толстой коркой»); the surname reading kept толстый out (2026-12-11)
+суда	судно	судно	filter	plural of судно after a plural modifier, «на/в/за» or at a sentence start: суд, судья opened «некоторые суда подрывались на минах» (complaint 453, Брежнев)
+суда	суд	суд	filter	genitive of суд where the tokenizer saw no ship context: судно must not open «решение суда» (complaint 453)

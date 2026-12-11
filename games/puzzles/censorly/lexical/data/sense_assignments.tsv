@@ -7646,10 +7646,10 @@ lemma	senses	note
 обкладчик	sense:lay	
 обкладывать	sense:lay	
 обкладываться	sense:lay	
-оклад	sense:lay	
+оклад	sense:review_salary	оклад (pay, assessed tax), not класть: оклад opened «заклада» (2026-12-11)
 окладистый	sense:lay	
-окладной	sense:lay	
-окладчик	sense:lay	
+окладной	sense:review_salary	оклад (pay, assessed tax), not класть: оклад opened «заклада» (2026-12-11)
+окладчик	sense:review_salary	оклад (pay, assessed tax), not класть: оклад opened «заклада» (2026-12-11)
 откладывание	sense:lay	
 откладывать	sense:lay	
 откладываться	sense:lay	
@@ -7680,8 +7680,8 @@ lemma	senses	note
 покладистый	sense:compliant	Sense audit 2026-11-25, single lemmas
 поклажа	sense:lay	
 покласть	sense:lay	
-приклад	sense:lay	
-прикладка	sense:lay	
+приклад	sense:review_buttstock	приклад (rifle butt, trimmings), not класть: приклад opened «заклада» (2026-12-11)
+прикладка	sense:review_buttstock	приклад (rifle butt, trimmings), not класть: приклад opened «заклада» (2026-12-11)
 прикладной	sense:review_applied	applied (прикладное искусство), not класть: opened «заклада» (2026-12-11)
 прикладывание	sense:lay	
 прикладывать	sense:lay	
