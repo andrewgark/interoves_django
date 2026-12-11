@@ -648,7 +648,14 @@ def censorly_word_report(request, task_id):
     if not token or not token.get('revealed') or fold(token.get('text') or '') != fold(target_surface):
         return JsonResponse({'ok': False, 'error': 'Пожаловаться можно только на открытое слово.'}, status=400)
 
-    if reason == 'FALSE_POSITIVE':
+    open_at_start = bool(token.get('open_at_start'))
+    if open_at_start and reason == 'FALSE_NEGATIVE':
+        return JsonResponse({'ok': False, 'error': 'Это слово открыто с начала игры.'}, status=400)
+    if open_at_start:
+        # No guess opened a word shown from the start; a false positive here
+        # means it should not be shown, whatever word the player typed.
+        other_word = ''
+    elif reason == 'FALSE_POSITIVE':
         # Use the recorded opening guess as the source of truth. The client
         # displays this value read-only, but reports can also be posted directly.
         for guess in state.get('guesses') or []:
@@ -657,7 +664,7 @@ def censorly_word_report(request, task_id):
             if token_id in (guess.get('token_ids') or []):
                 other_word = ' '.join(str(guess.get('word') or '').split())
                 break
-    if reason in {'FALSE_POSITIVE', 'FALSE_NEGATIVE'} and not other_word:
+    if reason in {'FALSE_POSITIVE', 'FALSE_NEGATIVE'} and not other_word and not open_at_start:
         return JsonResponse({'ok': False, 'error': 'Укажите второе слово.'}, status=400)
 
     actor_key = 'user:{}'.format(user.pk) if user is not None else 'anon:{}'.format(anon_key)
@@ -695,6 +702,8 @@ def censorly_word_report(request, task_id):
         'Причина: {}'.format(reason_label),
         'Открытое слово: «{}»'.format(target_surface),
     ]
+    if open_at_start:
+        lines.append('Открыто с начала игры (служебное слово)')
     if other_word:
         lines.append('Слово пользователя: «{}»'.format(other_word))
     if expected:
@@ -709,6 +718,7 @@ def censorly_word_report(request, task_id):
         'target_token_id': token_id,
         'target_lemma': token.get('lemma') or '',
         'target_is_title': bool(token.get('title_lemma')),
+        'open_at_start': open_at_start,
         'other_word': other_word,
         'comment': comment,
         'article': article,

@@ -14,6 +14,11 @@
   var errorEl = document.getElementById('censorly-word-report-error');
   var successEl = document.getElementById('censorly-word-report-success');
   var submitEl = modal.querySelector('[data-censorly-word-report-submit]');
+  var fpTitleEl = document.getElementById('censorly-word-report-fp-title');
+  var fpHintEl = document.getElementById('censorly-word-report-fp-hint');
+  var fnOptionEl = document.getElementById('censorly-word-report-fn');
+  var FP_TITLE = fpTitleEl ? fpTitleEl.textContent : '';
+  var FP_HINT = fpHintEl ? fpHintEl.textContent : '';
   var selectedToken = null;
   var previousFocus = null;
   var submitting = false;
@@ -37,9 +42,15 @@
     return input ? input.value : '';
   }
 
+  function openAtStart(token) {
+    return !!token && token.dataset.openAtStart === '1';
+  }
+
   function updateOtherField() {
     var reason = selectedReason();
-    var needed = reason === 'FALSE_POSITIVE' || reason === 'FALSE_NEGATIVE';
+    // A word open from the start was opened by no guess: nothing to name.
+    var needed = (reason === 'FALSE_POSITIVE' && !openAtStart(selectedToken))
+      || reason === 'FALSE_NEGATIVE';
     var knownOpeningGuess = reason === 'FALSE_POSITIVE' && selectedToken
       ? (selectedToken.dataset.openedByGuess || '') : '';
     errorEl.hidden = true;
@@ -75,11 +86,16 @@
     selectedToken = token;
     targetEl.textContent = token.dataset.surface || token.textContent.trim();
     var openedByGuess = token.dataset.openedByGuess || '';
+    var atStart = openAtStart(token);
     if (openedAfterEl) {
-      openedAfterEl.textContent = openedByGuess
-        ? '. Было открыто после: «' + openedByGuess + '»' : '';
-      openedAfterEl.hidden = !openedByGuess;
+      openedAfterEl.textContent = atStart
+        ? '. Оно открыто с начала игры: служебные слова видны сразу, догадки их не открывают'
+        : openedByGuess ? '. Было открыто после: «' + openedByGuess + '»' : '';
+      openedAfterEl.hidden = !atStart && !openedByGuess;
     }
+    if (fpTitleEl) fpTitleEl.textContent = atStart ? 'Не должно быть открыто с начала' : FP_TITLE;
+    if (fpHintEl) fpHintEl.textContent = atStart ? 'Это не служебное слово, его стоит прятать' : FP_HINT;
+    if (fnOptionEl) fnOptionEl.hidden = atStart;
     modal.querySelectorAll('input[name=censorly-word-report-reason]').forEach(function (input) {
       input.checked = false;
     });
@@ -159,7 +175,7 @@
       if (firstReason) firstReason.focus();
       return;
     }
-    if ((reason === 'FALSE_POSITIVE' || reason === 'FALSE_NEGATIVE') && !other) {
+    if (!otherWrap.hidden && !other) {
       errorEl.textContent = 'Укажите второе слово.';
       errorEl.hidden = false;
       otherEl.focus();

@@ -592,6 +592,45 @@ class CensorlyAccessTests(TestCase):
         self.assertEqual(publish.call_args.kwargs['payload'], {'report_id': report.pk})
         notify.assert_not_called()
 
+    @override_settings(CENSORLY_OPEN_PRONOUNS=True)
+    def test_word_match_report_on_a_word_open_from_the_start_needs_no_guess(self):
+        game, task, _share_hash, _puzzle = _make_puzzle_task(
+            title='Казань', body='Казань — столица Татарстана. В том городе живут люди.',
+        )
+        game.is_ready = True
+        game.save(update_fields=['is_ready'])
+        self.client.force_login(self.staff)
+        state = get_play_state(game=game, task=task, user=self.staff)
+        target = next(token for token in state['body_tokens'] if token.get('open_at_start'))
+        self.assertTrue(target['revealed'])
+        self.assertNotIn('guessed', target)
+
+        def post(reason, other_word=''):
+            return self.client.post(
+                f'/censorly/word-report/{task.id}/',
+                data=json.dumps({
+                    'reason': reason,
+                    'target_surface': target['text'],
+                    'token_id': target['id'],
+                    'other_word': other_word,
+                    'game_id': CENSORLY_GAME_ID,
+                }),
+                content_type='application/json',
+                HTTP_X_INTEROVES_GAME=CENSORLY_GAME_ID,
+            )
+
+        self.assertEqual(post('FALSE_NEGATIVE', 'столица').status_code, 400)
+        with patch('games.ops.telegram.signals.notify_new_bug_report'), \
+                self.captureOnCommitCallbacks(execute=True):
+            response = post('FALSE_POSITIVE', 'тьмы')
+        self.assertEqual(response.status_code, 200, response.content)
+        report = BugReport.objects.get(pk=response.json()['report_id'])
+        # The typed word did not open it, so it is not stored as the opener.
+        self.assertEqual(report.metadata['other_word'], '')
+        self.assertTrue(report.metadata['open_at_start'])
+        self.assertIsNone(report.metadata['diagnostic'])
+        self.assertIn('Открыто с начала игры', report.text)
+
     def test_word_match_report_rejects_closed_target_and_missing_other_word(self):
         self.client.force_login(self.staff)
         state = get_play_state(game=self.game, task=self.task, user=self.staff)

@@ -68,6 +68,9 @@ def _token_public(
 
     if content_token_open_at_start(tok):
         lemma = tok.get('lemma') or ''
+        # Function words are shown from the start: no guess opened them, and
+        # the report form must not ask which guess did.
+        out['open_at_start'] = True
         if lemma and lemma in title_lemmas:
             out['title_lemma'] = True
         elif lemma and lemma in title_related_lemmas:

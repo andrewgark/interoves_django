@@ -137,6 +137,7 @@
       revealed.dataset.id = String(tok.id);
       revealed.dataset.surface = tok.text || '';
       if (tok.opened_by_guess) revealed.dataset.openedByGuess = tok.opened_by_guess;
+      if (tok.open_at_start) revealed.dataset.openAtStart = '1';
       revealed.setAttribute('role', 'button');
       revealed.setAttribute('tabindex', '0');
       revealed.setAttribute('aria-label', 'Пожаловаться на слово «' + (tok.text || '') + '»');
