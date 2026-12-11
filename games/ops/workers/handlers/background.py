@@ -125,7 +125,10 @@ def background_worker(request):
             len(results), (time.perf_counter() - started) * 1000,
         )
         renewal = _run_club_subscription_renewal(message_id)
-        return JsonResponse({'status': 'ok', 'refreshed': len(results), 'club_renewals': renewal}, status=200)
+        response = {'status': 'ok', 'refreshed': len(results), 'club_renewals': renewal}
+        if _queue_censorly_audit(message['scheduled_for']):
+            response['censorly_audit'] = 'queued'
+        return JsonResponse(response, status=200)
 
     started = time.perf_counter()
     try:
@@ -168,6 +171,21 @@ def background_worker(request):
     if reconciled_gifts:
         response['reconciled_gifts'] = reconciled_gifts
     return JsonResponse(response, status=200)
+
+
+def _queue_censorly_audit(now):
+    """At 22:00 MSK queue the audit of tomorrow's Censorly article.
+
+    The integrations worker runs it; only this worker may publish to its
+    queue. A failure must not fail the minute tick.
+    """
+    from games.puzzles.censorly.article.audit import queue_tomorrow_audit
+
+    try:
+        return queue_tomorrow_audit(now)
+    except Exception:
+        logger.exception('background worker failed job=censorly_article_audit_queue')
+        return False
 
 
 def _run_club_subscription_renewal(message_id):

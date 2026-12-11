@@ -59,7 +59,15 @@ and hour. Fixing the task in the console starts a new refresh or recheck job.
   `word_salad_submission`, `site_error`, `club_subscription_attempt_failed`,
   `club_subscription_state`, `club_renewal_failed`, and
   `censorly_word_report` (the worker computes the Censorly pair diagnostic,
-  stores it on the report and then notifies; see `games/puzzles/censorly/article/reports.py`);
+  stores it on the report and then notifies; see `games/puzzles/censorly/article/reports.py`),
+  and `censorly_article_audit` (the matching audit of one article with the
+  Jev judge, a few minutes long, so the poller extends the message's
+  visibility while it runs; queued by the support console button and, at
+  22:00 MSK for tomorrow's article, by the background minute tick, because
+  the integrations task role may not publish to its own queue; the report
+  carries «норм / чинить» buttons per pair group, `czaudit:*` callbacks store
+  the decision in `CensorlyAuditGroup`; see
+  `games/puzzles/censorly/article/audit.py`);
 - `games.models` — durable merge state in `AccountMergeJob`,
   `AnonymousMergeJob`, and `AnonymousMergeReconcileItem`.
 

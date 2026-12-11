@@ -40,6 +40,7 @@ from games.console.games.censorly import (
     list_censorly_offers,
     list_random_rows as censorly_list_random_rows,
     list_schedule_rows,
+    queue_article_audit as censorly_queue_article_audit,
     refetch_article_text as censorly_refetch_article_text,
     reject_censorly_offer,
     reset_my_progress as censorly_reset_my_progress,
@@ -715,6 +716,23 @@ def censorly_refetch_text(request):
     except Exception as exc:
         logging.getLogger('games.support.views').exception('censorly refetch text failed')
         return JsonResponse({'ok': False, 'error': str(exc)}, status=500)
+    return JsonResponse({'ok': True, **detail})
+
+
+@support_console_required
+@require_POST
+def censorly_audit(request):
+    body = _json_object_body(request)
+    if body is None:
+        return JsonResponse({'ok': False, 'error': 'Некорректный JSON'}, status=400)
+    share_hash = str(body.get('share_hash') or '').strip()
+    number = str(body.get('number') or '').strip()
+    if not share_hash and not number:
+        return JsonResponse({'ok': False, 'error': 'Нужна партия'}, status=400)
+    try:
+        detail = censorly_queue_article_audit(share_hash=share_hash, number=number)
+    except CensorlySupportError as exc:
+        return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
     return JsonResponse({'ok': True, **detail})
 
 

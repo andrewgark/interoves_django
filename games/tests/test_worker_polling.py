@@ -82,3 +82,24 @@ class WorkerPollingTests(SimpleTestCase):
                 visibility_timeout=30,
             )
         self.assertEqual(sqs.visibility_changes, [])
+
+    def test_censorly_audit_alert_extends_integrations_visibility(self):
+        body = '{"type":"telegram.admin_alert","payload":{"alert":"censorly_article_audit","task_id":1}}'
+        sqs = FakeSqs([{'MessageId': 'm1', 'ReceiptHandle': 'r1', 'Body': body}])
+
+        def slow_handler(*args, **kwargs):
+            time.sleep(0.03)
+            return 200
+
+        with patch('games.ops.workers.polling.VISIBILITY_HEARTBEAT_INTERVAL', 0.01), \
+             patch('games.ops.workers.polling._deliver', side_effect=slow_handler):
+            poll_once(worker_name='integrations', client=sqs, queue_url='queue')
+        self.assertTrue(sqs.visibility_changes)
+        self.assertEqual(sqs.visibility_changes[0]['VisibilityTimeout'], 600)
+
+    def test_other_integrations_alerts_keep_the_queue_visibility(self):
+        body = '{"type":"telegram.admin_alert","payload":{"alert":"site_error","text":"x"}}'
+        sqs = FakeSqs([{'MessageId': 'm1', 'ReceiptHandle': 'r1', 'Body': body}])
+        with patch('games.ops.workers.polling._deliver', return_value=200):
+            poll_once(worker_name='integrations', client=sqs, queue_url='queue')
+        self.assertEqual(sqs.visibility_changes, [])

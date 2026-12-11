@@ -57,6 +57,12 @@ def handle_callback_query(callback_query: dict) -> None:
         from games.ops.telegram.bot.offers import handle_offer_callback
 
         handle_offer_callback(action, obj_id, callback_id, chat_id, message_id)
+    elif domain == 'czaudit':
+        from games.puzzles.censorly.article.audit import handle_group_callback
+
+        handle_group_callback(
+            action, obj_id, callback_id, chat_id, message_id, message.get('reply_markup'),
+        )
     else:
         answer_callback_query(callback_id, 'Неизвестная кнопка')
 

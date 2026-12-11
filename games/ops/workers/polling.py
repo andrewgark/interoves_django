@@ -57,13 +57,9 @@ def poll_once(*, worker_name, client, queue_url, wait_seconds=20, visibility_tim
         return {'status': 'empty'}
 
     message = messages[0]
-    if spec.name == 'identity' and visibility_timeout:
-        with _SqsVisibilityHeartbeat(
-            client,
-            queue_url,
-            message['ReceiptHandle'],
-            max(1, int(visibility_timeout)),
-        ):
+    heartbeat = _heartbeat_seconds(spec, message, visibility_timeout)
+    if heartbeat:
+        with _SqsVisibilityHeartbeat(client, queue_url, message['ReceiptHandle'], heartbeat):
             status_code = _deliver(spec, message)
     else:
         status_code = _deliver(spec, message)
@@ -78,6 +74,23 @@ def poll_once(*, worker_name, client, queue_url, wait_seconds=20, visibility_tim
         'message_id': message.get('MessageId', ''),
         'http_status': status_code,
     }
+
+
+# Integrations jobs that outlive the queue's 200 s visibility timeout. The
+# Censorly article audit runs a few minutes; without a heartbeat SQS would
+# hand the same message to the worker again mid-run.
+LONG_INTEGRATION_ALERTS = ('censorly_article_audit',)
+LONG_INTEGRATION_VISIBILITY = 600
+
+
+def _heartbeat_seconds(spec, message, visibility_timeout):
+    if spec.name == 'identity' and visibility_timeout:
+        return max(1, int(visibility_timeout))
+    if spec.name == 'integrations':
+        body = message.get('Body') or ''
+        if any('"alert":"{}"'.format(alert) in body.replace(' ', '') for alert in LONG_INTEGRATION_ALERTS):
+            return LONG_INTEGRATION_VISIBILITY
+    return 0
 
 
 class _SqsVisibilityHeartbeat:

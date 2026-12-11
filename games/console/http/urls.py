@@ -37,6 +37,7 @@ urlpatterns = [
     path('censorly/from-title/', views.censorly_generate_from_title, name='censorly_from_title'),
     path('censorly/reset-progress/', views.censorly_reset_progress, name='censorly_reset_progress'),
     path('censorly/refetch-text/', views.censorly_refetch_text, name='censorly_refetch_text'),
+    path('censorly/audit/', views.censorly_audit, name='censorly_audit'),
     *daily_views.urlpatterns_for('censorly'),
     *daily_views.urlpatterns_for('week_tasks'),
     *simple_daily_views.urlpatterns_for('advent'),

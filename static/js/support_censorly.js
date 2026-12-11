@@ -142,6 +142,7 @@
       actions: function (row) {
         var attrs = 'data-cz-number="' + esc(row.number) + '"';
         return (row.is_published || row.from_offer ? '' : '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-cz-replace="' + row.link_id + '">заменить статью</button>') +
+          '<button type="button" class="new-btn new-btn--mini new-btn--ghost" ' + attrs + ' data-cz-action="audit" data-tooltip="Проверить матчинг: отчёт придёт в Telegram" aria-label="Проверить матчинг">🔍</button>' +
           '<button type="button" class="new-btn new-btn--mini new-btn--ghost" ' + attrs + ' data-cz-action="refetch" data-tooltip="Скачать текст статьи заново" aria-label="Скачать текст статьи заново">⟳</button>' +
           '<button type="button" class="new-btn new-btn--mini new-btn--ghost" ' + attrs + ' data-cz-action="reset" data-tooltip="Сбросить мой прогресс" aria-label="Сбросить мой прогресс">↺</button>';
       },
@@ -155,7 +156,18 @@
     var body = button.hasAttribute('data-cz-number')
       ? { number: button.getAttribute('data-cz-number') }
       : { share_hash: button.getAttribute('data-cz-hash') };
-    var reset = button.getAttribute('data-cz-action') === 'reset';
+    var action = button.getAttribute('data-cz-action');
+    if (action === 'audit') {
+      dc.run(function () {
+        return U.postJson(urls.audit, body).then(function (data) {
+          dc.notify(data.queued
+            ? 'Проверка запущена: отчёт придёт в Telegram через пару минут.'
+            : 'Проверка этой статьи уже запущена.');
+        });
+      });
+      return;
+    }
+    var reset = action === 'reset';
     dc.run(function () {
       return U.postJson(reset ? urls.reset : urls.refetch, body).then(function (data) {
         dc.notify(reset
@@ -181,6 +193,7 @@
         '<div class="support-ladder-item__meta support-row-meta"><span><code>' + esc(row.share_hash) + '</code></span><span>' +
           row.token_count + ' токенов</span><span>' + esc(row.created_at) + '</span></div></div>' +
         '<div class="support-ladder-item__actions"><a class="new-btn new-btn--mini new-btn--ghost" href="' + esc(row.play_url) + '" target="_blank" rel="noopener">сайт</a>' +
+          '<button type="button" class="new-btn new-btn--mini new-btn--ghost" ' + attrs + ' data-cz-action="audit" data-tooltip="Проверить матчинг: отчёт придёт в Telegram" aria-label="Проверить матчинг">🔍</button>' +
           '<button type="button" class="new-btn new-btn--mini new-btn--ghost" ' + attrs + ' data-cz-action="refetch" data-tooltip="Скачать текст статьи заново" aria-label="Скачать текст статьи заново">⟳</button>' +
           '<button type="button" class="new-btn new-btn--mini new-btn--ghost" ' + attrs + ' data-cz-action="reset" data-tooltip="Сбросить мой прогресс" aria-label="Сбросить мой прогресс">↺</button>' +
         '</div></div>';

@@ -229,6 +229,56 @@ class NextGameAutumnVoteEvent(models.Model):
         return 'Autumn vote webhook {} ({})'.format(self.event_name, self.result)
 
 
+class CensorlyJudgeVerdict(models.Model):
+    """A cached Jev answer about one Censorly word pair, so no pair is asked twice.
+
+    ``key`` hashes the model, the prompt and the pair; a new prompt makes new
+    keys. ``score`` is p(close) for root pairs and the answer's confidence for
+    rootless candidates. See ``offline/tools/review/article_audit.py``.
+    """
+    id = models.AutoField(primary_key=True)
+    key = models.CharField(max_length=40, unique=True)
+    model = models.CharField(max_length=32)
+    prompt = models.CharField(max_length=16)
+    guess = models.CharField(max_length=128)
+    target = models.CharField(max_length=128)
+    verdict = models.CharField(max_length=32)
+    score = models.FloatField(default=0.0)
+    input_tokens = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return '{} → {}: {} ({})'.format(self.guess, self.target, self.verdict, self.prompt)
+
+
+class CensorlyAuditGroup(models.Model):
+    """Pairs of one article audit that go through one dictionary entry, and the admin's decision.
+
+    The audit report offers two buttons per group. ``keep``: the pairs open
+    rightly and are not reported again. ``fix``: they should close; the group
+    waits here until the dictionary is fixed, and is not reported again either.
+    """
+    DECISION_KEEP = 'keep'
+    DECISION_FIX = 'fix'
+    DECISION_CHOICES = ((DECISION_KEEP, 'keep'), (DECISION_FIX, 'fix'))
+
+    id = models.AutoField(primary_key=True)
+    task = models.ForeignKey('Task', on_delete=models.CASCADE, related_name='censorly_audit_groups')
+    title = models.CharField(max_length=255, blank=True, default='')
+    cause = models.CharField(max_length=255)
+    # [[guess lemma, target lemma, reading, article surface], ...]
+    pairs = models.JSONField(default=list)
+    decision = models.CharField(max_length=8, choices=DECISION_CHOICES, blank=True, default='')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return '{} {} ({} pairs) {}'.format(self.title, self.cause, len(self.pairs or []), self.decision or 'open')
+
+
 class CensorlyReviewCase(models.Model):
     EXPECTED_OPEN = 'OPEN'
     EXPECTED_CLOSED = 'CLOSED'

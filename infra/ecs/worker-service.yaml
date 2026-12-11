@@ -284,6 +284,12 @@ Resources:
                 - Name: TELEGRAM_CHANNEL_CHAT_ID
                   ValueFrom: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/interoves/production/TELEGRAM_CHANNEL_CHAT_ID'
                 - !Ref AWS::NoValue
+              # Jev judge of the Censorly article audit (games/puzzles/censorly/article/audit.py).
+              - !If
+                - IsIntegrations
+                - Name: TYPESAFE_API_KEY
+                  ValueFrom: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/interoves/production/TYPESAFE_API_KEY'
+                - !Ref AWS::NoValue
           # Fargate Spot sends SIGTERM two minutes before reclaiming a task;
           # give the polling loop that long to finish the in-flight message.
           StopTimeout: 120

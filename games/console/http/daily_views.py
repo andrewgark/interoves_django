@@ -781,6 +781,7 @@ def _censorly_page_extra():
             'offerReject': tpl('censorly_offer_reject'),
             'reset': reverse('support:censorly_reset_progress'),
             'refetch': reverse('support:censorly_refetch_text'),
+            'audit': reverse('support:censorly_audit'),
         },
     }
 

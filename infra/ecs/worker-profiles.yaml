@@ -29,10 +29,12 @@ workers:
     allowed_modes:
       - ecs-fargate
       - ecs-fargate-spot
+  # 2 GiB since 2026-12-11: the Censorly article audit adds ~450 MB of word
+  # caches on top of ~400 MB, and Python keeps most of it after the run.
   integrations:
     runtime_role: integration-worker
     cpu: '512'
-    memory: '1024'
+    memory: '2048'
     visibility_timeout: 200
     allowed_modes:
       - ecs-fargate

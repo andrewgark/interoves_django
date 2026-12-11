@@ -1817,3 +1817,63 @@ class SenseCoherenceTests(SimpleTestCase):
             cut = sense_coherence.cut_readings()
         # выкупать lost купить; уточка has no relative under теч to lose.
         self.assertEqual(cut, {('выкупать', 'куп'): 'sense:bathe'})
+
+
+class ArticleAuditTests(SimpleTestCase):
+    def test_candidate_sources_find_the_words_players_complained_about(self):
+        from games.puzzles.censorly.offline.tools.review.article_audit import Vocabulary
+
+        vocab = Vocabulary({'майкрософт': 5, 'физик': 4, 'химик': 4, 'шань': 2, 'волга': 9, 'пропажа': 3})
+        # #342: Microsoft is typed in Cyrillic.
+        self.assertIn('майкрософт', vocab.transliterations('microsoft'))
+        # #346, #347: halves of a compound.
+        self.assertEqual(vocab.parts('физикохимик'), {'физик', 'химик'})
+        # #351: the same name with another ending, not every word with the same start.
+        self.assertEqual(vocab.ending_neighbours('шане'), {'шань'})
+        self.assertNotIn('пропажа', vocab.ending_neighbours('проппа'))
+        # #435, #412: the base form of a name, with or without an ending.
+        self.assertIn('пропп', vocab.base_forms('проппа'))
+        self.assertIn('волга', vocab.base_forms('волго'))
+
+    def test_rootless_words_list_only_what_the_matcher_keeps_closed(self):
+        from games.puzzles.censorly.offline.tools.review.article_audit import Vocabulary, sweep
+
+        payload = build_puzzle_payload(
+            wiki_title='Физикохимик',
+            body_text='Физикохимик работал в Microsoft. Физикохимик любил реку.',
+        )
+        vocab = Vocabulary({'майкрософт': 5, 'физик': 4, 'химик': 4, 'река': 50, 'речка': 9})
+        audit = sweep(payload, guesses={'река': 50}, vocab=vocab)
+        rows = {row['lemma']: [c['word'] for c in row['candidates']] for row in audit.rootless}
+        self.assertEqual(sorted(rows['физикохимик']), ['физик', 'химик'])
+        self.assertEqual(rows['microsoft'], ['майкрософт'])
+        # река has a root: the root list covers it, not this one.
+        self.assertNotIn('река', rows)
+
+    def test_jev_is_asked_about_the_reading_the_guess_opened(self):
+        from games.puzzles.censorly.lexical.match import ANALYZER
+        from games.puzzles.censorly.offline.tools.review.article_audit import matched_reading, root_cause
+
+        target = ANALYZER.target('сел', article_lemma='сесть')
+        plain = {}
+        # «сёл» is stored as сесть; сельский opens it as село.
+        self.assertEqual(matched_reading(ANALYZER.guess('сельский'), target, 'сесть', plain, True), 'село')
+        self.assertEqual(matched_reading(ANALYZER.guess('сидеть'), target, 'сесть', plain, True), 'сесть')
+        self.assertEqual(root_cause('fam:сел+sense:review_village'), 'sense:review_village')
+        self.assertEqual(root_cause('fam:бег|беж'), 'fam:бег|беж')
+        self.assertEqual(root_cause(''), '')
+
+    def test_root_questions_use_the_meaning_in_the_sentence(self):
+        from games.puzzles.censorly.offline.tools.review.article_audit import Audit, apply_meanings
+
+        audit = Audit(title='t', tokens=1, guesses=1)
+        audit.root = [
+            {'guess': 'сельский', 'surfaces': 'сел', 'target': 'сесть', 'reading': 'сесть', 'via': 'село'},
+            {'guess': 'часто', 'surfaces': 'чащу', 'target': 'чаща', 'reading': 'чаща', 'via': 'частить'},
+        ]
+        audit.lemma = [
+            {'surface': 'сел', 'lemma': 'сесть', 'choice': 'село', 'confidence': 1.0},
+            {'surface': 'чащу', 'lemma': 'чаща', 'choice': 'чаща', 'confidence': 0.9},
+        ]
+        apply_meanings(audit)
+        self.assertEqual([row['reading'] for row in audit.root], ['село', 'чаща'])

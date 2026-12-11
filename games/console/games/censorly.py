@@ -572,6 +572,14 @@ def reset_my_progress(*, user, share_hash: str = '', number: str = '') -> int:
     return reset_progress(game=game, task=task, user=user)
 
 
+def queue_article_audit(*, share_hash: str = '', number: str = '') -> dict[str, Any]:
+    """Ask the integrations worker for the matching audit; the report comes to the admin chat."""
+    from games.puzzles.censorly.article.audit import queue_audit
+
+    task = _task_for_party(share_hash=share_hash, number=number)
+    return {'queued': queue_audit(task, reason='console', number=number)}
+
+
 def refetch_article_text(*, share_hash: str = '', number: str = '') -> dict[str, Any]:
     """Replace the frozen Wikipedia body. Attempts, title, and points stay."""
     task = _task_for_party(share_hash=share_hash, number=number)
