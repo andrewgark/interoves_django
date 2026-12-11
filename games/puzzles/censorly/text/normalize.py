@@ -34,7 +34,21 @@ def lemma_of(word: str) -> str:
     if not n:
         return ''
     try:
-        return normalize_surface(get_norm_form(n))
+        folded = normalize_surface(get_norm_form(n))
+        # A written ё rules out a lemma the folded spelling picked: «чёрт» is
+        # not the genitive plural of черта, «озёр» is not озеры. When the ё
+        # spelling can still be that lemma (неё → она), the choice stands.
+        lowered = strip_combining_marks(word or '').strip().lower()
+        if 'ё' in lowered:
+            from games.puzzles.core.norm_matcher import MORPH_ANALYZER
+
+            known = [
+                parse for parse in MORPH_ANALYZER.parse(lowered)
+                if parse.methods_stack and type(parse.methods_stack[0][0]).__name__ == 'DictionaryAnalyzer'
+            ]
+            if known and folded not in {normalize_surface(parse.normal_form) for parse in known}:
+                return normalize_surface(known[0].normal_form)
+        return folded
     except Exception:
         return n
 

@@ -7682,7 +7682,7 @@ lemma	senses	note
 покласть	sense:lay	
 приклад	sense:lay	
 прикладка	sense:lay	
-прикладной	sense:lay	
+прикладной	sense:review_applied	applied (прикладное искусство), not класть: opened «заклада» (2026-12-11)
 прикладывание	sense:lay	
 прикладывать	sense:lay	
 прикладываться	sense:lay	
@@ -11033,7 +11033,7 @@ lemma	senses	note
 отзывчивый	sense:review_calling	
 позывной	sense:review_calling	
 вызывной	sense:review_calling	
-звание	sense:review_calling|sense:review_title	
+звание	sense:review_title	rank, not calling: звание opened призывать (2026-12-11)
 унимать	sense:review_calm	
 униматься	sense:review_calm	
 унять	sense:review_calm	
@@ -15061,9 +15061,9 @@ lemma	senses	note
 отступной	sense:step	
 переступать	sense:step	
 переступить	sense:step	
-переуступать	sense:step	
-переуступить	sense:step	
-переуступка	sense:step	
+переуступать	sense:review_concede	yield, not step: выступление, приступ opened «уступил» (Мёртвые души, 2026-12-11); уступ (ledge) stays step
+переуступить	sense:review_concede	yield, not step: выступление, приступ opened «уступил» (Мёртвые души, 2026-12-11); уступ (ledge) stays step
+переуступка	sense:review_concede	yield, not step: выступление, приступ opened «уступил» (Мёртвые души, 2026-12-11); уступ (ledge) stays step
 подступ	sense:step	
 подступать	sense:step	
 подступаться	sense:step	
@@ -15103,18 +15103,18 @@ lemma	senses	note
 ступичный	sense:step	
 ступня	sense:step	
 уступ	sense:step	
-уступать	sense:step	
-уступаться	sense:step	
+уступать	sense:review_concede	yield, not step: выступление, приступ opened «уступил» (Мёртвые души, 2026-12-11); уступ (ledge) stays step
+уступаться	sense:review_concede	yield, not step: выступление, приступ opened «уступил» (Мёртвые души, 2026-12-11); уступ (ledge) stays step
 уступец	sense:step	
 уступистый	sense:step	
-уступительный	sense:step	
-уступить	sense:step	
-уступка	sense:step	
-уступочка	sense:step	
+уступительный	sense:review_concede	yield, not step: выступление, приступ opened «уступил» (Мёртвые души, 2026-12-11); уступ (ledge) stays step
+уступить	sense:review_concede	yield, not step: выступление, приступ opened «уступил» (Мёртвые души, 2026-12-11); уступ (ledge) stays step
+уступка	sense:review_concede	yield, not step: выступление, приступ opened «уступил» (Мёртвые души, 2026-12-11); уступ (ledge) stays step
+уступочка	sense:review_concede	yield, not step: выступление, приступ opened «уступил» (Мёртвые души, 2026-12-11); уступ (ledge) stays step
 уступчатость	sense:step	
 уступчатый	sense:step	
-уступчивость	sense:step	
-уступчивый	sense:step	
+уступчивость	sense:review_concede	yield, not step: выступление, приступ opened «уступил» (Мёртвые души, 2026-12-11); уступ (ledge) stays step
+уступчивый	sense:review_concede	yield, not step: выступление, приступ opened «уступил» (Мёртвые души, 2026-12-11); уступ (ledge) stays step
 влипать	sense:stick_to	
 влипнуть	sense:stick_to	
 липкий	sense:stick_to	

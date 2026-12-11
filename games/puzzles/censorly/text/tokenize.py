@@ -742,6 +742,15 @@ def _is_existential_est(tokens: list[dict[str, Any]], index: int) -> bool:
                 ):
                     break
 
+    # «везде, где он есть, …»: a personal pronoun subject right before and
+    # the clause ends after. The infinitive of eating takes no subject of its
+    # own («я есть хочу» goes on, so it keeps eating).
+    if right.get('kind') == 'punct' and previous >= 0 and tokens[previous].get('kind') == 'content' and any(
+        parse.tag.POS == 'NPRO' and 'nomn' in parse.tag.grammemes and 'accs' not in parse.tag.grammemes
+        for parse in parses(tokens[previous])
+    ):
+        return True
+
     # An oblique phrase can follow existential «есть» («еда есть на столе»),
     # but only after a nominative subject and a locative preposition.
     if right.get('kind') != 'stop' or normalize_surface(
@@ -903,6 +912,20 @@ def _is_unit_position(tokens: list[dict[str, Any]], previous: int, following: in
     )
 
 
+def _governs_infinitive(token: dict[str, Any]) -> bool:
+    """A verb or a predicative word that takes an infinitive: решил, мог, нужно, пора."""
+    from games.puzzles.core.norm_matcher import MORPH_ANALYZER
+
+    if token.get('kind') not in ('content', 'stop'):
+        return False
+    surface = normalize_surface(token.get('surface') or '')
+    return any(
+        parse.tag.POS in ('VERB', 'INFN', 'PRED')
+        for parse in MORPH_ANALYZER.parse(surface)
+        if parse.score >= 0.1
+    )
+
+
 def _set_context(tok: dict[str, Any], context) -> None:
     """Mark one occurrence with an article context (see ``lexical.context``)."""
     tok['lemma'] = context.marker
@@ -969,6 +992,14 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
             tok['lemma'] = 'лет' if flight else 'лето'
             tok['context_reading'] = 'noun:' + tok['lemma']
             tok['initially_open'] = False
+            continue
+
+        # «повести» is the infinitive in «решил повести отряд», «нужно повести»;
+        # elsewhere it is the noun повесть («три повести», «Повести Белкина»).
+        if word == 'повести':
+            verb = surface == surface.lower() and previous >= 0 and _governs_infinitive(tokens[previous])
+            tok['lemma'] = 'повести' if verb else 'повесть'
+            tok['context_reading'] = ('verb:' if verb else 'noun:') + tok['lemma']
             continue
 
         # In «вода стекла с крыши» the word is the past-tense verb «стечь»;

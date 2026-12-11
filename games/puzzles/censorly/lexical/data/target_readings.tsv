@@ -72,3 +72,8 @@ surface	article_lemma	allowed	mode	note
 летами	год	лето	substitute	plural of лето (years, «в летах»): the root лет, not год and not лёт
 летах	год	лето	substitute	plural of лето (years, «в летах»): the root лет, not год and not лёт
 родом	род	род родиться	substitute	complaint #446 (2026-12-10): «родом из» is birth origin (родиться), as well as род
+души	душа	душа	filter	plural of душа, not the imperative of душить nor the plural of душ (Мёртвые души: удушье opened the title, 2026-12-11)
+душу	душа	душа	filter	accusative of душа, not 1sg of душить
+были	быть	быть	filter	past of быть, not the plural of быль (быль, былина opened every быть)
+повести	повесть	повесть	substitute	the noun повесть: the infinitive повести (chosen by the tokenizer after решил, нужно) let водить, повод open «Повести о капитане Копейкине» and kept повесть out (2026-12-11)
+черт	черт	черт	filter	the devil, chosen from a written «чёрт»: черта, черты (line, trait) opened «чёрт побери» (Мёртвые души, 2026-12-11)

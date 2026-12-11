@@ -492,7 +492,8 @@ def sweep(payload: dict, *, guesses: dict[str, int], vocab: Vocabulary | None = 
             'guess_count': len(ranked),
             'top_guess_weight': weight.get(ranked[0], 0),
             'lemma_count': lemma_count[lemma],
-            'title': int(entry.in_title),
+            # The whole lemma opens: a title lemma opens the title even from the body.
+            'title': int(lemma in lemma_title),
             'context': context(tokens, entry.first_id),
         })
     audit.reading.sort(key=lambda row: (-row['title'], -row['top_guess_weight']))

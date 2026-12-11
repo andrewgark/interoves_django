@@ -76,6 +76,13 @@ class ReportTextTests(TestCase):
         self.assertIn('курской ← курск', text)
         self.assertNotIn('курс,', text)
 
+    def test_what_opens_the_title_comes_first(self):
+        reading = [{'surface': 'души', 'lemma': 'душа', 'guesses': 'душить удушье', 'lemma_count': 23, 'title': 1}]
+        text = _report(_audit(reading=reading))
+        self.assertIn('⚠️ <b>Открывают заголовок</b> (1):\nдушить, удушье → души (вся лемма «душа»)', text)
+        self.assertLess(text.index('Открывают заголовок'), text.index('Открывается через корень'))
+        self.assertNotIn('Открывают заголовок', _report(_audit()))
+
     def test_long_lists_are_cut_to_the_telegram_limit(self):
         root = [
             _root_row('слово{}'.format(i) * 3, 'цель{}'.format(i) * 3, 'цель{}'.format(i), 'sense:s{}'.format(i))

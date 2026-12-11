@@ -413,7 +413,9 @@ class ReviewedSemanticSplitTests(SimpleTestCase):
     def test_calling_and_designation_words_are_separate(self):
         self.assertTrue(_has_sense('звать', 'sense:review_calling'))
         self.assertTrue(_has_sense('название', 'sense:review_designation'))
-        self.assertTrue({'sense:review_calling', 'sense:review_title'} <= _sense_set('звание'))
+        # Звание is a rank: it opened «призывает» in Мёртвые души (2026-12-11).
+        self.assertTrue(_has_sense('звание', 'sense:review_title'))
+        self.assertNotIn('sense:review_calling', _sense_set('звание'))
 
     def test_chin_family_meanings_are_separate(self):
         expected = {
@@ -1877,3 +1879,76 @@ class ArticleAuditTests(SimpleTestCase):
         ]
         apply_meanings(audit)
         self.assertEqual([row['reading'] for row in audit.root], ['село', 'чаща'])
+
+
+class DeadSoulsAuditTests(SimpleTestCase):
+    """Pairs the article audit of «Мёртвые души» found (2026-12-11)."""
+
+    def assertPairs(self, pairs):
+        from games.puzzles.censorly.lexical.match import ANALYZER, MATCHER
+
+        for guess, surface, lemma, expected in pairs:
+            with self.subTest(guess=guess, surface=surface):
+                relation = MATCHER.relation(ANALYZER.guess(guess), ANALYZER.target(surface, article_lemma=lemma))
+                self.assertEqual(bool(relation), expected, relation)
+
+    def test_homographic_forms_open_only_the_sentence_reading(self):
+        self.assertPairs([
+            # «Мёртвые души»: удушье, душитель opened the title.
+            ('душить', 'души', 'душа', False), ('удушье', 'души', 'душа', False),
+            ('душитель', 'душу', 'душа', False), ('душа', 'души', 'душа', True),
+            ('душевный', 'души', 'душа', True),
+            ('быль', 'были', 'быть', False), ('былина', 'были', 'быть', False),
+            ('быть', 'были', 'быть', True), ('бывать', 'были', 'быть', True),
+            ('понос', 'поношенные', 'поносить', False), ('носить', 'поношенные', 'поносить', True),
+            ('износ', 'поношенные', 'поносить', True),
+        ])
+
+    def test_sense_splits(self):
+        self.assertPairs([
+            ('урод', 'урождённой', 'уродить', False), ('уродливый', 'уродился', 'уродиться', False),
+            ('рождение', 'урождённой', 'урождённый', True),
+            ('черника', 'черновые', 'черновой', False), ('черновик', 'черновые', 'черновой', True),
+            ('датчик', 'дав', 'дать', False), ('выдающийся', 'переданной', 'передать', False),
+            ('выдающихся', 'дав', 'дать', False),
+            ('выдать', 'выдающего', 'выдавать', True),
+            ('звание', 'призывает', 'призывать', False), ('призвание', 'призывает', 'призывать', True),
+            ('путешествовать', 'попутешествовав', 'попутешествовать', True),
+            ('выступление', 'уступил', 'уступить', False), ('приступ', 'уступил', 'уступить', False),
+            ('уступка', 'уступил', 'уступить', True), ('ступень', 'уступы', 'уступ', True),
+            ('прикладной', 'заклада', 'заклад', False), ('вклад', 'заклада', 'заклад', True),
+        ])
+
+    def test_povesti_is_the_noun_unless_an_infinitive_is_governed(self):
+        from games.puzzles.censorly.text.tokenize import tokenize_text
+
+        for text, lemma in (
+            ('без «Повести о капитане Копейкине».', 'повесть'), ('Сборник включает три повести.', 'повесть'),
+            ('Он решил повести отряд в бой.', 'повести'), ('Нужно повести детей домой.', 'повести'),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(
+                    [t['lemma'] for t in tokenize_text(text) if t['surface'].lower() == 'повести'], [lemma],
+                )
+        self.assertPairs([
+            ('повесть', 'Повести', 'повесть', True), ('повествование', 'Повести', 'повесть', True),
+            ('водить', 'Повести', 'повесть', False), ('повод', 'Повести', 'повесть', False),
+            ('вести', 'повести', 'повести', True),
+        ])
+
+    def test_a_written_yo_settles_the_lemma(self):
+        from games.puzzles.censorly.text.normalize import lemma_of
+
+        self.assertEqual(lemma_of('чёрт'), 'черт')
+        self.assertEqual(lemma_of('черт'), 'черта')
+        self.assertPairs([('черты', 'чёрт', 'черт', False), ('черти', 'чёрт', 'черт', True)])
+
+    def test_existential_est_after_a_pronoun_subject(self):
+        from games.puzzles.censorly.text.tokenize import tokenize_text
+
+        for text, lemma in (
+            ('Везде, где он есть, появляется запах.', 'быть'), ('Он есть.', 'быть'),
+            ('Я есть хочу.', 'есть'), ('Она хочет есть.', 'есть'), ('Им пора есть, а не говорить.', 'есть'),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual([t['lemma'] for t in tokenize_text(text) if t['surface'] == 'есть'], [lemma])

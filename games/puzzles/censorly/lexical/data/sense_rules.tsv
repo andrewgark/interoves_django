@@ -101,6 +101,7 @@ family	pattern	sense	note
 род|рож²|рожд	природ.*	sense:review_nature	The historical family conflates people, birth, Christmas, harvest, and several unrelated modern derivatives; keep those game senses apart.
 род|рож²|рожд	порода|(?!(?:породнить|породниться)$)(?:беспород|породист|породн).*	sense:review_breed	«породный» belongs to the breed; only «породнить(ся)» is kinship.
 род|рож²|рожд	(?:родн|породн|родств|срод|сород).*|(?:родименький|родимый|родич)	sense:review_relative	
+род|рож²|рожд	(?:уродить|уродиться)	sense:review_birth_origin	«уродиться в отца», «урождённая Россет» (its participle): birth, not урод (2026-12-11)
 род|рож²|рожд	(?:урод|изурод).*	sense:review_ugly	
 род|рож²|рожд	(?:рождеств|рожеств).*	sense:review_christmas	
 род|рож²|рожд	(?!(?:народить|народиться))народ.*	sense:review_people	
@@ -219,6 +220,8 @@ family	pattern	sense	note
 да¹|даж	(?:зада|незада|озада).*	sense:task	
 да¹|даж	(?:прода|продаж).*	sense:sell	
 да¹|даж	(?:дар|одар|подар|задар|надар|обдар|отдар|передар).*	sense:gift	
+да¹|даж	датчик.*	sense:review_sensor	датчик (sensor) does not feel like давать (2026-12-11)
+да¹|даж	(?:не)?выдающийся	sense:review_outstanding	выдающийся (prominent) is not выдавать (2026-12-11)
 да¹|даж	.*	sense:give	
 ви|во(j)¹|вь	вьюр.*	sense:twisted_bird	
 ви|во(j)¹|вь	повитель	sense:bindweed	
@@ -475,7 +478,7 @@ family	pattern	sense	note
 грыж|грыз	(?:грыж|нагрыж).*	sense:review_hernia	
 грыж|грыз	.*	sense:review_gnawing	
 черн	очерн.*	sense:review_slander	
-черн	(?:вчерн|начерн|прочерн).*	sense:review_draft	
+черн	(?:вчерн|начерн|прочерн|черновик|черновичок|черновичн|черновой).*	sense:review_draft	
 черн	.*	sense:review_black	
 щеп	прищеп.*	sense:review_clothespin	
 щеп	отщеп.*	sense:review_secession	

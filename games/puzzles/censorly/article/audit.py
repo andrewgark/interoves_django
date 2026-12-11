@@ -36,6 +36,7 @@ JEV_WORKERS = 8
 # Root groups get buttons; the report numbers them like the buttons.
 SHOW_GROUPS = 10
 SHOW_LEMMA = 12
+SHOW_TITLE = 8
 SHOW_READING = 10
 SHOW_ROOTLESS = 15
 TELEGRAM_LIMIT = 4000
@@ -314,6 +315,25 @@ def report_text(
         lines.append('Jev: {} новых вызовов, ${:.3f}'.format(audit.jev_calls, audit.jev_usd))
     if not judged:
         lines.append('⚠️ Ключ Jev не настроен (TYPESAFE_API_KEY): пары не проверены.')
+
+    # What opens the title is worst: the puzzle is solved by a wrong meaning.
+    title = []
+    for row in audit.reading:
+        if row.get('title'):
+            title.append('{} → {} (вся лемма «{}»)'.format(
+                esc(', '.join(row['guesses'].split()[:3])), esc(row['surface']), esc(row['lemma']),
+            ))
+    if judged:
+        for row in article_audit.root_flagged(audit):
+            if row.get('title'):
+                title.append('{} → {}'.format(esc(row['guess']), esc(row['surfaces'].split()[0])))
+        for row in article_audit.lemma_flagged(audit):
+            if row.get('title'):
+                title.append('{}: в статье «{}», по смыслу «{}»'.format(
+                    esc(row['surface']), esc(row['lemma']), esc(row['choice']),
+                ))
+    if title:
+        lines += ['', '⚠️ <b>Открывают заголовок</b> ({}):'.format(len(title))] + title[:SHOW_TITLE]
 
     root: list[str] = []
     if judged:
