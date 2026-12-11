@@ -602,6 +602,44 @@ def _is_flower_plural(tokens: list[dict[str, Any]], index: int) -> bool:
     return previous.get('kind') == 'content' and previous.get('lemma') in _FLOWER_HEAD_LEMMAS
 
 
+# «суда» is the genitive of суд and the plural of судно. pymorphy ranks the
+# court far ahead, but ships take a plural nominative or accusative, which the
+# genitive singular never does: after a plural modifier («некоторые суда»,
+# «парусные суда»), after «на/в/за» («перегружались на речные суда») and at the
+# start of a sentence or list item («Суда оснащались…», «• суда на воздушной
+# подушке»), where no head noun stands to take a genitive.
+_SHIP_PLURAL_PREPOSITIONS = frozenset({'на', 'в', 'во', 'за'})
+# Not a dash: «органа — суда», «собора — суда над Никоном» are the court.
+_SENTENCE_BREAKS = frozenset({'.', '!', '?', '…', '•'})
+
+
+def _is_ship_plural(tokens: list[dict[str, Any]], index: int) -> bool:
+    position = _previous_nonspace(tokens, index)
+    if position < 0:
+        return True
+    previous = tokens[position]
+    kind = previous.get('kind')
+    surface = normalize_surface(previous.get('surface') or '')
+    if kind not in {'content', 'stop', 'punct'}:
+        return True  # a heading, table cell or other block marker
+    if kind == 'punct':
+        return surface in _SENTENCE_BREAKS
+    if surface in _SHIP_PLURAL_PREPOSITIONS:
+        return True
+    # Possessives such as «его, их» (Fixd) do not show number. A modifier
+    # missing from the dictionary («трубозаглубительные») gets predicted parses.
+    from games.puzzles.core.norm_matcher import MORPH_ANALYZER
+
+    modifier = previous.get('surface') or ''
+    return any(
+        parse.tag.POS in {'ADJF', 'PRTF'}
+        and 'plur' in parse.tag
+        and 'Fixd' not in parse.tag
+        and ('nomn' in parse.tag or ('accs' in parse.tag and 'inan' in parse.tag))
+        for parse in _dictionary_parses(modifier) or MORPH_ANALYZER.parse(normalize_surface(modifier))
+    )
+
+
 # «в одном и том же», «при всём том»: words that may stand between a
 # preposition and the demonstrative «том».
 _DEMONSTRATIVE_MODIFIERS = _PRONOUN_MODIFIERS | {'и', 'всем'}
@@ -1038,6 +1076,12 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
             tok['context_reading'] = (
                 'adj:другой' if tok['lemma'] == 'другой' else 'noun:друг'
             )
+            continue
+
+        if word == 'суда' and _is_ship_plural(tokens, index):
+            tok['lemma'] = 'судно'
+            tok['context_reading'] = 'noun:судно'
+            tok['initially_open'] = False
             continue
 
         if word in _FLOWER_PLURALS and _is_flower_plural(tokens, index):

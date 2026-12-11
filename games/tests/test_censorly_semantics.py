@@ -1615,6 +1615,41 @@ class SemanticsTests(SimpleTestCase):
                 self.assertFalse(matching_lemmas(tokens, 'цветок') & {'цвет', 'цвета'})
                 self.assertIn('цвет', matching_lemmas(tokens, 'цвет'))
 
+    def test_ships_plural_suda_does_not_open_for_court(self):
+        # Complaint 453 (Брежнев): «суд» opened «некоторые суда в дороге
+        # подрывались на минах», stored under pymorphy's first lemma суд.
+        ships = (
+            'Некоторые суда в дороге подрывались на минах.',
+            'Грузы перегружались на речные суда.',
+            'Испанцы атаковали торговые суда. Суда оснащались бушпритом.',
+            'Бывают: • суда на подводных крыльях.',
+            'Трубоукладчики и трубозаглубительные суда.',
+        )
+        for phrase in ships:
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase + ' Решение суда отменено.')
+                readings = [t['lemma'] for t in tokens if fold(t.get('surface') or '') == 'суда']
+                self.assertEqual(readings[:-1], ['судно'] * (len(readings) - 1))
+                self.assertEqual(readings[-1], 'суд')
+                self.assertEqual(matching_lemmas(tokens, 'судно'), {'судно'})
+                self.assertEqual(matching_lemmas(tokens, 'суд'), {'суд'})
+
+        # The genitive singular keeps the court: after a head noun, a singular
+        # or genitive plural modifier, a numeral or a dash.
+        courts = (
+            'Председатель Верховного суда.',
+            'Два апелляционных суда.',
+            'Казнён без суда и следствия.',
+            'Решение государственного органа — суда.',
+            'Созыв Большого собора — суда над Никоном.',
+            'Его суда не было.',
+        )
+        for phrase in courts:
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase)
+                court = next(t for t in tokens if fold(t.get('surface') or '') == 'суда')
+                self.assertEqual(court['lemma'], 'суд')
+
     def test_go_past_plural_is_not_the_send_imperative(self):
         # Complaint 371 (Ярослав Мудрый): «пошли на поляков» was stored under
         # послать, so «взойти» opened it and, with it, «посланного».
