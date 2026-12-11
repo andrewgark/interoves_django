@@ -419,12 +419,12 @@
           // when it fails, the catch below queues the answer.
           ordinarySent = { body: body, verdict: verdict };
         }
-        return fetch(formSubmitUrl(form), {
+        return fetchWithTimeout(formSubmitUrl(form), {
           method: 'POST',
           headers: anonFetchHeaders(),
           body: body,
           credentials: 'same-origin',
-        });
+        }, ANSWER_FETCH_TIMEOUT_MS);
       })
       .then(parseFetchJson)
       .then(function (data) {
@@ -1186,12 +1186,12 @@
       msg.style.display = 'block';
       msg.textContent = '…';
     }
-    fetch(formSubmitUrl(form), {
+    fetchWithTimeout(formSubmitUrl(form), {
       method: 'POST',
       headers: anonFetchHeaders(),
       body: formPostBody(form),
       credentials: 'same-origin',
-    })
+    }, ANSWER_FETCH_TIMEOUT_MS)
       .then(parseFetchJson)
       .then(function (data) {
         if (form && form.dataset) form.dataset.submitting = '0';
@@ -1319,6 +1319,12 @@
   // Повторы (abort/timeout и TypeError offline) — до RADDLE_MAX_ATTEMPTS: все они
   // несут один client_event_id, и сервер отвечает на повтор уже записанным ходом.
   var RADDLE_FETCH_TIMEOUT_MS = 15000;
+  // An answer, a ladder hint or a wall guess blocks its form while in flight
+  // (dataset.submitting): a request a bad network never answers must end, or
+  // the form ignores every later press until a reload (as in bugs #359, #381).
+  // Longer than the ladder's: a timed-out answer the server did take shows up
+  // on the next refresh, and a resend may count as another attempt.
+  var ANSWER_FETCH_TIMEOUT_MS = 30000;
   var RADDLE_MAX_ATTEMPTS = 3;
   var RADDLE_RETRY_DELAY_MS = 400;
   function fetchWithTimeout(url, options, timeoutMs) {
@@ -5292,7 +5298,7 @@
     else if (csrfToken) params.set('csrfmiddlewaretoken', csrfToken);
     var context = gameplayContextForTask(taskId);
     if (context) params.set('gameplay_context', context);
-    return fetch('/send_attempt/' + taskId + '/', {
+    return fetchWithTimeout('/send_attempt/' + taskId + '/', {
       method: 'POST',
       headers: {
         'X-Requested-With': 'XMLHttpRequest',
@@ -5302,7 +5308,7 @@
       },
       body: params.toString(),
       credentials: 'same-origin',
-    }).then(parseFetchJson);
+    }, ANSWER_FETCH_TIMEOUT_MS).then(parseFetchJson);
   }
 
   function wallMessage(fromEl) {

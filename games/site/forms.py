@@ -10,7 +10,15 @@ class AttemptForm(ModelForm):
         from games.site.ui_copy import ui, ui_page_lang
 
         attrs = {
-            'placeholder': kwargs.get('placeholder', ui('Ответ', ui_page_lang()))
+            'placeholder': kwargs.get('placeholder', ui('Ответ', ui_page_lang())),
+            # Every answer field is named «text»: without this, mobile Chrome
+            # offers answers typed into other tasks as autofill.
+            'autocomplete': 'off',
+            # A puzzle answer is often a rare word or a name: the keyboard must
+            # not "fix" it.
+            'autocorrect': 'off',
+            'spellcheck': 'false',
+            'enterkeyhint': 'send',
         }
         if 'placeholder' in kwargs:
             del kwargs['placeholder']

@@ -13,6 +13,21 @@
     return String(value || '').toUpperCase().replace(/Ё/g, 'Е').replace(/[^А-ЯA-Z0-9]/g, '');
   }
 
+  /*
+   * The letters a cell's input event leaves to place from that cell on. A cell
+   * holds one letter but takes more: on a phone the tap puts the caret after
+   * the old letter (the select() on focus does not survive it), so with
+   * maxlength=1 a filled cell refused every new letter and only Backspace
+   * worked. What the player typed (event data) replaces the old letter; a
+   * fast keyboard or a whole composed word spreads over the next cells.
+   */
+  function typedLetters(value, data) {
+    var all = normalizeWord(value);
+    var typed = normalizeWord(data);
+    if (all.length > 1 && typed) return typed.split('');
+    return all.split('');
+  }
+
   function parseGrid(value) {
     var cells;
     if (Array.isArray(value)) {
@@ -241,7 +256,6 @@
         var index = row * 4 + col;
         var input = document.createElement('input');
         input.type = 'text';
-        input.maxLength = 1;
         input.autocomplete = 'off';
         input.spellcheck = false;
         input.autocapitalize = 'characters';
@@ -303,12 +317,50 @@
       inputs[index].select();
     }
 
+    // Puts the letters typed into a cell there and into the cells after it.
+    function commitCell(input, data) {
+      var index = Number(input.dataset.index);
+      var letters = typedLetters(input.value, data).slice(0, CELL_COUNT - index);
+      if (letters.length <= 1) {
+        input.value = letters[0] || '';
+      } else {
+        var next = readGrid();
+        letters.forEach(function (ch, offset) { next[index + offset] = ch; });
+        writeGrid(next);
+      }
+      return letters.length ? Math.min(index + letters.length, CELL_COUNT - 1) : null;
+    }
+
+    // Composition state per editor: an Android keyboard composes even single
+    // letters, and rewriting a field mid-composition breaks it.
+    var composing = false;
+
     function onInput(event) {
       var input = event.target;
+      // Leave a composing cell alone, focus included: moving on mid-composition
+      // commits the letter here and the keyboard types it again in the next
+      // cell. compositionend places the letters and moves on.
+      if (composing || (event && event.isComposing)) return;
+      moveAfter(input, commitCell(input, event && event.data));
+      emitChange();
+    }
+
+    // On to the cell after the placed letters, if the player is still here.
+    function moveAfter(input, target) {
       var index = Number(input.dataset.index);
-      var letter = normalizeLetter(input.value);
-      input.value = letter;
-      if (letter && index < inputs.length - 1) focusIndex(index + 1);
+      if (target === null || target === index) return;
+      if (document.activeElement !== input) return;
+      focusIndex(target);
+    }
+
+    function onCompositionStart() {
+      composing = true;
+    }
+
+    function onCompositionEnd(event) {
+      composing = false;
+      var input = event.target;
+      moveAfter(input, commitCell(input, event && event.data));
       emitChange();
     }
 
@@ -364,6 +416,8 @@
 
     inputs.forEach(function (input) {
       input.addEventListener('input', onInput);
+      input.addEventListener('compositionstart', onCompositionStart);
+      input.addEventListener('compositionend', onCompositionEnd);
       input.addEventListener('keydown', onKeydown);
       input.addEventListener('paste', onPaste);
       input.addEventListener('focus', onFocus);
@@ -391,6 +445,8 @@
         destroyed = true;
         inputs.forEach(function (input) {
           input.removeEventListener('input', onInput);
+          input.removeEventListener('compositionstart', onCompositionStart);
+          input.removeEventListener('compositionend', onCompositionEnd);
           input.removeEventListener('keydown', onKeydown);
           input.removeEventListener('paste', onPaste);
           input.removeEventListener('focus', onFocus);
@@ -492,6 +548,7 @@
     formatGridText: formatGridText,
     transformGrid: transformGrid,
     findPaths: findPaths,
-    normalizeWord: normalizeWord
+    normalizeWord: normalizeWord,
+    typedLetters: typedLetters
   };
 })(typeof window !== 'undefined' ? window : global);

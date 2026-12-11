@@ -44,6 +44,40 @@ editorApi.setDisabled(true);
 assert.ok(editorControls.every(function (button) { return button.disabled; }));
 editorApi.destroy();
 
+// Typing into a cell: what was typed replaces the old letter (a phone tap
+// leaves the caret after it), several letters spread over the next cells.
+assert.deepStrictEqual(Editor.typedLetters('к', 'к'), ['К']);
+assert.deepStrictEqual(Editor.typedLetters('Ак', 'к'), ['К'], 'a filled cell takes the new letter');
+assert.deepStrictEqual(Editor.typedLetters('кА', 'к'), ['К'], 'caret before the old letter too');
+assert.deepStrictEqual(Editor.typedLetters('кот', 'кот'), ['К', 'О', 'Т'], 'a composed word spreads');
+assert.deepStrictEqual(Editor.typedLetters('Акот', 'кот'), ['К', 'О', 'Т']);
+assert.deepStrictEqual(Editor.typedLetters('', null), [], 'Backspace empties the cell');
+assert.deepStrictEqual(Editor.typedLetters('ё', 'ё'), ['Е']);
+
+(function () {
+  var host = new FakeElement('div');
+  var api = Editor.mount(host, { grid: 'A B C D\nE F G H\nI J K L\nM N O P' });
+  var cells = [];
+  host.children[0].children.forEach(function (row) { cells = cells.concat(row.children); });
+  assert.strictEqual(cells.length, 16);
+  // A filled cell gets a new letter typed after the old one.
+  cells[0].value = 'AZ';
+  cells[0].listeners.input({ target: cells[0], data: 'z', isComposing: false });
+  assert.strictEqual(api.getGrid()[0], 'Z');
+  // Mid-composition nothing is rewritten; compositionend places the word.
+  cells[4].listeners.compositionstart({ target: cells[4] });
+  cells[4].value = 'Eкот';
+  cells[4].listeners.input({ target: cells[4], data: 'кот', isComposing: true });
+  assert.strictEqual(cells[4].value, 'Eкот');
+  cells[4].listeners.compositionend({ target: cells[4], data: 'кот' });
+  assert.deepStrictEqual(api.getGrid().slice(4, 8), ['К', 'О', 'Т', 'H']);
+  // Never past the last cell.
+  cells[15].value = 'Pлес';
+  cells[15].listeners.input({ target: cells[15], data: 'лес', isComposing: false });
+  assert.strictEqual(api.getGrid()[15], 'Л');
+  api.destroy();
+})();
+
 assert.strictEqual(Editor.normalizeWord('ёлка'), 'ЕЛКА');
 assert.strictEqual(Editor.normalizeWord('Ту-154'), 'ТУ154');
 var digitsValid = Editor.validateLive(
