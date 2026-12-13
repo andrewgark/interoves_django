@@ -160,7 +160,7 @@
     options = options || {};
     var config = readJson('dc-config', {});
     var endpoints = config.endpoints || {};
-    var state = { rows: readJson('dc-rows', []), tab: 'schedule', busy: false };
+    var state = { rows: readJson('dc-rows', []), tab: 'future', busy: false };
     var hooks = [options.item || {}];
     var tabs = {};
     var clickHandlers = [];
@@ -735,7 +735,7 @@
         }).then(function (data) {
           apply(data);
           modal.close();
-          dc.setTab('schedule');
+          dc.setTab('future');
           dc.notify('Принято: ' + (data.offer && data.offer.production_number ? 'выпуск №' + data.offer.production_number : 'в расписании') + '.');
         });
       }, { errorEl: errorEl });

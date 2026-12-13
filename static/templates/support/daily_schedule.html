@@ -59,9 +59,9 @@
 {% endblock %}
 
 <nav class="support-tabs" id="dc-tabs" aria-label="Фильтр списка">
-  <button type="button" class="support-tabs__btn is-active" data-tab="schedule">Расписание</button>
+  <button type="button" class="support-tabs__btn" data-tab="schedule">Расписание</button>
   <button type="button" class="support-tabs__btn" data-tab="published">Вышедшие</button>
-  <button type="button" class="support-tabs__btn" data-tab="future">Будущие</button>
+  <button type="button" class="support-tabs__btn is-active" data-tab="future">Будущие</button>
   <button type="button" class="support-tabs__btn" data-tab="deferred">Отложенные</button>
   {% if sent_offers_json is not None %}
   <button type="button" class="support-tabs__btn" data-tab="sent">Отправленные</button>
