@@ -48,7 +48,7 @@ def handle_callback_query(callback_query: dict) -> None:
     elif domain == 'ticket':
         _handle_ticket(action, obj_id, callback_id, chat_id, message_id)
     elif domain == 'abdict':
-        _handle_abdict(action, obj_id, callback_id, chat_id, message_id)
+        _handle_abdict(action, obj_id, callback_id, chat_id, message_id, message.get('reply_markup'))
     elif domain == 'monthtop':
         from games.ops.telegram.channels.month_top import handle_month_top_callback
 
@@ -148,7 +148,13 @@ def _handle_censorly(action: str, report_id: int, callback_id, chat_id, message_
     _show_decision(chat_id, message_id, answer, 'censorly', report_id)
 
 
-def _handle_abdict(action: str, suggestion_id: int, callback_id, chat_id, message_id) -> None:
+def _handle_abdict(action: str, suggestion_id: int, callback_id, chat_id, message_id, markup=None) -> None:
+    from games.ops.telegram.channels import alphabetty_dict as review
+
+    if action in ('rejectrest', 'rejectrestok', 'rejectrestno'):
+        review.handle_reject_rest(action, callback_id, chat_id, message_id, markup)
+        return
+
     qs = AlphabettyDictSuggestion.objects.filter(pk=suggestion_id)
     suggestion = qs.first()
     if suggestion is None:
@@ -164,6 +170,7 @@ def _handle_abdict(action: str, suggestion_id: int, callback_id, chat_id, messag
         ):
             approve_suggestions(qs)
     elif action == 'answer':
+        # Only on messages sent before the evening review replaced them.
         label = '🎯 Для загадывания'
         if suggestion.status != AlphabettyDictSuggestion.STATUS_APPROVED_ANSWER:
             approve_suggestions_for_answer(qs)
@@ -175,6 +182,12 @@ def _handle_abdict(action: str, suggestion_id: int, callback_id, chat_id, messag
         answer_callback_query(callback_id, 'Неизвестное действие')
         return
     answer_callback_query(callback_id, '{}: {}'.format(word, label))
+    if review.is_review_markup(markup, suggestion_id):
+        if chat_id and message_id:
+            edit_message_reply_markup(
+                chat_id, message_id, reply_markup=review.mark_word(markup, suggestion_id, label.lower()),
+            )
+        return
     _show_decision(chat_id, message_id, label, 'abdict', suggestion_id)
 
 

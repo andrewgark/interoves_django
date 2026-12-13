@@ -23,7 +23,6 @@ from games.models import (
 from games.ops.telegram.bot.callbacks import handle_callback_query
 from games.ops.telegram.bot.commands import handle_admin_command
 from games.ops.telegram.bot.notify import (
-    format_alphabetty_dict_suggestion_message,
     format_bug_report_message,
     format_payment_message,
     notify_admin_site_error,
@@ -239,48 +238,15 @@ class TelegramNotifyTests(TestCase):
         edit_markup_mock.assert_called_once()
 
     @patch('games.ops.telegram.bot.notify.send_message')
-    def test_dict_suggestion_notify_on_create(self, send_message_mock):
+    def test_dict_suggestion_waits_for_evening_review(self, send_message_mock):
+        """A new suggestion is not sent on its own: the 22:00 Yerevan review carries it."""
         send_message_mock.return_value = True
         with self.captureOnCommitCallbacks(execute=True):
-            suggestion = AlphabettyDictSuggestion.objects.create(
+            AlphabettyDictSuggestion.objects.create(
                 word='ТЕСТСЛОВОДЛЯБОТА',
                 anon_key='anon123456',
             )
-        self.assertEqual(send_message_mock.call_count, 1)
-        text = send_message_mock.call_args.args[1]
-        self.assertIn('ТЕСТСЛОВОДЛЯБОТА', text)
-        self.assertIn('Алфавитки', text)
-        keyboard = send_message_mock.call_args.kwargs['reply_markup']
-        self.assertIn('abdict:approve:{}'.format(suggestion.pk), str(keyboard))
-        self.assertIn('abdict:answer:{}'.format(suggestion.pk), str(keyboard))
-        self.assertIn('abdict:reject:{}'.format(suggestion.pk), str(keyboard))
-
-        # Повторный голос не спамит
-        with self.captureOnCommitCallbacks(execute=True):
-            suggestion.suggest_count += 1
-            suggestion.save(update_fields=['suggest_count', 'updated_at'])
-        self.assertEqual(send_message_mock.call_count, 1)
-
-        msg = format_alphabetty_dict_suggestion_message(suggestion)
-        self.assertIn('Голосов: 2', msg)
-        self.assertNotIn('/admin/', msg)
-
-    @patch('games.ops.telegram.bot.notify.send_message')
-    def test_alphabetty_dict_suggestion_notify_on_create(self, send_message_mock):
-        send_message_mock.return_value = True
-        with self.captureOnCommitCallbacks(execute=True):
-            suggestion = AlphabettyDictSuggestion.objects.create(
-                word='РЕДКОЕСЛОВОДЛЯАЛФАВИТКИ',
-                anon_key='anon123456',
-            )
-        self.assertEqual(send_message_mock.call_count, 1)
-        text = send_message_mock.call_args.args[1]
-        self.assertIn('Слово для словаря Алфавитки', text)
-        self.assertIn('РЕДКОЕСЛОВОДЛЯАЛФАВИТКИ', text)
-        keyboard = send_message_mock.call_args.kwargs['reply_markup']
-        self.assertIn('abdict:approve:{}'.format(suggestion.pk), str(keyboard))
-        self.assertIn('abdict:answer:{}'.format(suggestion.pk), str(keyboard))
-        self.assertIn('abdict:reject:{}'.format(suggestion.pk), str(keyboard))
+        send_message_mock.assert_not_called()
 
     @patch('games.ops.telegram.bot.notify.send_message')
     @patch('games.ops.telegram.bot.callbacks.answer_callback_query')

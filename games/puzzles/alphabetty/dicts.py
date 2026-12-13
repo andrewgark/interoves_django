@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -17,9 +18,19 @@ VALID_PACKED_GZ = DICT_DIR / 'ru_words_valid.cp1251.gz'
 # Запасной старый nouns-only список, если упакованный словарь не собран.
 _VALID_FALLBACK = DICT_DIR / 'ru_nouns_valid.txt'
 
-# Одобренные через админку слова (поверх файла). Сбрасывается invalidate_dict_caches().
+# Одобренные через админку и бота слова (поверх файла). Кэш свой в каждом
+# процессе: invalidate_dict_caches() сбрасывает только текущий, поэтому
+# остальные перечитывают список раз в EXTRAS_TTL_SECONDS (решение из Telegram
+# приходит в один веб-процесс, а играют во всех).
+EXTRAS_TTL_SECONDS = 60
 _approved_extras: Optional[frozenset[str]] = None
 _answer_extras: Optional[frozenset[str]] = None
+_approved_loaded_at = 0.0
+_answer_loaded_at = 0.0
+
+
+def _fresh(loaded_at: float) -> bool:
+    return time.monotonic() - loaded_at < EXTRAS_TTL_SECONDS
 
 
 def _read_words(path: Path) -> list[str]:
@@ -87,8 +98,8 @@ def invalidate_dict_caches() -> None:
 
 def get_approved_extras() -> frozenset[str]:
     """Слова со статусом Approved / ApprovedAnswer из админки (глобально валидные)."""
-    global _approved_extras
-    if _approved_extras is not None:
+    global _approved_extras, _approved_loaded_at
+    if _approved_extras is not None and _fresh(_approved_loaded_at):
         return _approved_extras
     try:
         from games.models import AlphabettyDictSuggestion
@@ -102,13 +113,14 @@ def get_approved_extras() -> frozenset[str]:
         # Таблица может ещё не существовать во время ранних миграций — не кэшируем.
         return frozenset()
     _approved_extras = words
+    _approved_loaded_at = time.monotonic()
     return _approved_extras
 
 
 def get_answer_extras() -> frozenset[str]:
     """Слова со статусом ApprovedAnswer — доп. пул для загадывания."""
-    global _answer_extras
-    if _answer_extras is not None:
+    global _answer_extras, _answer_loaded_at
+    if _answer_extras is not None and _fresh(_answer_loaded_at):
         return _answer_extras
     try:
         from games.models import AlphabettyDictSuggestion
@@ -121,6 +133,7 @@ def get_answer_extras() -> frozenset[str]:
     except Exception:
         return frozenset()
     _answer_extras = words
+    _answer_loaded_at = time.monotonic()
     return _answer_extras
 
 

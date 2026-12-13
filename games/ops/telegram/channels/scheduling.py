@@ -692,6 +692,14 @@ def process_game_announcements(now=None) -> dict[str, int]:
         logger.exception('Daily admin review tick failed')
         stats['daily_review_sent'] = 0
 
+    try:
+        from games.ops.telegram.channels.alphabetty_dict import process_dict_review_tick
+
+        stats['alphabetty_dict_review_sent'] = process_dict_review_tick(now=now).get('sent', 0)
+    except Exception:
+        logger.exception('Alphabetty dictionary review tick failed')
+        stats['alphabetty_dict_review_sent'] = 0
+
     stats['month_top'] = {}
     try:
         from games.ops.telegram.channels.month_top import process_month_top_tick

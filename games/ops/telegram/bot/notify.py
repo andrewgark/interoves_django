@@ -21,7 +21,6 @@ from django.core.cache import cache
 from django.utils import timezone
 
 from games.models import (
-    AlphabettyDictSuggestion,
     AlphabettyOffer,
     BugReport,
     BugReportMessage,
@@ -729,60 +728,11 @@ def ticket_request_keyboard(ticket_id: int) -> dict:
     }
 
 
-def alphabetty_dict_suggestion_keyboard(suggestion_id: int) -> dict:
-    return {
-        'inline_keyboard': [
-            [
-                {'text': '✅ В словарь', 'callback_data': 'abdict:approve:{}'.format(suggestion_id)},
-                {
-                    'text': '🎯 Для загадывания',
-                    'callback_data': 'abdict:answer:{}'.format(suggestion_id),
-                },
-            ],
-            [
-                {'text': '✖️ Отклонить', 'callback_data': 'abdict:reject:{}'.format(suggestion_id)},
-            ],
-        ],
-    }
-
-
 def resolved_keyboard(label: str, domain: str, obj_id: int) -> dict:
     """The keyboard after a decision: one inert button that shows it."""
     return {'inline_keyboard': [[
         {'text': label, 'callback_data': '{}:done:{}'.format(domain, obj_id)},
     ]]}
-
-
-# --- Alphabetty dictionary suggestions ------------------------------------
-
-def _alphabetty_dict_suggestion_payload(suggestion: AlphabettyDictSuggestion) -> tuple[str, dict]:
-    reporter = (
-        user_html(suggestion.user) if suggestion.user_id
-        else actor_html(anon_key=suggestion.anon_key)
-    )
-    message = _join_lines([
-        '🔤 <b>Слово для словаря Алфавитки</b>',
-        '',
-        'Слово: <code>{}</code>'.format(_escape(suggestion.word)),
-        'Голосов: {}'.format(suggestion.suggest_count),
-        'Предложил: {}'.format(reporter),
-    ])
-    return message, alphabetty_dict_suggestion_keyboard(suggestion.pk)
-
-
-def format_alphabetty_dict_suggestion_message(suggestion: AlphabettyDictSuggestion) -> str:
-    message, _keyboard = _alphabetty_dict_suggestion_payload(suggestion)
-    return message
-
-
-def notify_new_alphabetty_dict_suggestion(suggestion: AlphabettyDictSuggestion) -> bool:
-    suggestion = (
-        AlphabettyDictSuggestion.objects
-        .select_related('user', 'user__profile')
-        .get(pk=suggestion.pk)
-    )
-    message, keyboard = _alphabetty_dict_suggestion_payload(suggestion)
-    return send_admin_message(message, reply_markup=keyboard)
 
 
 # --- Puzzles offered by players --------------------------------------------

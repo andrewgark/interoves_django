@@ -3,7 +3,6 @@ from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
 from games.models import (
-    AlphabettyDictSuggestion,
     BugReport,
     CorporateGameOrder,
     Donation,
@@ -12,7 +11,6 @@ from games.models import (
     TicketRequest,
 )
 from games.ops.telegram.bot.notify import (
-    notify_new_alphabetty_dict_suggestion,
     notify_new_bug_report,
     notify_new_corporate_order,
     notify_new_donation,
@@ -30,30 +28,6 @@ def telegram_notify_bug_report(sender, instance, created, **kwargs):
         # Notified by the integrations worker once the diagnostic is stored.
         return
     transaction.on_commit(lambda: notify_new_bug_report(instance))
-
-
-@receiver(pre_save, sender=AlphabettyDictSuggestion)
-def telegram_cache_old_dict_suggestion(sender, instance, **kwargs):
-    if not instance.pk:
-        instance._telegram_old_status = None
-        return
-    instance._telegram_old_status = (
-        AlphabettyDictSuggestion.objects
-        .filter(pk=instance.pk)
-        .values_list('status', flat=True)
-        .first()
-    )
-
-
-@receiver(post_save, sender=AlphabettyDictSuggestion)
-def telegram_notify_dict_suggestion(sender, instance, created, **kwargs):
-    """Новое pending или возврат из Rejected → в admin-чат."""
-    if instance.status != AlphabettyDictSuggestion.STATUS_PENDING:
-        return
-    old = getattr(instance, '_telegram_old_status', None)
-    if not created and old == instance.status:
-        return
-    transaction.on_commit(lambda: notify_new_alphabetty_dict_suggestion(instance))
 
 
 @receiver(post_save, sender=TicketRequest)
