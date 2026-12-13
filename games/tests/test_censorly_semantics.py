@@ -833,7 +833,9 @@ class SemanticsTests(SimpleTestCase):
         self.assertFalse(opens('конец', 'досконально'))
         self.assertFalse(opens('конец', 'наконечник'))
         self.assertFalse(opens('конец', 'испокон'))
-        self.assertTrue(opens('конец', 'конечность'))
+        # Конечность is a limb (complaint 471): the finiteness reading is rare.
+        self.assertFalse(opens('конец', 'конечностями'))
+        self.assertTrue(opens('конечность', 'конечностями'))
         self.assertTrue(opens('кончина', 'скончаться'))
 
         self.assertFalse(opens('ключ', 'клюшка'))
@@ -1653,6 +1655,60 @@ class SemanticsTests(SimpleTestCase):
                 tokens = tokenize_text(phrase)
                 court = next(t for t in tokens if fold(t.get('surface') or '') == 'суда')
                 self.assertEqual(court['lemma'], 'суд')
+
+    def test_complaint_sense_splits_dec_2026(self):
+        # Complaints 459, 465, 467, 472 (Кукла, Онежское озеро): words of one
+        # dictionary family whose modern meanings parted.
+        closed = (
+            ('одеяло', 'одежды'), ('одежда', 'одеяло'), ('вдеть', 'надеть'),
+            ('воздеть', 'одеть'), ('спать', 'Успенская'), ('уснуть', 'успение'),
+            ('украшения', 'Прекрасная'), ('красота', 'украшение'), ('скрасить', 'красивый'),
+            ('развлекательный', 'отвлекать'), ('привлечь', 'извлечение'),
+            ('отвлечь', 'отвлечённость'), ('увлечение', 'развлечение'),
+        )
+        for guess, target in closed:
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        kept = (
+            ('одежда', 'надеть'), ('раздеться', 'одеваться'), ('пододеяльник', 'одеяло'),
+            ('вдеть', 'продевать'), ('спать', 'уснуть'), ('успение', 'Успенский'),
+            ('усопший', 'усыпальница'), ('красота', 'прекрасный'), ('украсить', 'украшение'),
+            ('приукрасить', 'украшать'), ('развлечение', 'развлекательный'),
+            ('отвлекать', 'отвлечение'), ('привлечь', 'увлекательный'), ('извлечь', 'извлекать'),
+        )
+        for guess, target in kept:
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+
+    def test_carry_family_split_into_modern_senses(self):
+        # Complaint 461 (Брежнев): носитель opened «Понеся». The carry sense
+        # held contributing, exalting, enduring, gestation, a tray and a
+        # footnote; polysemous verbs keep each of their meanings.
+        closed = (
+            ('носитель', 'Понеся'), ('нести', 'внести'), ('нести', 'невыносимый'),
+            ('поднос', 'поднести'), ('сноска', 'снести'), ('нести', 'превозносить'),
+            ('принести', 'подношение'), ('нанести', 'нанос'), ('разнос', 'носить'),
+            ('различный', 'безразличный'), ('сличить', 'различить'),
+        )
+        for guess, target in closed:
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        kept = (
+            ('нести', 'принести'), ('нести', 'вынести'), ('носить', 'унести'),
+            ('невыносимый', 'вынести'), ('выносливый', 'переносимость'),
+            ('внести', 'взнос'), ('носитель', 'переносчик'), ('преподнести', 'подношение'),
+            ('снос', 'снести'), ('несушка', 'снести'), ('вознесение', 'превозносить'),
+            ('донос', 'донести'), ('износ', 'носить'), ('отличие', 'различие'),
+        )
+        for guess, target in kept:
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+
+    def test_sulfur_genitive_does_not_open_for_grey(self):
+        # Complaint 474 (Сахар): the short plural of серый opened «серы».
+        tokens = tokenize_text('Диоксид серы и сероводород.')
+        self.assertFalse(matching_lemmas(tokens, 'серый'))
+        self.assertEqual(matching_lemmas(tokens, 'сера'), {'сера'})
 
     def test_path_noun_putyom_is_hidden_and_opens_with_put(self):
         # Complaint 382 (Социализм): «мирным путём завоевать власть» started

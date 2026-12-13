@@ -179,7 +179,6 @@ lemma	anchor	nest	note
 винтовой	ввинтить	винт	Complaint batch 2026-11-09 (Граната): screw adjective; винт|винч family
 винтик	ввинтить	винт	Complaint batch 2026-11-09 (Граната): diminutive of винт
 винтить	ввинтить	винт	Complaint batch 2026-11-09 (Граната): base verb of ввинтить
-международный	народный	народ	Corpus batch A2: international: между- prefix on народный
 разработчик	разработать	работ	Corpus batch A2: developer of разработать
 поэма	поэт	поэт	Corpus batch A2: poem; same family as поэт/поэзия
 поэтесса	поэт	поэт	Corpus batch A2: feminine of поэт
@@ -501,3 +500,5 @@ lemma	anchor	nest	note
 извинять	извинение	вин	complaint #441 (2026-12-10): verb of извинение, like извиниться
 извиняться	извинение	вин	complaint #441 (2026-12-10): verb of извинение, like извиниться
 попутешествовать	путевой	путь	perfective of путешествовать: попутешествовав stayed closed (Мёртвые души, 2026-12-11)
+переносимость	переносность	нос	Tolerability of a drug or a load, the endure sense of переносить (2026-12-13)
+непереносимость	переносность	нос	Intolerance (непереносимость лактозы), the endure sense (2026-12-13)
