@@ -34,12 +34,6 @@ lemma	senses	note
 хоровой	-	
 хором	-	
 ост	-	
-пластика	-	
-пластиковый	-	
-пластический	-	
-пластичность	-	
-пластик	-	
-пластичный	-	
 гран	-	
 яванский	-	
 мнимый	-	
@@ -60,7 +54,6 @@ lemma	senses	note
 хорист	-	
 отщеп	-	
 внеклассный	-	
-пластификатор	-	
 садист	-	
 селевый	-	
 снизойти	-	
@@ -86,7 +79,6 @@ lemma	senses	note
 постпред	-	
 нераспечатанный	-	
 плов	-	
-пластикат	-	
 садистский	-	
 всесветный	-	
 отселе	-	
@@ -20584,3 +20576,17 @@ lemma	senses	note
 заноситься	sense:carry|sense:arrogance	
 обносить	sense:carry|sense:wear	
 проносить	sense:carry|sense:wear	
+пластик	sense:review_plastic_material	Plastic the material (пластик, пластиковый), apart from plasticity and plastic arts: пластик opened «пластических» (complaint 460, Кукла).
+пластиковый	sense:review_plastic_material	
+пластикат	sense:review_plastic_material	
+пластикация	sense:review_plastic_material	
+пластификатор	sense:review_plastic_material	
+пластификация	sense:review_plastic_material	
+пластифицировать	sense:review_plastic_material	
+пластифицированный	sense:review_plastic_material	
+пластика	sense:review_plasticity	Plasticity and plastic arts (пластика, пластический, пластичный).
+пластический	sense:review_plasticity	
+пластичность	sense:review_plasticity	
+пластичный	sense:review_plasticity	
+непластический	sense:review_plasticity	
+непластичный	sense:review_plasticity	

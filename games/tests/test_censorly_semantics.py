@@ -928,6 +928,8 @@ class SemanticsTests(SimpleTestCase):
                 tuple(part for part in structure if not part.startswith('sense:'))
                 for lemma in lemmas
                 for structure in structures_of(lemma)
+                # A member's extra reading (США also on fam:штат) is not the cluster's.
+                if name in structure
             }
             self.assertEqual(len(roots), 1, (name, roots))
             self.assertTrue(all(structures_of(lemma) for lemma in lemmas), name)
@@ -1725,6 +1727,21 @@ class SemanticsTests(SimpleTestCase):
         # A letter after a hyphen that is not a case ending stays a letter.
         tokens = tokenize_text('Самолёт А-76 и план Б.')
         self.assertEqual(next(t for t in tokens if t.get('surface') == 'А')['kind'], 'content')
+
+    def test_plastic_material_apart_from_plasticity(self):
+        # Complaint 460 (Кукла): пластик opened «пластических».
+        self.assertFalse(opens('пластик', 'пластических'))
+        self.assertFalse(opens('пластиковый', 'пластика'))
+        self.assertTrue(opens('пластик', 'пластиковый'))
+        self.assertTrue(opens('пластика', 'пластический'))
+        self.assertTrue(opens('пластичность', 'пластичный'))
+
+    def test_usa_opens_states(self):
+        # Complaint 475 (Сахар): США is the Соединённые Штаты.
+        self.assertTrue(opens('США', 'Штаты'))
+        self.assertTrue(opens('штат', 'США'))
+        self.assertTrue(opens('США', 'Америка'))
+        self.assertTrue(opens('американский', 'США'))
 
     def test_sulfur_genitive_does_not_open_for_grey(self):
         # Complaint 474 (Сахар): the short plural of серый opened «серы».

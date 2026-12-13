@@ -1388,4 +1388,7 @@ def _expand_variant_groups(groups: tuple[tuple[str, ...], ...]) -> tuple[tuple[s
 
 PAIR_RELATIONS += _expand_variant_groups(GIVEN_NAME_VARIANTS)
 
-MULTI_READINGS: tuple[tuple[str, tuple[str, ...]], ...] = ()
+MULTI_READINGS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    # США is America and the Штаты of its name (complaint 475, Сахар).
+    ('сша', ('sense:america', 'fam:штат')),
+)
