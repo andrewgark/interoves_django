@@ -37,6 +37,7 @@ REJECTED_READINGS = ReviewedTable('rejected_readings.tsv', ('surface', 'lemma', 
 # mode ``filter`` keeps only those of the spelling's readings;
 # ``substitute`` reads the occurrence as the lemma itself (есть → быть);
 # ``closed`` filters and hides a function-word spelling (в кому).
+# ``closed_substitute`` substitutes and hides one (мирным путём → путь).
 TARGET_READINGS = ReviewedTable(
     'target_readings.tsv', ('surface', 'article_lemma', 'allowed', 'mode', 'note'),
 )

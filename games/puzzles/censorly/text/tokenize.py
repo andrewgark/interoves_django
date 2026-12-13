@@ -640,6 +640,35 @@ def _is_ship_plural(tokens: list[dict[str, Any]], index: int) -> bool:
     )
 
 
+# «путём» is the preposition «by means of» («путём революции») and the
+# instrumental of путь. pymorphy ranks the preposition first, so the word
+# starts open. An agreeing adjective or pronoun in the instrumental singular
+# makes it the noun: «мирным путём», «морским путём», «таким путём», «тем же
+# путём», «основным путём передачи». Participles stay out: in «веществом,
+# полученным путём синтеза» the participle agrees with «веществом». Possessives
+# such as «её, его, их» (Fixd) are the object in «передающие её путём …».
+_PATH_MODIFIER_LINKS = frozenset({'же', 'самым'})
+
+
+def _is_path_noun(tokens: list[dict[str, Any]], index: int) -> bool:
+    position = _previous_nonspace(tokens, index)
+    while position >= 0 and normalize_surface(tokens[position].get('surface') or '') in _PATH_MODIFIER_LINKS:
+        position = _previous_nonspace(tokens, position)
+    if position < 0 or tokens[position].get('kind') != 'content':
+        return False
+    from games.puzzles.core.norm_matcher import MORPH_ANALYZER
+
+    modifier = tokens[position].get('surface') or ''
+    return any(
+        parse.tag.POS == 'ADJF'
+        and 'ablt' in parse.tag
+        and 'sing' in parse.tag
+        and ('masc' in parse.tag or 'neut' in parse.tag)
+        and 'Fixd' not in parse.tag
+        for parse in _dictionary_parses(modifier) or MORPH_ANALYZER.parse(normalize_surface(modifier))
+    )
+
+
 # «в одном и том же», «при всём том»: words that may stand between a
 # preposition and the demonstrative «том».
 _DEMONSTRATIVE_MODIFIERS = _PRONOUN_MODIFIERS | {'и', 'всем'}
@@ -1081,6 +1110,12 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
         if word == 'суда' and _is_ship_plural(tokens, index):
             tok['lemma'] = 'судно'
             tok['context_reading'] = 'noun:судно'
+            tok['initially_open'] = False
+            continue
+
+        if word == 'путем' and _is_path_noun(tokens, index):
+            tok['lemma'] = 'путь'
+            tok['context_reading'] = 'noun:путь'
             tok['initially_open'] = False
             continue
 

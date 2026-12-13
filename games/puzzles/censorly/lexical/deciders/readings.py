@@ -20,6 +20,13 @@ from games.puzzles.censorly.lexical.sources import MORPHOLOGY, Reading
 # A lone «е»/«ш» in article text is the letter, never a form of быть or a verb.
 _LETTER_NAMES = frozenset({'е', 'ш'})
 # Regular first halves of hyphenated compounds: русско-, политико-, немецко-.
+# target_readings modes: ``substitute`` and ``closed_substitute`` read the
+# occurrence as the listed lemma; ``closed`` and ``closed_substitute`` hide a
+# function-word spelling. ``closed_substitute`` serves a spelling whose own
+# citation form is the function word, so filtering its readings would drop the
+# chosen noun («мирным путём»: the preposition путём hides путь).
+_SUBSTITUTE_MODES = ('substitute', 'closed_substitute')
+_CLOSED_MODES = ('closed', 'closed_substitute')
 _COMBINING_SUFFIXES = (('ико', 'ический'), ('ско', 'ский'), ('цко', 'цкий'))
 # Any other first half in «-о»: the base it was cut from, in this order.
 _LINKING_O_BASES = (('ADJF', ('ый', 'ий', 'ой')), ('NOUN', ('а', 'я')), ('NOUN', ('',)))
@@ -39,7 +46,7 @@ class ReadingSelector:
     def _target(self) -> dict[tuple[str, str], tuple[tuple[str, ...], str]]:
         found = {}
         for row in reviewed.TARGET_READINGS.data:
-            if row['mode'] not in ('filter', 'substitute', 'closed'):
+            if row['mode'] not in ('filter', *_SUBSTITUTE_MODES, *_CLOSED_MODES):
                 reviewed.TARGET_READINGS.fail(f'unknown mode {row["mode"]!r}')
             found[(fold(row['surface']), fold(row['article_lemma']))] = (
                 tuple(fold(item) for item in row['allowed'].split()), row['mode'],
@@ -135,7 +142,7 @@ class ReadingSelector:
         context = context_of(article_lemma)
         if context is None:
             found = self._target.get((fold(surface), fold(article_lemma)))
-            return found[0] if found and found[1] == 'substitute' else ()
+            return found[0] if found and found[1] in _SUBSTITUTE_MODES else ()
         if fold(surface) != context.surface:
             return ()
         return context.lemmas
@@ -146,7 +153,7 @@ class ReadingSelector:
         if context is not None:
             return context.readings if fold(surface) == context.surface else None
         found = self._target.get((fold(surface), fold(article_lemma)))
-        return frozenset(found[0]) if found and found[1] != 'substitute' else None
+        return frozenset(found[0]) if found and found[1] not in _SUBSTITUTE_MODES else None
 
     def closed_in_article(self, surface: str, article_lemma: str) -> bool:
         """Whether the sentence hides a token whose spelling is a function word."""
@@ -154,7 +161,7 @@ class ReadingSelector:
         if context is not None:
             return context.closed
         found = self._target.get((fold(surface), fold(article_lemma)))
-        return bool(found and found[1] == 'closed')
+        return bool(found and found[1] in _CLOSED_MODES)
 
     def fixed_lemma(self, surface: str, *, in_article: bool = False) -> str:
         """The lemma a spelling always reads as (лет → год, Трои → троя).

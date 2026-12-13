@@ -14,7 +14,11 @@ from games.puzzles.censorly.lexical.semantics import (
     readings_of,
 )
 from games.puzzles.censorly.offline.tools.review.explain_pair import explain_pair
-from games.puzzles.censorly.text.tokenize import build_puzzle_payload, tokenize_text
+from games.puzzles.censorly.text.tokenize import (
+    build_puzzle_payload,
+    content_token_open_at_start,
+    tokenize_text,
+)
 
 
 def _has_sense_structure(lemma, sense):
@@ -1649,6 +1653,41 @@ class SemanticsTests(SimpleTestCase):
                 tokens = tokenize_text(phrase)
                 court = next(t for t in tokens if fold(t.get('surface') or '') == 'суда')
                 self.assertEqual(court['lemma'], 'суд')
+
+    def test_path_noun_putyom_is_hidden_and_opens_with_put(self):
+        # Complaint 382 (Социализм): «мирным путём завоевать власть» started
+        # open as the preposition путём, and «пути» did not open it.
+        nouns = (
+            'Рабочий класс может мирным путём завоевать власть.',
+            'Товары шли морским путем в Осаку.',
+            'Тем же путём шли купцы.',
+            'Только таким путём можно было победить.',
+            'Основным путём передачи является контакт.',
+        )
+        for phrase in nouns:
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase)
+                path = next(t for t in tokens if fold(t.get('surface') or '') == 'путем')
+                self.assertEqual(path['lemma'], 'путь')
+                self.assertFalse(content_token_open_at_start(path))
+                for guess in ('пути', 'путь', 'путём'):
+                    self.assertEqual(matching_lemmas(tokens, guess), {'путь'}, guess)
+
+        # The preposition «by means of» stays open: no agreeing modifier, a
+        # participle that agrees with another noun, a possessive object.
+        prepositions = (
+            'Переход возможен только путём революции.',
+            'Путём образования связей.',
+            'Вещество, полученным путём синтеза.',
+            'Колёса, передающие её путём механической передачи.',
+            'Он в основном путём перегонки получал спирт.',
+        )
+        for phrase in prepositions:
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase)
+                path = next(t for t in tokens if fold(t.get('surface') or '') == 'путем')
+                self.assertEqual(path['lemma'], 'путем')
+                self.assertTrue(content_token_open_at_start(path))
 
     def test_go_past_plural_is_not_the_send_imperative(self):
         # Complaint 371 (Ярослав Мудрый): «пошли на поляков» was stored under
