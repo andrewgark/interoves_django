@@ -220,6 +220,8 @@ SECTION_HUB_META = {
         'icon': '🎄',
         'ph_icon': 'tree-evergreen',
         'title': 'New Year Hunt',
+        # Подпись под иконкой в шапке: полное название не влезает.
+        'nav_caption': 'Hunt',
         'description': 'A New Year puzzle hunt: hard puzzles where you may use the internet.',
         'cta_today': 'Задание дня',
         'cta_latest': 'Последнее задание',
@@ -424,6 +426,7 @@ def daily_nav_items():
             'url': section_hub_path(sid),
             'ph_icon': meta.get('ph_icon') or '',
             'title': section_nav_title(sid) or sid,
+            'caption': meta.get('nav_caption') or section_nav_title(sid) or sid,
         })
     return items
 

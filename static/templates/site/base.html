@@ -140,7 +140,7 @@
         {% if show_sections_nav %}
           {% for item in daily_nav_sections %}
           <a class="new-nav__section" href="{{ item.url }}" data-nav-game="{{ item.id }}" aria-label="{% ui item.title %}{% if item.id in daily_nav_fresh %}, {% ui "новый выпуск ещё не решён" %}{% endif %}" {% if request.resolver_match.kwargs.game_id == item.id or item.id in request.resolver_match.url_name %}aria-current="page"{% endif %}>
-            <i class="ph ph-{{ item.ph_icon }} new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui item.title %}</span>{% if item.id in daily_nav_fresh %}<span class="new-fresh-dot" aria-hidden="true"></span>{% endif %}
+            <i class="ph ph-{{ item.ph_icon }} new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui item.caption %}</span>{% if item.id in daily_nav_fresh %}<span class="new-fresh-dot" aria-hidden="true"></span>{% endif %}
           </a>
           {% endfor %}
           <a class="new-nav__section" href="{{ ui_project_games_url|default:'/games/' }}" aria-label="{% ui "Десяточки" %}" {% if nav_desyatochki_active %}aria-current="page"{% endif %}>
@@ -152,7 +152,7 @@
             {% elif game.id == 'walls' %}<i class="ph ph-wall new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui "Стены" %}</span>
             {% elif game.id == 'replacements' %}<i class="ph ph-swap new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui "Замены" %}</span>
             {% elif game.id == 'week_task' %}<i class="ph ph-star new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui "Задание недели" %}</span>
-            {% else %}<span>{% ui game.outside_name|default:game.name %}</span>{% endif %}
+            {% else %}<span class="new-nav__section-label">{% ui game.outside_name|default:game.name %}</span>{% endif %}
           </a>
           {% endfor %}
         {% endif %}
@@ -289,22 +289,24 @@
         {% else %}
           <button type="button" class="new-nav__drawer-link new-nav__drawer-link--btn" data-login-open><i class="ph ph-sign-in" aria-hidden="true"></i> {% ui "Войти" %}</button>
         {% endif %}
-        <span class="new-clock new-clock--drawer" aria-label="{% ui "Текущее время" %}">
-          <i class="ph ph-clock" aria-hidden="true"></i>
-          <span data-clock-text>--:--:--</span>
-        </span>
-        <div class="new-theme-switch new-theme-switch--drawer" role="group" aria-label="{% ui "Тема оформления" %}">
-        <button type="button" class="new-theme-switch__btn" data-theme-choice="light" data-tooltip="{% ui "Светлая тема" %}" aria-label="{% ui "Светлая тема" %}" aria-pressed="false">
-            <i class="ph ph-sun" aria-hidden="true"></i>
-          </button>
-        <button type="button" class="new-theme-switch__btn" data-theme-choice="dark" data-tooltip="{% ui "Тёмная тема" %}" aria-label="{% ui "Тёмная тема" %}" aria-pressed="false">
-            <i class="ph ph-moon" aria-hidden="true"></i>
-          </button>
-        <button type="button" class="new-theme-switch__btn" data-theme-choice="auto" data-tooltip="{% ui "Как в системе" %}" aria-label="{% ui "Как в системе" %}" aria-pressed="false">
-            <i class="ph ph-monitor" aria-hidden="true"></i>
-          </button>
+        <div class="new-nav__drawer-tools">
+          <span class="new-clock new-clock--drawer" aria-label="{% ui "Текущее время" %}">
+            <i class="ph ph-clock" aria-hidden="true"></i>
+            <span data-clock-text>--:--:--</span>
+          </span>
+          <div class="new-theme-switch new-theme-switch--drawer" role="group" aria-label="{% ui "Тема оформления" %}">
+          <button type="button" class="new-theme-switch__btn" data-theme-choice="light" data-tooltip="{% ui "Светлая тема" %}" aria-label="{% ui "Светлая тема" %}" aria-pressed="false">
+              <i class="ph ph-sun" aria-hidden="true"></i>
+            </button>
+          <button type="button" class="new-theme-switch__btn" data-theme-choice="dark" data-tooltip="{% ui "Тёмная тема" %}" aria-label="{% ui "Тёмная тема" %}" aria-pressed="false">
+              <i class="ph ph-moon" aria-hidden="true"></i>
+            </button>
+          <button type="button" class="new-theme-switch__btn" data-theme-choice="auto" data-tooltip="{% ui "Как в системе" %}" aria-label="{% ui "Как в системе" %}" aria-pressed="false">
+              <i class="ph ph-monitor" aria-hidden="true"></i>
+            </button>
+          </div>
+          {% include "site/partials/lang_switch.html" with menu_id="new-lang-pop-menu-drawer" extra_class="new-lang-pop--drawer" %}
         </div>
-        {% include "site/partials/lang_switch.html" with menu_id="new-lang-pop-menu-drawer" extra_class="new-lang-pop--drawer" %}
         {% include "site/partials/site_version_menu.html" with variant="drawer" %}
         {% if play_mode and user.is_authenticated %}
           {% if lock_personal_play_mode %}

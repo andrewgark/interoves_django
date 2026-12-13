@@ -372,7 +372,8 @@ html.new-ui-dark body.new-ui {
   .new-nav__brand-text {
     display: none;
   }
-  .new-nav__sections {
+  /* Through the rail: the plain .new-nav__sections rule comes later in this file. */
+  .new-nav__rail .new-nav__sections {
     gap: 0.35rem 0.4rem;
   }
 }
@@ -382,6 +383,10 @@ html.new-ui-dark body.new-ui {
 @media (min-width: 920px) and (max-width: 1023px) {
   .new-nav__links .new-mode-toggle {
     padding: 0.2rem 0.5rem;
+  }
+  /* Ten game icons and the chip still missed one row by a few pixels. */
+  .new-nav__rail .new-nav__sections {
+    gap: 0.35rem 0.2rem;
   }
   .new-nav__links .new-mode-toggle__label {
     position: absolute;
@@ -1383,12 +1388,15 @@ html.new-ui-dark body.new-ui {
   font-size: 0.95em;
 }
 
+/* Section shortcuts: an icon with its name in small type underneath. */
 .new-nav__section {
   position: relative;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0;
-  padding: 0.35rem 0.3rem;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.25rem 0.3rem;
   color: var(--muted);
   text-decoration: none;
   border-radius: var(--control-radius);
@@ -1403,17 +1411,10 @@ html.new-ui-dark body.new-ui {
   outline-offset: 1px;
 }
 
-/* Section shortcuts: icon-only; name via title/aria-label */
 .new-nav__section-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  font-size: 0.66rem;
+  line-height: 1;
   white-space: nowrap;
-  border: 0;
 }
 
 .new-nav__section .new-section-icon {
@@ -1426,6 +1427,38 @@ html.new-ui-dark body.new-ui {
 .new-nav__section[aria-current="page"] .new-section-icon {
   color: var(--accent);
   opacity: 1;
+}
+
+.new-nav__section[aria-current="page"] .new-nav__section-label {
+  color: var(--accent);
+}
+
+/* Narrow desktop: the names do not fit beside the account icons, the clock
+   and a game page's play-mode chip, so the row keeps icons and a name shows
+   under one on hover. 920px must match `--new-break-wide`. */
+@media (min-width: 920px) and (max-width: 1399px) {
+  .new-nav__section-label {
+    position: absolute;
+    top: calc(100% + 0.3rem);
+    left: 50%;
+    z-index: 12;
+    padding: 0.3rem 0.5rem;
+    border-radius: var(--control-radius);
+    background: var(--text);
+    color: var(--bg);
+    font-size: 0.75rem;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%);
+    transition: opacity 0.12s ease;
+  }
+  .new-nav__section[aria-current="page"] .new-nav__section-label {
+    color: var(--bg);
+  }
+  .new-nav__section:hover .new-nav__section-label,
+  .new-nav__section:focus-visible .new-nav__section-label {
+    opacity: 1;
+  }
 }
 
 .new-nav__sections {
@@ -1627,15 +1660,25 @@ html.new-ui-dark body.new-ui {
   font-variant-numeric: tabular-nums;
 }
 
-.new-clock--drawer {
-  align-self: flex-start;
-  margin-top: 0.35rem;
-  margin-bottom: 0.15rem;
+/* Clock, theme and language share one row of the menu, at one height. */
+.new-nav__drawer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5rem;
+  margin: 0.35rem 0;
 }
 
-.new-theme-switch--drawer {
-  align-self: flex-start;
-  margin-bottom: 0.35rem;
+.new-nav__drawer-tools .new-clock--drawer,
+.new-nav__drawer-tools .new-theme-switch--drawer,
+.new-nav__drawer-tools .new-lang-pop--drawer {
+  align-self: stretch;
+  margin: 0;
+}
+
+.new-nav__drawer-tools .new-lang-pop__toggle {
+  width: 2.6rem;
+  height: auto;
 }
 
 @media (max-width: 919px) {
@@ -1670,7 +1713,10 @@ html.new-ui-dark body.new-ui {
   }
   .new-nav__section {
     flex: 0 0 auto;
-    padding: 0.4rem 0.45rem;
+    padding: 0.25rem 0.3rem;
+  }
+  .new-nav__section-label {
+    font-size: 0.6rem;
   }
   .new-nav__end {
     flex: 0 0 auto;
@@ -4829,10 +4875,11 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
   right: 0.3rem;
 }
 
+/* At the icon's top right corner, whatever the width of the name below. */
 .new-nav__section .new-fresh-dot {
   position: absolute;
-  top: 0.15rem;
-  right: 0.05rem;
+  top: 0.1rem;
+  left: calc(50% + 0.3rem);
 }
 
 .new-fresh-dot--inline {
@@ -13100,7 +13147,7 @@ button.new-word-salad__hint-btn:disabled {
   .new-nav__section {
     min-width: 2.75rem;
     min-height: 2.75rem;
-    padding: 0.45rem;
+    padding: 0.25rem 0.3rem;
     justify-content: center;
   }
 

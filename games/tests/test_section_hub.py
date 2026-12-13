@@ -25,6 +25,23 @@ class DailyNavigationOrderTests(SimpleTestCase):
             ids = [item['id'] for item in daily_nav_items()]
         self.assertEqual(ids, ['ladder', 'salad', 'censorly', 'alphabetty'])
 
+    def test_icons_are_captioned_with_the_singular_name(self):
+        with patch('games.site.pages.hub.link_cache.cached', return_value={}):
+            captions = {item['id']: item['caption'] for item in daily_nav_items()}
+        self.assertEqual(captions, {
+            'ladder': 'Лесенка', 'salad': 'Салатик', 'censorly': 'Цензурка', 'alphabetty': 'Алфавитка',
+        })
+
+    def test_long_names_get_a_short_caption(self):
+        # «New Year Hunt» does not fit under an icon.
+        game = SimpleNamespace(id='advent')
+        with patch('games.site.pages.hub.link_cache.cached', return_value={'advent': game}), \
+                patch('games.sections.hub.hidden_before_first_day', return_value=False), \
+                patch('games.sections.hub._nav_waits_for_first', return_value=False):
+            items = {item['id']: item for item in daily_nav_items()}
+        self.assertEqual(items['advent']['title'], 'New Year Hunt')
+        self.assertEqual(items['advent']['caption'], 'Hunt')
+
 
 class PublicDesyatochkiSectionTests(SimpleTestCase):
     def test_week_task_is_hidden_from_public_hub_and_navigation(self):
