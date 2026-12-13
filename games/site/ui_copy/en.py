@@ -267,6 +267,7 @@ EN = {
     'Билеты, подписка и донаты': 'Tickets, subscription and donations',
     'Оплата и поддержка': 'Payments and support',
     'Меню': 'Menu',
+    'Уведомления': 'Notifications',
     'Текущее время': 'Current time',
     'Тема оформления': 'Theme',
     'Светлая': 'Light',

@@ -1629,6 +1629,7 @@ html.new-ui-dark body.new-ui {
 
 .new-clock--drawer {
   align-self: flex-start;
+  margin-top: 0.35rem;
   margin-bottom: 0.15rem;
 }
 
@@ -1709,6 +1710,150 @@ html.new-ui-dark body.new-ui {
   .new-nav__drawer.is-open {
     display: block;
   }
+}
+
+/* Game icon row. Wide screens: it wraps and every icon shows. Narrow: it
+   scrolls sideways, and while icons hide past an edge, that edge fades out
+   and a round arrow scrolls on (site_nav_rail.js sets has-more-*). */
+.new-nav__rail {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.new-nav__rail-arrow {
+  display: none;
+}
+
+@keyframes new-nav-rail-nudge {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-1.6rem); }
+  55% { transform: translateX(0); }
+  75% { transform: translateX(-0.6rem); }
+}
+
+@keyframes new-nav-rail-arrow-nudge {
+  0%, 100% { transform: translateY(-50%) translateX(0); }
+  30% { transform: translateY(-50%) translateX(0.2rem); }
+  55% { transform: translateY(-50%) translateX(0); }
+  75% { transform: translateY(-50%) translateX(0.12rem); }
+}
+
+/* 919px must match `--new-break-wide`. */
+@media (max-width: 919px) {
+  .new-nav__rail {
+    flex: 1 1 auto;
+  }
+  .new-nav__rail.has-more-right .new-nav__sections {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3.25rem), transparent calc(100% - 0.75rem));
+    mask-image: linear-gradient(to right, #000 calc(100% - 3.25rem), transparent calc(100% - 0.75rem));
+  }
+  .new-nav__rail.has-more-left .new-nav__sections {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 3.25rem), transparent calc(100% - 0.75rem));
+    mask-image: linear-gradient(to left, #000 calc(100% - 3.25rem), transparent calc(100% - 0.75rem));
+  }
+  .new-nav__rail.has-more-left.has-more-right .new-nav__sections {
+    -webkit-mask-image: linear-gradient(to right, transparent 0.75rem, #000 3.25rem, #000 calc(100% - 3.25rem), transparent calc(100% - 0.75rem));
+    mask-image: linear-gradient(to right, transparent 0.75rem, #000 3.25rem, #000 calc(100% - 3.25rem), transparent calc(100% - 0.75rem));
+  }
+  .new-nav__rail-arrow:not([hidden]) {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 6px color-mix(in srgb, var(--text) 14%, transparent);
+    cursor: pointer;
+    transform: translateY(-50%);
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* A finger-sized target around the small circle. */
+  .new-nav__rail-arrow::before {
+    content: "";
+    position: absolute;
+    inset: -0.45rem;
+  }
+  .new-nav__rail-arrow .ph {
+    font-size: 1rem;
+    line-height: 1;
+  }
+  @media (hover: hover) {
+    .new-nav__rail-arrow:hover {
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+      color: var(--accent);
+    }
+  }
+  .new-nav__rail-arrow--next {
+    right: 0;
+  }
+  .new-nav__rail-arrow--prev {
+    left: 0;
+  }
+  /* Looks like .new-fresh-dot: a fresh release is hidden past the edge. */
+  .new-nav__rail-dot {
+    display: none;
+    position: absolute;
+    top: -0.1rem;
+    right: -0.1rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--fresh);
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .new-nav__rail.has-fresh-right .new-nav__rail-dot {
+    display: inline-block;
+  }
+  .new-nav__rail.is-nudging .new-nav__section {
+    animation: new-nav-rail-nudge 1.2s ease-in-out;
+  }
+  .new-nav__rail.is-nudging .new-nav__rail-arrow--next {
+    animation: new-nav-rail-arrow-nudge 1.2s ease-in-out;
+  }
+
+  /* Narrow header: games, the wallet and the menu. The bell and the profile
+     live in the menu, and the menu button carries their dot. */
+  .new-nav__end .new-bell,
+  .new-nav__end .new-nav__quick--profile {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-nav__rail.is-nudging .new-nav__section,
+  .new-nav__rail.is-nudging .new-nav__rail-arrow--next {
+    animation: none;
+  }
+}
+
+.new-nav__menu-dot[hidden],
+.new-nav__drawer-count[hidden] {
+  display: none;
+}
+
+.new-nav__drawer-count {
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.3rem;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.1rem;
+  text-align: center;
 }
 
 .new-mode-toggle .ph {

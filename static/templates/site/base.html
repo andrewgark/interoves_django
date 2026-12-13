@@ -132,7 +132,11 @@
         {% endif %}
       </div>
       {% else %}
-      <div class="new-nav__sections" aria-label="{% ui "Разделы" %}">
+      <div class="new-nav__rail" data-nav-rail>
+      <button type="button" class="new-nav__rail-arrow new-nav__rail-arrow--prev" data-nav-rail-prev tabindex="-1" aria-hidden="true" hidden>
+        <i class="ph ph-caret-left" aria-hidden="true"></i>
+      </button>
+      <div class="new-nav__sections" aria-label="{% ui "Разделы" %}" data-nav-rail-track>
         {% if show_sections_nav %}
           {% for item in daily_nav_sections %}
           <a class="new-nav__section" href="{{ item.url }}" data-nav-game="{{ item.id }}" aria-label="{% ui item.title %}{% if item.id in daily_nav_fresh %}, {% ui "новый выпуск ещё не решён" %}{% endif %}" {% if request.resolver_match.kwargs.game_id == item.id or item.id in request.resolver_match.url_name %}aria-current="page"{% endif %}>
@@ -152,6 +156,11 @@
           </a>
           {% endfor %}
         {% endif %}
+      </div>
+      {# More games to the right: an arrow over a faded edge (site_nav_rail.js). #}
+      <button type="button" class="new-nav__rail-arrow new-nav__rail-arrow--next" data-nav-rail-next tabindex="-1" aria-hidden="true" hidden>
+        <i class="ph ph-caret-right" aria-hidden="true"></i><span class="new-nav__rail-dot" aria-hidden="true"></span>
+      </button>
       </div>
 
       <div class="new-nav__end">
@@ -195,6 +204,9 @@
                 aria-expanded="false"
                 aria-controls="new-nav-drawer">
           <i class="ph ph-list" aria-hidden="true"></i>
+          {% if user.is_authenticated %}{# Narrow screens keep the bell and profile in the menu: their news shows here. #}
+          <span class="new-nav__badge new-nav__menu-dot" data-nav-menu-dot{% if has_unread_feedback or friend_requests_count %} data-nav-menu-dot-sticky{% endif %} aria-hidden="true"{% if not notifications_badge and not has_unread_feedback and not friend_requests_count %} hidden{% endif %}></span>
+          {% endif %}
         </button>
 
         <div class="new-nav__links">
@@ -266,6 +278,17 @@
     {% if not focused_header %}
     <div id="new-nav-drawer" class="new-nav__drawer" hidden>
       <div class="new-nav__drawer-inner">
+        {# The narrow header shows only the wallet and this menu: the profile, the bell and the login come first here. #}
+        {% if user.is_authenticated %}
+          {% with un=request.resolver_match.url_name %}
+          <a class="new-nav__drawer-link" href="{% if ui_project_base %}{{ ui_project_profile_url }}{% else %}{% url 'new_profile' %}{% endif %}" {% if un == 'project_profile' or un == 'new_profile' %}aria-current="page"{% endif %}><i class="ph ph-user" aria-hidden="true"></i> {% ui "Профиль" %}{% if has_unread_feedback %} <span class="new-nav__inline-badge" aria-hidden="true"></span>{% endif %}</a>
+          {% if notifications_enabled %}
+          <a class="new-nav__drawer-link" href="{% url 'new_notifications' %}" {% if un == 'new_notifications' or un == 'ui_notifications' %}aria-current="page"{% endif %}><i class="ph ph-bell" aria-hidden="true"></i> {% ui "Уведомления" %}<span class="new-nav__drawer-count" data-notif-drawer-count aria-hidden="true"{% if not notifications_badge %} hidden{% endif %}>{% if notifications_badge > 9 %}9+{% else %}{{ notifications_badge }}{% endif %}</span></a>
+          {% endif %}
+          {% endwith %}
+        {% else %}
+          <button type="button" class="new-nav__drawer-link new-nav__drawer-link--btn" data-login-open><i class="ph ph-sign-in" aria-hidden="true"></i> {% ui "Войти" %}</button>
+        {% endif %}
         <span class="new-clock new-clock--drawer" aria-label="{% ui "Текущее время" %}">
           <i class="ph ph-clock" aria-hidden="true"></i>
           <span data-clock-text>--:--:--</span>
@@ -299,7 +322,6 @@
         {% endif %}
         {% if user.is_authenticated %}
           {% with un=request.resolver_match.url_name %}
-          <a class="new-nav__drawer-link" href="{% if ui_project_base %}{{ ui_project_profile_url }}{% else %}{% url 'new_profile' %}{% endif %}" {% if un == 'project_profile' or un == 'new_profile' %}aria-current="page"{% endif %}><i class="ph ph-user" aria-hidden="true"></i> {% ui "Профиль" %}{% if has_unread_feedback %} <span class="new-nav__inline-badge" aria-hidden="true"></span>{% endif %}</a>
           <a class="new-nav__drawer-link" href="{% if ui_project_base %}{{ ui_project_reports_url }}{% else %}{% url 'new_profile_reports' %}{% endif %}" {% if un == 'project_profile_reports' or un == 'new_profile_reports' or un == 'project_profile_report_detail' or un == 'new_profile_report_detail' %}aria-current="page"{% endif %}><i class="ph ph-bug" aria-hidden="true"></i> {% ui "Мои обращения" %}</a>
           <a class="new-nav__drawer-link" href="{% if ui_project_base %}{{ ui_project_team_url }}{% else %}{% url 'new_team' %}{% endif %}" {% if un == 'project_team' or un == 'project_team_join_page' or un == 'project_team_create' or un == 'new_team' or un == 'new_team_join_page' or un == 'new_team_create' %}aria-current="page"{% endif %}><i class="ph ph-users-three" aria-hidden="true"></i> {% ui "Команда" %}</a>
           {% if not ui_project_base %}
@@ -307,8 +329,6 @@
           {% endif %}
           <a class="new-nav__drawer-link new-nav__drawer-link--muted" href="{% url 'logout' %}?next={{ request.path|urlencode }}"><i class="ph ph-sign-out" aria-hidden="true"></i> {% ui "Выйти" %}</a>
           {% endwith %}
-        {% else %}
-          <button type="button" class="new-nav__drawer-link new-nav__drawer-link--btn" data-login-open><i class="ph ph-sign-in" aria-hidden="true"></i> {% ui "Войти" %}</button>
         {% endif %}
       </div>
     </div>
@@ -1356,6 +1376,7 @@
   })();
   </script>
   <script src="{% static "js/track_ws.js" %}?13"></script>
+  {% if not focused_header %}<script src="{% static "js/site_nav_rail.js" %}?v={{ site_deploy_version|default:'0'|urlencode }}" defer></script>{% endif %}
   {% if user.is_authenticated and notifications_enabled %}<script src="{% static "js/notifications_bell.js" %}?v={{ site_deploy_version|default:'0'|urlencode }}" defer></script>{% endif %}
   <script>
   (function () {

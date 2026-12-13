@@ -137,7 +137,7 @@ class DailyGameRegistry:
 
 
 # In the order of the home page cards: reports, reminders and reviews list
-# the games in this order.
+# the games in this order. Криптик is fourth, ahead of Алфавитка.
 DAILY_GAME_REGISTRY = DailyGameRegistry((
     DailyGameDefinition(
         game_id=LADDER_SCHEDULE.game_id,
@@ -202,6 +202,24 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         archive_shows_answers=True,
     ),
     DailyGameDefinition(
+        game_id=CRYPTIC_SCHEDULE.game_id,
+        task_type=None,
+        mechanics=MECHANICS_SINGLE_ANSWER,
+        title='Криптик',
+        short_title='Криптик',
+        pager_label='криптиками',
+        schedule=CRYPTIC_SCHEDULE,
+        capabilities=DailyGameCapabilities(release_reset=False),
+        statistics_adapter_key='cryptic',
+        results_adapter_key='cryptic',
+        projection_adapter_key='attempts_info',
+        completion_adapter_key='standard',
+        recheck_adapter_key='chain',
+        difficulty_adapter_key='cryptic',
+        channel_post_key='cryptic',
+        archive_shows_answers=True,
+    ),
+    DailyGameDefinition(
         game_id=ALPHABETTY_SCHEDULE.game_id,
         task_type='alphabetty',
         title='Алфавитка',
@@ -236,24 +254,6 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         # Rated like a cryptic (one answer, hints, give-up), against its own norm.
         difficulty_adapter_key='cryptic',
         channel_post_key='advent',
-        archive_shows_answers=True,
-    ),
-    DailyGameDefinition(
-        game_id=CRYPTIC_SCHEDULE.game_id,
-        task_type=None,
-        mechanics=MECHANICS_SINGLE_ANSWER,
-        title='Криптик',
-        short_title='Криптик',
-        pager_label='криптиками',
-        schedule=CRYPTIC_SCHEDULE,
-        capabilities=DailyGameCapabilities(release_reset=False),
-        statistics_adapter_key='cryptic',
-        results_adapter_key='cryptic',
-        projection_adapter_key='attempts_info',
-        completion_adapter_key='standard',
-        recheck_adapter_key='chain',
-        difficulty_adapter_key='cryptic',
-        channel_post_key='cryptic',
         archive_shows_answers=True,
     ),
 ))

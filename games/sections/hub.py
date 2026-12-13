@@ -55,10 +55,10 @@ HUB_FROM_DESYATOCHKI_SECTION_IDS = tuple(
 )
 WEEK_TASK_HUB_ID = WEEK_TASK_GAME_ID
 
-# На главной Лесенка — выделенная первая карточка, затем идут Салатик и
-# Алфавитка. Навигация должна повторять именно этот визуальный порядок.
+# Навигация повторяет порядок карточек на главной (порядок реестра):
+# Лесенка, Салатик, Цензурка, Криптик, Алфавитка, адвент.
 DAILY_NAV_SECTION_IDS = (
-    LADDER_GAME_ID, WORD_SALAD_GAME_ID, 'censorly', ALPHABETTY_GAME_ID, 'advent', 'cryptic',
+    LADDER_GAME_ID, WORD_SALAD_GAME_ID, 'censorly', 'cryptic', ALPHABETTY_GAME_ID, 'advent',
 )
 
 # Порядок и короткие формулировки именно для первого знакомства. Навигация

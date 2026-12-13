@@ -25,6 +25,8 @@
       dot.remove();
       link.setAttribute('aria-label', (link.getAttribute('aria-label') || '').replace(', новый выпуск ещё не решён', ''));
     });
+    // The nav arrow (site_nav_rail.js) repeats a dot hidden past the edge.
+    document.dispatchEvent(new CustomEvent('interoves:daily-fresh-changed'));
   }
 
   function nudge() {

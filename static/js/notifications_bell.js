@@ -24,6 +24,14 @@
     count.hidden = n <= 0;
     count.textContent = n > 9 ? '9+' : String(n);
     toggle.setAttribute('aria-label', n > 0 ? 'Уведомления: ' + n + ' новых' : 'Уведомления');
+    // Narrow screens keep the bell in the menu: its link and the menu button's dot.
+    document.querySelectorAll('[data-notif-drawer-count]').forEach(function (el) {
+      el.hidden = n <= 0;
+      el.textContent = count.textContent;
+    });
+    document.querySelectorAll('[data-nav-menu-dot]').forEach(function (el) {
+      el.hidden = n <= 0 && !el.hasAttribute('data-nav-menu-dot-sticky');
+    });
   }
 
   function load() {
