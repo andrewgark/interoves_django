@@ -2135,8 +2135,9 @@
         finishPress();
       };
       // Before the server's card replaces this one: keep the path being built.
+      // A found word on hold is no longer being built: the hold clears it.
       root.__keepWordSaladSelection = function () {
-        if (!currentPath.length) return;
+        if (!currentPath.length || foundHold) return;
         pendingSelection = {
           taskId: String(root.getAttribute('data-task-id') || ''),
           path: currentPath.slice(),
@@ -2144,9 +2145,13 @@
         };
       };
       // A finger is on this board: a card swapped in now would detach it
-      // mid-trace and the word would never be checked.
+      // mid-trace and the word would never be checked. A found word on hold
+      // too: the swapped-in board took its path for a half-built word and kept
+      // it selected after the solve (a phone's first live-state card often
+      // lands right after the first word), and the toast went to a detached
+      // board.
       root.__isTracingWordSalad = function () {
-        return activeDragRoot === root;
+        return activeDragRoot === root || foundHold;
       };
       root.__cancelWordSaladPress = function () {
         stopDrag();

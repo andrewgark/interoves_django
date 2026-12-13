@@ -614,7 +614,7 @@ class RealtimeTwoBrowserTests(ChannelsLiveServerTestCase):
             second_document_id,
         )
 
-    def _salad_task(self):
+    def _salad_task(self, words=('ABCD', 'IJKL')):
         """Add a salad as group 4, from a sync DB thread while Playwright is active."""
         from games.puzzles.salad.rules import serialize_task_data
 
@@ -633,7 +633,7 @@ class RealtimeTwoBrowserTests(ChannelsLiveServerTestCase):
                         task_type='word_salad',
                         checker=checker,
                         checker_data=serialize_task_data(
-                            'A B C D\nH G F E\nI J K L\nP O N M', ['ABCD', 'IJKL'],
+                            'A B C D\nH G F E\nI J K L\nP O N M', list(words),
                         ),
                         points=1,
                     )
@@ -757,6 +757,62 @@ class RealtimeTwoBrowserTests(ChannelsLiveServerTestCase):
         thread.join()
         self.assertEqual(len(credited), 1)
         self.assertIn('[8, 9, 10, 11]', credited[0])
+
+    def test_word_salad_card_during_found_hold_leaves_no_selection(self):
+        """A server card that lands while a found word is held on screen (the
+        socket's first reconcile on a phone often arrives right then): the
+        new board took the solved path for a half-built word and kept it
+        selected, so the next word was traced on top of it."""
+        from playwright.sync_api import expect
+
+        from games.models.offline import OfflinePlayRule
+
+        # LKJIP keeps IJKL's letters on the board once IJKL is found.
+        self._salad_task(words=('ABCD', 'IJKL', 'LKJIP'))
+
+        def setup():
+            close_old_connections()
+            try:
+                OfflinePlayRule.objects.create(
+                    task_type='word_salad', instant_verdict=True, rollout_percent=100,
+                )
+            finally:
+                close_old_connections()
+
+        thread = Thread(target=setup)
+        thread.start()
+        thread.join()
+
+        page = self.browser_page_for(self.personal_user)
+        page.goto(f'{self.live_server_url}/games/{self.game.pk}/4/')
+        root = page.locator('[data-word-salad-root][data-instant-verdict="1"]')
+        expect(root).to_have_count(1)
+        task_id = root.get_attribute('data-task-id')
+        # The card as the server renders it before it hears of the word.
+        card = page.evaluate(
+            "id => document.getElementById('new-task-' + id).outerHTML", task_id,
+        )
+
+        page.mouse.move(*self._salad_cell_center(page, 8))
+        page.mouse.down()
+        for index in (9, 10, 11):
+            page.mouse.move(*self._salad_cell_center(page, index), steps=5)
+        page.mouse.up()
+        expect(page.locator('[data-word-salad-root].is-found')).to_have_count(1)
+        page.evaluate(
+            "([id, html]) => { var m = {}; m[id] = html;"
+            " window.applyNewUiTaskHtml(m, {remote: true}); }",
+            [task_id, card],
+        )
+
+        solved = page.locator(
+            '[data-word-salad-root] .new-word-salad__word.is-solved[data-word-normalized="IJKL"]'
+        )
+        expect(solved).to_have_count(1, timeout=10_000)
+        expect(page.locator('[data-word-salad-root].is-syncing')).to_have_count(0, timeout=10_000)
+        page.wait_for_timeout(500)
+        expect(page.locator('[data-word-salad-root] .new-word-salad__cell.is-selected')).to_have_count(0)
+        expect(page.locator('[data-word-salad-root] [data-word-salad-current]')).to_have_text('')
 
     def test_word_salad_instant_solve_with_unwritable_queue_reaches_server(self):
         """A localStorage that refuses the salad queue: the word was solved
