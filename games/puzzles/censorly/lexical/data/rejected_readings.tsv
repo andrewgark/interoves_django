@@ -109,3 +109,14 @@ surface	lemma	pos	note
 выдающимся	выдаваться	PRTF	the adjective выдающийся (prominent), not «being issued»: выдающихся opened дав (Мёртвые души, 2026-12-11)
 выдающихся	выдаваться	PRTF	the adjective выдающийся (prominent), not «being issued»: выдающихся opened дав (Мёртвые души, 2026-12-11)
 выдающуюся	выдаваться	PRTF	the adjective выдающийся (prominent), not «being issued»: выдающихся opened дав (Мёртвые души, 2026-12-11)
+род	родиться	VERB	pymorphy reads «род» as a past form of родиться, which it is not: род Сапфо opened every «родилась» (Сапфо, 2026-12-13)
+осадок	осадка	NOUN	always the noun осадок; the genitive plural of осадка (a ship's draught) does not occur (Сахар, 2026-12-12)
+выпили	выпилить	VERB	the past of выпить; the imperative of выпилить (saw it out!) does not occur (Сапфо, 2026-12-13)
+повели	повелеть	VERB	the past of повести; the imperative of повелеть is archaic (Сахар, 2026-12-12)
+полов	полова	NOUN	genitive plural of пол («обоих полов»); chaff is not plural (Сапфо, 2026-12-13)
+полов	полоть	GRND	genitive plural of пол; there is no gerund «полов» (Сапфо, 2026-12-13)
+известью	известие	NOUN	instrumental of известь; известие has «известием», so весть, известие opened every «известь» (Сахар, 2026-12-12)
+мину	минуть	VERB	accusative of мина; the future of минуть is archaic, and миновать opened every «мина» (Сахар, 2026-12-12)
+летам	лет	NOUN	лёт (flight) has no plural; keeps the stored lemma off лёт
+летами	лет	NOUN	лёт (flight) has no plural; keeps the stored lemma off лёт
+летах	лет	NOUN	лёт (flight) has no plural; keeps the stored lemma off лёт

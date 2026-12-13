@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 
 from games.puzzles.core.norm_matcher import get_norm_form
 
@@ -31,13 +32,47 @@ def normalize_surface(text: str) -> str:
 _NAME_GRAMMEMES = frozenset({'Surn', 'Name', 'Patr'})
 
 
+def _rejected(normalized: str, parse) -> bool:
+    """Whether ``rejected_readings.tsv`` rules this parse out (род as родиться)."""
+    from games.puzzles.censorly.lexical.deciders.readings import READINGS
+    from games.puzzles.censorly.lexical.sources.morphology import pos_of
+
+    return READINGS.is_rejected(normalized, parse.normal_form, pos_of(parse.tag.grammemes))
+
+
+@lru_cache(maxsize=65536)
+def _unrejected_lemma(normalized: str) -> str:
+    """The first believable lemma when pymorphy ranks an impossible reading first.
+
+    ``rejected_readings.tsv`` lists readings that never occur (род as a form
+    of родиться, нашли as the imperative of наслать, данные as a participle
+    of дать). The stored article lemma decides which tokens open together,
+    so it must not be one of them. Empty when the first parse stands or no
+    other dictionary parse is left; person names are not a fallback.
+    """
+    from games.puzzles.core.norm_matcher import MORPH_ANALYZER
+
+    parses = MORPH_ANALYZER.parse(normalized)
+    if not parses or not _rejected(normalized, parses[0]):
+        return ''
+    for parse in parses[1:]:
+        if (
+            parse.methods_stack
+            and type(parse.methods_stack[0][0]).__name__ == 'DictionaryAnalyzer'
+            and not parse.tag.grammemes & _NAME_GRAMMEMES
+            and not _rejected(normalized, parse)
+        ):
+            return normalize_surface(parse.normal_form)
+    return ''
+
+
 def lemma_of(word: str) -> str:
     """Lemma via pymorphy3; empty string if input empty."""
     n = normalize_surface(word)
     if not n:
         return ''
     try:
-        folded = normalize_surface(get_norm_form(n))
+        folded = _unrejected_lemma(n) or normalize_surface(get_norm_form(n))
         # A word written in lowercase is not a name: «толстой коркой» is
         # толстый, «черновыми» is черновой, whatever pymorphy ranks first.
         plain = strip_combining_marks(word or '').strip()
@@ -51,6 +86,7 @@ def lemma_of(word: str) -> str:
                     if not parse.tag.grammemes & _NAME_GRAMMEMES
                     and parse.methods_stack
                     and type(parse.methods_stack[0][0]).__name__ == 'DictionaryAnalyzer'
+                    and not _rejected(n, parse)
                 ), None)
                 if common is not None:
                     return normalize_surface(common.normal_form)

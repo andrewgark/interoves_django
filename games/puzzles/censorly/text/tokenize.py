@@ -669,6 +669,41 @@ def _is_path_noun(tokens: list[dict[str, Any]], index: int) -> bool:
     )
 
 
+# «берегу» is the dative or locative of берег and the first person of беречь.
+# pymorphy always ranks the shore first, so «я берегу силы» was берег, and
+# беречь, оберег opened every «берег» of an article through the stored lemma.
+# The noun needs a governing preposition («на берегу», «к берегу», «по
+# берегу») or an agreeing modifier («Коромандельском берегу»); possessives
+# («на его берегу») are stepped over.
+_SHORE_PREPOSITIONS = frozenset({'на', 'в', 'во', 'по', 'к', 'ко', 'у', 'о', 'об', 'при'})
+_SHORE_POSSESSIVES = frozenset({'его', 'её', 'ее', 'их'})
+
+
+def _is_shore_noun(tokens: list[dict[str, Any]], index: int) -> bool:
+    position = _previous_nonspace(tokens, index)
+    if position >= 0 and normalize_surface(tokens[position].get('surface') or '') in _SHORE_POSSESSIVES:
+        position = _previous_nonspace(tokens, position)
+    if position < 0:
+        return False
+    previous = tokens[position]
+    surface = normalize_surface(previous.get('surface') or '')
+    if surface in _SHORE_PREPOSITIONS:
+        return True
+    if previous.get('kind') != 'content':
+        return False
+    from games.puzzles.core.norm_matcher import MORPH_ANALYZER
+
+    modifier = previous.get('surface') or ''
+    return any(
+        parse.tag.POS in {'ADJF', 'PRTF'}
+        and 'sing' in parse.tag
+        and ('datv' in parse.tag or 'loct' in parse.tag)
+        and 'masc' in parse.tag
+        and 'NPRO' not in parse.tag
+        for parse in _dictionary_parses(modifier) or MORPH_ANALYZER.parse(normalize_surface(modifier))
+    )
+
+
 # «в одном и том же», «при всём том»: words that may stand between a
 # preposition and the demonstrative «том».
 _DEMONSTRATIVE_MODIFIERS = _PRONOUN_MODIFIERS | {'и', 'всем'}
@@ -718,6 +753,11 @@ def _is_language_label_position(
     return False
 
 
+_POSSESSOR_PRONOUNS = frozenset({
+    'меня', 'тебя', 'него', 'нее', 'неё', 'нас', 'вас', 'них', 'себя', 'кого', 'каждого', 'всех',
+})
+
+
 def _is_existential_est(tokens: list[dict[str, Any]], index: int) -> bool:
     """Select «быть» for copular/existential «есть», not the verb «есть» food."""
     previous = _previous_nonspace(tokens, index)
@@ -755,6 +795,12 @@ def _is_existential_est(tokens: list[dict[str, Any]], index: int) -> bool:
         if closer.get('kind') == 'punct' or normalize_surface(
             closer.get('surface') or ''
         ) in {'что', 'о', 'об', 'обо'}:
+            return True
+
+    # Possession: «у меня есть дитя», «Дитя у меня есть родное» (Сапфо).
+    if previous >= 0 and normalize_surface(tokens[previous].get('surface') or '') in _POSSESSOR_PRONOUNS:
+        before = _previous_nonspace(tokens, previous)
+        if before >= 0 and normalize_surface(tokens[before].get('surface') or '') == 'у':
             return True
 
     # A nominative predicate after «есть» is the clearest signal («есть
@@ -1113,6 +1159,12 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
             tok['lemma'] = 'судно'
             tok['context_reading'] = 'noun:судно'
             tok['initially_open'] = False
+            continue
+
+        if word == 'берегу' and surface == surface.lower():
+            shore = _is_shore_noun(tokens, index)
+            tok['lemma'] = 'берег' if shore else 'беречь'
+            tok['context_reading'] = 'noun:берег' if shore else 'verb:беречь'
             continue
 
         if word == 'путем' and _is_path_noun(tokens, index):

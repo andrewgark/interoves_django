@@ -68,6 +68,10 @@ class ReadingSelector:
             if row['kind'] in ('stub', 'combining')
         }
 
+    def is_rejected(self, surface: str, lemma: str, pos: str) -> bool:
+        """Whether ``rejected_readings.tsv`` rules this reading out."""
+        return (fold(surface), fold(lemma), pos) in self._rejected
+
     # ── context-free readings ──────────────────────────────────────────────
 
     @lru_cache(maxsize=WORD_CACHE_SIZE)

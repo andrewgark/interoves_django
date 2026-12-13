@@ -82,3 +82,6 @@ surface	article_lemma	allowed	mode	note
 суда	суд	суд	filter	genitive of суд where the tokenizer saw no ship context: судно must not open «решение суда» (complaint 453)
 путем	путь	путь	closed_substitute	instrumental of путь after an agreeing adjective or pronoun («мирным путём», «таким путём»), chosen by the tokenizer; the preposition reading kept it open and пути, путь did not open it (complaint 382, Социализм)
 серы	сера	сера	filter	genitive of сера where the tokenizer chose the noun: the short plural of серый let «серый» open «серы» (complaint 474, Сахар)
+солью	соль	соль	filter	not the future of слить: лить, слив opened every «соль» (Сахар, 2026-12-12)
+берегу	берег	берег	filter	the tokenizer read the shore («на берегу»): оберег, беречь opened every «берег»
+берегу	беречь	беречь	filter	the tokenizer read the verb («я берегу»)

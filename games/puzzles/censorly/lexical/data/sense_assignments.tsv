@@ -11523,7 +11523,7 @@ lemma	senses	note
 сложение	sense:review_laying|sense:lag_sum	
 сложить	sense:review_laying|sense:lag_sum	
 сложиться	sense:review_laying|sense:lag_sum	
-полагать	sense:review_laying|sense:review_assumption	
+полагать	sense:review_assumption	Jev audit of «Сахар», «Сапфо» (2026-12-13): полагать is to suppose; it opened «разложения», «сложилось».
 наложение	sense:review_laying|sense:review_overlay	
 наложить	sense:review_laying|sense:review_overlay	
 заложение	sense:review_laying|sense:review_pledge	
@@ -12563,7 +12563,7 @@ lemma	senses	note
 рвач	sense:rip	
 рваческий	sense:rip	
 рвачество	sense:rip	
-рвение	sense:rip	
+рвение	sense:zealous	Jev audit of «Сахар», «Сапфо» (2026-12-13): рвение is zeal, with рьяный; it opened «обрывок».
 рвота	sense:vomit	Complaint 374: рвота ≠ подорвать; vomiting sense split from sense:rip
 рвотный	sense:vomit	Complaint 374: vomiting sense split from sense:rip
 рвотное	sense:vomit	Complaint 374: emetic, with рвота
@@ -17607,14 +17607,14 @@ lemma	senses	note
 подбелить	sense:white	
 подбелка	sense:white	
 подбельщик	sense:white	
-пробел	sense:white	
+пробел	sense:blank_space	Jev audit of «Сахар», «Сапфо» (2026-12-13): пробел, пробельный are a gap or a blank; пробел opened «белый», «беловик». Whitening sugar (пробеливать) stays white.
 пробеливать	sense:white	
 пробеливаться	sense:white	
 пробелить	sense:white	
 пробелиться	sense:white	
 пробелка	sense:white	
-пробель	sense:white	
-пробельный	sense:white	
+пробель	sense:blank_space	
+пробельный	sense:blank_space	
 пробельщик	sense:white	
 убеленный	sense:white	
 убелить	sense:white	
@@ -17749,13 +17749,13 @@ lemma	senses	note
 доработать	sense:work	
 доработаться	sense:work	
 доработка	sense:work	
-зарабатывать	sense:work	
+зарабатывать	sense:earn|sense:work	Jev audit of «Сахар», «Сапфо» (2026-12-13): earning (заработок, заработная плата, подработка) is not processing: заработок opened «обработка», «перерабатывающий». The verbs keep work too («мотор заработал»).
 зарабатываться	sense:work	
-заработанный	sense:work	
-заработать	sense:work	
+заработанный	sense:earn	
+заработать	sense:earn|sense:work	
 заработаться	sense:work	
-заработный	sense:work	
-заработок	sense:work	
+заработный	sense:earn	
+заработок	sense:earn	
 нарабатывать	sense:work	
 нарабатываться	sense:work	
 наработать	sense:work	
@@ -17785,16 +17785,16 @@ lemma	senses	note
 переработаться	sense:work	
 переработка	sense:work	
 переработочный	sense:work	
-подзаработать	sense:work	
-подрабатывать	sense:work	
-подработать	sense:work	
-подработка	sense:work	
+подзаработать	sense:earn	
+подрабатывать	sense:earn|sense:work	
+подработать	sense:earn|sense:work	
+подработка	sense:earn	
 прирабатывать	sense:work	
 прирабатываться	sense:work	
 приработать	sense:work	
 приработаться	sense:work	
 приработка	sense:work	
-приработок	sense:work	
+приработок	sense:earn	
 прорабатывать	sense:work	
 проработать	sense:work	
 проработка	sense:work	
@@ -20590,3 +20590,7 @@ lemma	senses	note
 пластичный	sense:review_plasticity	
 непластический	sense:review_plasticity	
 непластичный	sense:review_plasticity	
+залежь	sense:mineral_bed	Jev audit of «Сахар», «Сапфо» (2026-12-13): залежь, залежный, залегание are a mineral bed or fallow land, not laying out: залежь opened «разложения», «сложилось».
+залежный	sense:mineral_bed	
+залегание	sense:mineral_bed	
+убежище	sense:resort	Jev audit of «Сахар», «Сапфо» (2026-12-13): убежище is a refuge, like прибежище; it opened «бежать», «пробегает».

@@ -1657,6 +1657,71 @@ class SemanticsTests(SimpleTestCase):
                 court = next(t for t in tokens if fold(t.get('surface') or '') == 'суда')
                 self.assertEqual(court['lemma'], 'суд')
 
+    def test_jev_audit_sakhar_sappho_lemmas_and_readings(self):
+        # Jev audits of «Сахар» and «Сапфо» (2026-12-13). The stored lemma
+        # decides which tokens open together, so pymorphy's first parse must
+        # not be a reading rejected_readings.tsv rules out.
+        stored = (
+            ('В том числе род Сапфо бежал.', 'род', 'род'),
+            ('Известь вытесняет основания в осадок.', 'осадок', 'осадок'),
+            ('Кости родителя выпили мои слёзы.', 'выпили', 'выпить'),
+            ('Тёрки повели за собой развитие.', 'повели', 'повести'),
+            ('Любовь к персонажам обоих полов.', 'полов', 'пол'),
+            ('Биографические данные скудны.', 'данные', 'данные'),
+            ('Мы нашли клад.', 'нашли', 'найти'),
+            ('На Коромандельском берегу растут пальмы.', 'берегу', 'берег'),
+            ('Лодка причалила к берегу.', 'берегу', 'берег'),
+            ('На его берегу стоял дом.', 'берегу', 'берег'),
+            ('Я берегу силы.', 'берегу', 'беречь'),
+            ('Дитя у меня есть родное.', 'есть', 'быть'),
+            ('У него есть брат.', 'есть', 'быть'),
+            ('Я хочу есть.', 'есть', 'есть'),
+        )
+        for phrase, surface, lemma in stored:
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase)
+                token = next(t for t in tokens if fold(t.get('surface') or '') == surface)
+                self.assertEqual(token['lemma'], lemma)
+
+        # A guess for a second reading of the form no longer opens the
+        # stored lemma: лить → «солью» (salt), весть → «известью», беречь →
+        # «на берегу», and the shore no longer opens «я берегу».
+        tokens = tokenize_text(
+            'Караваны со сладкой солью. Соль добывают. Сок очищают известью. Известь гасят. '
+            'Мину поставили. Мина взорвалась. На берегу реки. Берег высокий. Я берегу силы.'
+        )
+        self.assertNotIn('соль', matching_lemmas(tokens, 'лить'))
+        self.assertNotIn('известь', matching_lemmas(tokens, 'весть'))
+        self.assertNotIn('мина', matching_lemmas(tokens, 'миновать'))
+        self.assertNotIn('берег', matching_lemmas(tokens, 'беречь'))
+        self.assertNotIn('беречь', matching_lemmas(tokens, 'берег'))
+        self.assertEqual(matching_lemmas(tokens, 'соль'), {'соль'})
+        self.assertIn('берег', matching_lemmas(tokens, 'берег'))
+        self.assertIn('беречь', matching_lemmas(tokens, 'сберечь'))
+
+    def test_jev_audit_sakhar_sappho_senses_and_roots(self):
+        closed = (
+            ('рвение', 'обрывок'), ('пробел', 'белый'), ('пробел', 'беловик'),
+            ('заработок', 'обработка'), ('заработная', 'перерабатывающий'),
+            ('полагать', 'разложения'), ('залежь', 'разложить'), ('убежище', 'бежать'),
+            ('культура', 'культивирование'), ('корректный', 'корректор'),
+        )
+        for guess, target in closed:
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        kept = (
+            ('пробел', 'пробельный'), ('белый', 'пробеливать'), ('заработок', 'зарабатывать'),
+            ('заработать', 'обработка'), ('полагать', 'предполагать'), ('залежь', 'залежный'),
+            ('убежище', 'прибежище'), ('процитировать', 'цитирует'), ('цитата', 'цитировать'),
+            ('культивировать', 'культивирование'), ('процеживать', 'процеживание'),
+            ('позиция', 'позиционируется'), ('музыка', 'музицирования'), ('руководить', 'руководимый'),
+            ('элегантный', 'элегантности'), ('виртуозный', 'виртуозность'), ('сорго', 'сорговая'),
+            ('рафинад', 'рафинированного'), ('экстракт', 'экстрагируют'), ('корректировать', 'корректоров'),
+        )
+        for guess, target in kept:
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+
     def test_complaint_sense_splits_dec_2026(self):
         # Complaints 459, 465, 467, 472 (Кукла, Онежское озеро): words of one
         # dictionary family whose modern meanings parted.
