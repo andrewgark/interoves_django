@@ -435,8 +435,8 @@ def tokenize_text(text: str, *, in_title: bool = False, start_id: int = 0) -> li
     tokens.extend(_tokenize_blocks(
         raw[pos:].replace(QUOTE_END, ''), in_title=in_title, start_id=start_id + len(tokens),
     ))
-    return _drop_linking_endings(_open_fixed_abbreviations(_close_acronyms(_close_letter_symbols(
-        _close_initials(_annotate_contextual_readings(tokens)),
+    return _drop_linking_endings(_open_number_suffixes(_open_fixed_abbreviations(_close_acronyms(
+        _close_letter_symbols(_close_initials(_annotate_contextual_readings(tokens))),
     ))))
 
 
@@ -738,10 +738,6 @@ def _is_existential_est(tokens: list[dict[str, Any]], index: int) -> bool:
 
     nominal_pos = {'NOUN', 'NPRO', 'ADJF', 'ADJS', 'PRTF', 'PRTS'}
 
-    # «то есть» is the conjunction "that is", never the verb of eating.
-    if previous >= 0 and normalize_surface(tokens[previous].get('surface') or '') == 'то':
-        return True
-
     # A clause-initial «Есть сведения, что…», «Есть данные о…»: the noun closes
     # the clause or takes «что»/«о». «Есть мухоморы опасно» keeps eating.
     clause_start = previous < 0 or (
@@ -1018,6 +1014,12 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
             and tokens[after_word].get('surface') == '.'
         )
         after_period = _next_nonspace(tokens, after_word + 1) if has_period else len(tokens)
+
+        # «то есть» is the conjunction "that is": open like «т. е.», not the
+        # verb быть that «бывает» would open (complaint 387, Сметана).
+        if word == 'есть' and previous >= 0 and normalize_surface(tokens[previous].get('surface') or '') == 'то':
+            _make_function_word(tok)
+            continue
 
         if word == 'есть' and _is_existential_est(tokens, index):
             tok['lemma'] = 'быть'
@@ -1680,6 +1682,14 @@ def _drop_linking_endings(tokens: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return tokens
 
 
+def _make_function_word(tok: dict[str, Any]) -> None:
+    """Turn a token into an open function word that no guess has to find."""
+    for key in ('ending', 'stem_length', 'context_reading', 'initially_open'):
+        tok.pop(key, None)
+    tok['kind'] = 'stop'
+    tok['lemma'] = normalize_surface(tok.get('surface') or '')
+
+
 def _open_fixed_abbreviations(tokens: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Open «и т. д.», «т. е.», «и др.» as function words."""
     for index in range(len(tokens)):
@@ -1688,12 +1698,37 @@ def _open_fixed_abbreviations(tokens: list[dict[str, Any]]) -> list[dict[str, An
             if not matched:
                 continue
             for position in matched:
-                tok = tokens[position]
-                for key in ('ending', 'stem_length', 'context_reading', 'initially_open'):
-                    tok.pop(key, None)
-                tok['kind'] = 'stop'
-                tok['lemma'] = normalize_surface(tok.get('surface') or '')
+                _make_function_word(tokens[position])
             break
+    return tokens
+
+
+# The case ending written after a number: «9-е место», «XX-го века», «1990-х»,
+# «2-му». It belongs to the number and shows like any other ending; as a word
+# of its own «е» read as есть and «го», «х», «му» were hidden words to guess
+# (complaint 469, Microsoft).
+_NUMBER_SUFFIXES = frozenset({
+    'й', 'я', 'е', 'ю', 'х', 'м', 'го', 'му', 'ми', 'ой', 'ое', 'ые', 'ая', 'ую',
+    'ый', 'ий', 'ей', 'ом', 'ых', 'их', 'ым', 'им', 'ого', 'его', 'ому', 'ему',
+    'ыми', 'ими',
+})
+_NUMBER_HYPHENS = frozenset({'-', '‑'})
+_NUMBER_RE = re.compile(r'^(?:\d+|[IVXLCDM]+)$')
+
+
+def _open_number_suffixes(tokens: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    for index in range(2, len(tokens)):
+        tok = tokens[index]
+        if tok.get('kind') not in {'content', 'stop'}:
+            continue
+        if normalize_surface(tok.get('surface') or '') not in _NUMBER_SUFFIXES:
+            continue
+        hyphen, number = tokens[index - 1], tokens[index - 2]
+        if (
+            hyphen.get('kind') == 'punct' and hyphen.get('surface') in _NUMBER_HYPHENS
+            and _NUMBER_RE.match(number.get('surface') or '')
+        ):
+            _make_function_word(tok)
     return tokens
 
 

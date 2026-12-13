@@ -1464,7 +1464,6 @@ class SemanticsTests(SimpleTestCase):
             'И есть хороший вратарь.',
             'Любимая еда есть на столе.',
             'Еда, и есть на столе.',
-            'Шляпок много, то есть около килограмма.',
             'Есть сведения, что мухоморы ели сырыми.',
             'Опыты были. Есть данные о действии.',
         )
@@ -1703,6 +1702,29 @@ class SemanticsTests(SimpleTestCase):
         for guess, target in kept:
             with self.subTest(guess=guess, target=target):
                 self.assertTrue(opens(guess, target))
+
+    def test_to_est_is_an_open_conjunction(self):
+        # Complaint 387 (Сметана): «то есть разделяют» read as быть, so
+        # «бывает» opened it. Elsewhere «есть» keeps its readings.
+        tokens = tokenize_text('Молоко сепарируют, то есть разделяют на сливки.')
+        est = next(t for t in tokens if t.get('surface') == 'есть')
+        self.assertEqual(est['kind'], 'stop')
+        self.assertFalse(matching_lemmas(tokens, 'бывает'))
+        tokens = tokenize_text('Есть мнение, что это так.')
+        self.assertEqual(matching_lemmas(tokens, 'бывает'), {'быть'})
+
+    def test_case_ending_after_a_number_is_open(self):
+        # Complaint 469 (Microsoft): «9-е место» kept «е» as a hidden word
+        # read as есть. Endings written after a number are open.
+        tokens = tokenize_text('Заняла 9-е место, 20-й год, XX-го века, в 1990-х, к 2-му.')
+        for suffix in ('е', 'й', 'го', 'х', 'му'):
+            with self.subTest(suffix=suffix):
+                tok = next(t for t in tokens if t.get('surface') == suffix)
+                self.assertEqual(tok['kind'], 'stop')
+        self.assertFalse(matching_lemmas(tokens, 'есть'))
+        # A letter after a hyphen that is not a case ending stays a letter.
+        tokens = tokenize_text('Самолёт А-76 и план Б.')
+        self.assertEqual(next(t for t in tokens if t.get('surface') == 'А')['kind'], 'content')
 
     def test_sulfur_genitive_does_not_open_for_grey(self):
         # Complaint 474 (Сахар): the short plural of серый opened «серы».
