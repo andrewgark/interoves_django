@@ -4,7 +4,8 @@
  * hidden past an edge, that edge fades out and an arrow button scrolls on;
  * a fresh-release dot hidden past the right edge shows on the arrow. The
  * open page's icon is scrolled into view, and a mouse wheel scrolls the row.
- * A few first visits get a short nudge of the row until it has been scrolled.
+ * A few first visits get a short nudge of the row until the player scrolls it
+ * (a tap on an icon is not scrolling).
  */
 (function () {
   'use strict';
@@ -18,6 +19,8 @@
 
   // Fewer pixels than this past an edge count as the edge itself.
   var SLACK = 4;
+  // The faded strip at an edge (new.css, 3.25rem): an icon there is barely seen.
+  var FADE = 52;
   var NUDGE_KEY = 'interoves_nav_rail_nudges';
   var NUDGE_LIMIT = 3;
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,7 +30,7 @@
   }
 
   function freshPastRightEdge() {
-    var edge = track.getBoundingClientRect().right - SLACK;
+    var edge = track.getBoundingClientRect().right - FADE;
     var dots = track.querySelectorAll('.new-fresh-dot');
     for (var i = 0; i < dots.length; i++) {
       var item = dots[i].closest('.new-nav__section') || dots[i];
@@ -64,17 +67,17 @@
   });
 
   var userScrolled = false;
+  // Set while this script itself moves the row, so that is not the player scrolling.
+  var selfScrolling = false;
   var frame = 0;
   track.addEventListener('scroll', function () {
+    if (!selfScrolling) markScrolled();
     if (frame) return;
     frame = window.requestAnimationFrame(function () {
       frame = 0;
       update();
     });
   }, { passive: true });
-  ['pointerdown', 'touchstart', 'wheel'].forEach(function (type) {
-    track.addEventListener(type, function () { markScrolled(); }, { passive: true });
-  });
   [prev, next].forEach(function (button) {
     button.addEventListener('click', function () { markScrolled(); });
   });
@@ -83,8 +86,10 @@
   track.addEventListener('wheel', function (e) {
     if (!overflowing() || e.ctrlKey) return;
     if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    // Firefox may count the wheel in lines (1) or pages (2), not pixels.
+    var delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? track.clientWidth : 1);
     var before = track.scrollLeft;
-    track.scrollLeft += e.deltaY;
+    track.scrollLeft += delta;
     if (track.scrollLeft !== before) e.preventDefault();
   }, { passive: false });
 
@@ -115,15 +120,15 @@
     var item = current.getBoundingClientRect();
     // Room for the arrow over the faded edge.
     var margin = 40;
-    if (item.right > box.right - margin) {
-      track.scrollLeft += item.right - box.right + margin;
-      return true;
-    }
-    if (item.left < box.left + margin) {
-      track.scrollLeft -= box.left + margin - item.left;
-      return true;
-    }
-    return false;
+    var shift = 0;
+    if (item.right > box.right - margin) shift = item.right - box.right + margin;
+    else if (item.left < box.left + margin) shift = item.left - box.left - margin;
+    if (!shift) return false;
+    selfScrolling = true;
+    track.scrollLeft += shift;
+    // The scroll event comes later, before the next frame.
+    window.setTimeout(function () { selfScrolling = false; }, 150);
+    return true;
   }
 
   function nudge() {
@@ -145,7 +150,11 @@
     window.addEventListener('resize', update);
   }
   // Icon fonts and fresh dots (daily_edition_nav.js) can land after this script.
-  window.addEventListener('load', update);
+  window.addEventListener('load', function () {
+    // Widths settle once the icon font is in: show the open page's icon again.
+    if (!userScrolled) revealCurrent();
+    update();
+  });
   document.addEventListener('interoves:daily-fresh-changed', update);
   if (!scrolledToCurrent) window.setTimeout(nudge, 900);
 })();
