@@ -1,5 +1,5 @@
 {% comment %}Бездна на главной, между ежедневными и командными. Context: abyss_teaser (games.abyss.catalog.hub_teaser).{% endcomment %}
-<section class="new-hub-section new-hub-section--wide abyss-hub" aria-labelledby="abyss-hub-heading">
+<section class="new-hub-section new-hub-section--wide abyss-hub" aria-labelledby="abyss-hub-heading" data-abyss-hub>
   <div class="new-hub-section__head">
     <h2 id="abyss-hub-heading" class="new-hub-section__title">
       <a class="new-hub-section__title-link" href="{% url 'ui_abyss' %}"><i class="ph ph-spiral new-section-icon new-hub-section__icon" aria-hidden="true"></i>Бездна</a>
@@ -25,4 +25,17 @@
     <a class="new-btn new-hub-section__cta" href="{% url 'ui_abyss' %}">Нырнуть</a>
   </div>
 </section>
+<script>
+(function () {
+  var hub = document.querySelector('[data-abyss-hub]');
+  if (!hub) return;
+  // Переход с главной: строка карточки или «Нырнуть»/заголовок в каталог.
+  hub.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('a[href]');
+    var analytics = window.interovesAnalytics;
+    if (!link || !analytics || typeof analytics.trackYandexGoal !== 'function') return;
+    analytics.trackYandexGoal('abyss_hub_click', {target: link.classList.contains('abyss-hub__row') ? 'task' : 'catalog'});
+  });
+})();
+</script>
 {% include "site/partials/abyss_about_modal.html" %}

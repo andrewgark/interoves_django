@@ -30,6 +30,7 @@
 
 {% if is_daily_single_task %}
 {% include "site/partials/daily_game_header.html" %}
+{% if abyss_play %}{% include "site/partials/abyss_play.html" with abyss_play_part="plaque" %}{% endif %}
 {% if anon_offer_login_hint %}
 <p class="new-login-hint new-stack-gap">{% ui "Войдите, чтобы решение сохранилось между окнами." %} <a class="new-link-dotted" href="/accounts/login/?next={{ request.get_full_path|urlencode }}">{% ui "Войти" %}</a></p>
 {% endif %}
@@ -401,9 +402,10 @@ window.interovesTaskGroupPage = {
 {% endif %}
 
 {% if ladder_tutorial %}{% include "site/partials/ladder_tutorial_overlay.html" %}{% endif %}
+{% if abyss_play %}{% include "site/partials/abyss_play.html" with abyss_play_part="next" %}{% endif %}
 {% if not ladder_tutorial and not game.is_tournament %}{% if game.id == "ladder" or game.id == "salad" %}{% include "site/partials/stuck_nudge.html" with stuck_nudge_game=game.id %}{% if game.id == "salad" %}{% include "site/partials/salad_phone_fit.html" %}{% endif %}{% endif %}{% endif %}
 {# Every daily game on this page gets the same after-solve cards. The signup, other-game and channel cards are Russian only, so an English advent visitor sees just the reminder. #}
-{% if not ladder_tutorial and not game.is_tournament %}{% if game.id == "ladder" or game.id == "salad" or game.id == "cryptic" or game.id == "advent" %}{% if ui_lang != 'en' %}{% include "site/partials/signup_prompt.html" %}{% endif %}{% include "site/partials/daily_reminder_prompt.html" %}{% if ui_lang != 'en' %}{% include "site/partials/another_game_hint.html" %}{% include "site/partials/channel_prompt.html" %}{% endif %}{% endif %}{% endif %}
+{% if not ladder_tutorial and not game.is_tournament %}{% if game.id == "ladder" or game.id == "salad" or game.id == "cryptic" or game.id == "advent" %}{% if ui_lang != 'en' %}{% include "site/partials/signup_prompt.html" %}{% endif %}{% include "site/partials/daily_reminder_prompt.html" %}{% if ui_lang != 'en' %}{% if not abyss_play %}{% include "site/partials/another_game_hint.html" %}{% endif %}{% include "site/partials/channel_prompt.html" %}{% endif %}{% endif %}{% endif %}
 {% include "site/partials/onboarding_followup.html" %}
 {% include "site/partials/daily_task_footer.html" %}
 {% include "site/_18plus_gate.html" %}

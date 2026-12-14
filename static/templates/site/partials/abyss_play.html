@@ -1,0 +1,41 @@
+{# Задание из Бездны (games.abyss.play): плашка под заголовком и «Следующее из Бездны» после решения. #}
+{# abyss_play_part: "plaque" или "next". Цели Метрики: abyss_task_open, abyss_task_solve, abyss_next_click. #}
+{% if abyss_play_part == "plaque" %}
+<p class="abyss-plaque new-stack-gap" data-abyss-plaque data-abyss-kind="{{ abyss_play.kind }}">
+  <a class="abyss-plaque__badge" href="{{ abyss_play.catalog_url }}"><i class="ph ph-spiral" aria-hidden="true"></i> {% ui "Из Бездны" %}</a>
+  <span class="abyss-plaque__text">{% if abyss_play.author %}{% ui "Автор:" %} {{ abyss_play.author }}. {% endif %}{% ui "Выложено без редактуры." %}</span>
+</p>
+{% elif abyss_play_part == "next" %}
+<aside class="abyss-next" data-abyss-next hidden>
+  {% if abyss_play.next_url %}
+  <a class="new-btn" href="{{ abyss_play.next_url }}" data-abyss-next-link>{% ui "Следующее из Бездны" %} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+  <span class="abyss-next__title">{{ abyss_play.next_kind_label }}: {{ abyss_play.next_title }}</span>
+  {% else %}
+  <a class="new-btn new-btn--ghost" href="{{ abyss_play.catalog_url }}" data-abyss-next-link>{% ui "Вся Бездна" %} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+  <span class="abyss-next__title">{% ui "Остальное из Бездны вы уже решили." %}</span>
+  {% endif %}
+</aside>
+<script>
+(function () {
+  var plaque = document.querySelector('[data-abyss-plaque]');
+  var next = document.querySelector('[data-abyss-next]');
+  if (!plaque || !next) return;
+  var params = {kind: plaque.getAttribute('data-abyss-kind') || ''};
+  var day = new Date().toISOString().slice(0, 10);
+  function goal(name) {
+    var analytics = window.interovesAnalytics;
+    if (!analytics || typeof analytics.trackYandexGoalOnce !== 'function') return;
+    analytics.trackYandexGoalOnce(name + ':' + location.pathname + ':' + day, name, params);
+  }
+  goal('abyss_task_open');
+  if (window.interovesOnDailyResult) {
+    window.interovesOnDailyResult(function (info) {
+      next.hidden = false;
+      if (info && info.fresh) goal('abyss_task_solve');
+    });
+  }
+  var link = next.querySelector('[data-abyss-next-link]');
+  if (link) link.addEventListener('click', function () { goal('abyss_next_click'); });
+})();
+</script>
+{% endif %}

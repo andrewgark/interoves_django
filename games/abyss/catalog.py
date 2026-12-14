@@ -1,16 +1,25 @@
-"""Каталог Бездны: строки для страницы /abyss/ и для карточки на главной.
+"""Каталог Бездны: строки для /abyss/, карточки на главной и «Следующего из Бездны».
 
-Рейтинг и число решивших считаются при каждом показе: заданий пока десятки,
-а Like и PlayerCompletedGame ищутся по индексу task_group. Когда каталог
-вырастет, счётчики можно будет кешировать в AbyssEntry.
+Общая часть (задания, рейтинг, число решивших) одна на всех и кешируется на
+пару минут: карточка Бездны стоит на главной, самой частой странице. На
+каждый запрос считается только прогресс посетителя. Публикация, снятие и
+скрытие сбрасывают кеш (``invalidate_catalog``); новые лайки и решения
+появляются в рейтинге с задержкой до ``ABYSS_CATALOG_CACHE_SECONDS``.
+
+Голос в рейтинге — лайк или дизлайк залогиненного игрока, который закончил
+задание (решил или сдался) и не является его автором. Решения автора тоже
+не считаются.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import math
 from dataclasses import dataclass
 from datetime import datetime
 
+from django.conf import settings
+from django.core.cache import cache
 from django.db.models import Count
 
 from games.abyss.kinds import ABYSS_KINDS, author_name, get_kind
@@ -22,6 +31,7 @@ SORTS = (SORT_BEST, SORT_NEW)
 # Процент лайков показываем, когда голосов хватает, чтобы он что-то значил.
 MIN_VOTES_FOR_PERCENT = 3
 HUB_TEASER_SIZE = 3
+CACHE_KEY = 'abyss:catalog-rows:v1'
 
 
 @dataclass
@@ -32,6 +42,7 @@ class AbyssRow:
     ph_icon: str
     title: str
     author: str
+    author_id: int
     play_url: str
     published_at: datetime | None
     likes: int = 0
@@ -40,6 +51,7 @@ class AbyssRow:
     is_solved: bool = False
     is_started: bool = False
     score: float = 0.0
+    task_group_id: int = 0
 
     @property
     def votes(self) -> int:
@@ -66,11 +78,15 @@ def wilson_lower_bound(likes: int, dislikes: int, z: float = 1.96) -> float:
     return (centre - spread) / (1 + z * z / n)
 
 
-def _published_entries(kind: str | None = None):
-    qs = AbyssEntry.objects.filter(status=AbyssEntry.STATUS_PUBLISHED, kind__in=list(ABYSS_KINDS))
-    if kind:
-        qs = qs.filter(kind=kind)
-    return list(qs.order_by('-published_at', '-pk'))
+def invalidate_catalog() -> None:
+    cache.delete(CACHE_KEY)
+
+
+def _published_entries():
+    return list(
+        AbyssEntry.objects.filter(status=AbyssEntry.STATUS_PUBLISHED, kind__in=list(ABYSS_KINDS))
+        .order_by('-published_at', '-pk')
+    )
 
 
 def _offers_by_entry(entries) -> dict[int, object]:
@@ -86,40 +102,108 @@ def _offers_by_entry(entries) -> dict[int, object]:
     return {entry.pk: offers.get((entry.kind, entry.offer_id)) for entry in entries}
 
 
-def _reactions(task_group_ids) -> dict[int, tuple[int, int]]:
+def _finishers(task_group_ids) -> set[tuple[int, int]]:
+    """(task_group_id, user_id) тех, кто закончил задание лично: решил или сдался."""
+    from games.models import PlayerCompletedGame
+
+    return set(
+        PlayerCompletedGame.objects.filter(task_group_id__in=task_group_ids, user__isnull=False)
+        .values_list('task_group_id', 'user_id')
+    )
+
+
+def _reactions(entries, finishers) -> dict[int, tuple[int, int]]:
+    """Голоса по task_group: только закончившие задание игроки, без автора."""
     from games.models import Like
 
+    authors = {entry.task_group_id: entry.author_id for entry in entries}
     totals: dict[int, list[int]] = {}
-    rows = (
-        Like.manager.filter(task__task_group_id__in=task_group_ids, task__number='1')
-        .values('task__task_group_id', 'value')
-        .annotate(n=Count('id'))
-    )
-    for row in rows:
-        pair = totals.setdefault(row['task__task_group_id'], [0, 0])
-        if row['value'] > 0:
-            pair[0] += row['n']
-        elif row['value'] < 0:
-            pair[1] += row['n']
+    rows = Like.manager.filter(
+        task__task_group_id__in=list(authors), task__number='1', user__isnull=False,
+    ).values_list('task__task_group_id', 'user_id', 'value')
+    for group_id, user_id, value in rows:
+        if user_id == authors[group_id] or (group_id, user_id) not in finishers:
+            continue
+        pair = totals.setdefault(group_id, [0, 0])
+        if value > 0:
+            pair[0] += 1
+        elif value < 0:
+            pair[1] += 1
     return {key: (pair[0], pair[1]) for key, pair in totals.items()}
 
 
-def _solves(task_group_ids) -> dict[int, int]:
+def _solves(entries) -> dict[int, int]:
+    """Решившие (не сдавшиеся), без автора; команды и анонимы тоже считаются."""
     from games.models import PlayerCompletedGame
 
+    counts: dict[int, int] = {}
+    for entry in entries:
+        counts[entry.task_group_id] = 0
     rows = (
-        PlayerCompletedGame.objects.filter(task_group_id__in=task_group_ids)
+        PlayerCompletedGame.objects.filter(task_group_id__in=list(counts))
         .exclude(result=PlayerCompletedGame.RESULT_FAILED)
-        .values('task_group_id')
+        .values('task_group_id', 'user_id')
         .annotate(n=Count('id'))
     )
-    return {row['task_group_id']: row['n'] for row in rows}
+    authors = {entry.task_group_id: entry.author_id for entry in entries}
+    for row in rows:
+        if row['user_id'] is not None and row['user_id'] == authors.get(row['task_group_id']):
+            continue
+        counts[row['task_group_id']] += row['n']
+    return counts
+
+
+def _build_shared_rows() -> list[AbyssRow]:
+    entries = _published_entries()
+    if not entries:
+        return []
+    offers = _offers_by_entry(entries)
+    group_ids = [entry.task_group_id for entry in entries]
+    reactions = _reactions(entries, _finishers(group_ids))
+    solves = _solves(entries)
+    rows = []
+    for entry in entries:
+        offer = offers.get(entry.pk)
+        kind = get_kind(entry.kind)
+        if offer is None or kind is None:
+            continue
+        likes, dislikes = reactions.get(entry.task_group_id, (0, 0))
+        rows.append(AbyssRow(
+            entry_id=entry.pk,
+            kind=kind.key,
+            kind_label=kind.label,
+            ph_icon=kind.ph_icon,
+            title=kind.title(offer),
+            author=author_name(offer),
+            author_id=entry.author_id,
+            play_url=kind.play_url(offer),
+            published_at=entry.published_at,
+            likes=likes,
+            dislikes=dislikes,
+            solves=solves.get(entry.task_group_id, 0),
+            score=wilson_lower_bound(likes, dislikes),
+            task_group_id=entry.task_group_id,
+        ))
+    return rows
+
+
+def shared_rows() -> list[AbyssRow]:
+    seconds = getattr(settings, 'ABYSS_CATALOG_CACHE_SECONDS', 120)
+    if seconds <= 0:
+        return _build_shared_rows()
+    rows = cache.get(CACHE_KEY)
+    if rows is None:
+        rows = _build_shared_rows()
+        cache.set(CACHE_KEY, rows, seconds)
+    return rows
 
 
 def _actor_progress(task_group_ids, *, user=None, anon_key=None) -> tuple[set[int], set[int]]:
     """Task groups this actor finished and started (личная игра, без команды)."""
     from games.models import PlayerCompletedGame, PlayerStartedGame
 
+    if not task_group_ids:
+        return set(), set()
     if user is not None:
         actor = {'user': user}
     elif anon_key:
@@ -137,38 +221,16 @@ def _actor_progress(task_group_ids, *, user=None, anon_key=None) -> tuple[set[in
     return finished, started
 
 
-def build_rows(entries, *, user=None, anon_key=None) -> list[AbyssRow]:
-    if not entries:
-        return []
-    offers = _offers_by_entry(entries)
-    group_ids = [entry.task_group_id for entry in entries]
-    reactions = _reactions(group_ids)
-    solves = _solves(group_ids)
-    finished, started = _actor_progress(group_ids, user=user, anon_key=anon_key)
-    rows = []
-    for entry in entries:
-        offer = offers.get(entry.pk)
-        kind = get_kind(entry.kind)
-        if offer is None or kind is None:
-            continue
-        likes, dislikes = reactions.get(entry.task_group_id, (0, 0))
-        rows.append(AbyssRow(
-            entry_id=entry.pk,
-            kind=kind.key,
-            kind_label=kind.label,
-            ph_icon=kind.ph_icon,
-            title=kind.title(offer),
-            author=author_name(offer),
-            play_url=kind.play_url(offer),
-            published_at=entry.published_at,
-            likes=likes,
-            dislikes=dislikes,
-            solves=solves.get(entry.task_group_id, 0),
-            is_solved=entry.task_group_id in finished,
-            is_started=entry.task_group_id in started,
-            score=wilson_lower_bound(likes, dislikes),
-        ))
-    return rows
+def rows_for(*, user=None, anon_key=None) -> list[AbyssRow]:
+    """Общие строки с прогрессом этого посетителя (копии: кеш не трогаем)."""
+    rows = shared_rows()
+    finished, started = _actor_progress([row.task_group_id for row in rows], user=user, anon_key=anon_key)
+    return [
+        dataclasses.replace(
+            row, is_solved=row.task_group_id in finished, is_started=row.task_group_id in started,
+        )
+        for row in rows
+    ]
 
 
 def sort_rows(rows: list[AbyssRow], sort: str) -> list[AbyssRow]:
@@ -179,21 +241,15 @@ def sort_rows(rows: list[AbyssRow], sort: str) -> list[AbyssRow]:
     return rows
 
 
-def kind_chips(selected: str | None) -> list[dict]:
+def kind_chips(rows: list[AbyssRow], selected: str | None) -> list[dict]:
     """Чипы типов со счётчиками; тип без опубликованных заданий не показываем."""
-    counts = dict(
-        AbyssEntry.objects.filter(status=AbyssEntry.STATUS_PUBLISHED)
-        .values_list('kind')
-        .annotate(n=Count('id'))
-    )
-    chips = []
-    for key, kind in ABYSS_KINDS.items():
-        if counts.get(key):
-            chips.append({
-                'key': key, 'label': kind.plural, 'ph_icon': kind.ph_icon,
-                'count': counts[key], 'selected': key == selected,
-            })
-    return chips
+    counts: dict[str, int] = {}
+    for row in rows:
+        counts[row.kind] = counts.get(row.kind, 0) + 1
+    return [
+        {'key': key, 'label': kind.plural, 'ph_icon': kind.ph_icon, 'count': counts[key], 'selected': key == selected}
+        for key, kind in ABYSS_KINDS.items() if counts.get(key)
+    ]
 
 
 def catalog(*, kind: str | None = None, sort: str = SORT_BEST, hide_solved: bool = False,
@@ -202,14 +258,15 @@ def catalog(*, kind: str | None = None, sort: str = SORT_BEST, hide_solved: bool
         kind = None
     if sort not in SORTS:
         sort = SORT_BEST
-    rows = sort_rows(build_rows(_published_entries(kind), user=user, anon_key=anon_key), sort)
+    everything = rows_for(user=user, anon_key=anon_key)
+    rows = sort_rows([row for row in everything if kind is None or row.kind == kind], sort)
     solved_hidden = 0
     if hide_solved:
         solved_hidden = sum(1 for row in rows if row.is_solved)
         rows = [row for row in rows if not row.is_solved]
     return {
         'rows': rows,
-        'chips': kind_chips(kind),
+        'chips': kind_chips(everything, kind),
         'kind': kind,
         'sort': sort,
         'hide_solved': hide_solved,
@@ -217,9 +274,15 @@ def catalog(*, kind: str | None = None, sort: str = SORT_BEST, hide_solved: bool
     }
 
 
+def _open_for(rows, user):
+    """Что предлагать посетителю: не решённое им и не его собственное."""
+    user_id = getattr(user, 'pk', None)
+    return [row for row in rows if not row.is_solved and (user_id is None or row.author_id != user_id)]
+
+
 def hub_teaser(*, user=None, anon_key=None, size: int = HUB_TEASER_SIZE) -> list[AbyssRow]:
     """Строки для главной: лучшие нерешённые и одно самое свежее нерешённое."""
-    rows = [row for row in build_rows(_published_entries(), user=user, anon_key=anon_key) if not row.is_solved]
+    rows = _open_for(rows_for(user=user, anon_key=anon_key), user)
     if not rows:
         return []
     best = sort_rows(rows, SORT_BEST)
@@ -227,3 +290,17 @@ def hub_teaser(*, user=None, anon_key=None, size: int = HUB_TEASER_SIZE) -> list
     picked = [row for row in best if row.entry_id != newest.entry_id][:size - 1]
     picked.append(newest)
     return picked[:size]
+
+
+def next_entry(current_entry_id: int, *, user=None, anon_key=None) -> AbyssRow | None:
+    """«Следующее из Бездны»: лучшее нерешённое, сначала того же типа."""
+    rows = rows_for(user=user, anon_key=anon_key)
+    current = next((row for row in rows if row.entry_id == current_entry_id), None)
+    candidates = sort_rows(
+        [row for row in _open_for(rows, user) if row.entry_id != current_entry_id], SORT_BEST,
+    )
+    if current is not None:
+        same_kind = [row for row in candidates if row.kind == current.kind]
+        if same_kind:
+            return same_kind[0]
+    return candidates[0] if candidates else None

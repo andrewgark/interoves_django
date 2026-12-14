@@ -60,11 +60,11 @@ def entry_for_offer(kind_key: str, offer_id: int) -> AbyssEntry | None:
 
 
 def author_is_trusted(user) -> bool:
-    """Два вышедших задания и ни одного скрытого модератором."""
+    """Два вышедших задания и ни одного скрытого модератором (даже если его потом вернули)."""
     from games import models
 
     entries = AbyssEntry.objects.filter(author=user)
-    if entries.filter(status=AbyssEntry.STATUS_HIDDEN).exists():
+    if entries.filter(hidden_at__isnull=False).exists():
         return False
     count = entries.filter(status=AbyssEntry.STATUS_PUBLISHED).count()
     for name in OFFER_MODELS:
@@ -95,6 +95,20 @@ def _check_playable(kind, offer) -> None:
         raise AbyssError('Это предложение нельзя решить по ссылке')
 
 
+def _catalog_changed() -> None:
+    """Каталог кешируется (games.abyss.catalog): сбросить после коммита."""
+    from games.abyss.catalog import invalidate_catalog
+
+    transaction.on_commit(invalidate_catalog)
+
+
+def _credit_author(offer) -> None:
+    """Как при приёме в ежедневные: автор не попадает в таблицу результатов своего задания."""
+    profile = getattr(offer.user, 'profile', None)
+    if profile is not None and offer.task_group_id:
+        offer.task_group.authors.add(profile)
+
+
 def _save_entry(kind, offer, entry, *, status, by=None, note=''):
     now = timezone.now()
     fields = {
@@ -106,6 +120,9 @@ def _save_entry(kind, offer, entry, *, status, by=None, note=''):
     if status == AbyssEntry.STATUS_PUBLISHED:
         fields['published_at'] = now
         fields['published_by'] = by
+    if status == AbyssEntry.STATUS_PUBLISHED:
+        _credit_author(offer)
+    _catalog_changed()
     if entry is None:
         return AbyssEntry.objects.create(kind=kind.key, offer_id=offer.pk, **fields)
     for name, value in fields.items():
@@ -240,6 +257,7 @@ def withdraw(kind_key: str, offer, user) -> AbyssEntry:
     _set_offer_status(offer, kind.model.STATUS_DRAFT)
     entry.status = AbyssEntry.STATUS_WITHDRAWN
     entry.save(update_fields=['status', 'updated_at'])
+    _catalog_changed()
     return entry
 
 
@@ -265,7 +283,9 @@ def moderate(entry_id: int, *, approve: bool, by=None, note: str = '') -> AbyssE
     _set_offer_status(offer, kind.model.STATUS_DRAFT, note=note)
     entry.status = AbyssEntry.STATUS_HIDDEN
     entry.moderator_note = note
-    entry.save(update_fields=['status', 'moderator_note', 'updated_at'])
+    entry.hidden_at = timezone.now()
+    entry.save(update_fields=['status', 'moderator_note', 'hidden_at', 'updated_at'])
+    _catalog_changed()
     _after_commit_notify_author(kind.key, offer, 'offer.abyss_hidden')
     return entry
 

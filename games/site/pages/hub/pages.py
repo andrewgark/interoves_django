@@ -114,8 +114,7 @@ def hub(request):
 
 def _hub_abyss_context(request):
     """Карточка Бездны: пока раздел закрыт, её видят только staff (и пустой)."""
-    from games.abyss.catalog import hub_teaser
-    from games.abyss.models import AbyssEntry
+    from games.abyss.catalog import hub_teaser, shared_rows
     from games.abyss.service import abyss_public, abyss_visible_to
     from games.daily.fresh import request_actor
 
@@ -126,9 +125,8 @@ def _hub_abyss_context(request):
     except Exception:
         logger.exception('Hub abyss teaser failed')
         return {'show_abyss': False}
-    show = bool(teaser) or not abyss_public() or AbyssEntry.objects.filter(
-        status=AbyssEntry.STATUS_PUBLISHED,
-    ).exists()
+    # Всё решено — карточка остаётся (без строк), пока в Бездне есть задания.
+    show = bool(teaser) or not abyss_public() or bool(shared_rows())
     return {'show_abyss': show, 'abyss_teaser': teaser}
 
 

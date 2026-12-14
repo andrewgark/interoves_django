@@ -71,4 +71,11 @@
 </section>
 
 {% include "site/partials/abyss_about_modal.html" %}
+<script>
+(function () {
+  var analytics = window.interovesAnalytics;
+  if (!analytics || typeof analytics.trackYandexGoalOnce !== 'function') return;
+  analytics.trackYandexGoalOnce('abyss_catalog_open:' + new Date().toISOString().slice(0, 10), 'abyss_catalog_open', {});
+})();
+</script>
 {% endblock %}

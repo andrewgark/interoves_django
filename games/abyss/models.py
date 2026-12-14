@@ -51,6 +51,9 @@ class AbyssEntry(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     published_at = models.DateTimeField(blank=True, null=True)
+    # Последний раз, когда модератор убрал задание. Переживает повторную
+    # публикацию: по нему автор теряет статус проверенного.
+    hidden_at = models.DateTimeField(blank=True, null=True)
 
     class Meta:
         app_label = 'games'

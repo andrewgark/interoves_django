@@ -36,3 +36,6 @@ CREDITED_ELSEWHERE_CACHE_SECONDS = 0
 
 # Process-level SocialApp lookups would leak OAuth apps between tests.
 SOCIAL_APPS_CACHE_SECONDS = 0
+
+# The Abyss catalog rows would outlive each test's entries.
+ABYSS_CATALOG_CACHE_SECONDS = 0

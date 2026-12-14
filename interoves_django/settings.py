@@ -1039,6 +1039,8 @@ CLUB_PAYMENTS_ENABLED = _env_flag_default('CLUB_PAYMENTS_ENABLED', IS_PROD)
 CLUB_ARCHIVE_GATING_ENABLED = _env_flag_default('CLUB_ARCHIVE_GATING_ENABLED', False)
 # Бездна (games.abyss) открыта всем; выключено — раздел видят только staff.
 ABYSS_PUBLIC = _env_flag_default('ABYSS_PUBLIC', False)
+# Общие строки каталога Бездны (рейтинг, решившие) кешируются на столько секунд.
+ABYSS_CATALOG_CACHE_SECONDS = _env_float('ABYSS_CATALOG_CACHE_SECONDS', 120)
 # RUB Club billing via YooKassa (separate from Tribute EUR). Default off.
 CLUB_YOOKASSA_ENABLED = _env_flag_default('CLUB_YOOKASSA_ENABLED', False)
 # Automatic monthly renewals. Keep false in production until YooKassa enables autopayments.

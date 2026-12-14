@@ -27,7 +27,7 @@ if command -v node >/dev/null 2>&1; then
   done
   node static/js/support_daily_console.test.js
   # Abyss buttons on the authors' pages («Мои Лесенки», «Мои Салатики»).
-  "$PYTHON" scripts/check_inline_js_syntax.py static/templates/site/offer_ladder.html static/templates/site/create_salad.html
+  "$PYTHON" scripts/check_inline_js_syntax.py static/templates/site/offer_ladder.html static/templates/site/create_salad.html static/templates/site/abyss.html static/templates/site/partials/hub_abyss.html static/templates/site/partials/abyss_play.html
   node static/js/abyss_author.test.js
 fi
 TEST_SETTINGS="${DJANGO_TEST_SETTINGS:-interoves_django.test_settings}"

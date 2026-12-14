@@ -15494,3 +15494,11 @@ html.new-ui-dark {
 .abyss-send__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .abyss-author-hint { display: flex; align-items: center; gap: 0.35rem; }
 .abyss-author-hint .ph { color: var(--accent); }
+
+/* Задание из Бездны: плашка под заголовком и «Следующее из Бездны» после решения. */
+.abyss-plaque { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.35rem 0.6rem; color: var(--muted); font-size: 0.88rem; text-align: center; }
+.abyss-plaque__badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.55rem; border: 1px solid var(--border); border-radius: 999px; color: var(--text); font-weight: 600; text-decoration: none; }
+.abyss-plaque__badge:hover { border-color: var(--accent); color: var(--accent); }
+.abyss-next { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; margin: 1.25rem auto 0; text-align: center; }
+.abyss-next[hidden] { display: none; }
+.abyss-next__title { max-width: 32rem; color: var(--muted); font-size: 0.85rem; overflow-wrap: break-word; }

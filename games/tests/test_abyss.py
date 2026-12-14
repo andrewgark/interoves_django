@@ -206,6 +206,15 @@ class AuthorPublishTests(AbyssTestBase):
         moderate(self._entry(first).pk, approve=False)
         self.assertFalse(author_is_trusted(self.author))
 
+        # Исправил, прислал снова, задание вышло: скрытие всё равно помнится.
+        first.refresh_from_db()
+        send_offer(first)
+        set_fallback('ladder', first, True)
+        publish_offer('ladder', LadderOffer.objects.get(pk=first.pk))
+        self.assertTrue(self._entry(first).is_published)
+        self.assertIsNotNone(self._entry(first).hidden_at)
+        self.assertFalse(author_is_trusted(self.author))
+
     def test_daily_acceptance_counts_towards_trust(self, send_admin):
         for intro in ('Первая', 'Вторая'):
             LadderOffer.objects.filter(pk=self._sent(intro=intro).pk).update(status=LadderOffer.STATUS_ACCEPTED)
@@ -331,14 +340,18 @@ class CatalogTests(AbyssTestBase):
     def test_rows_sort_filter_and_progress(self):
         liked = self._published(intro='Любимая')
         fresh = self._published(intro='Свежая')
-        for user in (self.player, self.staff, self.author):
+        voters = [
+            _profile(User.objects.create_user('voter{}'.format(n), password='x'), 'V', str(n))
+            for n in range(2)
+        ]
+        for user in [self.player] + voters:
             self._like(liked, user)
-        self._complete(liked, self.player)
+            self._complete(liked, user)
 
         best = catalog(sort=SORT_BEST, user=self.staff)['rows']
         self.assertEqual([row.title for row in best], ['Любимая', 'Свежая'])
         self.assertEqual(best[0].like_percent, 100)
-        self.assertEqual(best[0].solves, 1)
+        self.assertEqual(best[0].solves, 3)
         self.assertIsNone(best[1].like_percent)
         self.assertEqual(best[0].author, 'Анна Автор')
         self.assertEqual(best[0].play_url, '/ladder/{}/'.format(liked.share_hash))
@@ -350,6 +363,56 @@ class CatalogTests(AbyssTestBase):
         self.assertEqual([row.title for row in mine['rows']], ['Свежая'])
         self.assertEqual(mine['solved_hidden'], 1)
         self.assertEqual(mine['chips'][0]['count'], 2)
+
+    def test_only_finishers_vote_and_the_author_does_not_count(self):
+        offer = self._published()
+        self._like(offer, self.player)  # лайк до решения
+        self._like(offer, self.author)
+        self._complete(offer, self.author)
+        self._like(offer, self.staff, value=-1)
+        self._complete(offer, self.staff)
+
+        row = catalog()['rows'][0]
+        self.assertEqual((row.likes, row.dislikes, row.solves), (0, 1, 1))
+
+        self._complete(offer, self.player)
+        row = catalog()['rows'][0]
+        self.assertEqual((row.likes, row.dislikes, row.solves), (1, 1, 2))
+
+    def test_publishing_credits_the_author(self):
+        offer = self._published()
+        self.assertTrue(offer.task_group.authors.filter(user=self.author).exists())
+
+    def test_the_hub_does_not_offer_authors_their_own_puzzles(self):
+        self._published(intro='Своя')
+        self.assertEqual(hub_teaser(user=self.author), [])
+        self.assertEqual([row.title for row in hub_teaser(user=self.player)], ['Своя'])
+
+    @override_settings(ABYSS_CATALOG_CACHE_SECONDS=60)
+    def test_shared_rows_are_cached_until_the_catalog_changes(self):
+        from django.core.cache import cache
+
+        from games.abyss.catalog import CACHE_KEY
+
+        cache.delete(CACHE_KEY)
+        offer = self._published()
+        self.assertEqual(len(catalog()['rows']), 1)
+        with self.assertNumQueries(2):  # только прогресс посетителя
+            catalog(user=self.player)
+        with self.captureOnCommitCallbacks(execute=True):
+            withdraw('ladder', offer, self.author)
+        self.assertEqual(catalog()['rows'], [])
+
+    def test_next_prefers_the_same_kind_and_skips_solved_and_own(self):
+        from games.abyss.catalog import next_entry
+
+        current, solved, other = (self._published(intro=t) for t in ('Эта', 'Решённая', 'Другая'))
+        self._complete(solved, self.player)
+        following = next_entry(self._entry(current).pk, user=self.player)
+        self.assertEqual(following.title, 'Другая')
+        self._complete(other, self.player)
+        self.assertIsNone(next_entry(self._entry(current).pk, user=self.player))
+        self.assertIsNone(next_entry(self._entry(current).pk, user=self.author))
 
     def test_only_published_entries_are_listed(self):
         offer = self._published()
@@ -405,6 +468,36 @@ class VisibilityTests(AbyssTestBase):
         self.assertEqual(context['abyss_teaser'][0].title, 'Столицы наоборот')
 
 
+class PlayPageTests(AbyssTestBase):
+    def _page(self, offer, user):
+        client = Client()
+        client.force_login(user)
+        return client.get('/ladder/{}/'.format(offer.share_hash))
+
+    def test_plaque_and_next_for_staff_while_hidden(self):
+        offer = self._published(intro='Эта')
+        self._published(intro='Следующая')
+        page = self._page(offer, self.staff)
+        self.assertContains(page, 'data-abyss-plaque')
+        self.assertContains(page, 'Из Бездны')
+        self.assertContains(page, 'Выложено без редактуры.')
+        self.assertContains(page, 'Следующее из Бездны')
+        self.assertContains(page, 'Лесенка: Следующая')
+        self.assertEqual(page.context['back_url'], '/abyss/')
+
+        self.assertNotContains(self._page(offer, self.player), 'data-abyss-plaque')
+
+    @override_settings(ABYSS_PUBLIC=True)
+    def test_author_keeps_their_back_link_and_drafts_have_no_plaque(self):
+        offer = self._published()
+        page = self._page(offer, self.author)
+        self.assertContains(page, 'data-abyss-plaque')
+        self.assertEqual(page.context['back_url'], '/create_ladder/')
+        self.assertContains(page, 'Вся Бездна')  # своё не предлагаем, больше нечего
+
+        self.assertNotContains(self._page(self._draft(intro='Черновик'), self.player), 'data-abyss-plaque')
+
+
 class PublishCommandTests(AbyssTestBase):
     def test_dry_run_then_apply(self):
         consented = self._sent(fallback=True)
@@ -437,3 +530,4 @@ class NotifyAuthorsCommandTests(AbyssTestBase):
             call_command('abyss_notify_authors', '--apply', stdout=out)
         kinds = sorted(Notification.objects.filter(user=self.author).values_list('kind', flat=True))
         self.assertEqual(kinds, ['offer.abyss', 'offer.abyss_invite'])
+

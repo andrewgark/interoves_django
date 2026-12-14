@@ -855,7 +855,7 @@ def format_abyss_entry_message(entry, offer, kind) -> str:
         offer=offer,
         body=_offer_puzzle_lines(offer.task_group_id, kind.task_type),
         comment=getattr(offer, 'comment', '') or '',
-        support_path='/admin/games/abyssentry/{}/change/'.format(entry.pk),
+        support_path='/support/actor/user/{}/'.format(offer.user_id),
         play_path=kind.play_url(offer),
     )
 

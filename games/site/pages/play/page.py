@@ -675,7 +675,19 @@ def task_group_page(
             else '/'
         )
     )
-    if ladder_offer is not None and request.user.is_authenticated and ladder_offer.user_id == request.user.id:
+    abyss_play = None
+    if draft_offer is not None and ladder_tutorial_task is None and not draft_offer.accepted_link_id:
+        from games.abyss.play import play_context as abyss_play_context
+        abyss_play = abyss_play_context(
+            request,
+            'ladder' if ladder_offer is not None else 'salad',
+            ladder_offer or salad_offer,
+            anon_key=anon_key,
+        )
+    if abyss_play is not None and not abyss_play['is_author']:
+        back_url = abyss_play['catalog_url']
+        back_label = 'Бездна'
+    elif ladder_offer is not None and request.user.is_authenticated and ladder_offer.user_id == request.user.id:
         back_url = reverse('ui_create_ladder')
         back_label = 'Мои Лесенки'
     elif salad_offer is not None and request.user.is_authenticated and salad_offer.user_id == request.user.id:
@@ -752,6 +764,7 @@ def task_group_page(
         'task_ui_by_task_id': ctx_dicts['task_ui_by_task_id'],
         'gameplay_context_tokens': ctx_dicts['gameplay_context_tokens'],
         'can_like': True,
+        'abyss_play': abyss_play,
         'has_profile_user': has_profile(request.user),
         'mode': mode,
         # The tournament clock still runs and is persisted, but its control is

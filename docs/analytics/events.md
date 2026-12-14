@@ -103,6 +103,11 @@ The following are not canonical backend product-event rows:
 | `signup_prompt_shown` | the «сохраните прогресс» card appears after a finished daily game (anonymous player, 3+ distinct days with a completed game); `days` |
 | `signup_prompt_click` | «Создать профиль» in that card is clicked (opens the login dialog); `days` |
 | `signup_prompt_dismissed` | the card is closed; it stays hidden for 7 days in this browser; `days` |
+| `abyss_hub_click` | a link in the hub's Бездна card is clicked; `target`: `task` (a puzzle row) or `catalog` |
+| `abyss_catalog_open` | `/abyss/` is opened; once per browser and day |
+| `abyss_task_open` | a puzzle published in the Abyss is opened (the «Из Бездны» plaque is shown); `kind`; once per puzzle, browser and day |
+| `abyss_task_solve` | the result card of such a puzzle appears after input on the page (solved or given up); `kind` |
+| `abyss_next_click` | «Следующее из Бездны» (or «Вся Бездна» when nothing is left) is clicked; `kind` |
 
 All three `site_version_*` goals carry `from` and `to` (`intl`, `ru`; `from` is
 `other` on non-production hosts). They are sent from the host the visitor is
