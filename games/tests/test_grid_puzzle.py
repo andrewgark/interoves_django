@@ -1,4 +1,6 @@
 import json
+import re
+import uuid
 from importlib import import_module
 from unittest.mock import patch
 
@@ -446,3 +448,93 @@ class GridPuzzleIntegrationTests(TestCase):
             HTTP_X_REQUESTED_WITH='XMLHttpRequest',
         )
         self.assertEqual(response.json()['status'], 'invalid_form')
+
+    # Drawings kept on the server (GridPuzzleDraft): the same board on
+    # interoves.com, ru.interoves.com and other devices.
+
+    def post_draft(self, task, board, client=None, anon_key=None):
+        return (client or self.client).post(
+            '/send_grid_puzzle_draft/{}/'.format(task.pk),
+            {
+                'game_id': self.game.pk,
+                'anon_key': anon_key or self.anon_key,
+                'board': board if isinstance(board, str) else json.dumps(board),
+            },
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+
+    def card_config(self, task, anon_key=None):
+        request = RequestFactory().get('/')
+        request.user = AnonymousUser()
+        html = render_new_ui_task_card_html(
+            request, task, None, 'general', anon_key=anon_key or self.anon_key, game=self.game,
+        )
+        match = re.search(
+            r'<script id="grid-puzzle-config-[^"]*" type="application/json">(.*?)</script>', html, re.S,
+        )
+        return json.loads(match.group(1))
+
+    def test_draft_is_saved_and_comes_back_in_the_card(self):
+        from games.models import GridPuzzleDraft
+
+        self.assertIsNone(self.card_config(self.task)['draft'])
+        response = self.post_draft(self.task, {
+            'walls': ['v:0:2', 'h:1:0', 'h:1:0'], 'notes': ['h:2:1'], 'notes_visible': False,
+        })
+        self.assertEqual(response.json(), {'status': 'ok', 'task_id': self.task.pk, 'revision': 1})
+        config = self.card_config(self.task)
+        self.assertEqual(config['draft_url'], '/send_grid_puzzle_draft/{}/'.format(self.task.pk))
+        self.assertEqual(config['draft']['revision'], 1)
+        self.assertEqual(config['draft']['board'], {
+            'walls': ['h:1:0', 'v:0:2'], 'notes': ['h:2:1'], 'shading': [], 'notes_visible': False,
+        })
+        self.assertGreater(config['draft']['updated_at'], 0)
+        self.assertEqual(self.post_draft(self.task, {'walls': []}).json()['revision'], 2)
+        row = GridPuzzleDraft.objects.get(task=self.task)
+        self.assertEqual((row.anon_key, row.user_id, row.namespace_key), (self.anon_key, None, 'official'))
+        # Another guest sees nothing of it.
+        self.assertIsNone(self.card_config(self.task, anon_key='someone-else')['draft'])
+
+    def test_shading_draft_keeps_partial_rows(self):
+        self.post_draft(self.shading_task, {'shading': ['BWG', 'WWW'], 'walls': ['h:1:0']})
+        board = self.card_config(self.shading_task)['draft']['board']
+        # Walls are not a tool of this puzzle: dropped, not stored.
+        self.assertEqual(board['shading'], ['BWG', 'WWW'])
+        self.assertEqual(board['walls'], [])
+
+    def test_bad_boards_are_refused_and_empty_ones_store_nothing(self):
+        from games.models import GridPuzzleDraft
+
+        for board in ('not json', {'walls': ['h:0:0']}, {'walls': 'h:1:0'}, {'extra': 1},
+                      {'shading': ['BWX', 'WWW']}):
+            with self.subTest(board=board):
+                task = self.shading_task if 'shading' in str(board) else self.task
+                self.assertEqual(self.post_draft(task, board).json()['status'], 'invalid_form')
+        self.assertEqual(self.post_draft(self.task, {'walls': [], 'notes': []}).json()['revision'], 0)
+        self.assertFalse(GridPuzzleDraft.objects.exists())
+
+    def test_edited_puzzle_drops_the_old_drawing(self):
+        self.post_draft(self.task, {'walls': ['h:1:0']})
+        Task.objects.filter(pk=self.task.pk).update(attempt_revision=uuid.uuid4())
+        self.task.refresh_from_db()
+        self.assertIsNone(self.card_config(self.task)['draft'])
+
+    def test_solved_card_has_no_draft(self):
+        self.post_draft(self.task, {'walls': ['h:1:0']})
+        self.post_walls(['v:0:2', 'h:2:3', 'h:1:0'])
+        config = self.card_config(self.task)
+        self.assertTrue(config['readonly'])
+        self.assertNotIn('draft', config)
+
+    def test_a_drawing_belongs_to_the_member_not_the_team(self):
+        from django.contrib.auth.models import User
+
+        from games.puzzles.replacements.grid_draft import draft_owner
+
+        member = User.objects.create_user('grid-member')
+        request = RequestFactory().get('/')
+        request.user = member
+        self.assertEqual(draft_owner(request=request, user=None, anon_key=None), (member, None))
+        request.user = AnonymousUser()
+        self.assertEqual(draft_owner(request=request, user=None, anon_key='guest'), (None, 'guest'))
+        self.assertEqual(draft_owner(request=request), (None, None))

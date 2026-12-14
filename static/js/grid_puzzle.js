@@ -75,6 +75,48 @@
     return JSON.stringify(a) === JSON.stringify(b);
   }
 
+  // The server keeps the drawing as a board (games/puzzles/replacements/grid_draft.py):
+  // shading as one string per row, W for an empty cell.
+  function boardFromSnapshot(snap, rows, cols) {
+    var shading = {};
+    (snap.shading || []).forEach(function (entry) { shading[entry[0]] = entry[1]; });
+    return {
+      walls: (snap.walls || []).slice(),
+      notes: (snap.notes || []).slice(),
+      shading: Object.keys(shading).length ? shadingRows(shading, rows, cols) : [],
+      notes_visible: snap.notesVisible !== false,
+    };
+  }
+
+  function snapshotFromBoard(board, rows, cols) {
+    return snapshot({
+      walls: new Set(board.walls || []),
+      notes: new Set(board.notes || []),
+      shading: shadingFromRows(board.shading, rows, cols),
+      notesVisible: board.notes_visible !== false,
+    });
+  }
+
+  // Where the page starts from: this browser's copy of the drawing, or the
+  // server's (saved from this host, the other host or another device):
+  // 'local', 'local-push' (local, and the server has not got it yet),
+  // 'server' or 'none'.
+  function pickStartDraft(local, server) {
+    var hasServer = !!(server && server.board);
+    if (!local) return hasServer ? 'server' : 'none';
+    if (!hasServer) {
+      var drawn = (local.walls && local.walls.length) || (local.notes && local.notes.length) ||
+        (local.shading && local.shading.length);
+      return drawn ? 'local-push' : 'local';
+    }
+    var synced = Number(local.syncedRevision || 0);
+    var serverRevision = Number(server.revision || 0);
+    if (!local.dirty) return synced === serverRevision ? 'local' : 'server';
+    if (synced === serverRevision) return 'local-push';
+    // Both changed since they last met: the later drawing wins.
+    return Number(local.savedAt || 0) > Number(server.updated_at || 0) ? 'local-push' : 'server';
+  }
+
   function svgEl(name, attrs) {
     var el = root.document.createElementNS(SVG_NS, name);
     Object.keys(attrs || {}).forEach(function (key) {
@@ -140,7 +182,13 @@
     this.past = [];
     this.future = [];
     this.storageKey = 'interoves_grid_puzzle_v1:' + config.task_id + ':' + config.revision;
-    if (!this.readonly) this.loadDraft();
+    this.draftUrl = config.draft_url || '';
+    this.syncedRevision = 0;
+    this.dirty = false;
+    this.changeSeq = 0;
+    this.pushTimer = null;
+    this.pushing = false;
+    if (!this.readonly) this.loadDraft(config.draft || null);
     this.buildBoard();
     this.refresh();
     if (!this.readonly) this.bind();
@@ -167,36 +215,145 @@
     return result;
   };
 
-  Controller.prototype.loadDraft = function () {
+  Controller.prototype.applySaved = function (data) {
+    this.state.walls = new Set(this.canSetWalls ? this.cleanEdges(data.walls) : []);
+    this.state.notes = new Set(this.canSetPath ? this.cleanEdges(data.notes) : []);
+    this.state.shading = this.canSetShading ? this.cleanShading(data.shading) : {};
+    this.state.notesVisible = data.notesVisible !== false;
+  };
+
+  Controller.prototype.readLocal = function () {
     try {
       var raw = root.localStorage.getItem(this.storageKey);
-      if (!raw) return;
-      var data = JSON.parse(raw);
-      this.state.walls = new Set(this.canSetWalls ? this.cleanEdges(data.walls) : []);
-      this.state.notes = new Set(this.canSetPath ? this.cleanEdges(data.notes) : []);
-      this.state.shading = this.canSetShading ? this.cleanShading(data.shading) : {};
-      this.state.notesVisible = data.notesVisible !== false;
-      this.past = (Array.isArray(data.past) ? data.past : []).slice(-HISTORY_LIMIT);
-      this.future = (Array.isArray(data.future) ? data.future : []).slice(-HISTORY_LIMIT);
-    } catch (e) {}
+      var data = raw ? JSON.parse(raw) : null;
+      return data && typeof data === 'object' ? data : null;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  // ``server`` is the config's draft: {board, revision, updated_at} or null.
+  Controller.prototype.loadDraft = function (server) {
+    var local = this.readLocal();
+    var choice = pickStartDraft(local, server);
+    if (choice === 'none') return;
+    if (choice === 'server') {
+      var localSnap = null;
+      if (local) {
+        this.applySaved(local);
+        localSnap = snapshot(this.state);
+      }
+      this.applySaved(snapshotFromBoard(server.board, this.rows, this.cols));
+      // Undo history belongs to this browser: it fits only the drawing it was made on.
+      var same = localSnap && snapshotsEqual(localSnap, snapshot(this.state));
+      this.past = same && Array.isArray(local.past) ? local.past.slice(-HISTORY_LIMIT) : [];
+      this.future = same && Array.isArray(local.future) ? local.future.slice(-HISTORY_LIMIT) : [];
+      this.syncedRevision = Number(server.revision || 0);
+      this.dirty = false;
+      try { this.writeLocal(); } catch (e) {}
+      return;
+    }
+    this.applySaved(local);
+    this.past = (Array.isArray(local.past) ? local.past : []).slice(-HISTORY_LIMIT);
+    this.future = (Array.isArray(local.future) ? local.future : []).slice(-HISTORY_LIMIT);
+    this.syncedRevision = Number(local.syncedRevision || 0);
+    if (choice === 'local-push' && this.draftUrl) {
+      this.dirty = true;
+      this.schedulePush();
+    }
+  };
+
+  Controller.prototype.writeLocal = function () {
+    var current = snapshot(this.state);
+    root.localStorage.setItem(this.storageKey, JSON.stringify({
+      walls: current.walls,
+      notes: current.notes,
+      shading: current.shading,
+      notesVisible: current.notesVisible,
+      past: this.past,
+      future: this.future,
+      syncedRevision: this.syncedRevision,
+      dirty: this.dirty,
+      savedAt: Date.now(),
+    }));
+  };
+
+  Controller.prototype.setSaved = function (text) {
+    if (this.saved) this.saved.textContent = text;
   };
 
   Controller.prototype.persist = function () {
     if (this.readonly) return;
+    this.changeSeq += 1;
+    if (this.draftUrl) this.dirty = true;
     try {
-      var current = snapshot(this.state);
-      root.localStorage.setItem(this.storageKey, JSON.stringify({
-        walls: current.walls,
-        notes: current.notes,
-        shading: current.shading,
-        notesVisible: current.notesVisible,
-        past: this.past,
-        future: this.future,
-      }));
-      if (this.saved) this.saved.textContent = 'Сохранено на этом устройстве';
+      this.writeLocal();
+      this.setSaved(this.draftUrl ? 'Сохраняем…' : 'Сохранено в этом браузере');
     } catch (e) {
-      if (this.saved) this.saved.textContent = '';
+      this.setSaved(this.draftUrl ? 'Сохраняем…' : '');
     }
+    this.schedulePush();
+  };
+
+  Controller.prototype.schedulePush = function () {
+    var self = this;
+    if (!this.draftUrl || !this.dirty || !root.setTimeout) return;
+    if (this.pushTimer) root.clearTimeout(this.pushTimer);
+    this.pushTimer = root.setTimeout(function () {
+      self.pushTimer = null;
+      self.pushDraft(false);
+    }, 1000);
+  };
+
+  Controller.prototype.csrfFor = function (body) {
+    if (root.InterovesPageCsrf) {
+      var token = root.InterovesPageCsrf.pageToken();
+      root.InterovesPageCsrf.stampFormData(body, token);
+      return token;
+    }
+    var csrfInput = this.form && this.form.querySelector('input[name="csrfmiddlewaretoken"]');
+    return csrfInput ? csrfInput.value : '';
+  };
+
+  // Sends the whole drawing; the last save wins. One request at a time, so an
+  // older drawing never lands after a newer one (except the keepalive flush
+  // on leaving, which carries the newest drawing anyway).
+  Controller.prototype.pushDraft = function (keepalive) {
+    var self = this;
+    if (!this.draftUrl || !this.dirty || !this.form || !root.fetch || !root.FormData) return;
+    if (this.pushTimer) {
+      root.clearTimeout(this.pushTimer);
+      this.pushTimer = null;
+    }
+    if (this.pushing && !keepalive) return;
+    this.pushing = true;
+    var seq = this.changeSeq;
+    var body = new root.FormData(this.form);
+    body.set('board', JSON.stringify(boardFromSnapshot(snapshot(this.state), this.rows, this.cols)));
+    var csrf = this.csrfFor(body);
+    root.fetch(this.draftUrl, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrf },
+      body: body,
+      credentials: 'same-origin',
+      keepalive: !!keepalive,
+    }).then(function (response) { return response.json(); }).then(function (data) {
+      self.pushing = false;
+      if (!data || data.status !== 'ok') {
+        self.setSaved('Сохранено в этом браузере');
+        return;
+      }
+      self.syncedRevision = Number(data.revision || 0);
+      if (seq === self.changeSeq) {
+        self.dirty = false;
+        self.setSaved('Сохранено');
+      }
+      try { self.writeLocal(); } catch (e) {}
+      if (self.dirty) self.schedulePush();
+    }).catch(function () {
+      self.pushing = false;
+      self.setSaved('Сохранено в этом браузере');
+    });
   };
 
   Controller.prototype.removeDraft = function () {
@@ -806,12 +963,12 @@
           var freshMessage = root.document.querySelector(
             '#new-task-' + data.task_id + ' [data-grid-message]'
           );
-          if (freshMessage) freshMessage.textContent = 'Пока неверно. Рисунок остался на этом устройстве.';
+          if (freshMessage) freshMessage.textContent = 'Пока неверно. Рисунок сохранён.';
           if (root.openAttemptsPopoverForTask) {
             root.openAttemptsPopoverForTask(data.task_id, data.attempt_id);
           }
         } else if (self.message) {
-          self.message.textContent = 'Пока неверно. Рисунок остался на этом устройстве.';
+          self.message.textContent = 'Пока неверно. Рисунок сохранён.';
         }
       } else if (data && data.status === 'duplicate') {
         if (self.message) self.message.textContent = 'Такое состояние поля уже отправлялось.';
@@ -836,7 +993,7 @@
     }).catch(function () {
       self.form.dataset.submitting = '0';
       if (button) button.disabled = false;
-        if (self.message) self.message.textContent = 'Ошибка сети. Рисунок остался на этом устройстве.';
+        if (self.message) self.message.textContent = 'Ошибка сети. Рисунок остался в этом браузере.';
     });
   };
 
@@ -902,6 +1059,16 @@
       el.addEventListener('click', function () { self.closeHelp(); });
     });
     if (this.form) this.form.addEventListener('submit', function (event) { self.submit(event); });
+    if (this.draftUrl && root.addEventListener) {
+      // Leaving the page or the tab: send what the timer has not sent yet.
+      var flush = function () { if (self.dirty) self.pushDraft(true); };
+      root.addEventListener('pagehide', flush);
+      if (root.document) {
+        root.document.addEventListener('visibilitychange', function () {
+          if (root.document.visibilityState === 'hidden') flush();
+        });
+      }
+    }
     this.container.addEventListener('keydown', function (event) {
       var target = event.target;
       if (target && (target.matches('input,textarea,select,[contenteditable="true"]'))) return;
@@ -958,6 +1125,9 @@
     shadingFromRows: shadingFromRows,
     shadingRows: shadingRows,
     snapshotsEqual: snapshotsEqual,
+    boardFromSnapshot: boardFromSnapshot,
+    snapshotFromBoard: snapshotFromBoard,
+    pickStartDraft: pickStartDraft,
     validEdge: validEdge,
     initAll: initAll,
   };

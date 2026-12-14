@@ -144,4 +144,39 @@ function makeController() {
   assert.deepStrictEqual(G.snapshot(c.state).shading, []);
 })();
 
+(function testBoardRoundTrip() {
+  var snap = G.snapshot({
+    walls: new Set(['v:0:2', 'h:1:0']), notes: new Set(['h:2:1']),
+    shading: { '0:0': 'B', '1:2': 'G' }, notesVisible: false,
+  });
+  var board = G.boardFromSnapshot(snap, 2, 3);
+  assert.deepStrictEqual(board, {
+    walls: ['h:1:0', 'v:0:2'], notes: ['h:2:1'], shading: ['BWW', 'WWG'], notes_visible: false,
+  });
+  assert.deepStrictEqual(G.snapshotFromBoard(board, 2, 3), snap);
+  assert.deepStrictEqual(G.boardFromSnapshot(G.snapshot({
+    walls: new Set(), notes: new Set(), shading: {}, notesVisible: true,
+  }), 2, 3).shading, []);
+})();
+
+(function testPickStartDraft() {
+  var server = { board: { walls: ['h:1:0'] }, revision: 4, updated_at: 2000 };
+  var drawn = { walls: ['v:0:2'] };
+  // Nothing anywhere, or only the server's drawing (made on the other host).
+  assert.strictEqual(G.pickStartDraft(null, null), 'none');
+  assert.strictEqual(G.pickStartDraft(null, server), 'server');
+  // A drawing from before server drafts: kept and sent; an empty one is not sent.
+  assert.strictEqual(G.pickStartDraft(drawn, null), 'local-push');
+  assert.strictEqual(G.pickStartDraft({ walls: [] }, null), 'local');
+  // In step with the server.
+  assert.strictEqual(G.pickStartDraft(Object.assign({ syncedRevision: 4 }, drawn), server), 'local');
+  // The server moved on elsewhere while this copy had nothing new.
+  assert.strictEqual(G.pickStartDraft(Object.assign({ syncedRevision: 3 }, drawn), server), 'server');
+  // Unsent changes on top of what the server has.
+  assert.strictEqual(G.pickStartDraft(Object.assign({ syncedRevision: 4, dirty: true }, drawn), server), 'local-push');
+  // Both changed: the later one wins.
+  assert.strictEqual(G.pickStartDraft(Object.assign({ syncedRevision: 3, dirty: true, savedAt: 3000 }, drawn), server), 'local-push');
+  assert.strictEqual(G.pickStartDraft(Object.assign({ syncedRevision: 3, dirty: true, savedAt: 1000 }, drawn), server), 'server');
+})();
+
 console.log('grid_puzzle.test.js: ok');

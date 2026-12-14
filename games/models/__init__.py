@@ -140,7 +140,7 @@ from games.puzzles.alphabetty.models import AlphabettyOffer  # noqa: F401
 from games.puzzles.censorly.models import CensorlyOffer  # noqa: F401
 from games.puzzles.cryptic.models import CrypticOffer  # noqa: F401
 from games.puzzles.raddle.models import LadderOffer, RaddleClueLike, RaddleUiState  # noqa: F401
-from games.puzzles.replacements.models import ReplacementsUiState  # noqa: F401
+from games.puzzles.replacements.models import GridPuzzleDraft, ReplacementsUiState  # noqa: F401
 from games.puzzles.salad.models import WordSaladOffer  # noqa: F401
 
 __all__ = [
@@ -263,6 +263,7 @@ __all__ = [
     'RaddleClueLike',
     'RaddleUiState',
     'ReplacementsUiState',
+    'GridPuzzleDraft',
     'WordSaladOffer',
     'OfflinePlayRule',
 ]

@@ -83,3 +83,62 @@ class ReplacementsUiState(models.Model):
             replay_run_id=self.replay_run_id,
         )
         return super().save(*args, **kwargs)
+
+
+class GridPuzzleDraft(models.Model):
+    """One person's unfinished drawing on a grid-puzzle task.
+
+    Non-authoritative, like ``ReplacementsUiState``, but personal: in a team
+    game every member keeps a drawing of their own, because a whole board
+    saved by one teammate would erase another's. The actor is the account,
+    or the guest identity cookie (shared by interoves.com and
+    ru.interoves.com), so the drawing follows the player between hosts and
+    devices. A replay run has a drawing of its own.
+    """
+
+    user = models.ForeignKey(
+        'auth.User', related_name='grid_puzzle_drafts',
+        blank=True, null=True, on_delete=models.CASCADE,
+    )
+    anon_key = models.CharField(max_length=64, blank=True, null=True, db_index=True)
+    task = models.ForeignKey('games.Task', related_name='grid_puzzle_drafts', on_delete=models.CASCADE)
+    replay_run_id = models.UUIDField(blank=True, null=True)
+    actor_key = models.CharField(max_length=128, editable=False)
+    namespace_key = models.CharField(max_length=128, editable=False)
+    # {"walls": [...], "notes": [...], "shading": ["BWG…", …], "notes_visible": bool}
+    board = models.JSONField(default=dict, blank=True)
+    # Task.attempt_revision the drawing was made for; an edited task drops it.
+    task_revision = models.CharField(max_length=64, blank=True, default='')
+    revision = models.PositiveBigIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        app_label = 'games'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['actor_key', 'task', 'namespace_key'],
+                name='unique_grid_puzzle_draft_actor',
+            ),
+            models.CheckConstraint(
+                check=(
+                    (models.Q(user__isnull=False) & models.Q(anon_key__isnull=True))
+                    | (models.Q(user__isnull=True) & models.Q(anon_key__isnull=False))
+                ),
+                name='grid_puzzle_draft_exactly_one_actor',
+            ),
+        ]
+
+    @staticmethod
+    def identity_keys(*, user=None, anon_key=None, replay_run_id=None):
+        actor_key = 'user:{}'.format(getattr(user, 'pk', user)) if user is not None else 'anon:{}'.format(anon_key)
+        namespace_key = 'replay:{}'.format(replay_run_id) if replay_run_id is not None else 'official'
+        return actor_key, namespace_key
+
+    def save(self, *args, **kwargs):
+        if (self.user_id is None) == (not self.anon_key):
+            raise ValueError('GridPuzzleDraft requires exactly one actor')
+        self.actor_key, self.namespace_key = self.identity_keys(
+            user=self.user_id, anon_key=self.anon_key if self.user_id is None else None,
+            replay_run_id=self.replay_run_id,
+        )
+        return super().save(*args, **kwargs)

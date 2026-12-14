@@ -49,7 +49,10 @@ def build_task_group_task_context_dicts(
         mode=mode,
         replay_slot=replay_slot,
     )
-    grid_puzzle_data = collect_grid_puzzle_data(tasks, attempts_info_by_task_id)
+    grid_puzzle_data = collect_grid_puzzle_data(
+        tasks, attempts_info_by_task_id,
+        request=request, user=user, anon_key=anon_key, replay_slot=replay_slot,
+    )
     wall_max_points_meta_by_task_id = collect_wall_max_points_meta(tasks)
     likes_meta_by_task_id = collect_likes_meta(tasks, team=team, user=user, anon_key=anon_key)
     placement = resolve_task_group_placement(game, task_group, placement)
