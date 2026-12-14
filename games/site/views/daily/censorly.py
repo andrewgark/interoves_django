@@ -255,9 +255,20 @@ def _load_visible_task(request, number, *, json_mode=True, random_hash=None):
         denied = preview_denied(request, game)
         if denied is not None:
             return None, None, None, denied
+        # Цензурка из Бездны называется по номеру («№Б-7»), хэш знает только автор.
+        from games.abyss.public import numbered_entry_for_task_group, via_number
+
+        entry = numbered_entry_for_task_group(row.task_group_id)
+        if entry is not None and entry.kind != 'censorly':
+            entry = None
+        hash_path = f'/censorly/r/{row.share_hash}/'
         meta = {
-            'play_number': row.share_hash,
-            'play_path': f'/censorly/r/{row.share_hash}/',
+            'play_number': entry.label if entry is not None else row.share_hash,
+            'play_path': entry.path if entry is not None else hash_path,
+            # Куда ходят запросы страницы: по номеру, если открыта по номеру.
+            'route_path': entry.path if via_number(request, entry) else hash_path,
+            'share_hash': row.share_hash,
+            'abyss_entry': entry,
             'accepted_link': link,
             'schedule_number': None,
             'is_random': True,
@@ -418,6 +429,8 @@ def censorly_last_page(request):
 def _render_play(request, *, game, task, load_meta):
     play_number = load_meta.get('play_number')
     play_path = load_meta.get('play_path')
+    abyss_entry = load_meta.get('abyss_entry')
+    route_path = load_meta.get('route_path') or play_path
     link = load_meta.get('accepted_link')
     is_random = bool(load_meta.get('is_random'))
     schedule_number = load_meta.get('schedule_number')
@@ -473,7 +486,12 @@ def _render_play(request, *, game, task, load_meta):
     )
     edition = link if not is_random else None
     # Never put wiki_title here before win — it spoils the tab title.
-    page_title = daily_edition_title(game, edition, play_number)
+    if abyss_entry is not None:
+        from games.abyss.public import title as abyss_title
+
+        page_title = abyss_title(abyss_entry)
+    else:
+        page_title = daily_edition_title(game, edition, play_number)
     bug_report_task_label = (
         task_display_name(game, task, placement=edition) if edition is not None else page_title
     )
@@ -490,7 +508,13 @@ def _render_play(request, *, game, task, load_meta):
         allow_unpublished=_may_open_unpublished(request.user),
     )
     stats_enabled = bool(get_daily_game(CENSORLY_GAME_ID) and get_daily_game(CENSORLY_GAME_ID).capabilities.statistics)
-    stats_number = play_number if is_random else (link.number if link else play_number)
+    stats_number = (
+        load_meta.get('share_hash') or play_number if is_random
+        else (link.number if link else play_number)
+    )
+    stats_url = daily_statistics_url(CENSORLY_GAME_ID, stats_number, enabled=stats_enabled)
+    if stats_url and abyss_entry is not None and route_path == abyss_entry.path:
+        stats_url = f'{route_path}statistics/'
     random_access = has_club_access(request.user)
     abyss_play = None
     if is_random:
@@ -502,7 +526,8 @@ def _render_play(request, *, game, task, load_meta):
         'game': game,
         'abyss_play': abyss_play,
         'offer_share_hash': (
-            play_number if is_random or (link is not None and load_meta.get('is_share_link')) else ''
+            '' if abyss_entry is not None
+            else play_number if is_random or (link is not None and load_meta.get('is_share_link')) else ''
         ),
         'number': play_number,
         'tg_number': play_number,
@@ -531,28 +556,26 @@ def _render_play(request, *, game, task, load_meta):
         'official_completed': official_completed,
         'replay_active': replay_slot is not None,
         'replay_completed': bool(replay_slot and replay_slot.status == 'completed'),
-        'replay_url': section_replay_path(CENSORLY_GAME_ID, play_number),
-        'replay_exit_url': section_replay_path(CENSORLY_GAME_ID, play_number).rstrip('/') + '/exit/',
+        'replay_url': '' if abyss_entry is not None else section_replay_path(CENSORLY_GAME_ID, play_number),
+        'replay_exit_url': '' if abyss_entry is not None else (
+            section_replay_path(CENSORLY_GAME_ID, play_number).rstrip('/') + '/exit/'
+        ),
         **section_format_credit_context(CENSORLY_GAME_ID),
         **daily_lifecycle_context,
         # After lifecycle unpack so we don't get overwritten.
-        'daily_statistics_url': daily_statistics_url(
-            CENSORLY_GAME_ID,
-            stats_number,
-            enabled=stats_enabled,
-        ),
+        'daily_statistics_url': stats_url,
         'show_sections_nav': True,
         'back_url': abyss_play['catalog_url'] if abyss_back else section_hub_path(CENSORLY_GAME_ID),
         'bootstrap': {
             **state,
-            'guess_url': f'{play_path}guess/',
-            'state_url': f'{play_path}state/',
-            'hint_url': f'{play_path}hint/',
+            'guess_url': f'{route_path}guess/',
+            'state_url': f'{route_path}state/',
+            'hint_url': f'{route_path}hint/',
             'word_report_url': reverse('ui_censorly_word_report', args=[task.id]),
         },
-        'guess_url': f'{play_path}guess/',
-        'state_url': f'{play_path}state/',
-        'hint_url': f'{play_path}hint/',
+        'guess_url': f'{route_path}guess/',
+        'state_url': f'{route_path}state/',
+        'hint_url': f'{route_path}hint/',
         'word_report_url': reverse('ui_censorly_word_report', args=[task.id]),
         'censorly_hint_penalty': CENSORLY_HINT_PENALTY,
         'anon_key': anon_key if user is None else '',
@@ -590,7 +613,7 @@ def _render_play(request, *, game, task, load_meta):
             replay_slot=replay_slot,
             official_completed=official_completed,
             timing_url=(
-                f'/censorly/r/{play_number}/timing/' if is_random
+                f'{route_path}timing/' if is_random
                 else f'/censorly/{play_number}/timing/' if load_meta.get('is_share_link')
                 else None
             ),

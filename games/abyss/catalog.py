@@ -48,7 +48,7 @@ SINK_BELOW = 0.3
 SINK_Z = 1.64
 # Долю решивших показываем, когда начавших хватает.
 MIN_STARTS_FOR_RATE = 5
-CACHE_KEY = 'abyss:catalog-rows:v2'
+CACHE_KEY = 'abyss:catalog-rows:v3'
 
 
 @dataclass
@@ -72,6 +72,11 @@ class AbyssRow:
     score: float = 0.0
     task_group_id: int = 0
     is_deep: bool = False  # в «глубине», а посетитель не в клубе
+    number: int | None = None  # «Б-7»
+
+    @property
+    def label(self) -> str:
+        return 'Б-{}'.format(self.number) if self.number else ''
 
     @property
     def votes(self) -> int:
@@ -251,7 +256,9 @@ def _build_shared_rows() -> list[AbyssRow]:
             title=kind.title(offer),
             author=author_name(offer),
             author_id=entry.author_id,
-            play_url=kind.play_url(offer),
+            # Публичный адрес — номер; хэш знает только автор.
+            play_url=entry.path if entry.number else kind.play_url(offer),
+            number=entry.number,
             published_at=entry.published_at,
             likes=likes,
             dislikes=dislikes,

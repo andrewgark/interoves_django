@@ -1,0 +1,10 @@
+{% extends "site/base.html" %}
+{% block title %}{{ abyss_title }}{% endblock %}
+{% block extrahead %}{{ block.super }}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<p class="new-tg-back"><a href="{% url 'ui_abyss' %}" class="new-tg-back__link new-back"><i class="ph ph-arrow-left" aria-hidden="true"></i> Бездна</a></p>
+<h1 class="new-heading new-heading--page">{{ abyss_title }}</h1>
+<p class="new-daily-game-header__description"><i class="ph ph-lock-key" aria-hidden="true"></i> Из глубины Бездны</p>
+<button type="button" class="new-btn new-btn--yellow new-club-locked__cta" data-club-paywall-open="abyss"><i class="ph ph-lock-key-open" aria-hidden="true"></i> Открыть с клубной подпиской</button>
+{% include "site/partials/club_paywall_modal.html" with paywall_source="abyss" paywall_open=True paywall_title=abyss_title|add:" — в глубине Бездны" paywall_lead=abyss_paywall_lead paywall_extra_benefit="Вся Бездна, а не только свежие задания" paywall_benefits_title="Что даёт клуб:" paywall_back_href="/abyss/" %}
+{% endblock %}

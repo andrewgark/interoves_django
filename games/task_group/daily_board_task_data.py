@@ -18,7 +18,12 @@ def _word_salad_offer_share_hash(game, task_group) -> str:
         .only('share_hash')
         .first()
     )
-    return offer.share_hash if offer is not None else ''
+    if offer is None:
+        return ''
+    # Салатик из Бездны не стоит в расписании, ходу хэш не нужен; хэш знает только автор.
+    from games.abyss.public import numbered_entry
+
+    return '' if numbered_entry('salad', offer.pk) is not None else offer.share_hash
 
 
 def board_share_title(game, placement, task):

@@ -1,6 +1,7 @@
 """Бездна: как задания попадают туда и уходят, кнопки в админ-чате, каталог и видимость."""
 
 import json
+import re
 from io import StringIO
 from unittest.mock import patch
 
@@ -414,7 +415,8 @@ class CatalogTests(AbyssTestBase):
         self.assertEqual(best[0].solves, 3)
         self.assertIsNone(best[1].like_percent)
         self.assertEqual(best[0].author, 'Анна Автор')
-        self.assertEqual(best[0].play_url, '/ladder/{}/'.format(liked.share_hash))
+        self.assertEqual(best[0].play_url, self._entry(liked).path)
+        self.assertNotIn(liked.share_hash, best[0].play_url)
 
         newest = catalog(sort=SORT_NEW, user=self.staff)['rows']
         self.assertEqual(newest[0].entry_id, self._entry(fresh).pk)
@@ -562,7 +564,7 @@ class PlayPageTests(AbyssTestBase):
         self.assertContains(page, 'Из Бездны')
         self.assertContains(page, 'Выложено без редактуры.')
         self.assertContains(page, 'Следующее из Бездны')
-        self.assertContains(page, 'Лесенка: Следующая')
+        self.assertRegex(page.content.decode(), r'Лесенка №Б-\d+: Следующая')
         self.assertEqual(page.context['back_url'], '/abyss/')
 
         self.assertNotContains(self._page(offer, self.player), 'data-abyss-plaque')
@@ -759,7 +761,7 @@ class SolveMilestoneTests(AbyssTestBase):
         self.assertEqual([p['solves'] for p in payloads], [1])
         item = _offer_abyss_solves_render(Notification.objects.get(kind='offer.abyss_solves'))
         self.assertEqual(item['title'], 'Вашу лесенку в Бездне решили впервые')
-        self.assertEqual(item['url'], '/ladder/{}/'.format(offer.share_hash))
+        self.assertEqual(item['url'], '/abyss/ladder/b-1/')
 
 
 class NavDotTests(AbyssTestBase):
@@ -804,11 +806,12 @@ class AlphabettyTests(AbyssTestBase):
 
         row = catalog()['rows'][0]
         self.assertEqual((row.kind, row.title, row.kind_label), ('alphabetty', '', 'Алфавитка'))
-        self.assertEqual(row.play_url, '/alphabetty/{}/'.format(offer.share_hash))
+        self.assertEqual(row.play_url, '/abyss/alphabetty/b-1/')
         staff = Client()
         staff.force_login(self.staff)
         page = staff.get('/abyss/').content.decode()
-        self.assertIn('Алфавитка от Анна Автор', page)
+        self.assertIn('Алфавитка №Б-1', page)
+        self.assertIn('Анна Автор', page)
         self.assertNotIn('БЛЯМБУРГЕТОНИК', page)
 
     def test_a_placeholder_word_is_refused(self):
@@ -903,7 +906,7 @@ class CensorlyTests(AbyssTestBase):
 
         row = catalog()['rows'][0]
         self.assertEqual((row.kind, row.title), ('censorly', ''))
-        self.assertEqual(row.play_url, offer.party.play_url())
+        self.assertEqual(row.play_url, '/abyss/censorly/b-1/')
         staff = Client()
         staff.force_login(self.staff)
         self.assertNotIn('Москва', staff.get('/abyss/').content.decode())
@@ -1031,7 +1034,7 @@ class CrypticTests(AbyssTestBase):
 
         row = catalog()['rows'][0]
         self.assertEqual((row.kind, row.title), ('cryptic', CLUE))
-        self.assertEqual(row.play_url, offer.play_url())
+        self.assertEqual(row.play_url, '/abyss/cryptic/b-1/')
 
         page = Client()
         page.force_login(self.player)
@@ -1185,3 +1188,229 @@ class DepthTests(AbyssTestBase):
         data = catalog(user=self.player)
         self.assertEqual(data['deep_count'], 0)
         self.assertEqual(len(data['rows']), 2)
+
+
+@override_settings(ABYSS_PUBLIC=True)
+class NumberedPageTests(AbyssTestBase):
+    """«Лесенка №Б-7» по адресу /abyss/ladder/b-7/: хэш автора на странице не появляется."""
+
+    def _player(self):
+        client = Client()
+        client.force_login(self.player)
+        return client
+
+    def test_numbers_go_per_kind_from_one_and_stay(self):
+        first = self._published(intro='Первая')
+        second = self._published(intro='Вторая')
+        self.assertEqual((self._entry(first).number, self._entry(second).number), (1, 2))
+        withdraw('ladder', first, self.author)
+        first.refresh_from_db()
+        moderate(request_publication('ladder', first, self.author).pk, approve=True)
+        self.assertEqual(self._entry(first).number, 1)
+        self.assertEqual(self._entry(first).path, '/abyss/ladder/b-1/')
+        row = next(row for row in catalog(user=self.player)['rows'] if row.offer_id == first.pk)
+        self.assertEqual(row.play_url, '/abyss/ladder/b-1/')
+
+    def test_the_numbered_page_never_shows_the_hash(self):
+        offer = self._published()
+        task = Task.objects.get(task_group_id=offer.task_group_id)
+        client = self._player()
+        page = client.get('/abyss/ladder/b-1/')
+        self.assertEqual(page.status_code, 200)
+        html = page.content.decode()
+        self.assertIn('Лесенка №Б-1', html)
+        self.assertIn('data-abyss-plaque', html)
+        self.assertNotIn(offer.share_hash, html)
+        self.assertIn('data-timing-url="/abyss/ladder/b-1/timing/"', html)
+        # Единственное неизвестное слово: после него Лесенка решена и приходит карточка результата.
+        answer = client.post(
+            '/send_attempt/{}/'.format(task.pk), {'game_id': 'ladder', 'word_index': '1', 'word': 'РОТ'},
+            HTTP_X_INTEROVES_PLAY_MODE='personal',
+        )
+        self.assertEqual(answer.status_code, 200, answer.content[:300])
+        self.assertNotIn(offer.share_hash, answer.content.decode())
+        self.assertIn('/abyss/ladder/b-1/', answer.content.decode())
+        timing = client.get('/abyss/ladder/b-1/timing/')
+        self.assertEqual(timing.status_code, 200, timing.content)
+        self.assertNotIn(offer.share_hash, timing.content.decode())
+        self.assertTrue(PlayerCompletedGame.objects.filter(task_group_id=offer.task_group_id, user=self.player).exists())
+        # По хэшу задание открывается, как всегда, и делится тоже номером.
+        by_hash = client.get('/ladder/{}/'.format(offer.share_hash)).content.decode()
+        self.assertIn('/abyss/ladder/b-1/', by_hash)
+
+    def test_gone_and_unknown(self):
+        offer = self._published()
+        withdraw('ladder', offer, self.author)
+        self.assertEqual(self._player().get('/abyss/ladder/b-1/').status_code, 410)
+        self.assertEqual(self._player().get('/abyss/ladder/b-9/').status_code, 404)
+        self.assertEqual(self._player().get('/abyss/ladder/7/').status_code, 404)
+        self.assertEqual(self._player().get('/abyss/nope/b-1/').status_code, 404)
+
+    @override_settings(ABYSS_FREE_DAYS=30)
+    def test_the_depth_locks_old_numbers_not_the_hash(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        offer = self._published()
+        AbyssEntry.objects.filter(pk=self._entry(offer).pk).update(published_at=timezone.now() - timedelta(days=40))
+        locked = self._player().get('/abyss/ladder/b-1/')
+        self.assertContains(locked, 'data-club-paywall="abyss"')
+        self.assertNotContains(locked, offer.share_hash)
+        self.assertEqual(self._player().get('/ladder/{}/'.format(offer.share_hash)).status_code, 200)
+        author = Client()
+        author.force_login(self.author)
+        self.assertNotContains(author.get('/abyss/ladder/b-1/'), 'data-club-paywall="abyss"')
+
+    def test_salad_and_cryptic_by_number_have_no_hash_either(self):
+        import re
+
+        from games.club.offers.salad import (
+            create_offer as create_salad,
+            send_offer as send_salad,
+            update_offer_content as update_salad,
+        )
+        from games.console.games.salad import ensure_word_salad_game
+        from games.models import WordSaladOffer
+        from games.tests.test_advent import _cryptic_game
+        from games.tests.test_offer_salad import VALID_GRID, _ensure_reference_rows
+
+        _ensure_reference_rows()
+        ensure_word_salad_game()
+        salad = create_salad(self.author, kind=WordSaladOffer.KIND_FULL)
+        update_salad(salad, theme='Буквы', grid_text=VALID_GRID, words_text='BCDE\nFGHI\nJKLM\nNOPQ')
+        salad = send_salad(WordSaladOffer.objects.get(pk=salad.pk))
+        set_fallback('salad', salad, True)
+        publish_offer('salad', salad)
+
+        client = self._player()
+        html = client.get('/abyss/salad/b-1/').content.decode()
+        self.assertIn('Салатик №Б-1', html)
+        self.assertNotIn(salad.share_hash, html)
+        task_id = re.search(r'data-task-id="(\d+)"', html).group(1)
+        context = re.search(r'name="gameplay_context" value="([^"]+)"', html).group(1)
+        for path in ([0, 1, 2, 3], [7, 6, 5, 4], [8, 9, 10, 11], [15, 14, 13, 12]):
+            answer = client.post('/send_attempt/{}/'.format(task_id), {
+                'gameplay_context': context, 'variable': task_id, 'game_id': 'salad', 'action': 'solve',
+                'path': json.dumps(path), 'correct_only': '1',
+            }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+            self.assertEqual(answer.status_code, 200, answer.content[:200])
+            self.assertNotIn(salad.share_hash, answer.content.decode())
+        self.assertIn('/abyss/salad/b-1', answer.content.decode())
+
+        _cryptic_game(start='2020-12-04T00:00:00+03:00')
+        cryptic = CrypticTests._offer(self)
+        moderate(request_publication('cryptic', cryptic, self.author).pk, approve=True)
+        cryptic.refresh_from_db()
+        html = client.get('/abyss/cryptic/b-1/').content.decode()
+        self.assertIn('Криптик №Б-1', html)
+        self.assertNotIn(cryptic.share_hash, html)
+        task = Task.objects.get(task_group_id=cryptic.task_group_id)
+        answer = client.post('/send_attempt/{}/'.format(task.pk), {'text': 'клоп', 'game_id': 'cryptic'})
+        self.assertNotIn(cryptic.share_hash, answer.content.decode())
+
+
+@override_settings(ABYSS_PUBLIC=True)
+class NumberedGameTests(AbyssTestBase):
+    """Алфавитка и Цензурка по номеру: страница и все её запросы без хэша."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        from games.tests.test_alphabetty import _ensure_alphabetty_game
+
+        _ensure_alphabetty_game()
+
+    def _player(self):
+        client = Client()
+        client.force_login(self.player)
+        return client
+
+    def _alphabetty(self):
+        from games.club.offers.alphabetty import create_offer as create_ab, update_offer_content as update_ab
+        from games.models import AlphabettyOffer
+
+        offer = create_ab(self.author)
+        update_ab(offer, word='БЛЯМБУРГЕТОНИК')
+        moderate(request_publication('alphabetty', offer, self.author).pk, approve=True)
+        return AlphabettyOffer.objects.get(pk=offer.pk)
+
+    def test_alphabetty_by_number(self):
+        offer = self._alphabetty()
+        self.assertEqual(catalog(user=self.player)['rows'][0].play_url, '/abyss/alphabetty/b-1/')
+        client = self._player()
+        html = client.get('/abyss/alphabetty/b-1/').content.decode()
+        self.assertIn('Алфавитка №Б-1', html)
+        self.assertIn('data-guess-url="/abyss/alphabetty/b-1/guess/"', html)
+        self.assertIn('data-abyss-plaque', html)
+        self.assertNotIn(offer.share_hash, html)
+        for word in ('год', 'БЛЯМБУРГЕТОНИК'):
+            answer = client.post(
+                '/abyss/alphabetty/b-1/guess/', data=json.dumps({'word': word}), content_type='application/json',
+            )
+            self.assertEqual(answer.status_code, 200, answer.content[:200])
+            self.assertNotIn(offer.share_hash, answer.content.decode())
+        won = answer.json()
+        self.assertTrue(won['won'])
+        self.assertEqual(won['share_lines'][0], '🔤 Алфавитка №Б-1')
+        self.assertTrue(won['share_lines'][-1].endswith('/abyss/alphabetty/b-1'))
+        self.assertEqual(won['share_card']['title'], 'Алфавитка №Б-1')
+        state = client.get('/abyss/alphabetty/b-1/state/')
+        self.assertEqual(state.status_code, 200)
+        self.assertNotIn(offer.share_hash, state.content.decode())
+        self.assertEqual(client.get('/abyss/alphabetty/b-1/nope/').status_code, 404)
+        # По хэшу автора запросы идут по хэшу, а делится страница номером.
+        by_hash = client.get('/alphabetty/{}/'.format(offer.share_hash)).content.decode()
+        self.assertIn('data-guess-url="/alphabetty/{}/guess/"'.format(offer.share_hash), by_hash)
+        self.assertIn('Алфавитка №Б-1', by_hash)
+
+    @override_settings(ABYSS_FREE_DAYS=30)
+    def test_the_depth_closes_numbered_requests_too(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        offer = self._alphabetty()
+        AbyssEntry.objects.filter(kind='alphabetty', offer_id=offer.pk).update(
+            published_at=timezone.now() - timedelta(days=40),
+        )
+        client = self._player()
+        self.assertEqual(client.get('/abyss/alphabetty/b-1/state/').status_code, 404)
+        self.assertEqual(client.get('/alphabetty/{}/state/'.format(offer.share_hash)).status_code, 200)
+
+    def test_censorly_by_number(self):
+        from html import unescape
+
+        from games.club.offers.censorly import create_offer as create_cz
+        from games.models import RandomCensorlyGame
+        from games.tests.test_censorly import _make_puzzle_task
+
+        _game, _task, party_hash, _puzzle = _make_puzzle_task(title='Москва')
+        _game.__class__.objects.filter(id='censorly').update(is_ready=True)
+        offer = create_cz(self.author, RandomCensorlyGame.objects.get(share_hash=party_hash))
+        moderate(request_publication('censorly', offer, self.author).pk, approve=True)
+        self.assertEqual(catalog(user=self.player)['rows'][0].play_url, '/abyss/censorly/b-1/')
+
+        client = self._player()
+        html = client.get('/abyss/censorly/b-1/').content.decode()
+        self.assertIn('Цензурка №Б-1', html)
+        self.assertIn('data-abyss-plaque', html)
+        self.assertNotIn(party_hash, html)
+        token = unescape(re.search(r'id="censorly-root"[^>]*data-context-token="([^"]+)"', html).group(1))
+        won = client.post(
+            '/abyss/censorly/b-1/guess/', data=json.dumps({'word': 'Москва'}), content_type='application/json',
+            HTTP_X_INTEROVES_GAMEPLAY_CONTEXT=token,
+        )
+        self.assertEqual(won.status_code, 200, won.content[:200])
+        self.assertEqual(won.json()['status'], 'won')
+        # Метрика получает id партии (её номер в расписании — хэш), игроку он не показывается.
+        shown = {key: value for key, value in won.json().items() if key != 'analytics_events'}
+        self.assertNotIn(party_hash, json.dumps(shown, ensure_ascii=False))
+        self.assertIn('/abyss/censorly/b-1', won.content.decode())
+        for path in ('state/', 'statistics/'):
+            reply = client.get('/abyss/censorly/b-1/' + path)
+            self.assertEqual(reply.status_code, 200, (path, reply.content[:200]))
+            self.assertNotIn(party_hash, reply.content.decode())
+        solved = client.get('/abyss/censorly/b-1/').content.decode()
+        self.assertNotIn(party_hash, solved)
+        self.assertIn('data-statistics-url="/abyss/censorly/b-1/statistics/"', solved)

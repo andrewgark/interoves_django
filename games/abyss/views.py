@@ -139,3 +139,144 @@ def author_action(request, kind, offer_id, action):
 
     offer.refresh_from_db()
     return JsonResponse({'ok': True, 'offer': offer_row(kind, offer), 'quota_text': quota_text(kind, request.user)})
+
+
+# ---- задание по номеру: /abyss/<kind>/b-N/ ----------------------------------
+
+def _is_deep(request, entry, offer) -> bool:
+    """«Глубина»: старше ``ABYSS_FREE_DAYS`` и посетитель не в клубе.
+
+    Автору и тем, кто уже начинал задание, оно открыто, как решённый выпуск архива.
+    """
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from games.abyss.catalog import free_days
+
+    days = free_days()
+    if not days or entry.published_at is None or entry.published_at >= timezone.now() - timedelta(days=days):
+        return False
+    user = request.user if request.user.is_authenticated else None
+    if user is not None and user.pk == offer.user_id:
+        return False
+    from games.club.access.archive import has_club_access
+
+    if has_club_access(user):
+        return False
+    from games.models import PlayerStartedGame
+
+    actor = request_actor(request)
+    if actor.get('user') is not None:
+        started = PlayerStartedGame.objects.filter(task_group_id=entry.task_group_id, user=actor['user'])
+    elif actor.get('anon_key'):
+        started = PlayerStartedGame.objects.filter(task_group_id=entry.task_group_id, anon_key=actor['anon_key'])
+    else:
+        return True
+    return not started.exists()
+
+
+def _numbered_offer(request, kind, segment):
+    """(kind, entry, offer) по адресу /abyss/<kind>/b-N/; entry None — нет такого номера."""
+    from games.abyss.kinds import get_kind
+    from games.abyss.public import SEGMENT_RE, entry_by_number
+
+    if not abyss_visible_to(request.user):
+        raise Http404()
+    abyss_kind = get_kind(kind)
+    match = SEGMENT_RE.match(segment or '')
+    if abyss_kind is None or match is None:
+        raise Http404()
+    entry = entry_by_number(abyss_kind.key, int(match.group(1)))
+    if entry is None:
+        raise Http404()
+    offer = abyss_kind.model.objects.select_related('user', 'user__profile', *abyss_kind.related).filter(
+        pk=entry.offer_id,
+    ).first()
+    return abyss_kind, entry, offer
+
+
+def _is_open(entry, offer) -> bool:
+    from games.abyss.public import OPEN_STATUSES
+
+    return offer is not None and entry.status in OPEN_STATUSES and offer.status == 'abyss'
+
+
+def _route_hash(abyss_kind, offer) -> str:
+    """Хэш, по которому задание открывается в своей игре (у Цензурки — хэш партии)."""
+    if abyss_kind.key == 'censorly':
+        return offer.party.share_hash
+    return offer.share_hash
+
+
+# Запросы номерной страницы: таймер у всех, ходы у Алфавитки и Цензурки — свои.
+_ACTIONS = {
+    'alphabetty': ('guess', 'state', 'prefix', 'hint', 'suggest'),
+    'censorly': ('guess', 'state', 'hint', 'statistics'),
+}
+
+
+def _dispatch(request, abyss_kind, route_hash, action):
+    if action == 'timing':
+        from games.site.views.daily.timing import daily_solve_timing
+
+        if abyss_kind.key == 'censorly':
+            return daily_solve_timing(request, 'censorly', share_hash=route_hash)
+        return daily_solve_timing(request, abyss_kind.game_id, number=route_hash)
+    if action not in _ACTIONS.get(abyss_kind.key, ()):
+        raise Http404()
+    if abyss_kind.key == 'alphabetty':
+        from games.site.views.daily import alphabetty as views
+
+        return getattr(views, 'alphabetty_{}'.format(action))(request, route_hash)
+    if action == 'statistics':
+        from games.site.pages.play.page import daily_statistics
+
+        return daily_statistics(request, 'censorly', route_hash)
+    from games.site.views.daily import censorly as views
+
+    return getattr(views, 'censorly_{}'.format(action))(request, share_hash=route_hash)
+
+
+def numbered_action(request, kind, segment, action):
+    """Ходы, состояние и таймер задания, открытого по номеру: хэш в адресах не нужен."""
+    from games.abyss.public import mark_via_number
+
+    abyss_kind, entry, offer = _numbered_offer(request, kind, segment)
+    if not _is_open(entry, offer) or _is_deep(request, entry, offer):
+        raise Http404()
+    mark_via_number(request, entry)
+    return _dispatch(request, abyss_kind, _route_hash(abyss_kind, offer), action)
+
+
+def numbered_page(request, kind, segment):
+    """Задание из Бездны по номеру: публичный адрес вместо хэша автора."""
+    from games.abyss.catalog import free_days
+    from games.abyss.public import mark_via_number, title
+
+    abyss_kind, entry, offer = _numbered_offer(request, kind, segment)
+    name = title(entry)
+    if not _is_open(entry, offer):
+        return render(request, 'site/abyss_gone.html', {
+            'page_title': name, 'abyss_title': name, 'show_sections_nav': True,
+        }, status=410)
+    if _is_deep(request, entry, offer):
+        return render(request, 'site/abyss_locked.html', {
+            'page_title': name,
+            'abyss_title': name,
+            'abyss_paywall_lead': _paywall_lead(free_days()),
+            'show_sections_nav': True,
+        })
+    mark_via_number(request, entry)
+    route_hash = _route_hash(abyss_kind, offer)
+    if abyss_kind.key == 'alphabetty':
+        from games.site.views.daily.alphabetty import alphabetty_play_page
+
+        return alphabetty_play_page(request, route_hash)
+    if abyss_kind.key == 'censorly':
+        from games.site.views.daily.censorly import censorly_play_page
+
+        return censorly_play_page(request, share_hash=route_hash)
+    from games.site.pages.play.page import task_group_page
+
+    return task_group_page(request, abyss_kind.game_id, route_hash)

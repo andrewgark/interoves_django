@@ -65,6 +65,10 @@ class AbyssEntry(models.Model):
     # Статус предложения до Бездны: снятое до проверки возвращается туда же
     # (отправленная Цензурка — обратно в очередь редакторов).
     offer_status_before = models.CharField(max_length=16, blank=True, default='')
+    # «Лесенка №Б-7»: свой номер у каждого типа, выдаётся при первой публикации
+    # и не переиспользуется. Адрес /abyss/<kind>/b-<number>/ — публичная ссылка
+    # Бездны; хэш предложения знает только автор.
+    number = models.PositiveIntegerField(blank=True, null=True)
 
     class Meta:
         app_label = 'games'
@@ -73,6 +77,7 @@ class AbyssEntry(models.Model):
         verbose_name_plural = 'задания Бездны'
         constraints = [
             models.UniqueConstraint(fields=('kind', 'offer_id'), name='uniq_abyss_entry_offer'),
+            models.UniqueConstraint(fields=('kind', 'number'), name='uniq_abyss_entry_number'),
         ]
         indexes = [
             models.Index(fields=('status', 'published_at'), name='games_abyss_status_pub_idx'),
@@ -84,3 +89,12 @@ class AbyssEntry(models.Model):
     @property
     def is_published(self) -> bool:
         return self.status == self.STATUS_PUBLISHED
+
+    @property
+    def label(self) -> str:
+        """«Б-7»; пустая строка, пока задание не выходило."""
+        return 'Б-{}'.format(self.number) if self.number else ''
+
+    @property
+    def path(self) -> str:
+        return '/abyss/{}/b-{}/'.format(self.kind, self.number) if self.number else ''

@@ -377,8 +377,7 @@ def _offer_abyss_solves_render(notification):
     row = next((row for row in shared_rows() if row.kind == kind.key and row.offer_id == offer_id), None)
     percent = row.like_percent if row is not None else None
     item['body'] = '👍 {}% проголосовавших.'.format(percent) if percent is not None else 'Спасибо, что придумали!'
-    offer = _offer(notification)
-    item['url'] = kind.play_url(offer) if offer is not None else reverse('ui_abyss')
+    item['url'] = row.play_url if row is not None else reverse('ui_abyss')
     return item
 
 

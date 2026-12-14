@@ -53,4 +53,6 @@ def _context(request, kind, entry, offer, *, anon_key=None) -> dict:
         'next_url': following.play_url if following is not None else '',
         'next_title': following.title if following is not None else '',
         'next_kind_label': following.kind_label if following is not None else '',
+        'next_label': following.label if following is not None else '',
+        'label': entry.label,
     }

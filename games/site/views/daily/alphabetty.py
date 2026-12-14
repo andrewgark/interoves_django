@@ -196,6 +196,8 @@ def alphabetty_play_page(request, number):
     timed_offer = offer if offer is not None and not offer.accepted_link_id else None
     play_number = load_meta.get('play_number') if load_meta else number
     play_path = load_meta.get('play_path') if load_meta else section_play_path(ALPHABETTY_GAME_ID, number)
+    abyss_entry = load_meta.get('abyss_entry') if load_meta else None
+    route_path = (load_meta.get('route_path') if load_meta else None) or play_path
     link = load_meta.get('accepted_link') if load_meta else None
     is_random = bool(load_meta.get('is_random')) if load_meta else False
     if offer is None:
@@ -261,7 +263,12 @@ def alphabetty_play_page(request, number):
         placement=link if offer is None else None,
     )
     edition = link if offer is None else None
-    page_title = daily_edition_title(game, edition, play_number)
+    if abyss_entry is not None:
+        from games.abyss.public import title as abyss_title
+
+        page_title = abyss_title(abyss_entry)
+    else:
+        page_title = daily_edition_title(game, edition, play_number)
     bug_report_task_label = (
         task_display_name(game, task, placement=edition) if edition is not None else page_title
     )
@@ -291,7 +298,8 @@ def alphabetty_play_page(request, number):
         'game': game,
         'abyss_play': abyss_play,
         'offer_share_hash': (
-            offer.share_hash if offer is not None
+            '' if abyss_entry is not None
+            else offer.share_hash if offer is not None
             else link.share_hash if link is not None and str(play_number) == str(link.share_hash)
             else ''
         ),
@@ -316,8 +324,10 @@ def alphabetty_play_page(request, number):
         'official_completed': official_completed,
         'replay_active': replay_slot is not None,
         'replay_completed': bool(replay_slot and replay_slot.status == 'completed'),
-        'replay_url': section_replay_path(ALPHABETTY_GAME_ID, play_number),
-        'replay_exit_url': section_replay_path(ALPHABETTY_GAME_ID, play_number).rstrip('/') + '/exit/',
+        'replay_url': '' if abyss_entry is not None else section_replay_path(ALPHABETTY_GAME_ID, play_number),
+        'replay_exit_url': '' if abyss_entry is not None else (
+            section_replay_path(ALPHABETTY_GAME_ID, play_number).rstrip('/') + '/exit/'
+        ),
         **section_format_credit_context(ALPHABETTY_GAME_ID),
         **daily_lifecycle_context,
         'show_sections_nav': True,
@@ -327,12 +337,12 @@ def alphabetty_play_page(request, number):
             else section_hub_path(ALPHABETTY_GAME_ID)
         ),
         'bootstrap': state,
-        'guess_url': f'{play_path}guess/',
-        'state_url': f'{play_path}state/',
-        'prefix_url': f'{play_path}prefix/',
-        'hint_url': f'{play_path}hint/',
+        'guess_url': f'{route_path}guess/',
+        'state_url': f'{route_path}state/',
+        'prefix_url': f'{route_path}prefix/',
+        'hint_url': f'{route_path}hint/',
         'alphabetty_hint_penalty': ALPHABETTY_HINT_PENALTY,
-        'suggest_url': f'{play_path}suggest/',
+        'suggest_url': f'{route_path}suggest/',
         'anon_key': anon_key if user is None else '',
         'is_authenticated': bool(user),
         'gameplay_context_token': issue_gameplay_context(
@@ -372,7 +382,8 @@ def alphabetty_play_page(request, number):
             ),
             official_completed=official_completed,
             timing_url=(
-                f'/alphabetty/{play_number}/timing/'
+                f'{route_path}timing/' if abyss_entry is not None
+                else f'/alphabetty/{play_number}/timing/'
                 if timed_offer is not None
                 or (offer is None and load_meta.get('is_share_link'))
                 else None
@@ -419,10 +430,17 @@ def _load_visible_task(request, number, *, json_mode=True):
         task = Task.objects.filter(task_group_id=offer.task_group_id, number='1').first()
         if task is None:
             return None, None, None, JsonResponse({'status': 'error', 'error': 'not found'}, status=404)
+        # Алфавитка из Бездны называется по номеру («№Б-7»), хэш знает только автор.
+        from games.abyss.public import numbered_entry, via_number
+
+        entry = numbered_entry('alphabetty', offer.pk) if not offer.accepted_link_id else None
         meta = {
             'offer': offer,
-            'play_number': offer.share_hash,
-            'play_path': offer.play_url(),
+            'play_number': entry.label if entry is not None else offer.share_hash,
+            'play_path': entry.path if entry is not None else offer.play_url(),
+            # Куда ходят запросы страницы: по номеру, если открыта по номеру.
+            'route_path': entry.path if via_number(request, entry) else offer.play_url(),
+            'abyss_entry': entry,
             'accepted_link': offer.accepted_link,
             'is_share_link': False,
         }

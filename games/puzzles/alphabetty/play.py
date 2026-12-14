@@ -185,7 +185,9 @@ def build_share_lines(
         path = share_path(play_path)
     else:
         path = 'alphabetty/{}'.format(display_number)
-    title = f'🔤 Алфавитка #{display_number}' if display_number else '🔤 Алфавитка'
+    # «Алфавитка №Б-7» из Бездны, иначе «Алфавитка #12».
+    sign = '№' if display_number.startswith('Б-') else '#'
+    title = f'🔤 Алфавитка {sign}{display_number}' if display_number else '🔤 Алфавитка'
     lines = [
         title,
         f'🔄 {attempts} {ru_attempt_word(attempts)}',

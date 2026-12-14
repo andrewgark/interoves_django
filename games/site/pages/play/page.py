@@ -459,6 +459,22 @@ def task_group_page(
             if fallback:
                 return redirect(_play_url_for_task_group(game, fallback.number))
             raise Http404()
+    # An offer out in the Abyss is named by its number («Лесенка №Б-7»): every
+    # link the page builds uses /abyss/<kind>/b-N/, the hash stays the author's.
+    abyss_kind_key = (
+        'ladder' if ladder_offer is not None
+        else 'salad' if salad_offer is not None
+        else 'cryptic' if cryptic_offer is not None
+        else None
+    )
+    abyss_entry = None
+    if abyss_kind_key and ladder_tutorial_task is None and not draft_offer.accepted_link_id:
+        from games.abyss.public import numbered_entry
+        abyss_entry = numbered_entry(abyss_kind_key, draft_offer.pk)
+    from games.abyss.public import via_number as abyss_opened_by_number
+
+    # По хэшу автора таймер и ходы идут по хэшу (гейт глубины только у номерных адресов).
+    abyss_via_number = abyss_opened_by_number(request, abyss_entry)
     # A parked slot is not a public daily: its number stays hidden. A custom
     # offer was public by its share hash before it was queued and stays so.
     opened_by_offer_share = (
@@ -581,6 +597,9 @@ def task_group_page(
         page_title = placement.name
     elif parked_offer_name is not None:
         page_title = '{}: {}'.format(game.outside_name or game.name, parked_offer_name)
+    elif abyss_entry is not None:
+        from games.abyss.public import title as abyss_title
+        page_title = abyss_title(abyss_entry)
     elif draft_offer is not None:
         if draft_offer.accepted_link_id and str(getattr(draft_offer.accepted_link, 'number', '')).isdigit():
             page_title = '{} №{}'.format(
@@ -623,11 +642,12 @@ def task_group_page(
 
     custom_daily_task = draft_offer is not None
     public_task_segment = (
-        share_placement.share_hash if share_placement is not None
+        'b-{}'.format(abyss_entry.number) if abyss_entry is not None
+        else share_placement.share_hash if share_placement is not None
         else draft_offer.share_hash if draft_offer is not None and draft_offer.accepted_link_id
         else placement.number
     )
-    offer_share_hash = (
+    offer_share_hash = '' if abyss_entry is not None else (
         (getattr(placement, 'share_hash', '') or '').strip()
         or (getattr(draft_offer, 'share_hash', '') or '').strip()
     )
@@ -649,7 +669,7 @@ def task_group_page(
         and not request.user.is_authenticated
     )
 
-    if ladder_tutorial_task is not None or placement_is_deferred:
+    if ladder_tutorial_task is not None or placement_is_deferred or abyss_entry is not None:
         ladder_results_url = None
     elif ladder_offer is not None:
         ladder_results_url = ladder_word_results_path(ladder_offer.share_hash)
@@ -692,12 +712,7 @@ def task_group_page(
     abyss_play = None
     if draft_offer is not None and ladder_tutorial_task is None and not draft_offer.accepted_link_id:
         from games.abyss.play import play_context as abyss_play_context
-        abyss_play = abyss_play_context(
-            request,
-            'ladder' if ladder_offer is not None else 'salad' if salad_offer is not None else 'cryptic',
-            draft_offer,
-            anon_key=anon_key,
-        )
+        abyss_play = abyss_play_context(request, abyss_kind_key, draft_offer, anon_key=anon_key)
     if abyss_play is not None and not abyss_play['is_author']:
         back_url = abyss_play['catalog_url']
         back_label = 'Бездна'
@@ -806,25 +821,33 @@ def task_group_page(
             team=team, user=user, anon_key=anon_key,
         ),
         'task_group_results_url': (
-            '' if ladder_tutorial_task is not None
+            '' if ladder_tutorial_task is not None or abyss_entry is not None
             or placement_is_deferred
             or (salad_offer is not None and not salad_offer.accepted_link_id)
             else _task_group_results_url(game, public_task_segment)
         ),
         'task_group_live_state_url': _task_group_live_state_url(game),
         'replay_url': (
-            None if ladder_tutorial_task is not None
+            None if ladder_tutorial_task is not None or abyss_entry is not None
             else _task_group_replay_url(game, public_task_segment)
         ),
         'replay_exit_url': (
-            None if ladder_tutorial_task is not None
+            None if ladder_tutorial_task is not None or abyss_entry is not None
             else _task_group_replay_exit_url(game, public_task_segment)
         ),
         # Replay needs a schedule placement, which an unaccepted draft lacks.
         'replay_unavailable': draft_offer is not None and not draft_offer.accepted_link_id,
         'task_group_results_allowed': game.has_access('see_results', mode='general', team=team),
-        'tg_number': public_task_segment if parked_offer_name is not None else placement.number,
-        'tg_name': parked_offer_name if parked_offer_name is not None else placement.name,
+        'tg_number': (
+            public_task_segment if parked_offer_name is not None or abyss_entry is not None
+            else placement.number
+        ),
+        'tg_name': (
+            page_title if abyss_entry is not None
+            else parked_offer_name if parked_offer_name is not None else placement.name
+        ),
+        # «Поделиться» у задания из Бездны ведёт на его номер, а не на хэш автора.
+        'share_path': abyss_entry.path if abyss_entry is not None else '',
         'share_host': share_host_from_request(request),
         'section_tagline': (
             _salad_grid_size_text(section_tagline(game), tasks)
@@ -897,7 +920,8 @@ def task_group_page(
             # a solving timer merely because they opened their own release.
             official_completed=official_completed or author_auto_completed,
             timing_url=(
-                '{}timing/'.format(section_play_path(
+                '{}timing/'.format(abyss_entry.path) if abyss_via_number
+                else '{}timing/'.format(section_play_path(
                     game.id,
                     draft_offer.share_hash if published_offer_release else share_placement.share_hash,
                 ))

@@ -104,7 +104,8 @@ def edition_title(kind: str, number: int | str | None, locale: str) -> str:
     display = str(number or '').strip()
     if not display:
         return title
-    return '{} #{}'.format(title, display)
+    # Задание из Бездны: «Алфавитка №Б-7».
+    return '{} {}{}'.format(title, '№' if display.startswith('Б-') else '#', display)
 
 
 def _as_date(value: date | datetime | str | None) -> date | None:
@@ -313,7 +314,8 @@ def _base_payload(
 def _filename(kind: str, number: str, locale: str) -> str:
     parts = ['interoves', kind]
     if number:
-        parts.append(str(number))
+        # «Б-7» из Бездны: имя файла латиницей.
+        parts.append(str(number).replace('Б-', 'b-'))
     if locale and locale != 'ru':
         parts.append(locale)
     return '{}'.format('-'.join(parts)) + '.png'

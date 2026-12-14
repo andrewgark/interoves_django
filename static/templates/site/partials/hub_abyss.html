@@ -13,7 +13,7 @@
     <li>
       <a class="abyss-hub__row" href="{{ row.play_url }}">
         <i class="ph ph-{{ row.ph_icon }} abyss-hub__icon" aria-hidden="true"></i>
-        <span class="abyss-hub__title">{% if row.title %}{{ row.title }}{% else %}{{ row.kind_label }}{% endif %}</span>
+        <span class="abyss-hub__title">{% if row.title %}{{ row.title }}{% else %}{{ row.kind_label }} №{{ row.label }}{% endif %}</span>
         <span class="abyss-hub__author">{{ row.author }}</span>
         <span class="abyss-hub__stat">{% if row.like_percent is not None %}<i class="ph ph-thumbs-up" aria-hidden="true"></i>{{ row.like_percent }}%{% elif not row.votes %}новое{% endif %}</span>
       </a>

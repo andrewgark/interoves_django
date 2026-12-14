@@ -26,6 +26,12 @@ def _task_card_public_identity(game, task_group, slot):
 
 
 def _offer_public_identity(game, task_group):
+    # Задание из Бездны называется по номеру: хэш автора в карточку не попадает.
+    from games.abyss.public import numbered_entry_for_task_group, segment, title
+
+    entry = numbered_entry_for_task_group(task_group.pk)
+    if entry is not None:
+        return segment(entry), title(entry)
     if game.id == 'ladder':
         from games.daily.ladder.tutorial.ladder import (
             LADDER_TUTORIAL_SEGMENT,
@@ -142,12 +148,16 @@ def new_ui_task_card_context(
     if is_daily_single_task and slot is not None:
         from games.daily.difficulty.core import get_cached_game_difficulties
         difficulty = get_cached_game_difficulties([slot]).get(slot.pk)
+    from games.abyss.public import numbered_entry_for_task_group
     from games.results.share import share_host_from_request
+
+    abyss_entry = numbered_entry_for_task_group(task_group.pk) if slot is None else None
     return {
         'game': game,
         'task_group': task_group,
         'tg_number': tg_number,
         'tg_name': tg_name,
+        'share_path': abyss_entry.path if abyss_entry is not None else '',
         'share_host': share_host_from_request(request),
         'is_daily_single_task': is_daily_single_task,
         'daily_statistics_url': statistics_url,

@@ -1,0 +1,11 @@
+{% extends "site/base.html" %}
+{% block title %}{{ abyss_title }}{% endblock %}
+{% block extrahead %}{{ block.super }}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<p class="new-tg-back"><a href="{% url 'ui_abyss' %}" class="new-tg-back__link new-back"><i class="ph ph-arrow-left" aria-hidden="true"></i> Бездна</a></p>
+<h1 class="new-heading new-heading--page">{{ abyss_title }}</h1>
+<section class="pal-card new-card">
+  <p class="pal-lead"><i class="ph ph-spiral" aria-hidden="true"></i> Этого задания больше нет в Бездне: его убрал автор или модератор.</p>
+  <a class="new-btn" href="{% url 'ui_abyss' %}">К заданиям Бездны</a>
+</section>
+{% endblock %}

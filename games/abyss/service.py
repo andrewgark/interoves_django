@@ -154,6 +154,16 @@ def _check_not_scheduled(offer) -> None:
         raise AbyssError('Это задание уже стоит в ежедневных')
 
 
+def _next_number(kind) -> int:
+    """Следующий «Б-N» этого типа. Блокирует пронумерованные записи типа:
+    две публикации сразу не получат один номер."""
+    taken = list(
+        AbyssEntry.objects.select_for_update().filter(kind=kind.key, number__isnull=False)
+        .values_list('number', flat=True)
+    )
+    return max(taken, default=0) + 1
+
+
 def _save_entry(kind, offer, entry, *, status, by=None, note='', by_author=None, before=None):
     now = timezone.now()
     fields = {
@@ -169,6 +179,8 @@ def _save_entry(kind, offer, entry, *, status, by=None, note='', by_author=None,
     if status == AbyssEntry.STATUS_PUBLISHED:
         fields['published_at'] = now
         fields['published_by'] = by
+        if entry is None or not entry.number:
+            fields['number'] = _next_number(kind)
     if status in LIVE_STATUSES:
         _check_not_in_twice(offer, entry)
         _check_not_scheduled(offer)

@@ -9,7 +9,7 @@
 <aside class="abyss-next" data-abyss-next hidden>
   {% if abyss_play.next_url %}
   <a class="new-btn" href="{{ abyss_play.next_url }}" data-abyss-next-link>{% ui "Следующее из Бездны" %} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
-  <span class="abyss-next__title">{{ abyss_play.next_kind_label }}{% if abyss_play.next_title %}: {{ abyss_play.next_title }}{% endif %}</span>
+  <span class="abyss-next__title">{{ abyss_play.next_kind_label }}{% if abyss_play.next_label %} №{{ abyss_play.next_label }}{% endif %}{% if abyss_play.next_title %}: {{ abyss_play.next_title }}{% endif %}</span>
   {% else %}
   <a class="new-btn new-btn--ghost" href="{{ abyss_play.catalog_url }}" data-abyss-next-link>{% ui "Вся Бездна" %} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
   <span class="abyss-next__title">{% ui "Остальное из Бездны вы уже решили." %}</span>

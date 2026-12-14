@@ -51,9 +51,10 @@
     <a class="abyss-row__link" href="{{ row.play_url }}"{% if row.is_deep %} data-club-paywall-open="abyss"{% endif %}>
       <span class="abyss-row__type abyss-row__type--{{ row.kind }}"><i class="ph ph-{{ row.ph_icon }}" aria-hidden="true"></i>{{ row.kind_label }}</span>
       <span class="abyss-row__main">
-        <span class="abyss-row__title">{% if row.title %}{{ row.title }}{% else %}{{ row.kind_label }} от {{ row.author|default:"игрока" }}{% endif %}</span>
+        <span class="abyss-row__title">{% if row.title %}{{ row.title }}{% else %}{{ row.kind_label }} №{{ row.label }}{% endif %}</span>
         <span class="abyss-row__meta">
-          {% if row.title and row.author %}<span>{{ row.author }}</span>{% endif %}
+          {% if row.title %}<span>№{{ row.label }}</span>{% endif %}
+          {% if row.author %}<span>{{ row.author }}</span>{% endif %}
           {% if row.published_at %}<time datetime="{{ row.published_at|date:'c' }}">{{ row.published_at|date:"j E" }}</time>{% endif %}
         </span>
       </span>
