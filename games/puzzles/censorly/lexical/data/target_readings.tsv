@@ -85,3 +85,4 @@ surface	article_lemma	allowed	mode	note
 солью	соль	соль	filter	not the future of слить: лить, слив opened every «соль» (Сахар, 2026-12-12)
 берегу	берег	берег	filter	the tokenizer read the shore («на берегу»): оберег, беречь opened every «берег»
 берегу	беречь	беречь	filter	the tokenizer read the verb («я берегу»)
+типа	тип	тип	substitute	complaint #476: «диабет 2 типа» is the genitive of тип; the particle and preposition citation hides the noun

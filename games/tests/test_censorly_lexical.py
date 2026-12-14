@@ -353,7 +353,9 @@ class ReviewedSemanticSplitTests(SimpleTestCase):
                 self.assertTrue(_has_sense(lemma, root))
 
     def test_know_and_nobility_readings_of_znat_are_separate(self):
-        self.assertTrue({'sense:know', 'sense:nobility'} <= _sense_set('знать'))
+        # The collective noun reads as знать² (homonym_lemmas.tsv).
+        self.assertEqual(_sense_set('знать'), {'sense:know'})
+        self.assertEqual(_sense_set('знать²'), {'sense:nobility'})
         self.assertTrue(_has_sense('знатность', 'sense:nobility'))
         self.assertEqual(_sense_set('знатный'), {'sense:nobility'})
 

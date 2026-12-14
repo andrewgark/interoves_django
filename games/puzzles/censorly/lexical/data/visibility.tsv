@@ -3,6 +3,7 @@ word	rule	note
 бин	never_open	
 ван	never_open	
 герне	never_open	
+дак	never_open	pymorphy knows only the colloquial conjunction «так»; in articles it is a word or a name
 де	never_open	
 дель	never_open	
 дер	never_open	

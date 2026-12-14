@@ -4,12 +4,14 @@ Morphology lists every parse of a spelling. A guess has no sentence, so the
 selector prefers the reading whose citation form *is* the spelling; an
 article token may additionally carry the lemma its sentence chose. Every
 reading correction we maintain (``rejected_readings.tsv``,
-``target_readings.tsv``, ``fixed_readings.tsv``, ``labels.tsv``) is applied
-here and nowhere else.
+``homonym_lemmas.tsv``, ``target_readings.tsv``, ``fixed_readings.tsv``,
+``labels.tsv``) is applied here and nowhere else; the tokenizer asks
+``homonym_lemma`` for the stored lemma.
 """
 
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import cached_property, lru_cache
 
 from games.puzzles.censorly.lexical import reviewed
@@ -41,6 +43,39 @@ class ReadingSelector:
             (fold(row['surface']), fold(row['lemma']), row['pos'])
             for row in reviewed.REJECTED_READINGS.data
         )
+
+    @cached_property
+    def _homonyms(self) -> dict[tuple[str, str], str]:
+        found = {}
+        for row in reviewed.HOMONYM_LEMMAS.data:
+            key = (fold(row['lemma']), row['pos'])
+            lemma_as = fold(row['lemma_as'])
+            if not lemma_as or lemma_as == key[0] or key in found:
+                reviewed.HOMONYM_LEMMAS.fail(f'invalid row: {row}')
+            found[key] = lemma_as
+        return found
+
+    @cached_property
+    def _spellings(self) -> dict[str, str]:
+        return {lemma_as: lemma for (lemma, _pos), lemma_as in self._homonyms.items()}
+
+    def homonym_lemma(self, lemma: str, pos: str) -> str:
+        """The lemma of its own a (lemma, POS) reading takes (знать NOUN → знать²)."""
+        folded = fold(lemma)
+        return self._homonyms.get((folded, pos), folded)
+
+    def has_homonym(self, lemma: str) -> bool:
+        """Whether some part of speech of this lemma reads as a lemma of its own."""
+        return fold(lemma) in self._homonym_spellings
+
+    @cached_property
+    def _homonym_spellings(self) -> frozenset[str]:
+        return frozenset(lemma for lemma, _pos in self._homonyms)
+
+    def spelling(self, lemma: str) -> str:
+        """The citation spelling of a lemma: знать² is written знать."""
+        folded = fold(lemma)
+        return self._spellings.get(folded, folded)
 
     @cached_property
     def _target(self) -> dict[tuple[str, str], tuple[tuple[str, ...], str]]:
@@ -76,18 +111,24 @@ class ReadingSelector:
 
     @lru_cache(maxsize=WORD_CACHE_SIZE)
     def all(self, surface: str) -> tuple[Reading, ...]:
-        """Every dictionary reading except reviewed impossible ones."""
+        """Every dictionary reading except reviewed impossible ones.
+
+        A homonym listed in ``homonym_lemmas.tsv`` reads as its own lemma.
+        """
         folded = fold(surface)
-        return tuple(
-            item for item in MORPHOLOGY.readings(surface)
-            if (folded, item.lemma, item.pos) not in self._rejected
-        )
+        found = []
+        for item in MORPHOLOGY.readings(surface):
+            if (folded, item.lemma, item.pos) in self._rejected:
+                continue
+            lemma_as = self._homonyms.get((item.lemma, item.pos))
+            found.append(replace(item, lemma=lemma_as) if lemma_as else item)
+        return tuple(found)
 
     def _letters(self, surface: str) -> tuple[Reading, ...]:
         found = self.all(surface)
         folded = fold(surface)
         if folded in _LETTER_NAMES:
-            return tuple(item for item in found if item.lemma == folded)
+            return tuple(item for item in found if self.spelling(item.lemma) == folded)
         return found
 
     @lru_cache(maxsize=WORD_CACHE_SIZE)
@@ -107,7 +148,7 @@ class ReadingSelector:
         folded = fold(surface)
         if not folded:
             return found
-        citation = tuple(item for item in found if item.lemma == folded)
+        citation = tuple(item for item in found if self.spelling(item.lemma) == folded)
         if citation and all(item.parenthetical for item in citation):
             return found
         if any(item.pos in ('ADVB', 'PRCL') for item in citation):
@@ -130,12 +171,15 @@ class ReadingSelector:
         folded = fold(surface)
         if not folded:
             return found
-        citation = tuple(item for item in found if item.lemma == folded)
+        citation = tuple(item for item in found if self.spelling(item.lemma) == folded)
         if not citation:
             return found
         if any(item.pos == 'NOUN' for item in citation):
-            return tuple(item for item in found if item.lemma == folded or item.pos == 'NOUN')
-        if any(item.pos == 'NOUN' for item in found if item.lemma != folded):
+            return tuple(
+                item for item in found
+                if self.spelling(item.lemma) == folded or item.pos == 'NOUN'
+            )
+        if any(item.pos == 'NOUN' for item in found if self.spelling(item.lemma) != folded):
             return citation
         return found
 
@@ -157,7 +201,13 @@ class ReadingSelector:
         if context is not None:
             return context.readings if fold(surface) == context.surface else None
         found = self._target.get((fold(surface), fold(article_lemma)))
-        return frozenset(found[0]) if found and found[1] not in _SUBSTITUTE_MODES else None
+        if found:
+            return frozenset(found[0]) if found[1] not in _SUBSTITUTE_MODES else None
+        # The tokenizer already told the homonyms apart: «хотел знать» is
+        # the verb and does not take the nobility sense of знать².
+        if self.has_homonym(self.spelling(article_lemma)):
+            return frozenset({fold(article_lemma)})
+        return None
 
     def closed_in_article(self, surface: str, article_lemma: str) -> bool:
         """Whether the sentence hides a token whose spelling is a function word."""

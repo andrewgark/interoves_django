@@ -796,7 +796,7 @@ lemma	root_structure	note
 водохранилищный	fam:вод²|вож²+fam:хоран|хорон|хран	Compound batch C1 (2026-11-09): compound вода + хранить; opens only with the full structure.
 водоохранный	fam:вод²|вож²+fam:хоран|хорон|хран	Compound batch C1 (2026-11-09): compound вода + хранить; opens only with the full structure.
 круговорот	fam:ворач|ворот¹|вороч|врат¹|вращ+fam:круг|круж¹	Compound batch C1 (2026-11-09): compound круг + оборот; opens only with the full structure.
-китообразный	fam:кит+fam:раж¹|раз¹	Compound batch C1 (2026-11-09): compound кит + образ; opens only with the full structure.
+китообразный	fam:кит	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
 равномерный	fam:мер¹+fam:рав|ров²	Compound batch C1 (2026-11-09): compound равный + мера; opens only with the full structure.
 неравномерный	fam:мер¹+fam:рав|ров²	Compound batch C1 (2026-11-09): compound равный + мера; opens only with the full structure.
 многообразие	fam:мног|множ+fam:раж¹|раз¹	Compound batch C1 (2026-11-09): compound много + образ; opens only with the full structure.
@@ -1307,7 +1307,8 @@ lemma	root_structure	note
 кровоизлияние	fam:кров¹+fam:ле(j)|ли|ло(j)|ль²	Compound batch C2 (2026-11-09): compound; opens only with the full structure.
 кровопролитный	fam:кров¹+fam:ле(j)|ли|ло(j)|ль²	Compound batch C2 (2026-11-09): compound; opens only with the full structure.
 кровопролитие	fam:кров¹+fam:ле(j)|ли|ло(j)|ль²	Compound batch C2 (2026-11-09): compound; opens only with the full structure.
-ракообразный	fam:рак²|рач¹+fam:раж¹|раз¹	Compound batch C2 (2026-11-09): compound; opens only with the full structure.
+ракообразный	fam:рак²|рач¹	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+паукообразный	fam:паук|паут|пауч	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
 первобытный	fam:бв|бы+fam:перв	Compound batch C2 (2026-11-09): compound; opens only with the full structure.
 водомерка	fam:вод²|вож²+fam:мер¹	Compound batch C2 (2026-11-09): compound; opens only with the full structure.
 водомерный	fam:вод²|вож²+fam:мер¹	Compound batch C2 (2026-11-09): compound; opens only with the full structure.
@@ -3945,3 +3946,58 @@ lemma	root_structure	note
 музицировать	fam:музык	Jev audit of «Сахар», «Сапфо» (2026-12-13): playing music is музыка.
 музицирование	fam:музык	
 руководимый	tikh:руковод	Jev audit of «Сахар», «Сапфо» (2026-12-13): participle of руководить read as an adjective.
+курообразный	fam:кур²	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+мохообразный	fam:мох|мош¹|мш	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+окунеобразный	fam:окун	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+воробьинообразный	fam:вороб	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+совообразный	fam:сов¹	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+попугаеобразный	fam:попуга(j)	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+зайцеобразный	fam:за(j)	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+стрижеобразный	fam:стриж²	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+дятлообразный	fam:дятел|дятл	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+гусеобразный	fam:гус	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+удодообразный	fam:удод	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+ястребообразный	fam:ястреб	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+угреобразный	fam:угор¹|угр¹	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+трескообразный	fam:треск²	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+тараканообразный	fam:таракан|таракаш	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+страусообразный	fam:страус	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+сомообразный	fam:сом	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+соколообразный	fam:сокол	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+скумбриеобразный	tikh:скумбри	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+псообразный	fam:пес²|пес|пс	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+пеликанообразный	tikh:пеликан	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+папоротникообразный	fam:папорот	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+папоротниковидный	fam:папорот	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+мартышкообразный	fam:мартыш¹	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+кукушкообразный	root:cuckoo	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+карпообразный	fam:карп	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+журавлеобразный	fam:журав	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+голубеобразный	fam:голуб	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+аистообразный	fam:аист	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+собакообразный	fam:собак|собач	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+кошкообразный	fam:кот¹|кош²	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+хвощевидный	fam:хвощ	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+гагарообразный	fam:гаг	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+лососеобразный	fam:лосос	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+сельдеобразный	fam:селед|сельд	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+осетрообразный	fam:осетр	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+щукообразный	fam:щук|щуч¹	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+акула	root:shark	Rootless animal name; shares a root with its taxon (2026-12-14).
+акулообразный	root:shark	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+пингвин	root:penguin	Rootless animal name; shares a root with its taxon (2026-12-14).
+пингвинообразный	root:penguin	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+фламинго	root:flamingo	Rootless animal name; shares a root with its taxon (2026-12-14).
+фламингообразный	root:flamingo	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+гиббон	root:gibbon	Rootless animal name; shares a root with its taxon (2026-12-14).
+гиббонообразный	root:gibbon	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+казуар	root:cassowary	Rootless animal name; shares a root with its taxon (2026-12-14).
+казуарообразный	root:cassowary	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+камбала	root:flounder	Rootless animal name; shares a root with its taxon (2026-12-14).
+камбалообразный	root:flounder	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+минога	root:lamprey	Rootless animal name; shares a root with its taxon (2026-12-14).
+миногообразный	root:lamprey	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+скорпена	root:scorpionfish	Rootless animal name; shares a root with its taxon (2026-12-14).
+скорпенообразный	root:scorpionfish	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
+ржанкообразный	fam:рж²|рож³	Taxon: opens with ржанка (2026-12-14); the plover sense comes from sense_assignments.tsv.
+знать²	fam:зна(j)	The collective noun знать (homonym_lemmas.tsv); the nobility sense comes from sense_assignments.tsv (2026-12-14).

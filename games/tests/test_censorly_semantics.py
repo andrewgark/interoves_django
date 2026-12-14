@@ -1746,6 +1746,74 @@ class SemanticsTests(SimpleTestCase):
             with self.subTest(guess=guess, target=target):
                 self.assertTrue(opens(guess, target))
 
+    def test_complaints_476_to_479(self):
+        # «Сахар» and «Сапфо», 2026-12-13.
+        tokens = tokenize_text(
+            'Сахарный диабет 2 типа. Против знати выступил поэт. '
+            'Трое лириков пели. Лирика жива.'
+        )
+        # 476: «типа» stored as тип; the particle citation hid the noun.
+        self.assertIn('тип', matching_lemmas(tokens, 'Тип'))
+        # 477: «знати» is only the nobility noun, not the verb знать.
+        self.assertNotIn('знать²', matching_lemmas(tokens, 'узнавать'))
+        self.assertIn('знать²', matching_lemmas(tokens, 'знать'))
+        self.assertIn('знать²', matching_lemmas(tokens, 'знатный'))
+        # 478: lowercase «троя» is Troy, not a gerund of троить.
+        self.assertNotIn('трое', matching_lemmas(tokens, 'троя'))
+        # 479: the lyre family.
+        self.assertIn('лирик', matching_lemmas(tokens, 'лирика'))
+        self.assertTrue(opens('лирик', 'лирический'))
+        self.assertTrue(opens('Троя', 'троянский'))
+
+    def test_arachnids_and_dak(self):
+        tokens = tokenize_text('Класс паукообразных шире пауков. Дак пришёл.')
+        for guess in ('паук', 'паукообразные'):
+            with self.subTest(guess=guess):
+                self.assertEqual(
+                    matching_lemmas(tokens, guess) & {'паук', 'паукообразный'},
+                    {'паук', 'паукообразный'},
+                )
+        self.assertEqual(matching_lemmas(tokens, 'образ'), set())
+        # «дак» is a word or a name in articles, not the colloquial «так».
+        self.assertFalse(initially_open('дак'))
+        dak = next(t for t in tokens if t.get('surface') == 'Дак')
+        self.assertFalse(content_token_open_at_start(dak))
+
+    def test_taxa_open_with_their_animal(self):
+        both_ways = (
+            ('рак', 'ракообразные'), ('кит', 'китообразных'), ('паук', 'паукообразные'),
+            ('курица', 'курообразные'), ('гусь', 'гусеобразных'), ('воробей', 'воробьинообразные'),
+            ('окунь', 'окунеобразные'), ('собака', 'собакообразные'), ('кошка', 'кошкообразных'),
+            ('человек', 'человекообразные'), ('ржанка', 'ржанкообразные'), ('мох', 'мохообразные'),
+            ('папоротник', 'папоротниковидные'), ('акула', 'акулообразные'), ('пингвин', 'пингвинообразные'),
+        )
+        for animal, taxon in both_ways:
+            with self.subTest(animal=animal, taxon=taxon):
+                self.assertTrue(opens(animal, taxon))
+                self.assertTrue(opens(taxon, animal))
+        closed = (
+            ('образ', 'ракообразные'), ('газ', 'газообразный'), ('разный', 'разнообразный'),
+            ('голубой', 'голубеобразные'), ('курить', 'курообразные'), ('угревой', 'угреобразные'),
+            ('рожь', 'ржанкообразные'),
+        )
+        for guess, target in closed:
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+
+    def test_znat_noun_and_verb_are_separate_lemmas(self):
+        # homonym_lemmas.tsv: the collective noun знать is stored as знать².
+        tokens = tokenize_text('Против знати выступил поэт. Знатью гордились. Знатного рода. Я знаю.')
+        stored = {t['surface']: t['lemma'] for t in tokens if t.get('kind') == 'content'}
+        self.assertEqual(stored['знати'], 'знать²')
+        self.assertEqual(stored['Знатью'], 'знать²')
+        self.assertEqual(stored['знаю'], 'знать')
+        self.assertEqual(matching_lemmas(tokens, 'знаю'), {'знать'})
+        self.assertEqual(matching_lemmas(tokens, 'узнавать'), {'знать'})
+        self.assertEqual(matching_lemmas(tokens, 'знатный'), {'знать²', 'знатный'})
+        self.assertEqual(matching_lemmas(tokens, 'знать'), {'знать', 'знать²', 'знатный'})
+        tokens = tokenize_text('Он хотел знать правду.')
+        self.assertEqual(matching_lemmas(tokens, 'знатный'), set())
+
     def test_carry_family_split_into_modern_senses(self):
         # Complaint 461 (Брежнев): носитель opened «Понеся». The carry sense
         # held contributing, exalting, enduring, gestation, a tray and a

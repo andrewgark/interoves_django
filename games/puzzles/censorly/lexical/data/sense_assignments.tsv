@@ -2580,7 +2580,8 @@ lemma	senses	note
 узнаться	sense:find_out	
 непознанный	sense:cognition	
 непознаваемый	sense:cognition	
-знать	sense:know|sense:nobility	
+знать	sense:know	The verb; the collective noun is знать² (homonym_lemmas.tsv).
+знать²	sense:nobility	The collective noun знать (nobility), apart from the verb (2026-12-14).
 сожитель	sense:cohabitation	
 сожительница	sense:cohabitation	
 сожительство	sense:cohabitation	
@@ -8928,7 +8929,7 @@ lemma	senses	note
 провозвещать	sense:news	
 провозвещаться	sense:news	
 известие	sense:news	
-знатность	sense:nobility	«Знатный» describes status, not cognition. Only the homograph «знать» (verb / collective noun) retains both readings in MULTI_READINGS.
+знатность	sense:nobility	«Знатный» describes status, not cognition. The noun «знать» reads as знать² (homonym_lemmas.tsv), the verb as знать.
 знатный	sense:nobility	
 вздор	sense:nonsense	
 вздорить	sense:nonsense	
@@ -20594,3 +20595,5 @@ lemma	senses	note
 залежный	sense:mineral_bed	
 залегание	sense:mineral_bed	
 убежище	sense:resort	Jev audit of «Сахар», «Сапфо» (2026-12-13): убежище is a refuge, like прибежище; it opened «бежать», «пробегает».
+человекообразный	sense:human	Taxon (apes): opens with человек (2026-12-14).
+ржанкообразный	sense:plover	Taxon: opens with ржанка (2026-12-14).

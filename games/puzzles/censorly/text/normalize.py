@@ -67,7 +67,30 @@ def _unrejected_lemma(normalized: str) -> str:
 
 
 def lemma_of(word: str) -> str:
-    """Lemma via pymorphy3; empty string if input empty."""
+    """Lemma via pymorphy3; empty string if input empty.
+
+    A homonym listed in ``homonym_lemmas.tsv`` is stored as its own lemma
+    when the parse that gave the lemma has that part of speech (знати →
+    знать², знаю → знать).
+    """
+    lemma = _pymorphy_lemma(word)
+    return _homonym_lemma(normalize_surface(word), lemma) if lemma else lemma
+
+
+def _homonym_lemma(normalized: str, lemma: str) -> str:
+    from games.puzzles.censorly.lexical.deciders.readings import READINGS
+    from games.puzzles.censorly.lexical.sources.morphology import pos_of
+    from games.puzzles.core.norm_matcher import MORPH_ANALYZER
+
+    if not READINGS.has_homonym(lemma):
+        return lemma
+    for parse in MORPH_ANALYZER.parse(normalized):
+        if normalize_surface(parse.normal_form) == lemma and not _rejected(normalized, parse):
+            return READINGS.homonym_lemma(lemma, pos_of(parse.tag.grammemes))
+    return lemma
+
+
+def _pymorphy_lemma(word: str) -> str:
     n = normalize_surface(word)
     if not n:
         return ''

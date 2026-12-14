@@ -33,6 +33,10 @@ VISIBILITY = ReviewedTable('visibility.tsv', ('word', 'rule', 'note'))
 
 # (surface, lemma, POS) readings that are wrong everywhere.
 REJECTED_READINGS = ReviewedTable('rejected_readings.tsv', ('surface', 'lemma', 'pos', 'note'))
+# (lemma, POS) → a lemma of its own for a homonym that shares the spelling of
+# another part of speech (знать NOUN → знать²). Readings and the tokenizer
+# both use it, so senses, roots and the stored lemma keep the two apart.
+HOMONYM_LEMMAS = ReviewedTable('homonym_lemmas.tsv', ('lemma', 'pos', 'lemma_as', 'note'))
 # (surface, lemma chosen by the tokenizer) → lemmas of that occurrence.
 # mode ``filter`` keeps only those of the spelling's readings;
 # ``substitute`` reads the occurrence as the lemma itself (есть → быть);
