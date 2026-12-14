@@ -371,6 +371,9 @@ CLUSTERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ('sense:aristotle', (
         'аристотель', 'аристотелевский',
     )),
+    ('sense:sappho', (
+        'сапфо', 'сафо', 'сапфический',
+    )),
     ('sense:planck', (
         'планк', 'планковский',
     )),
