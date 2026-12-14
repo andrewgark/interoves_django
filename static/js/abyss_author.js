@@ -132,8 +132,9 @@
         if (a.status === 'hidden' && o.status !== 'draft') return '';
         var text = a.hint;
         if (a.status === 'published') {
+          // text: как задание принимают игроки (решили, лайки, утонуло).
           return '<div class="support-ladder-item__meta abyss-author-hint"><i class="ph ph-spiral" aria-hidden="true"></i> ' +
-            '<a href="/abyss/">Смотреть в Бездне</a></div>';
+            (text ? escapeHtml(text) + ' ' : '') + '<a href="/abyss/">Смотреть в Бездне</a></div>';
         }
         if (!text) return '';
         return '<div class="support-ladder-item__meta abyss-author-hint"><i class="ph ph-spiral" aria-hidden="true"></i> ' +

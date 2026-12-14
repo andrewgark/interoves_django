@@ -313,6 +313,31 @@ def moderate(entry_id: int, *, approve: bool, by=None, note: str = '') -> AbyssE
     return entry
 
 
+@transaction.atomic
+def set_hidden_note(entry_id: int, note: str) -> AbyssEntry:
+    """Причина скрытия, присланная модератором после «Скрыть»: её увидит автор.
+
+    Уведомление ``offer.abyss_hidden`` берёт заметку предложения в момент
+    показа, а его копия в Telegram уходит через пару минут: ответ, пришедший
+    раньше, попадёт и туда.
+    """
+    entry = AbyssEntry.objects.select_for_update().filter(pk=entry_id).first()
+    if entry is None:
+        raise AbyssError('Задание не найдено')
+    if entry.status != AbyssEntry.STATUS_HIDDEN:
+        raise AbyssError('Задание уже не скрыто: {}'.format(entry.get_status_display().lower()))
+    kind = _kind(entry.kind)
+    offer = kind.model.objects.select_for_update().filter(pk=entry.offer_id).first()
+    if offer is None:
+        raise AbyssError('Предложение удалено')
+    note = (note or '').strip()
+    entry.moderator_note = note
+    entry.save(update_fields=['moderator_note', 'updated_at'])
+    offer.admin_note = note
+    offer.save(update_fields=['admin_note', 'updated_at'])
+    return entry
+
+
 # ---- жалобы игроков ---------------------------------------------------------
 
 def _complaints(entry):
@@ -396,13 +421,36 @@ STATE_LABELS = {
 }
 
 
+def published_hint(row) -> str:
+    """Как задание принимают игроки: для строки автора (``row`` из каталога)."""
+    if row is None:
+        return ''
+    if row.is_sunk:
+        return 'Утонуло: много дизлайков. В списках Бездны его нет, по ссылке оно открывается.'
+    if not row.solves:
+        return 'Пока никто не решил.'
+    text = 'Решили: {}.'.format(row.solves)
+    if row.like_percent is not None:
+        text += ' Лайков {}% из {} голосов.'.format(row.like_percent, row.votes)
+    elif row.votes:
+        text += ' Голосов пока мало: {}.'.format(row.votes)
+    return text
+
+
 def author_states(kind_key: str, offer_ids) -> dict[int, dict]:
     """Состояние в Бездне для строк «Мои …»: {offer_id: {status, label, hint}}."""
+    from games.abyss.catalog import shared_rows
+
     states = {}
+    rows = None
     for entry in AbyssEntry.objects.filter(kind=kind_key, offer_id__in=list(offer_ids)):
         if entry.status not in STATE_LABELS:
             continue
         label, hint = STATE_LABELS[entry.status]
+        if entry.status == AbyssEntry.STATUS_PUBLISHED:
+            if rows is None:
+                rows = {row.entry_id: row for row in shared_rows()}
+            hint = published_hint(rows.get(entry.pk))
         states[entry.offer_id] = {'status': entry.status, 'label': label, 'hint': hint}
     return states
 

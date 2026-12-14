@@ -40,6 +40,11 @@ def handle_admin_reply(message: dict) -> bool:
     if handle_revision_reply(message, original):
         return True
 
+    from games.ops.telegram.bot.abyss import handle_hide_note_reply
+
+    if handle_hide_note_reply(message, original):
+        return True
+
     from games.ops.telegram.bot.notify import bug_report_id_from_message_text
 
     report_id = bug_report_id_from_message_text(original)

@@ -105,6 +105,16 @@ def wilson_lower_bound(likes: int, dislikes: int, z: float = 1.96) -> float:
     return (centre - spread) / (1 + z * z / n)
 
 
+def best_score(likes: int, dislikes: int) -> float:
+    """Ключ «Лучших»: Уилсон с одним воображаемым лайком и одним дизлайком.
+
+    Без них задание без голосов получало 0 и стояло ниже задания с одним
+    лайком на пять дизлайков. Теперь новое (≈0.09) выше явно неудачных
+    (1 лайк на 5 дизлайков — ≈0.07), но ниже понравившихся (3 из 3 — ≈0.38).
+    """
+    return wilson_lower_bound(likes + 1, dislikes + 1)
+
+
 def wilson_upper_bound(likes: int, dislikes: int, z: float = 1.96) -> float:
     """Верхняя граница того же интервала: «даже в лучшем случае не больше»."""
     n = likes + dislikes
@@ -240,7 +250,7 @@ def _build_shared_rows() -> list[AbyssRow]:
             dislikes=dislikes,
             solves=solves.get(entry.task_group_id, 0),
             starts=starts.get(entry.task_group_id, 0),
-            score=wilson_lower_bound(likes, dislikes),
+            score=best_score(likes, dislikes),
             task_group_id=entry.task_group_id,
         ))
     return rows

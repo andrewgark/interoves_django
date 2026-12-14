@@ -48,6 +48,10 @@ assert.strictEqual(on.flag(invited), 'Можно в Бездну');
 assert.ok(on.actionsHtml(invited).indexOf('data-abyss-action="accept"') !== -1);
 assert.ok(on.actionsHtml(invited).indexOf('data-abyss-action="withdraw"') !== -1);
 assert.ok(on.hintHtml(invited).indexOf('В ежедневные не взяли') !== -1);
+// Вышедшее: как его принимают игроки и ссылка в Бездну.
+var live = on.hintHtml(inAbyss('published', 'В Бездне', 'Решили: 3. Лайков <100%>.'));
+assert.ok(live.indexOf('Решили: 3. Лайков &lt;100%&gt;.') !== -1);
+assert.ok(live.indexOf('href="/abyss/"') !== -1);
 assert.ok(on.actionsHtml(inAbyss('pending', 'Ждёт проверки')).indexOf('Не выкладывать') !== -1);
 var published = inAbyss('published', 'В Бездне');
 assert.ok(on.actionsHtml(published).indexOf('Убрать из Бездны') !== -1);

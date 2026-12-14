@@ -285,10 +285,11 @@ class TelegramTests(AbyssTestBase):
         answer.assert_called_once_with('cb', 'Уже в Бездне', show_alert=True)
         edit_markup.assert_not_called()
 
+    @patch(API + '.send_message')
     @patch(API + '.edit_message_reply_markup')
     @patch(API + '.answer_callback_query')
     @patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True)
-    def test_entry_buttons(self, send_admin, answer, edit_markup):
+    def test_entry_buttons(self, send_admin, answer, edit_markup, send_message):
         entry = request_publication('ladder', self._draft(), self.author)
         handle_abyss_callback('publish', entry.pk, 'cb', 1, 2)
         answer.assert_called_with('cb', '🕳 В Бездне')
@@ -297,6 +298,43 @@ class TelegramTests(AbyssTestBase):
         handle_abyss_callback('hide', entry.pk, 'cb', 1, 2)
         answer.assert_called_with('cb', '✖️ Скрыто из Бездны')
         self.assertEqual(self._entry(LadderOffer.objects.get(pk=entry.offer_id)).status, AbyssEntry.STATUS_HIDDEN)
+
+    @patch(API + '.send_message')
+    @patch(API + '.edit_message_reply_markup')
+    @patch(API + '.answer_callback_query')
+    def test_hide_asks_for_a_reason_the_author_sees(self, answer, edit_markup, send_message):
+        from games.notifications.catalog import _offer_abyss_hidden_render
+        from games.notifications.models import Notification as Note
+        from games.ops.telegram.bot.replies import handle_admin_reply
+
+        offer = self._published()
+        entry = self._entry(offer)
+        with override_settings(ABYSS_PUBLIC=True), self.captureOnCommitCallbacks(execute=True):
+            handle_abyss_callback('hide', entry.pk, 'cb', 1, 2)
+        prompt = send_message.call_args.args[1]
+        self.assertTrue(prompt.startswith('✖️ Скрыто из Бездны: запись #{}'.format(entry.pk)))
+        self.assertTrue(send_message.call_args.kwargs['reply_markup']['force_reply'])
+
+        handled = handle_admin_reply({
+            'chat': {'id': 1}, 'message_id': 5, 'from': {'id': 99}, 'text': 'Подсказки к третьему слову не сходятся',
+            'reply_to_message': {'from': {'is_bot': True}, 'text': prompt},
+        })
+        self.assertTrue(handled)
+        self.assertIn('причину увидит автор', send_message.call_args.args[1])
+        offer.refresh_from_db()
+        self.assertEqual(offer.admin_note, 'Подсказки к третьему слову не сходятся')
+        item = _offer_abyss_hidden_render(Note.objects.get(user=self.author, kind='offer.abyss_hidden'))
+        self.assertIn('Подсказки к третьему слову не сходятся', item['body'])
+
+        # Задание уже снова в Бездне: поздний ответ не трогает заметку.
+        AbyssEntry.objects.filter(pk=entry.pk).update(status=AbyssEntry.STATUS_PUBLISHED)
+        self.assertTrue(handle_admin_reply({
+            'chat': {'id': 1}, 'message_id': 6, 'from': {'id': 99}, 'text': 'ещё',
+            'reply_to_message': {'from': {'is_bot': True}, 'text': prompt},
+        }))
+        self.assertIn('причина не сохранена', send_message.call_args.args[1])
+        offer.refresh_from_db()
+        self.assertEqual(offer.admin_note, 'Подсказки к третьему слову не сходятся')
 
 
 class AuthorPageTests(AbyssTestBase):
@@ -435,6 +473,26 @@ class CatalogTests(AbyssTestBase):
         self._complete(other, self.player)
         self.assertIsNone(next_entry(self._entry(current).pk, user=self.player))
         self.assertIsNone(next_entry(self._entry(current).pk, user=self.author))
+
+    def test_new_puzzles_rank_above_clearly_bad_ones(self):
+        bad = self._published(intro='Неудачная')
+        self._published(intro='Новая')
+        for n in range(6):
+            user = User.objects.create_user('bad{}'.format(n), password='x')
+            self._like(bad, user, value=1 if n == 0 else -1)
+            self._complete(bad, user)
+        self.assertEqual([row.title for row in catalog(sort=SORT_BEST)['rows']], ['Новая', 'Неудачная'])
+
+    def test_author_sees_how_players_take_the_puzzle(self):
+        from games.abyss.views import offer_row
+
+        offer = self._published()
+        self.assertEqual(offer_row('ladder', offer)['abyss']['hint'], 'Пока никто не решил.')
+        voters = [User.objects.create_user('fan{}'.format(n), password='x') for n in range(3)]
+        for user in voters:
+            self._like(offer, user)
+            self._complete(offer, user)
+        self.assertEqual(offer_row('ladder', offer)['abyss']['hint'], 'Решили: 3. Лайков 100% из 3 голосов.')
 
     def test_only_published_entries_are_listed(self):
         offer = self._published()
