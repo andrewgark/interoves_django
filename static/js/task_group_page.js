@@ -5253,7 +5253,7 @@
     btn.addEventListener('click', function () {
       try {
         var cur = localStorage.getItem(HIDE_KEY) === '1';
-        localStorage.setItem(HIDE_KEY, cur ? '0' : '1');
+        (window.interovesSharedPrefs || localStorage).setItem(HIDE_KEY, cur ? '0' : '1');
       } catch (e) {}
       applyHideSolved();
     });

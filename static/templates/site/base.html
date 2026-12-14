@@ -564,7 +564,7 @@
     var emptyRecheckMs = 12 * 60 * 60 * 1000;
     function postponeEmptyCheck(anonKey) {
       try {
-        localStorage.setItem(laterKey(anonKey), String(Date.now() + emptyRecheckMs));
+        (window.interovesSharedPrefs || localStorage).setItem(laterKey(anonKey), String(Date.now() + emptyRecheckMs));
       } catch (e) {}
     }
     function shouldPrompt(anonKey) {
@@ -576,7 +576,7 @@
         // dismissals a full 72 hours when the new version first sees them.
         if (sessionStorage.getItem(key) === '1') {
           postponedUntil = Math.max(postponedUntil, Date.now() + postponeMs);
-          localStorage.setItem(key, String(postponedUntil));
+          (window.interovesSharedPrefs || localStorage).setItem(key, String(postponedUntil));
           sessionStorage.removeItem(key);
         }
         return Date.now() >= postponedUntil;
@@ -588,10 +588,10 @@
       try { return localStorage.getItem(mergeJobStorageKey) || ''; } catch (e) { return ''; }
     }
     function saveMergeJobId(id) {
-      try { localStorage.setItem(mergeJobStorageKey, id); } catch (e) {}
+      try { (window.interovesSharedPrefs || localStorage).setItem(mergeJobStorageKey, id); } catch (e) {}
     }
     function clearMergeJobId() {
-      try { localStorage.removeItem(mergeJobStorageKey); } catch (e) {}
+      try { (window.interovesSharedPrefs || localStorage).removeItem(mergeJobStorageKey); } catch (e) {}
     }
     function mergeJobUrl(id) {
       return "{% url 'new_anon_merge_job_status' job_id='00000000-0000-0000-0000-000000000000' %}".replace(
@@ -668,14 +668,14 @@
     }
     function postpone() {
       var until = String(Date.now() + postponeMs);
-      try { localStorage.setItem(laterKey(anonKey), until); } catch (e) {}
+      try { (window.interovesSharedPrefs || localStorage).setItem(laterKey(anonKey), until); } catch (e) {}
       if (activeJobId) {
-        try { localStorage.setItem(jobLaterKey(activeJobId), until); } catch (e) {}
+        try { (window.interovesSharedPrefs || localStorage).setItem(jobLaterKey(activeJobId), until); } catch (e) {}
       }
       close();
     }
     function keepSeparate() {
-      try { localStorage.setItem(decisionKey(anonKey), '1'); } catch (e) {}
+      try { (window.interovesSharedPrefs || localStorage).setItem(decisionKey(anonKey), '1'); } catch (e) {}
       close();
     }
     function rotateAnonKey() {

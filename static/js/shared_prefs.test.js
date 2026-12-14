@@ -105,7 +105,10 @@ test('rules, 18+ and prompt marks are shared; other keys are not', function () {
   prefs.setItem('interoves_signup_prompt_until', '1766304800000');
   prefs.setItem('interoves_club_archive_offer:5', JSON.stringify({state: 'later', until: 1}));
   prefs.setItem('interoves_ui_notices:anon', JSON.stringify(['stuck_nudge.off']));
+  prefs.setItem('interoves_anon_migrate_separate:5:0b6f', '1');
+  prefs.setItem('new_hide_solved', '1');
   prefs.setItem('interoves_anon_key', 'not-shared');
+  prefs.setItem('interoves:raddle-offline:1', 'not-shared');
   prefs.setItem('section_rules_seen_', 'bare-prefix');
 
   var other = storage();
@@ -116,6 +119,8 @@ test('rules, 18+ and prompt marks are shared; other keys are not', function () {
     interoves_signup_prompt_until: '1766304800000',
     'interoves_club_archive_offer:5': '{"state":"later","until":1}',
     'interoves_ui_notices:anon': '["stuck_nudge.off"]',
+    'interoves_anon_migrate_separate:5:0b6f': '1',
+    new_hide_solved: '1',
     interoves_prefs_seeded: '1',
   });
 });

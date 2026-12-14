@@ -31,7 +31,7 @@
       btn.innerHTML = '<i class="ph ' + (hide ? 'ph-text-t-slash' : 'ph-text-t') + '" aria-hidden="true"></i>';
     }
     btn.addEventListener('click', function () {
-      try { localStorage.setItem(KEY, localStorage.getItem(KEY) === '1' ? '0' : '1'); } catch (e) {}
+      try { (window.interovesSharedPrefs || localStorage).setItem(KEY, localStorage.getItem(KEY) === '1' ? '0' : '1'); } catch (e) {}
       apply();
     });
     apply();

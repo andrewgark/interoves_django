@@ -83,7 +83,7 @@
 
   function saveDisplayPreferences(preferences) {
     try {
-      window.localStorage.setItem(DISPLAY_PREFERENCES_KEY, JSON.stringify(preferences));
+      (window.interovesSharedPrefs || window.localStorage).setItem(DISPLAY_PREFERENCES_KEY, JSON.stringify(preferences));
     } catch (err) {}
   }
 

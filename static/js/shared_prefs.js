@@ -1,10 +1,10 @@
 /*
  * Small preferences shared by interoves.com and ru.interoves.com.
  *
- * localStorage belongs to one origin, so the colour theme and "seen /
- * dismissed" marks of the rules, the 18+ gate and the prompts set on one host
- * were unknown on the other: the theme changed and the popups came back after
- * a switch. Keys on the list below are also kept in the interoves_prefs
+ * localStorage belongs to one origin, so the colour theme, the "hide solved"
+ * toggles and the "seen / dismissed" marks of the rules, the 18+ gate, the
+ * guest progress transfer and the prompts set on one host were unknown on the
+ * other: the theme changed and the popups came back after a switch. Keys on the list below are also kept in the interoves_prefs
  * cookie (Domain=.interoves.com, the same as the session), and every page
  * copies that cookie into its own localStorage before anything reads it:
  * base.html loads this script first in <head>, before the theme.
@@ -36,12 +36,19 @@
     interoves_another_game_until: true,
     interoves_ladder_tutorial_offer: true,
     interoves_nav_rail_nudges: true,
+    interoves_abyss_seen: true,
+    new_hide_solved: true,
+    new_hide_answers: true,
+    'interoves:censorly:display-preferences:v1': true,
   };
   var PREFIXES = [
     'section_rules_seen_',
     'interoves_18plus_',
     'interoves_club_archive_offer:',
     'interoves_ui_notices:',
+    'interoves_anon_migrate_separate:',
+    'interoves_anon_migrate_later:',
+    'interoves_anon_merge_job:',
   ];
 
   function isShared(key) {

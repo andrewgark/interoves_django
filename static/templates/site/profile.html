@@ -430,8 +430,8 @@
     });
     guestTransfer.addEventListener('click', function () {
       var userId = document.body.getAttribute('data-user-id') || '';
-      try { localStorage.removeItem('interoves_anon_migrate_separate:' + userId + ':' + guestAnonKey); } catch (e) {}
-      try { localStorage.removeItem('interoves_anon_migrate_later:' + userId + ':' + guestAnonKey); } catch (e) {}
+      try { (window.interovesSharedPrefs || localStorage).removeItem('interoves_anon_migrate_separate:' + userId + ':' + guestAnonKey); } catch (e) {}
+      try { (window.interovesSharedPrefs || localStorage).removeItem('interoves_anon_migrate_later:' + userId + ':' + guestAnonKey); } catch (e) {}
       try { sessionStorage.removeItem('interoves_anon_migrate_later:' + userId + ':' + guestAnonKey); } catch (e) {}
       window.location.reload();
     });
