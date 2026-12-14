@@ -3833,6 +3833,59 @@ class CensorlyUxDailyTests(TestCase):
         self.assertIn('"network_outage":true', logged[0])
         self.assertIn('"last_ok_age_s":210', logged[0])
 
+    def test_timer_client_report_held_by_the_browser_is_an_outage(self):
+        # iOS Safari, 2026-12-14 (/ladder/160/): the link held every request
+        # for minutes. A probe got through in a short flush in between, so
+        # the site looked reachable, but the report itself arrived 88 s
+        # after it was built.
+        import time
+        from unittest.mock import patch
+
+        from django.core.cache import cache
+
+        cache.clear()
+        self.client.force_login(self.staff)
+        now_ms = int(time.time() * 1000)
+
+        def report(held_ms):
+            return json.dumps({
+                'action': 'client_report',
+                'reason': 'start_failed',
+                'details': {
+                    'last_network': True,
+                    'last_error_name': 'TimeoutError',
+                    'last_ok_age_s': 181,
+                    'site_ok_age_s': 76,
+                    'built_at_server_ms': now_ms - held_ms,
+                },
+            })
+
+        with patch(
+            'games.ops.telegram.bot.alerts.publish_admin_alert',
+            return_value=True,
+        ) as publish, self.assertLogs('interoves.auth', level='INFO') as logs:
+            held = self.client.post(
+                '/censorly/999/timing/', data=report(88_000),
+                content_type='application/json',
+            )
+            # Sent on time while the site answered: the timer endpoint failed.
+            prompt = self.client.post(
+                '/censorly/998/timing/', data=report(1_000),
+                content_type='application/json',
+            )
+
+        self.assertEqual(held.status_code, 200, held.content)
+        self.assertEqual(prompt.status_code, 200, prompt.content)
+        alerted = [call.kwargs['payload']['text'] for call in publish.call_args_list]
+        self.assertEqual(len(alerted), 1)
+        self.assertIn('/censorly/998/', alerted[0])
+        self.assertNotIn('built_at_server_ms', alerted[0])
+        logged = [line for line in logs.output if 'daily_timer_client_report' in line]
+        self.assertEqual(len(logged), 2)
+        self.assertIn('"network_outage":true', logged[0])
+        self.assertRegex(logged[0], r'"held_s":(8[89]|9\d)\b')
+        self.assertIn('"network_outage":false', logged[1])
+
     def test_timer_client_report_rejects_unknown_reason(self):
         response = self.client.post(
             '/censorly/1/timing/',

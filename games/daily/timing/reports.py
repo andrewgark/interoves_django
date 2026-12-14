@@ -12,6 +12,7 @@ from __future__ import annotations
 import html
 import json
 import logging
+import time
 
 from django.core.cache import cache
 
@@ -38,7 +39,7 @@ DETAIL_KEYS = (
     'failed_start_rounds', 'stopped_for_s', 'session_id', 'capability',
     'page_age_s', 'response_status', 'hidden_via', 'hidden_age_s',
     'visible_via', 'visible_age_s', 'frozen_age_s', 'request_timeout_s',
-    'last_ok_age_s', 'site_ok_age_s', 'boot_stage',
+    'last_ok_age_s', 'site_ok_age_s', 'boot_stage', 'built_at_server_ms',
 )
 DETAIL_VALUE_MAX = 120
 PER_ACTOR_WINDOW_S = 6 * 60 * 60
@@ -49,6 +50,12 @@ GLOBAL_ALERTS_PER_HOUR = 30
 # When the client also probed the rest of the site (site_ok_age_s), that has
 # to have been silent too: otherwise only the timer endpoint was failing.
 NETWORK_OUTAGE_MIN_S = 90
+# A report that reached us this long after the browser built it (dated on our
+# clock, built_at_server_ms) was held back by the player's link. iOS Safari,
+# 2026-12-14 (/ladder/160/): every request was held for minutes, a probe got
+# through in a short flush in between, and the report itself arrived 88 s
+# late together with thirty other requests, all answered at once.
+REPORT_HELD_MIN_S = 30
 
 
 def sanitize_details(raw) -> dict:
@@ -74,9 +81,21 @@ def _silent_for_outage(age) -> bool:
     )
 
 
+def report_held_s(details: dict, now_ms: int | None = None):
+    built_at = details.get('built_at_server_ms')
+    if not isinstance(built_at, (int, float)) or isinstance(built_at, bool) or built_at <= 0:
+        return None
+    if now_ms is None:
+        now_ms = int(time.time() * 1000)
+    return max(0, round((now_ms - built_at) / 1000))
+
+
 def is_network_outage(details: dict) -> bool:
     if details.get('last_network') is not True:
         return False
+    held_s = details.get('held_s')
+    if isinstance(held_s, (int, float)) and not isinstance(held_s, bool) and held_s >= REPORT_HELD_MIN_S:
+        return True
     if not _silent_for_outage(details.get('last_ok_age_s')):
         return False
     site_age = details.get('site_ok_age_s')
@@ -138,6 +157,10 @@ def handle_client_report(request, payload: dict) -> tuple[bool, str]:
     if reason not in CLIENT_REPORT_REASONS:
         return False, 'bad_reason'
     details = sanitize_details(payload.get('details'))
+    held_s = report_held_s(details)
+    details.pop('built_at_server_ms', None)
+    if held_s is not None:
+        details['held_s'] = held_s
     path = (getattr(request, 'path', '') or '')[:200]
     actor_key, actor_label = _actor_label(request)
     network_outage = is_network_outage(details)

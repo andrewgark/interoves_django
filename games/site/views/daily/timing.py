@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import timedelta
 from types import SimpleNamespace
 from uuid import UUID
@@ -44,6 +45,12 @@ from games.site.session.play_mode import effective_play_mode
 # Row-lock wait per attempt; apply_timing_event tries up to three times and
 # the browser aborts a timing request after 10 s.
 TIMING_LOCK_WAIT_SECONDS = 2
+
+
+def _server_ms() -> int:
+    # The client dates its problem reports on this clock, so the server can
+    # tell a report the browser held back from one sent on time.
+    return int(time.time() * 1000)
 
 
 def _json_error(code, http_status=400, *, reload_required=False):
@@ -435,6 +442,7 @@ def _daily_solve_timing_impl(
         # Advertise safe stable-event handling to clients before they opt into
         # retrying a request whose commit outcome may be unknown.
         body['timing_event_capability'] = 'stable-event-v1'
+        body['server_ms'] = _server_ms()
         return JsonResponse(body)
 
     payload = _payload(request)
@@ -548,6 +556,7 @@ def _daily_solve_timing_impl(
         result['error'] = 'missing'
         return JsonResponse(result, status=404)
     result['ok'] = True
+    result['server_ms'] = _server_ms()
     if action == ACTION_START and 'json' not in (request.content_type or '').lower():
         # The timer falls back to keepalive starts after network errors; this
         # shows whether that gets starts through which plain fetch could not.

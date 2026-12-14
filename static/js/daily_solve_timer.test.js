@@ -1871,6 +1871,101 @@ asyncTest(async function testStartFailureIsReportedOnceWithDiagnostics() {
   }
 });
 
+asyncTest(async function testSafariAbortAtTheDeadlineCountsAsATimeout() {
+  // iOS Safari (2026-12-14, /ladder/160/) rejects with AbortError when
+  // AbortSignal.timeout fires. Taken as some other failure, the timeout
+  // never grew: still 10 s after twelve failed starts.
+  var oldSetTimeout = global.setTimeout;
+  var oldNow = Date.now;
+  var now = 5000000;
+  var retries = [];
+  var recoveries = [];
+  var reports = [];
+  Date.now = function () { return now; };
+  global.setTimeout = function (callback, delay) {
+    (delay < timer.HEARTBEAT_MS ? retries : recoveries).push(callback);
+    return 1;
+  };
+  try {
+    var ctrl = reportingTimer(function (url, init) {
+      var body = bodyOf(init);
+      if (body.action === 'client_report') {
+        reports.push(body);
+        return Promise.resolve({ status: 200, json: function () { return Promise.resolve({ ok: true }); } });
+      }
+      now += 30000;
+      var err = new Error('The operation was aborted.');
+      err.name = 'AbortError';
+      return Promise.reject(err);
+    });
+    ctrl.startIfAllowed();
+    await flush();
+    while (retries.length) {
+      retries.shift()();
+      await flush();
+    }
+    recoveries.shift()();
+    await flush();
+    while (retries.length) {
+      retries.shift()();
+      await flush();
+    }
+    assert.strictEqual(reports.length, 1);
+    assert.strictEqual(reports[0].details.last_error_name, 'TimeoutError');
+    assert.strictEqual(reports[0].details.request_timeout_s, 30);
+    ctrl.destroy();
+  } finally {
+    global.setTimeout = oldSetTimeout;
+    Date.now = oldNow;
+  }
+});
+
+asyncTest(async function testReportIsDatedOnTheServerClock() {
+  // The browser can hold the report itself until the link is back; dated on
+  // the server clock, the server sees how late it arrived.
+  var oldSetTimeout = global.setTimeout;
+  var oldNow = Date.now;
+  var now = 6000000;
+  var retries = [];
+  var recoveries = [];
+  var reports = [];
+  Date.now = function () { return now; };
+  global.setTimeout = function (callback, delay) {
+    (delay < timer.HEARTBEAT_MS ? retries : recoveries).push(callback);
+    return 1;
+  };
+  try {
+    var ctrl = reportingTimer(function (url, init) {
+      var body = bodyOf(init);
+      if (body.action === 'client_report') {
+        reports.push(body);
+        return Promise.resolve({ status: 200, json: function () { return Promise.resolve({ ok: true }); } });
+      }
+      return Promise.resolve({ status: 403, json: function () {
+        return Promise.resolve({ ok: false, error: 'club_required', server_ms: now + 7000 });
+      } });
+    });
+    ctrl.startIfAllowed();
+    await flush();
+    while (retries.length) {
+      retries.shift()();
+      await flush();
+    }
+    recoveries.shift()();
+    await flush();
+    while (retries.length) {
+      retries.shift()();
+      await flush();
+    }
+    assert.strictEqual(reports.length, 1);
+    assert.strictEqual(reports[0].details.built_at_server_ms, now + 7000);
+    ctrl.destroy();
+  } finally {
+    global.setTimeout = oldSetTimeout;
+    Date.now = oldNow;
+  }
+});
+
 asyncTest(async function testStartFailureReportTellsHowLongTheServerWasSilent() {
   // iOS Brave, 2026-11-21: the phone lost its connection for 3.5 min. Every
   // start failed with TypeError and the report arrived once the link was

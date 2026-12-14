@@ -45,6 +45,8 @@
   // 27 s after it was sent, long after the client gave up on it at 10 s, and
   // twelve starts failed that way. Each timeout extends the next deadline.
   var REQUEST_TIMEOUT_MAX_MS = 30000;
+  // An AbortError this close to the deadline is the timeout signal firing.
+  var ABORT_AS_TIMEOUT_SLACK_MS = 500;
   // Past the timeout plus this, the stopped-clock check gives up on a request
   // whose abort signal never fired.
   var REQUEST_EXPIRE_GRACE_MS = 2000;
@@ -276,6 +278,12 @@
     // itself failed, which admins must hear about.
     var probeUrl = options.probeUrl || '';
     var lastSiteAnswerAt = createdAt;
+    // Server clock minus this page's, from the last prompt answer. A report
+    // carries the server time it was built at, so the server sees how long
+    // the browser held it: iOS Safari (2026-12-14, /ladder/160/) held every
+    // request for minutes while online, and the report only arrived when
+    // the link came back.
+    var serverClockOffsetMs = null;
     var lastProbeAt = 0;
     // Where boot() is: '' before it, 'snapshot' awaiting the GET, 'paint'
     // awaiting the frames before the first start, 'done' once it tried.
@@ -635,6 +643,7 @@
           ? parseRetryAfter(res.headers.get('Retry-After'), Date.now())
           : 0;
         return res.json().then(function (data) {
+          noteServerClock(data, sentAt, timeoutMs);
           if (data && responseStatus) {
             data._http_status = responseStatus;
             data._retry_after_ms = responseRetryAfterMs;
@@ -662,12 +671,19 @@
         // TimeoutError: our own abort, the server did not answer in time.
         // TypeError: the request failed in the browser or on the way.
         lostNetwork = true;
+        var errorName = (err && err.name) || '';
+        // Safari rejects with AbortError when AbortSignal.timeout fires, so
+        // the timeout never grew there (still 10 s after 12 failed starts).
+        // The timeout signal is the only one this request carries.
+        if (errorName === 'AbortError' && Date.now() - sentAt >= timeoutMs - ABORT_AS_TIMEOUT_SLACK_MS) {
+          errorName = 'TimeoutError';
+        }
         return {
           data: null,
           status: 0,
           retryable: true,
           networkError: true,
-          errorName: (err && err.name) || '',
+          errorName: errorName,
         };
       });
       return Promise.race([answered, expired]).then(function (result) {
@@ -685,6 +701,14 @@
       if (Date.now() - sentAt > timeoutMs) return;
       lastServerAnswerAt = Date.now();
       lastSiteAnswerAt = lastServerAnswerAt;
+    }
+
+    function noteServerClock(data, sentAt, timeoutMs) {
+      var receivedAt = Date.now();
+      if (!data || receivedAt - sentAt > timeoutMs) return;
+      var serverMs = Number(data.server_ms);
+      if (!isFinite(serverMs) || serverMs <= 0) return;
+      serverClockOffsetMs = serverMs - Math.round((sentAt + receivedAt) / 2);
     }
 
     function probeSite() {
@@ -1225,6 +1249,7 @@
         last_failure_age_s: lastFailure ? Math.round((Date.now() - lastFailure.at) / 1000) : null,
         last_ok_age_s: Math.round((Date.now() - lastServerAnswerAt) / 1000),
         site_ok_age_s: probeUrl ? Math.round((Date.now() - lastSiteAnswerAt) / 1000) : null,
+        built_at_server_ms: serverClockOffsetMs == null ? null : Date.now() + serverClockOffsetMs,
         boot_stage: bootStage,
         start_failures: startFailures,
         request_timeout_s: Math.round(requestTimeoutMs() / 1000),
@@ -1624,6 +1649,7 @@
       }).then(function (data) {
         if (destroyed || bootTimedOut) return;
         bootAnswered = true;
+        noteServerClock(data, bootSentAt, REQUEST_TIMEOUT_MS);
         if (data && data.ok === false) data = null;
         timingEventCapability = !!(data && data.timing_event_capability === 'stable-event-v1');
         if (data) applySnapshot(data, { replace: true });
