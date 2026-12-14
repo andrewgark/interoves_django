@@ -412,6 +412,41 @@ class SimpleDailyConsole:
         return self.detail(link.pk)
 
     @transaction.atomic
+    def standalone_task_group(self, fields: dict[str, str], *, label: str,
+                              task_group: TaskGroup | None = None) -> TaskGroup:
+        """Задание дня без места в расписании (Криптик в Бездне); ``task_group`` — обновить своё.
+
+        Авторов не трогает: их записывает тот, кто публикует.
+        """
+        content = self._content(fields)
+        author_text = self._author_text(fields)
+        checker = CheckerType.objects.get(id=self.section.checker_id)
+        task = None
+        if task_group is not None:
+            task = task_group.tasks.order_by('id').first()
+        else:
+            task_group = TaskGroup.objects.create(
+                label=label, checker=checker, points=self.section.day_points, max_attempts=None,
+            )
+        if task is None:
+            task = Task(task_group=task_group, number='1', task_type='default', max_attempts=None)
+        checker_changed = task.pk is not None and content.checker_data != (task.checker_data or '')
+        task.checker = checker
+        task.checker_data = content.checker_data
+        task.answer = content.answer
+        task.answer_comment = content.answer_comment or None
+        task.text = content.text
+        task.tags = {**(task.tags or {}), **content.tags, **({AUTHOR_FIELD: author_text} if author_text else {})}
+        task.points = self.section.day_points
+        task.is_removed = False
+        task.save()
+        if self.section.after_save is not None:
+            self.section.after_save(task)
+        if checker_changed:
+            _recheck_task_after_commit(task.pk)
+        return task_group
+
+    @transaction.atomic
     def update(self, link_id: int, *, name: str | None = None,
                fields: dict[str, str] | None = None, hints=None) -> dict[str, Any]:
         """Править день. Новые варианты ответа перепроверяют уже отправленные.

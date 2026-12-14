@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="{% static 'css/support.css' %}?v={{ site_deploy_version|default:'0'|urlencode }}">
   <script src="{% static 'js/offer_draft_autosave.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
   <script src="{% static 'js/cryptic_preview_check.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
+  <script src="{% static 'js/abyss_author.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
 {% endblock %}
 {% block content %}
 {% csrf_token %}
@@ -95,6 +96,7 @@
     <div class="support-action-row support-action-row--mt">
       <button type="button" class="new-btn" id="offer-edit-save">Сохранить</button>
       <button type="button" class="new-btn new-btn--ghost" id="offer-edit-send">Предложить опубликовать</button>
+      {% if abyss_enabled %}<button type="button" class="new-btn new-btn--ghost" id="offer-edit-abyss"><i class="ph ph-spiral" aria-hidden="true"></i> В Бездну</button>{% endif %}
       <a href="#" target="_blank" rel="noopener" class="new-btn new-btn--mini new-btn--ghost" id="offer-edit-preview">Решать Криптик</a>
       <button type="button" class="new-btn new-btn--ghost" data-offer-close>Закрыть</button>
     </div>
@@ -125,7 +127,7 @@
     detailTpl: "{% url 'ui_create_cryptic_detail' 0 %}".replace('/0/', '/{id}/'),
     sendTpl: "{% url 'ui_create_cryptic_send' 0 %}".replace('/0/', '/{id}/')
   };
-  var SEND_CONFIRM = 'Предложить Криптик редакторам? Пока он на проверке, редактировать нельзя.';
+  var SEND_QUESTION = 'Предложить Криптик редакторам? Пока он на проверке, редактировать нельзя.';
 
   function el(id) { return document.getElementById(id); }
   function fieldEl(key) { return el('offer-edit-' + key); }
@@ -152,9 +154,17 @@
   }
   function upsert(offer) {
     var i = offers.findIndex(function (o) { return o.id === offer.id; });
+    // Автосохранение отвечает без состояния в Бездне: оставляем прежнее.
+    if (i >= 0 && !('abyss' in offer)) offer.abyss = offers[i].abyss;
     if (i >= 0) offers[i] = offer; else offers.unshift(offer);
     renderList();
   }
+  var abyss = window.InterovesAbyssAuthor({
+    enabled: {{ abyss_enabled|yesno:"true,false" }},
+    urlTpl: "{% url 'ui_abyss_author_action' 'cryptic' 0 'publish' %}",
+    postJson: postJson,
+    onOffer: upsert
+  });
   function renderList() {
     listEl.innerHTML = '';
     if (!offers.length) {
@@ -172,14 +182,16 @@
         '<div class="support-ladder-item__num">' + escapeHtml(num) + '</div>' +
         '<div class="support-ladder-item__body">' +
           '<div class="support-ladder-item__title">' + escapeHtml(o.answer || 'Криптик') +
-            ' <span class="support-flag">' + escapeHtml(o.status_label) + '</span></div>' +
+            ' <span class="support-flag">' + escapeHtml(abyss.flag(o)) + '</span></div>' +
           '<div class="support-ladder-item__meta">' + escapeHtml(date) +
             (o.admin_note ? ' — <em>' + escapeHtml(o.admin_note) + '</em>' : '') + '</div>' +
+          abyss.hintHtml(o) +
           '<div class="support-ladder-item__preview">' + escapeHtml(clue) + '</div>' +
         '</div>' +
         '<div class="support-ladder-item__actions">' +
           (o.can_edit ? '<button type="button" class="new-btn new-btn--mini" data-edit="' + o.id + '">править</button>' : '') +
           (o.can_edit ? '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-send="' + o.id + '">Предложить опубликовать</button>' : '') +
+          abyss.actionsHtml(o) +
           '<a class="new-btn new-btn--mini new-btn--ghost" href="' + escapeHtml(o.play_url) + '" target="_blank" rel="noopener">Решать Криптик</a>' +
         '</div>';
       listEl.appendChild(item);
@@ -298,6 +310,11 @@
     FIELDS.forEach(function (key) { fieldEl(key).disabled = !canEdit; });
     el('offer-edit-save').disabled = !canEdit;
     el('offer-edit-send').disabled = !canEdit;
+    var abyssEditBtn = el('offer-edit-abyss');
+    if (abyssEditBtn) {
+      abyssEditBtn.disabled = !canEdit;
+      abyssEditBtn.hidden = !abyss.canPublishDraft(offer);
+    }
     el('offer-autosave-status').hidden = !canEdit;
     if (canEdit) autosave.open(offer.id, readEditorPayload());
     openLayer(modal);
@@ -312,20 +329,40 @@
 
   function sendById(id, fromModal) {
     if (!id || busy) return;
-    if (!window.confirm(SEND_CONFIRM)) return;
-    busy = true;
-    (fromModal ? autosave.flush() : Promise.resolve()).then(function () {
-      return postJson(endpoints.sendTpl.replace('{id}', String(id)), {});
-    }).then(function (data) {
-      autosave.discard(id);
-      upsert(data.offer);
-      if (editId === id) closeModal();
-    }).catch(function (e) {
-      if (fromModal) showError(e); else alert(e.message || String(e));
-    }).finally(function () { busy = false; });
+    abyss.confirmSend(SEND_QUESTION).then(function (body) {
+      if (!body || busy || (fromModal && editId !== id)) return;
+      busy = true;
+      (fromModal ? autosave.flush() : Promise.resolve()).then(function () {
+        return postJson(endpoints.sendTpl.replace('{id}', String(id)), body);
+      }).then(function (data) {
+        autosave.discard(id);
+        upsert(data.offer);
+        if (editId === id) closeModal();
+      }).catch(function (e) {
+        if (fromModal) showError(e); else alert(e.message || String(e));
+      }).finally(function () { busy = false; });
+    });
+  }
+
+  var abyssBtn = el('offer-edit-abyss');
+  if (abyssBtn) {
+    abyssBtn.addEventListener('click', function () {
+      if (!editId || busy) return;
+      var publishingId = editId;
+      busy = true;
+      autosave.flush().then(function () {
+        busy = false;
+        return abyss.publish(publishingId);
+      }).then(function (offer) {
+        if (!offer) return;
+        autosave.discard(publishingId);
+        closeModal();
+      }).catch(showError).finally(function () { busy = false; });
+    });
   }
 
   listEl.addEventListener('click', function (e) {
+    if (abyss.handleClick(e)) return;
     var editBtn = e.target.closest('[data-edit]');
     if (editBtn) {
       var id = parseInt(editBtn.getAttribute('data-edit'), 10);

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
@@ -12,6 +13,8 @@ from django.views.decorators.http import require_POST
 from games.abyss.catalog import SORT_BEST, SORT_NEW, catalog
 from games.abyss.service import abyss_public, abyss_visible_to
 from games.daily.fresh import request_actor
+
+logger = logging.getLogger('application')
 
 SORT_LABELS = ((SORT_BEST, 'Лучшие'), (SORT_NEW, 'Новые'))
 
@@ -27,6 +30,17 @@ def _query(kind, sort, show_solved, sunk=False) -> str:
     if show_solved:
         params['solved'] = '1'
     return '?' + urlencode(params) if params else '?'
+
+
+def _paywall_lead(days: int) -> str:
+    if not days:
+        return ''
+    from games.site.http.tags.filters import ru_plural
+
+    return (
+        'Задания за последние {} {} открыты всем, а глубже — участникам клуба. '
+        'Прямые ссылки на задания работают всегда, так что авторы ничего не теряют.'
+    ).format(days, ru_plural(days, 'день,дня,дней'))
 
 
 def abyss_page(request):
@@ -55,6 +69,7 @@ def abyss_page(request):
         'toggle_solved_url': _query(kind, sort, not show_solved, sunk),
         'toggle_sunk_url': _query(None, sort, show_solved, not sunk),
         'abyss_preview': not abyss_public(),
+        'abyss_paywall_lead': _paywall_lead(data['free_days']),
         'page_title': 'Бездна',
         'show_sections_nav': True,
     })
@@ -90,11 +105,16 @@ def send_choice(request):
 
 
 def apply_send_choice(request, kind_key: str, offer) -> None:
-    from games.abyss.service import set_fallback
+    from games.abyss.service import AbyssError, set_fallback
 
     choice = send_choice(request)
-    if choice is not None:
+    if choice is None:
+        return
+    try:
         set_fallback(kind_key, offer, choice)
+    except AbyssError:
+        # Отправка в ежедневные уже прошла: галочка не должна её отменять.
+        logger.exception('abyss fallback failed: %s:%s', kind_key, offer.pk)
 
 
 @login_required

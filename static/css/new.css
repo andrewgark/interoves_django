@@ -15475,6 +15475,14 @@ html.new-ui-dark {
 .abyss-stat--solved { color: var(--success, #2e9d5b); font-size: 1.1rem; }
 .abyss-stat--started { font-size: 1.05rem; }
 .abyss-row.is-solved .abyss-row__title { color: var(--muted); }
+/* «Глубина» (ABYSS_FREE_DAYS): черта и замки на старых заданиях для не-клуба. */
+.abyss-depth { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 1rem; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--muted) 6%, var(--surface)); }
+.abyss-depth__line { flex: 1; height: 1px; background: var(--border); }
+.abyss-depth__label { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.abyss-depth__label:hover { color: var(--accent); }
+.abyss-depth + .abyss-row { border-top: 1px solid var(--border); }
+.abyss-row.is-deep .abyss-row__title, .abyss-row.is-deep .abyss-row__type { color: var(--muted); }
+.abyss-stat--deep { font-size: 1.05rem; }
 .abyss-empty { margin: 1.25rem 0 1.5rem; color: var(--muted); }
 .abyss-create__title { margin: 0 0 0.35rem; font-size: 1.1rem; }
 .abyss-create__lead { margin: 0 0 0.75rem; color: var(--muted); line-height: 1.45; }

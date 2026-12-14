@@ -103,6 +103,14 @@ def _lock_entry(kind, offer) -> AbyssEntry | None:
     return AbyssEntry.objects.select_for_update().filter(kind=kind.key, offer_id=offer.pk).first()
 
 
+def _build_task(kind, offer) -> None:
+    """Криптику задание собирают при публикации; ошибка откатит всю публикацию."""
+    try:
+        kind.build_task(offer)
+    except kind.error as exc:
+        raise AbyssError(str(exc)) from exc
+
+
 def _check_playable(kind, offer) -> None:
     if not offer.task_group_id or not kind.play_url(offer):
         raise AbyssError('Это предложение нельзя решить по ссылке')
@@ -201,6 +209,8 @@ def set_fallback(kind_key: str, offer, enabled: bool) -> None:
     if entry is not None and entry.status in LIVE_STATUSES:
         return
     if enabled:
+        # Запись знает задание с самого начала: Криптику его собирают уже здесь.
+        _build_task(kind, offer)
         _save_entry(kind, offer, entry, status=AbyssEntry.STATUS_FALLBACK)
     elif entry is not None and entry.status == AbyssEntry.STATUS_FALLBACK:
         entry.delete()
@@ -219,6 +229,7 @@ def publish_offer(kind_key: str, offer, *, by=None, note: str = '') -> AbyssEntr
         raise AbyssError('Уже в Бездне')
     if offer.status != kind.model.STATUS_SENT:
         raise AbyssError('В Бездну можно выложить только отправленное предложение')
+    _build_task(kind, offer)
     _check_playable(kind, offer)
     entry = _lock_entry(kind, offer)
     consented = entry is not None and entry.status == AbyssEntry.STATUS_FALLBACK
@@ -247,11 +258,12 @@ def request_publication(kind_key: str, offer, user) -> AbyssEntry:
             'В Бездну можно выложить только черновик' if kind.publishable_statuses == ('draft',)
             else 'Это предложение уже нельзя выложить в Бездну'
         )
-    _check_playable(kind, offer)
     try:
         kind.prepare(offer)
     except kind.error as exc:
         raise AbyssError(str(exc)) from exc
+    _build_task(kind, offer)
+    _check_playable(kind, offer)
     _check_weekly_limit(kind, user)
     trusted = author_is_trusted(user)
     if not trusted:

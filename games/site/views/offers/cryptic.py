@@ -8,6 +8,8 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
+from games.abyss.service import abyss_visible_to, attach_states
+from games.abyss.views import apply_send_choice, offer_row
 from games.club.link import offer_profile_error
 from games.club.offers.cryptic import (
     CrypticOfferError,
@@ -33,11 +35,16 @@ _FIELDS = ('clue', 'answer', 'enumeration', 'markup', 'formula', 'comment')
 
 
 def _context(profile, *, ready, offers, error=None):
+    abyss_enabled = abyss_visible_to(profile.user)
+    offers_json = [offer.to_dict() for offer in offers]
+    if abyss_enabled:
+        attach_states('cryptic', offers_json)
     return {
+        'abyss_enabled': abyss_enabled,
         'page_title': 'Создать свой Криптик',
         'profile_ready': ready,
         'profile': profile,
-        'offers_json': [offer.to_dict() for offer in offers],
+        'offers_json': offers_json,
         'profile_error': error,
         'show_sections_nav': True,
         'back_url': section_hub_path(CRYPTIC_GAME_ID),
@@ -118,7 +125,8 @@ def offer_cryptic_send(request, offer_id):
         offer = send_offer(offer)
     except CrypticOfferError as exc:
         return _error(exc)
-    return JsonResponse({'ok': True, 'offer': serialize_offer(offer).to_dict()})
+    apply_send_choice(request, 'cryptic', offer)
+    return JsonResponse({'ok': True, 'offer': offer_row('cryptic', offer)})
 
 
 @login_required

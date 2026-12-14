@@ -1,4 +1,5 @@
 {% extends "site/base.html" %}
+{% load filters %}
 {% block title %}Бездна{% endblock %}
 {% block content %}
 {% if abyss_preview %}
@@ -39,8 +40,15 @@
 {% if rows %}
 <ol class="abyss-list">
   {% for row in rows %}
-  <li class="abyss-row{% if row.is_solved %} is-solved{% endif %}">
-    <a class="abyss-row__link" href="{{ row.play_url }}">
+  {% ifchanged row.is_deep %}{% if row.is_deep %}
+  <li class="abyss-depth">
+    <span class="abyss-depth__line" aria-hidden="true"></span>
+    <button type="button" class="abyss-depth__label" data-club-paywall-open="abyss"><i class="ph ph-lock-key" aria-hidden="true"></i> Глубже — для клуба</button>
+    <span class="abyss-depth__line" aria-hidden="true"></span>
+  </li>
+  {% endif %}{% endifchanged %}
+  <li class="abyss-row{% if row.is_solved %} is-solved{% endif %}{% if row.is_deep %} is-deep{% endif %}">
+    <a class="abyss-row__link" href="{{ row.play_url }}"{% if row.is_deep %} data-club-paywall-open="abyss"{% endif %}>
       <span class="abyss-row__type abyss-row__type--{{ row.kind }}"><i class="ph ph-{{ row.ph_icon }}" aria-hidden="true"></i>{{ row.kind_label }}</span>
       <span class="abyss-row__main">
         <span class="abyss-row__title">{% if row.title %}{{ row.title }}{% else %}{{ row.kind_label }} от {{ row.author|default:"игрока" }}{% endif %}</span>
@@ -52,7 +60,7 @@
       <span class="abyss-row__stats">
         {% if row.like_percent is not None %}<span class="abyss-stat" data-tooltip="Лайков: {{ row.likes }}, дизлайков: {{ row.dislikes }}"><i class="ph ph-thumbs-up" aria-hidden="true"></i>{{ row.like_percent }}%</span>{% elif row.votes %}<span class="abyss-stat" data-tooltip="Лайков: {{ row.likes }}, дизлайков: {{ row.dislikes }}"><i class="ph ph-thumbs-up" aria-hidden="true"></i>{{ row.likes }}</span>{% else %}<span class="abyss-stat abyss-stat--new">новое</span>{% endif %}
         {% if row.solve_percent is not None %}<span class="abyss-stat" data-tooltip="Решили {{ row.solves }} из {{ row.starts }} начавших"><i class="ph ph-users" aria-hidden="true"></i>{{ row.solve_percent }}%</span>{% elif row.solves %}<span class="abyss-stat" data-tooltip="Решили"><i class="ph ph-users" aria-hidden="true"></i>{{ row.solves }}</span>{% endif %}
-        {% if row.is_solved %}<span class="abyss-stat abyss-stat--solved"><i class="ph ph-check-circle" aria-hidden="true"></i><span class="new-visually-hidden">Решено</span></span>{% elif row.is_started %}<span class="abyss-stat abyss-stat--started" data-tooltip="Начато"><i class="ph ph-circle-half" aria-hidden="true"></i><span class="new-visually-hidden">Начато</span></span>{% endif %}
+        {% if row.is_deep %}<span class="abyss-stat abyss-stat--deep club-lock-badge" data-tooltip="Задания старше {{ free_days }} {{ free_days|ru_plural:'дня,дней,дней' }} открыты в клубе"><i class="ph ph-lock-key" aria-hidden="true"></i><span class="new-visually-hidden">Для клуба</span></span>{% elif row.is_solved %}<span class="abyss-stat abyss-stat--solved"><i class="ph ph-check-circle" aria-hidden="true"></i><span class="new-visually-hidden">Решено</span></span>{% elif row.is_started %}<span class="abyss-stat abyss-stat--started" data-tooltip="Начато"><i class="ph ph-circle-half" aria-hidden="true"></i><span class="new-visually-hidden">Начато</span></span>{% endif %}
       </span>
     </a>
   </li>
@@ -77,10 +85,12 @@
     <a class="new-btn new-btn--ghost" href="{% url 'ui_create_salad' %}"><i class="ph ph-bowl-food" aria-hidden="true"></i> Салатик</a>
     <a class="new-btn new-btn--ghost" href="{% url 'ui_create_alphabetty' %}"><i class="ph ph-text-aa" aria-hidden="true"></i> Алфавитку</a>
     <a class="new-btn new-btn--ghost" href="{% url 'ui_create_censorly' %}"><i class="ph ph-newspaper" aria-hidden="true"></i> Цензурку</a>
+    <a class="new-btn new-btn--ghost" href="{% url 'ui_create_cryptic' %}"><i class="ph ph-key" aria-hidden="true"></i> Криптик</a>
   </p>
 </section>
 
 {% include "site/partials/abyss_about_modal.html" %}
+{% if deep_count %}{% include "site/partials/club_paywall_modal.html" with paywall_source="abyss" paywall_title="Глубина Бездны — для клуба" paywall_lead=abyss_paywall_lead paywall_benefits_title="Что ещё доступно участникам клуба:" %}{% endif %}
 <script>
 (function () {
   var analytics = window.interovesAnalytics;

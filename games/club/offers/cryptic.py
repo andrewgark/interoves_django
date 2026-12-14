@@ -248,14 +248,7 @@ def accept_offer(offer: CrypticOffer, *, reviewer: User | None = None) -> Crypti
     profile = getattr(offer.user, 'profile', None)
     console = console_for(CRYPTIC_GAME_ID)
     try:
-        item = console.create(at_number=10 ** 6, fields={
-            'clue': offer.clue,
-            'answer': offer.answer,
-            'enumeration': offer.enumeration,
-            'markup': offer.markup,
-            'formula': offer.formula,
-            AUTHOR_FIELD: profile_display_name(profile) if profile is not None else offer.user.username,
-        })
+        item = console.create(at_number=10 ** 6, fields=_day_fields(offer))
     except SimpleDailyError as exc:
         raise CrypticOfferError(str(exc)) from exc
     if profile is not None:
@@ -270,6 +263,39 @@ def accept_offer(offer: CrypticOffer, *, reviewer: User | None = None) -> Crypti
     offer.reviewed_by = reviewer
     offer.save(update_fields=['accepted_link', 'status', 'accepted_at', 'reviewed_by', 'updated_at'])
     return offer
+
+
+def prepare_for_publication(offer: CrypticOffer) -> None:
+    """Перед Бездной: тот же черновик, что можно отправить в ежедневные."""
+    check_offer(offer)
+
+
+def _day_fields(offer: CrypticOffer) -> dict[str, str]:
+    """Поля дня в консоли раздела: так криптик выглядит, как в ежедневных."""
+    profile = getattr(offer.user, 'profile', None)
+    return {
+        'clue': offer.clue,
+        'answer': offer.answer,
+        'enumeration': offer.enumeration,
+        'markup': offer.markup,
+        'formula': offer.formula,
+        AUTHOR_FIELD: profile_display_name(profile) if profile is not None else offer.user.username,
+    }
+
+
+def build_abyss_task(offer: CrypticOffer) -> None:
+    """Задание для Бездны: у черновика его нет; после правок обновляется то же."""
+    from games.console.games.simple_daily_sections import console_for
+
+    try:
+        task_group = console_for(CRYPTIC_GAME_ID).standalone_task_group(
+            _day_fields(offer), label='cryptic:abyss:{}'.format(offer.pk), task_group=offer.task_group,
+        )
+    except SimpleDailyError as exc:
+        raise CrypticOfferError(str(exc)) from exc
+    if offer.task_group_id != task_group.pk:
+        offer.task_group = task_group
+        offer.save(update_fields=['task_group', 'updated_at'])
 
 
 @notifies_author('offer.returned', 'cryptic')

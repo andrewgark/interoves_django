@@ -12,6 +12,9 @@
 отправленное или «не выбранное» (``publishable_statuses``), снятое и скрытое
 становится «не выбранным» (``return_status``). Задание — партия по статье;
 её может предложить и другой игрок, но в Бездне одна статья лежит один раз.
+
+У черновика Криптика нет задания: его собирает ``build_abyss_task`` модуля
+предложений при каждой публикации (``builds_task``).
 """
 
 from __future__ import annotations
@@ -47,6 +50,8 @@ class AbyssKind:
     return_status: str = 'draft'
     # select_related для каталога: что нужно title и play_url.
     related: tuple[str, ...] = ()
+    # Задание создаётся при публикации (build_abyss_task модуля предложений).
+    builds_task: bool = False
 
     @property
     def model(self):
@@ -58,6 +63,10 @@ class AbyssKind:
     def prepare(self, offer) -> None:
         """Проверка черновика перед публикацией; ошибка — kind.error с готовым текстом."""
         self._offers('prepare_for_publication')(offer)
+
+    def build_task(self, offer) -> None:
+        if self.builds_task:
+            self._offers('build_abyss_task')(offer)
 
     @property
     def error(self):
@@ -140,6 +149,21 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             publishable_statuses=('sent', 'rejected'),
             return_status='rejected',
             related=('party',),
+        ),
+        AbyssKind(
+            key='cryptic',
+            label='Криптик',
+            plural='Криптики',
+            ph_icon='key',
+            game_id='cryptic',
+            model_path='games.puzzles.cryptic.models.CrypticOffer',
+            title=lambda offer: _clip(offer.clue),  # подсказка — само задание, не ответ
+            play_url=lambda offer: offer.play_url(),
+            offers_module='games.club.offers.cryptic',
+            error_name='CrypticOfferError',
+            task_type='cryptic',
+            author_page='ui_create_cryptic',
+            builds_task=True,
         ),
     )
 }

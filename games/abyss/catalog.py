@@ -14,6 +14,11 @@
 оптимистичная оценка доли лайков (верхняя граница Уилсона) ниже
 ``SINK_BELOW``: его нет в списках, на главной и в «Следующем», но ссылка
 работает. Каталог показывает их по ссылке «утонувшие».
+
+«Глубина»: при ``ABYSS_FREE_DAYS`` задания старше стольких дней в каталоге
+открыты только клубу. Остальным они видны под чертой «Глубже — для клуба»
+с замком, не попадают на главную и в «Следующее». Прямая ссылка работает
+всегда, свои задания автор видит всегда.
 """
 
 from __future__ import annotations
@@ -21,11 +26,12 @@ from __future__ import annotations
 import dataclasses
 import math
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Count
+from django.utils import timezone
 
 from games.abyss.kinds import ABYSS_KINDS, author_name, get_kind
 from games.abyss.models import AbyssEntry
@@ -65,6 +71,7 @@ class AbyssRow:
     is_started: bool = False
     score: float = 0.0
     task_group_id: int = 0
+    is_deep: bool = False  # в «глубине», а посетитель не в клубе
 
     @property
     def votes(self) -> int:
@@ -296,13 +303,38 @@ def _actor_progress(task_group_ids, *, user=None, anon_key=None) -> tuple[set[in
     return finished, started
 
 
+def free_days() -> int:
+    return max(0, int(getattr(settings, 'ABYSS_FREE_DAYS', 0) or 0))
+
+
+def _deep_ids(rows, user) -> set[int]:
+    """Записи в «глубине» для этого посетителя: старше ``free_days`` и не его, если он не в клубе."""
+    days = free_days()
+    if not days:
+        return set()
+    since = timezone.now() - timedelta(days=days)
+    user_id = getattr(user, 'pk', None)
+    deep = {
+        row.entry_id for row in rows
+        if row.published_at is not None and row.published_at < since and row.author_id != user_id
+    }
+    if deep:
+        from games.club.access.archive import has_club_access
+
+        if has_club_access(user):
+            return set()
+    return deep
+
+
 def rows_for(*, user=None, anon_key=None) -> list[AbyssRow]:
     """Общие строки с прогрессом этого посетителя (копии: кеш не трогаем)."""
     rows = shared_rows()
     finished, started = _actor_progress([row.task_group_id for row in rows], user=user, anon_key=anon_key)
+    deep = _deep_ids(rows, user)
     return [
         dataclasses.replace(
             row, is_solved=row.task_group_id in finished, is_started=row.task_group_id in started,
+            is_deep=row.entry_id in deep,
         )
         for row in rows
     ]
@@ -342,8 +374,14 @@ def catalog(*, kind: str | None = None, sort: str = SORT_BEST, hide_solved: bool
     if hide_solved:
         solved_hidden = sum(1 for row in rows if row.is_solved)
         rows = [row for row in rows if not row.is_solved]
+    # Глубина — под чертой, в том же порядке.
+    deep_count = sum(1 for row in rows if row.is_deep)
+    if deep_count:
+        rows = [row for row in rows if not row.is_deep] + [row for row in rows if row.is_deep]
     return {
         'rows': rows,
+        'deep_count': deep_count,
+        'free_days': free_days(),
         'chips': kind_chips(everything, kind),
         'kind': kind,
         'sort': sort,
@@ -359,7 +397,8 @@ def _open_for(rows, user):
     user_id = getattr(user, 'pk', None)
     return [
         row for row in rows
-        if not row.is_solved and not row.is_sunk and (user_id is None or row.author_id != user_id)
+        if not row.is_solved and not row.is_sunk and not row.is_deep
+        and (user_id is None or row.author_id != user_id)
     ]
 
 

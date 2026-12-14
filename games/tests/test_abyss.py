@@ -262,12 +262,10 @@ class AuthorPublishTests(AbyssTestBase):
 
 
 class TelegramTests(AbyssTestBase):
-    def test_offer_keyboard_has_the_abyss_only_for_kinds_it_takes(self):
-        ladder_rows = offer_keyboard('ladder', 7)['inline_keyboard']
-        self.assertEqual(ladder_rows[1][0]['callback_data'], 'offer:ladder.abyss:7')
-        self.assertEqual(len(offer_keyboard('cryptic', 7)['inline_keyboard']), 1)
-        censorly_rows = offer_keyboard('censorly', 7)['inline_keyboard']
-        self.assertEqual(censorly_rows[1][0]['callback_data'], 'offer:censorly.abyss:7')
+    def test_offer_keyboard_has_the_abyss_for_every_offer_kind(self):
+        for kind in ('ladder', 'salad', 'alphabetty', 'censorly', 'cryptic'):
+            rows = offer_keyboard(kind, 7)['inline_keyboard']
+            self.assertEqual(rows[1][0]['callback_data'], 'offer:{}.abyss:7'.format(kind))
 
     @patch(API + '.edit_message_reply_markup')
     @patch(API + '.answer_callback_query')
@@ -951,3 +949,169 @@ class CensorlyTests(AbyssTestBase):
             html = page.get(party.play_url())
         self.assertContains(html, 'data-abyss-plaque')
         self.assertEqual(html.context['back_url'], '/abyss/')
+
+
+class CrypticTests(AbyssTestBase):
+    def setUp(self):
+        from games.tests.test_advent import _cryptic_game
+
+        _cryptic_game(start='2020-12-04T00:00:00+03:00')
+
+    def _offer(self, **fields):
+        from games.models import CrypticOffer
+        from games.sections.placement_share import allocate_share_hash
+        from games.tests.test_cryptic_offers import FIELDS
+
+        values = {key: FIELDS[key] for key in ('clue', 'answer', 'enumeration', 'markup', 'formula')}
+        return CrypticOffer.objects.create(
+            user=self.author, share_hash=allocate_share_hash(), **{**values, **fields},
+        )
+
+    def test_publishing_builds_a_task_that_plays_and_records(self):
+        from games.models import Attempt, CrypticOffer, GameTaskGroup
+        from games.tests.test_cryptic_offers import CLUE
+
+        offer = self._offer()
+        entry = request_publication('cryptic', offer, self.author)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, CrypticOffer.STATUS_ABYSS)
+        self.assertIsNotNone(offer.task_group_id)
+        self.assertEqual(entry.task_group_id, offer.task_group_id)
+        # Задание без места в расписании.
+        self.assertFalse(GameTaskGroup.objects.filter(task_group_id=offer.task_group_id).exists())
+        moderate(entry.pk, approve=True)
+
+        row = catalog()['rows'][0]
+        self.assertEqual((row.kind, row.title), ('cryptic', CLUE))
+        self.assertEqual(row.play_url, offer.play_url())
+
+        page = Client()
+        page.force_login(self.player)
+        with override_settings(ABYSS_PUBLIC=True):
+            html = page.get(offer.play_url())
+            self.assertContains(html, CLUE)
+            self.assertContains(html, 'data-abyss-plaque')
+            self.assertNotContains(html, 'клоп')
+            self.assertEqual(html.context['back_url'], '/abyss/')
+            task = Task.objects.get(task_group_id=offer.task_group_id)
+            page.post('/send_attempt/{}/'.format(task.pk), {'text': 'блоха', 'game_id': 'cryptic'})
+            page.post('/send_attempt/{}/'.format(task.pk), {'text': 'клоп', 'game_id': 'cryptic'})
+        self.assertEqual(Attempt.manager.filter(task=task, user=self.player).count(), 2)
+        self.assertTrue(Attempt.manager.filter(task=task, user=self.player, status='Ok').exists())
+
+    def test_a_withdrawn_draft_is_edited_and_the_same_task_updated(self):
+        from games.models import CrypticOffer
+
+        offer = self._offer()
+        request_publication('cryptic', offer, self.author)
+        offer.refresh_from_db()
+        task_group_id = offer.task_group_id
+        withdraw('cryptic', offer, self.author)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, CrypticOffer.STATUS_DRAFT)
+        # Снятый снова открывается лёгкой страницей черновика.
+        self.assertTemplateUsed(self.client.get(offer.play_url()), 'site/cryptic_offer_play.html')
+
+        CrypticOffer.objects.filter(pk=offer.pk).update(
+            clue='Разбитый полк — кровопийца в кровати', markup='*Разбитый* (полк) — | {кровопийца в кровати}',
+        )
+        offer.refresh_from_db()
+        request_publication('cryptic', offer, self.author)
+        offer.refresh_from_db()
+        self.assertEqual(offer.task_group_id, task_group_id)
+        self.assertEqual(Task.objects.filter(task_group_id=task_group_id).count(), 1)
+        self.assertEqual(
+            Task.objects.get(task_group_id=task_group_id).tags['cryptic_clue'], 'Разбитый полк — кровопийца в кровати',
+        )
+
+    def test_a_draft_without_a_breakdown_stays_out(self):
+        from games.models import TaskGroup
+
+        before = TaskGroup.objects.count()
+        with self.assertRaisesMessage(AbyssError, 'разбор'):
+            request_publication('cryptic', self._offer(markup='', formula=''), self.author)
+        self.assertEqual(TaskGroup.objects.count(), before)
+
+    def test_sent_with_consent_moderator_publishes(self):
+        from games.models import CrypticOffer
+
+        offer = self._offer()
+        CrypticOffer.objects.filter(pk=offer.pk).update(status=CrypticOffer.STATUS_SENT)
+        offer.refresh_from_db()
+        set_fallback('cryptic', offer, True)
+        entry = publish_offer('cryptic', offer)
+        self.assertEqual(entry.status, AbyssEntry.STATUS_PUBLISHED)
+        offer.refresh_from_db()
+        self.assertTrue(Task.objects.filter(task_group_id=offer.task_group_id).exists())
+        self.assertEqual(offer_keyboard('cryptic', offer.pk)['inline_keyboard'][1][0]['callback_data'],
+                         'offer:cryptic.abyss:{}'.format(offer.pk))
+
+    @override_settings(ABYSS_PUBLIC=True)
+    def test_author_page_sends_with_consent(self):
+        offer = self._offer()
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get('/create_cryptic/'), 'id="offer-edit-abyss"')
+        with patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True):
+            response = self.client.post(
+                '/create_cryptic/{}/send/'.format(offer.pk), data=json.dumps({'abyss_fallback': True}),
+                content_type='application/json',
+            )
+        self.assertEqual(response.json()['offer']['abyss']['status'], AbyssEntry.STATUS_FALLBACK)
+        offer.refresh_from_db()
+        self.assertTrue(Task.objects.filter(task_group_id=offer.task_group_id).exists())
+
+
+class DepthTests(AbyssTestBase):
+    """«Глубина»: старые задания в каталоге только для клуба, ссылка работает всегда."""
+
+    def _old_and_new(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        old = self._published(intro='Старая')
+        AbyssEntry.objects.filter(kind='ladder', offer_id=old.pk).update(
+            published_at=timezone.now() - timedelta(days=40),
+        )
+        new = self._published(intro='Свежая')
+        return old, new
+
+    def test_free_at_launch(self):
+        self._old_and_new()
+        data = catalog(user=self.player)
+        self.assertEqual(data['deep_count'], 0)
+        self.assertFalse(any(row.is_deep for row in data['rows']))
+
+    @override_settings(ABYSS_FREE_DAYS=30, ABYSS_PUBLIC=True)
+    def test_old_ones_sink_below_the_line_for_non_members(self):
+        old, new = self._old_and_new()
+        data = catalog(sort=SORT_BEST, user=self.player)
+        self.assertEqual([row.title for row in data['rows']], ['Свежая', 'Старая'])
+        self.assertEqual([row.is_deep for row in data['rows']], [False, True])
+        self.assertEqual([row.title for row in hub_teaser(user=self.player)], ['Свежая'])
+
+        client = Client()
+        client.force_login(self.player)
+        page = client.get('/abyss/')
+        self.assertContains(page, 'Глубже — для клуба')
+        self.assertContains(page, 'data-club-paywall="abyss"')
+        self.assertContains(page, 'старше 30 дней')
+        # Прямая ссылка работает.
+        self.assertEqual(client.get('/ladder/{}/'.format(old.share_hash)).status_code, 200)
+
+        # Автор свои видит всегда.
+        self.assertFalse(any(row.is_deep for row in catalog(user=self.author)['rows']))
+
+    @override_settings(ABYSS_FREE_DAYS=30)
+    def test_members_see_everything(self):
+        from django.utils import timezone
+
+        from games.models import ClubEntitlement
+
+        self._old_and_new()
+        ClubEntitlement.objects.create(
+            user=self.player, kind=ClubEntitlement.KIND_MANUAL, starts_at=timezone.now(),
+        )
+        data = catalog(user=self.player)
+        self.assertEqual(data['deep_count'], 0)
+        self.assertEqual(len(data['rows']), 2)

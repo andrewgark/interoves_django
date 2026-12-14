@@ -45,10 +45,10 @@ def _offer_share_path(task, game=None) -> str:
     """Public /<game>/<hash>/ for a custom offer or a schedule slot."""
     if task is None or not getattr(task, 'task_group_id', None):
         return ''
-    from games.models import AlphabettyOffer, GameTaskGroup, LadderOffer, WordSaladOffer
+    from games.models import AlphabettyOffer, CrypticOffer, GameTaskGroup, LadderOffer, WordSaladOffer
     from games.sections.paths import section_play_path
 
-    for model in (WordSaladOffer, LadderOffer, AlphabettyOffer):
+    for model in (WordSaladOffer, LadderOffer, AlphabettyOffer, CrypticOffer):
         offer = (
             model.objects.filter(task_group_id=task.task_group_id)
             .exclude(share_hash='')

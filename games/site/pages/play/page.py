@@ -246,13 +246,17 @@ def task_group_page(
         id=game_id,
     )
     from games.sections.paths import section_play_path
+    cryptic_offer = None
     if game_id == 'cryptic' and ladder_tutorial_task is None:
-        # A player's cryptic before an editor takes it: its own light page.
+        # A player's cryptic before an editor takes it: its own light page;
+        # one in the Abyss has its own task and plays as a day.
         from games.site.views.offers.cryptic import draft_offer_for_segment, draft_offer_page
 
         draft_cryptic = draft_offer_for_segment(str(task_group_number))
         if draft_cryptic is not None:
-            return draft_offer_page(request, draft_cryptic)
+            if draft_cryptic.status != draft_cryptic.STATUS_ABYSS or not draft_cryptic.task_group_id:
+                return draft_offer_page(request, draft_cryptic)
+            cryptic_offer = draft_cryptic
     project_redirect = _root_project_game_redirect(
         request, game, '{}/'.format(task_group_number),
     )
@@ -318,7 +322,7 @@ def task_group_page(
         )
         share_placement = None
         segment = str(task_group_number)
-        if ladder_tutorial_task is not None:
+        if ladder_tutorial_task is not None or cryptic_offer is not None:
             pass
         elif game_id == LADDER_GAME_ID and is_share_hash_segment(segment):
             from games.club.offers.ladder import can_access_offer_hash, get_offer_by_share_hash
@@ -360,7 +364,7 @@ def task_group_page(
             raise Http404()
         if (
             ladder_offer is None and salad_offer is None and share_placement is None
-            and ladder_tutorial_task is None
+            and ladder_tutorial_task is None and cryptic_offer is None
         ):
             from games.club.access.archive import reject_if_club_archive_blocked
 
@@ -380,7 +384,7 @@ def task_group_page(
                 raise Http404()
 
     mode = game.get_current_mode(Attempt(time=timezone.now()))
-    draft_offer = ladder_offer or salad_offer
+    draft_offer = ladder_offer or salad_offer or cryptic_offer
     if ladder_tutorial_task is not None:
         from types import SimpleNamespace
         reset_ladder_tutorial_progress(
@@ -412,6 +416,16 @@ def task_group_page(
                 name=(ladder_offer.author or 'Лесенка').strip() or 'Лесенка',
                 task_group=ladder_offer.task_group,
             )
+    elif cryptic_offer is not None:
+        from types import SimpleNamespace
+
+        from games.abyss.kinds import author_name
+        placement = SimpleNamespace(
+            pk=None,
+            number=cryptic_offer.share_hash,
+            name=author_name(cryptic_offer) or 'Криптик',
+            task_group=cryptic_offer.task_group,
+        )
     elif salad_offer is not None:
         from types import SimpleNamespace
         if salad_offer.accepted_link_id:
@@ -460,7 +474,7 @@ def task_group_page(
     task_group = placement.task_group
     if ladder_tutorial_task is not None or (game.id == LADDER_GAME_ID and ladder_offer is not None) or (
         game.id == WORD_SALAD_GAME_ID and salad_offer is not None
-    ):
+    ) or cryptic_offer is not None:
         prev_tg, next_tg = None, None
     elif is_scheduled_game(game.id):
         published_nav = list(visible_links(_game_task_group_links(game), game))
@@ -680,8 +694,8 @@ def task_group_page(
         from games.abyss.play import play_context as abyss_play_context
         abyss_play = abyss_play_context(
             request,
-            'ladder' if ladder_offer is not None else 'salad',
-            ladder_offer or salad_offer,
+            'ladder' if ladder_offer is not None else 'salad' if salad_offer is not None else 'cryptic',
+            draft_offer,
             anon_key=anon_key,
         )
     if abyss_play is not None and not abyss_play['is_author']:

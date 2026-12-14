@@ -766,12 +766,13 @@ def _offer_keyboard(kind: str, offer) -> dict:
 
 
 def _offer_puzzle_lines(task_group_id, task_type: str) -> list[str]:
-    from games.ops.telegram.channels.puzzle_text import PUZZLE_LINES, first_task
+    from games.ops.telegram.channels.puzzle_text import PUZZLE_LINES, first_task, single_answer_lines
 
     task = first_task(task_group_id, task_type) if task_group_id else None
     if task is None:
         return ['⚠️ Задание не найдено.']
-    lines, _ready = PUZZLE_LINES[task_type](task)
+    # Криптик в Бездне — обычное задание с одним ответом.
+    lines, _ready = PUZZLE_LINES.get(task_type, single_answer_lines)(task)
     return lines
 
 

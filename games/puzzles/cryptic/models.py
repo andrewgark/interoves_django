@@ -4,6 +4,9 @@
 можно по ссылке ``/cryptic/<share_hash>/`` (проверка без записи попыток).
 Принятый криптик встаёт в конец расписания как обычный день, и ссылка
 продолжает работать: день получает тот же ``share_hash``.
+
+Выложенный в Бездну (games.abyss) получает своё задание (``task_group``) без
+места в расписании: по той же ссылке его решают как день, с записью решений.
 """
 
 from django.conf import settings
@@ -14,10 +17,12 @@ class CrypticOffer(models.Model):
     STATUS_DRAFT = 'draft'
     STATUS_SENT = 'sent'
     STATUS_ACCEPTED = 'accepted'
+    STATUS_ABYSS = 'abyss'
     STATUS_VARIANTS = (
         (STATUS_DRAFT, 'Черновик'),
         (STATUS_SENT, 'На проверке'),
         (STATUS_ACCEPTED, 'Принят'),
+        (STATUS_ABYSS, 'В Бездне'),
     )
 
     user = models.ForeignKey(
@@ -34,6 +39,11 @@ class CrypticOffer(models.Model):
     admin_note = models.TextField(blank=True, default='', verbose_name='заметка редактора при возврате')
     accepted_link = models.ForeignKey(
         'games.GameTaskGroup', related_name='accepted_cryptic_offers',
+        blank=True, null=True, on_delete=models.SET_NULL,
+    )
+    # Задание для Бездны: создаётся при первой публикации, при следующих обновляется.
+    task_group = models.ForeignKey(
+        'games.TaskGroup', related_name='abyss_cryptic_offers',
         blank=True, null=True, on_delete=models.SET_NULL,
     )
     # Кто из редакторов принял или вернул на доработку последним.

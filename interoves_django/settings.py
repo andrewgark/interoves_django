@@ -1041,6 +1041,9 @@ CLUB_ARCHIVE_GATING_ENABLED = _env_flag_default('CLUB_ARCHIVE_GATING_ENABLED', F
 ABYSS_PUBLIC = _env_flag_default('ABYSS_PUBLIC', False)
 # Общие строки каталога Бездны (рейтинг, решившие) кешируются на столько секунд.
 ABYSS_CATALOG_CACHE_SECONDS = _env_float('ABYSS_CATALOG_CACHE_SECONDS', 120)
+# «Глубина» Бездны: задания старше стольких дней в каталоге только для клуба
+# (прямая ссылка работает всегда). 0 — всё бесплатно, как на запуске.
+ABYSS_FREE_DAYS = int(_env_float('ABYSS_FREE_DAYS', 0))
 # RUB Club billing via YooKassa (separate from Tribute EUR). Default off.
 CLUB_YOOKASSA_ENABLED = _env_flag_default('CLUB_YOOKASSA_ENABLED', False)
 # Automatic monthly renewals. Keep false in production until YooKassa enables autopayments.

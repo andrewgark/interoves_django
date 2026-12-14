@@ -529,7 +529,13 @@ class GameTaskGroup(models.Model):
         from games.daily.catalog.ladder import LADDER_GAME_ID
         from games.daily.ladder.tutorial.ladder import is_ladder_tutorial_task_group
         from games.daily.page.section import WORD_SALAD_GAME_ID
-        from games.models import Game, LadderOffer, WordSaladOffer
+        from games.models import CrypticOffer, Game, LadderOffer, WordSaladOffer
+
+        # Криптик в Бездне (games.abyss): задание без места в расписании.
+        if (not game_id or str(game_id) == 'cryptic') and CrypticOffer.objects.filter(
+            task_group_id=task.task_group_id,
+        ).exists():
+            return Game.objects.filter(pk='cryptic').first()
 
         is_ladder_draft = (
             is_ladder_tutorial_task_group(task.task_group)
