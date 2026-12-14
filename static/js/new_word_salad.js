@@ -955,7 +955,6 @@
       var nearsEl = root.querySelector('[data-word-salad-nears]');
       var nearsListEl = root.querySelector('[data-word-salad-nears-list]');
       var nearTooltip = (nearsEl && nearsEl.getAttribute('data-near-tooltip')) || '';
-      var extrasKey = extrasStorageKey(root);
       var latestKey = latestStorageKey(root);
       var extraWords = [];
       var latestExtra = '';
@@ -994,6 +993,15 @@
       if (!isFinite(taskHintPenalty) || taskHintPenalty < 0) taskHintPenalty = 0;
       var isPreview = !!root.closest('.support-preview-readonly');
       var storageKey = isPreview ? previewStorageKey(root) : '';
+      // Live play shows the server's finds only. Every extra is an attempt on
+      // the server, so a copy in the browser could add nothing but finds that
+      // a reset elsewhere (another device, a teammate, support) had removed,
+      // and it sent them back. The read-only preview has no server: it keeps
+      // its finds here.
+      var extrasKey = isPreview ? extrasStorageKey(root) : '';
+      if (!isPreview) {
+        try { localStorage.removeItem(extrasStorageKey(root)); } catch (error) {}
+      }
       var instantVerdict = !isPreview && !!form && root.getAttribute('data-instant-verdict') === '1' &&
         !!saladQueue() && !!global.InterovesClientEventId;
 
@@ -1441,51 +1449,6 @@
         renderRareWords();
         renderExtraWords();
         saveExtraWords();
-      }
-
-      function applySyncedFinds(data) {
-        if (!data || data.status !== 'ok') return;
-        flushAnalyticsEvents(data);
-        if (data.update_task_html_new && typeof window.applyNewUiTaskHtml === 'function') {
-          window.applyNewUiTaskHtml(data.update_task_html_new);
-          return;
-        }
-        if (Array.isArray(data.word_salad_rares)) {
-          rareWords = mergeFoundWords(rareWords, data.word_salad_rares);
-        }
-        if (Array.isArray(data.word_salad_extras)) {
-          extraWords = mergeFoundWords(extraWords, data.word_salad_extras);
-          saveExtraWords();
-        }
-        if (latestKind === 'extra' && isConfiguredRare(latestWord)) {
-          latestKind = 'rare';
-          saveLatestFound();
-        }
-        renderRareWords();
-        renderExtraWords();
-        applyLatestHighlight(false);
-      }
-
-      function syncStoredFinds() {
-        if (isPreview || !form || !extraWords.length) return;
-        var body = new FormData(form);
-        if (global.InterovesPageCsrf) global.InterovesPageCsrf.stampFormData(body);
-        stampOfferShare(body, form);
-        body.set('action', 'sync_finds');
-        body.set('words', JSON.stringify(extraWords));
-        fetch(formSubmitUrl(form), {
-          method: 'POST',
-          headers: {
-            'X-Requested-With': 'XMLHttpRequest',
-            // The session is shared by tabs. Keep this submission bound to
-            // the mode in which the page (and its gameplay context) loaded.
-            'X-Interoves-Play-Mode': global.InterovesPlayMode || ''
-          },
-          body: body,
-          credentials: 'same-origin'
-        }).then(function (response) {
-          return response.json();
-        }).then(applySyncedFinds).catch(function () {});
       }
 
       function renderSideBand(bandEl, listEl, words, className, tooltip) {
@@ -2194,7 +2157,6 @@
       restoreExtraWords();
       restoreQueuedSolves();
       restorePendingSelection();
-      syncStoredFinds();
       restoreLatestFound();
       if (window.ResizeObserver && gridEl) {
         var resizeObserver = new ResizeObserver(renderGridOverlays);

@@ -658,9 +658,8 @@ def reset_salad_progress(
         task_group_id=task.task_group_id,
         actor_keys={actor_key},
     )
-    # attempt_revision is task-wide. The reset button clears the browser cache
-    # explicitly, so an actor-scoped reset must not invalidate other actors'
-    # still-valid attempts.
+    # attempt_revision is task-wide: an actor-scoped reset must not
+    # invalidate other actors' still-valid attempts.
     return n
 
 
@@ -705,9 +704,9 @@ def reset_all_salad_progress(
         task_group_id=task.task_group_id,
         actor_keys=actor_keys,
     )
-    # The new UI also keeps dictionary finds in localStorage. Rotate the
-    # task's attempt revision so an old browser-side cache cannot be sent back
-    # through sync_finds after this reset.
+    # Rotate the attempt revision: it fences salad recheck jobs and the
+    # dictionary scan. Players' pages no longer keep their finds in the
+    # browser, so nothing comes back after this reset.
     Task.objects.filter(pk=task.pk).update(attempt_revision=uuid.uuid4())
     return {
         'attempts': n_attempts,
