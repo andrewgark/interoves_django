@@ -227,6 +227,10 @@ def request_publication(kind_key: str, offer, user) -> AbyssEntry:
     kind = _kind(kind_key)
     offer = _lock(kind, offer)
     _check_author(offer, user)
+    # Только черновик: отправленное ждёт решения по ежедневным, а принятое
+    # (даже возвращённое на доработку) — будущий или вышедший выпуск.
+    if offer.status != kind.model.STATUS_DRAFT or offer.accepted_link_id:
+        raise AbyssError('В Бездну можно выложить только черновик')
     _check_playable(kind, offer)
     try:
         kind.prepare(offer)
@@ -331,10 +335,14 @@ def complaint_entry(task_group_id) -> AbyssEntry | None:
 
 
 def complaint_reporters(entry) -> int:
-    """Сколько разных игроков, команд или анонимов пожаловались."""
+    """Сколько разных игроков или команд пожаловались; все анонимы вместе — за одного.
+
+    Аноним меняет ключ, просто очистив cookies: иначе три жалобы с одного
+    браузера убирали бы чужое задание из списков.
+    """
     seen = set()
-    for user_id, team_id, anon_key in _complaints(entry).values_list('user_id', 'team_id', 'anon_key'):
-        seen.add(('user', user_id) if user_id else ('team', team_id) if team_id else ('anon', anon_key))
+    for user_id, team_id in _complaints(entry).values_list('user_id', 'team_id'):
+        seen.add(('user', user_id) if user_id else ('team', team_id) if team_id else ('anon',))
     return len(seen)
 
 
@@ -405,5 +413,10 @@ def attach_states(kind_key: str, rows: list[dict]) -> list[dict]:
     ids = [row['id'] for row in rows if isinstance(row.get('id'), int)]
     states = author_states(kind_key, ids)
     for row in rows:
-        row['abyss'] = states.get(row['id']) if isinstance(row.get('id'), int) else None
+        state = states.get(row['id']) if isinstance(row.get('id'), int) else None
+        # Согласие важно, только пока предложение ждёт решения: у принятого,
+        # отклонённого или возвращённого на доработку подсказка обманывала бы.
+        if state is not None and state['status'] == AbyssEntry.STATUS_FALLBACK and row.get('status') != 'sent':
+            state = None
+        row['abyss'] = state
     return rows

@@ -100,8 +100,9 @@
       return enabled && o && o.abyss ? o.abyss : null;
     }
     function canPublishDraft(o) {
+      // Принятое в ежедневные (даже возвращённое на доработку) — выпуск, не Бездна.
       return enabled && o && o.can_edit && typeof o.id === 'number' &&
-        o.kind !== 'idea' && !!o.play_url;
+        o.kind !== 'idea' && !!o.play_url && !o.production_number;
     }
     function run(id, action) {
       if (busy) return Promise.resolve(null);

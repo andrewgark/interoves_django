@@ -24,6 +24,11 @@ var off = helper(false, []);
 
 var draft = { id: 7, status: 'draft', status_label: 'Черновик', can_edit: true, play_url: '/ladder/abc/' };
 var idea = { id: 8, status: 'draft', status_label: 'Черновик', can_edit: true, kind: 'idea', play_url: '' };
+// Принятое в ежедневные и возвращённое на доработку: правится, но в Бездну нельзя.
+var acceptedDraft = { id: 10, status: 'draft', status_label: 'На доработке', can_edit: true, play_url: '/ladder/z/', production_number: 120 };
+assert.strictEqual(on.canPublishDraft(acceptedDraft), false);
+assert.strictEqual(on.canPublishDraft(draft), true);
+assert.strictEqual(off.canPublishDraft(draft), false);
 var slot = { id: 'slot-3', status_label: 'Вышла', can_edit: false, kind: 'slot', play_url: '/ladder/x/' };
 
 // Черновик можно выложить самому; идею и вышедший слот — нельзя.

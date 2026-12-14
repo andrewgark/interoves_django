@@ -231,6 +231,28 @@ class AuthorPublishTests(AbyssTestBase):
         with self.assertRaisesMessage(AbyssError, 'Дождитесь'):
             request_publication('ladder', self._draft(intro='3'), self.author)
 
+    def test_only_a_draft_can_be_put_in(self, send_admin):
+        sent = self._sent(intro='Ждёт решения')
+        with self.assertRaisesMessage(AbyssError, 'только черновик'):
+            request_publication('ladder', sent, self.author)
+        LadderOffer.objects.filter(pk=sent.pk).update(status=LadderOffer.STATUS_ACCEPTED)
+        with self.assertRaisesMessage(AbyssError, 'только черновик'):
+            request_publication('ladder', LadderOffer.objects.get(pk=sent.pk), self.author)
+
+        published = self._published(intro='Уже в Бездне')
+        published_at = self._entry(published).published_at
+        with self.assertRaisesMessage(AbyssError, 'только черновик'):
+            request_publication('ladder', published, self.author)
+        self.assertEqual(self._entry(published).published_at, published_at)
+
+    def test_consent_hint_only_while_the_offer_waits(self, send_admin):
+        from games.abyss.views import offer_row
+
+        offer = self._sent(fallback=True)
+        self.assertEqual(offer_row('ladder', offer)['abyss']['status'], AbyssEntry.STATUS_FALLBACK)
+        LadderOffer.objects.filter(pk=offer.pk).update(status=LadderOffer.STATUS_ACCEPTED)
+        self.assertIsNone(offer_row('ladder', LadderOffer.objects.get(pk=offer.pk))['abyss'])
+
     def test_author_can_take_a_published_entry_back_and_edit(self, send_admin):
         offer = self._published()
         withdraw('ladder', offer, self.author)
@@ -589,6 +611,15 @@ class ComplaintTests(AbyssTestBase):
         self.assertEqual(report.status, BugReport.STATUS_REVIEWED)
         offer.refresh_from_db()
         self.assertEqual(offer.status, LadderOffer.STATUS_DRAFT)
+
+    def test_anonymous_complaints_count_as_one(self):
+        from games.abyss.service import complaint_reporters
+
+        offer = self._published()
+        for n in range(4):
+            self._report(offer, anon_key='anon-{}'.format(n))
+        self.assertEqual(complaint_reporters(self._entry(offer)), 1)
+        self.assertTrue(self._entry(offer).is_published)
 
     def test_author_can_take_a_held_puzzle_back(self):
         offer = self._published()
