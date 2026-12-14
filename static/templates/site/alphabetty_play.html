@@ -10,6 +10,7 @@
 </p>
 
 {% include "site/partials/daily_game_header.html" with heading=page_title show_rules=True %}
+{% if abyss_play %}{% include "site/partials/abyss_play.html" with abyss_play_part="plaque" %}{% endif %}
 
 {% include "site/partials/alphabetty_random_button.html" %}
 
@@ -169,8 +170,9 @@ window.interovesAlphabettyPage = {
 {% include "site/partials/daily_task_footer.html" %}
 {% endif %}
 {% include "site/partials/stuck_nudge.html" with stuck_nudge_game="alphabetty" %}
+{% if abyss_play %}{% include "site/partials/abyss_play.html" with abyss_play_part="next" %}{% endif %}
 {% include "site/partials/signup_prompt.html" %}
-{% include "site/partials/another_game_hint.html" %}
+{% if not abyss_play %}{% include "site/partials/another_game_hint.html" %}{% endif %}
 {% include "site/partials/channel_prompt.html" %}
 {% include "site/partials/daily_reminder_prompt.html" %}
 {% endblock %}

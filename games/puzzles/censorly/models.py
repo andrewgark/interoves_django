@@ -10,10 +10,13 @@ class CensorlyOffer(models.Model):
     STATUS_SENT = 'sent'
     STATUS_ACCEPTED = 'accepted'
     STATUS_REJECTED = 'rejected'
+    # В ежедневные не взяли, партия лежит в Бездне (games.abyss).
+    STATUS_ABYSS = 'abyss'
     STATUS_VARIANTS = (
         (STATUS_SENT, 'Отправлена'),
         (STATUS_ACCEPTED, 'Принята'),
         (STATUS_REJECTED, 'Не выбрана'),
+        (STATUS_ABYSS, 'В Бездне'),
     )
 
     user = models.ForeignKey(
@@ -45,6 +48,16 @@ class CensorlyOffer(models.Model):
     @property
     def status_label(self):
         return dict(self.STATUS_VARIANTS).get(self.status, self.status)
+
+    # Задание предложения — это задание партии: так Бездна (games.abyss)
+    # обращается с Цензуркой, как с предложениями, у которых оно своё.
+    @property
+    def task_group_id(self):
+        return self.party.task_group_id
+
+    @property
+    def task_group(self):
+        return self.party.task_group
 
     def __str__(self):
         return f'Цензурка #{self.pk} [{self.status}] {self.party.wiki_title}'

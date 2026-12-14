@@ -21,6 +21,7 @@
 {% endif %}
 
 {% include "site/partials/daily_game_header.html" with heading=page_heading show_rules=True hide_daily_navigation=hide_daily_navigation tagline="Угадайте статью русской Википедии слово за словом" %}
+{% if abyss_play %}{% include "site/partials/abyss_play.html" with abyss_play_part="plaque" %}{% endif %}
 
 {% include "site/partials/censorly_random_button.html" %}
 
@@ -131,8 +132,9 @@
 </button>
 {% endif %}
 {% include "site/partials/stuck_nudge.html" with stuck_nudge_game="censorly" %}
+{% if abyss_play %}{% include "site/partials/abyss_play.html" with abyss_play_part="next" %}{% endif %}
 {% include "site/partials/signup_prompt.html" %}
-{% include "site/partials/another_game_hint.html" %}
+{% if not abyss_play %}{% include "site/partials/another_game_hint.html" %}{% endif %}
 {% include "site/partials/channel_prompt.html" %}
 {% include "site/partials/daily_reminder_prompt.html" %}
 {% include "site/partials/onboarding_followup.html" %}

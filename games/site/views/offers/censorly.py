@@ -10,8 +10,10 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from games.abyss.service import abyss_visible_to, attach_states
+from games.abyss.views import apply_send_choice, offer_row
 from games.club.link import offer_profile_error
-from games.club.offers.censorly import create_offer, list_user_offers, serialize_offer
+from games.club.offers.censorly import create_offer, list_user_offers
 from games.club.offers.profiles import profile_ready_for_offers, update_offer_profile_names
 from games.daily.catalog.censorly import CENSORLY_GAME_ID
 from games.identity import has_profile
@@ -28,12 +30,17 @@ suggestion_cache = caches['censorly_api']
 
 
 def _page_context(profile, *, ready, missing, offers, error=None):
+    abyss_enabled = abyss_visible_to(profile.user)
+    offers_json = [offer.to_dict() for offer in offers]
+    if abyss_enabled:
+        attach_states('censorly', offers_json)
     return {
+        'abyss_enabled': abyss_enabled,
         'page_title': 'Создать Цензурку',
         'profile_ready': ready,
         'profile_missing': missing,
         'profile': profile,
-        'offers_json': [offer.to_dict() for offer in offers],
+        'offers_json': offers_json,
         'profile_error': error,
         'show_sections_nav': True,
         'back_url': section_hub_path(CENSORLY_GAME_ID),
@@ -134,4 +141,6 @@ def offer_censorly_create(request):
         offer = create_offer(request.user, party, comment=str(body.get('comment') or ''))
     except ValueError as exc:
         return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
-    return JsonResponse({'ok': True, 'offer': serialize_offer(offer).to_dict()})
+    if offer.status == offer.STATUS_SENT:
+        apply_send_choice(request, 'censorly', offer)
+    return JsonResponse({'ok': True, 'offer': offer_row('censorly', offer)})

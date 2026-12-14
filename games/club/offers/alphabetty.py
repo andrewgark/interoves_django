@@ -238,16 +238,21 @@ def update_offer_content(
     return offer
 
 
-@transaction.atomic
-def send_offer(offer: AlphabettyOffer) -> AlphabettyOffer:
-    if offer.status != AlphabettyOffer.STATUS_DRAFT:
-        raise AlphabettyOfferError('Отправить можно только черновик')
+def prepare_for_publication(offer: AlphabettyOffer) -> None:
+    """Проверить черновик перед публикацией: в ежедневные или в Бездну."""
     task = _task_for_offer(offer)
     word = normalize_word((task.answer or '').strip()) if task else ''
     if not word:
         raise AlphabettyOfferError('Введите слово')
     if word == _DEFAULT_PLACEHOLDER:
         raise AlphabettyOfferError('Замените слово-заглушку на настоящее')
+
+
+@transaction.atomic
+def send_offer(offer: AlphabettyOffer) -> AlphabettyOffer:
+    if offer.status != AlphabettyOffer.STATUS_DRAFT:
+        raise AlphabettyOfferError('Отправить можно только черновик')
+    prepare_for_publication(offer)
     offer.status = AlphabettyOffer.STATUS_SENT
     offer.sent_at = timezone.now()
     offer.admin_note = ''

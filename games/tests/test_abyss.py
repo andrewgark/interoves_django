@@ -141,7 +141,7 @@ class ModeratorPublishTests(AbyssTestBase):
 
     def test_unknown_kind_is_refused(self):
         with self.assertRaises(AbyssError):
-            publish_offer('censorly', self._sent())
+            publish_offer('crossword', self._sent())
 
     def test_author_hears_only_once_the_abyss_is_public(self):
         with self.captureOnCommitCallbacks(execute=True):
@@ -265,7 +265,9 @@ class TelegramTests(AbyssTestBase):
     def test_offer_keyboard_has_the_abyss_only_for_kinds_it_takes(self):
         ladder_rows = offer_keyboard('ladder', 7)['inline_keyboard']
         self.assertEqual(ladder_rows[1][0]['callback_data'], 'offer:ladder.abyss:7')
-        self.assertEqual(len(offer_keyboard('censorly', 7)['inline_keyboard']), 1)
+        self.assertEqual(len(offer_keyboard('cryptic', 7)['inline_keyboard']), 1)
+        censorly_rows = offer_keyboard('censorly', 7)['inline_keyboard']
+        self.assertEqual(censorly_rows[1][0]['callback_data'], 'offer:censorly.abyss:7')
 
     @patch(API + '.edit_message_reply_markup')
     @patch(API + '.answer_callback_query')
@@ -772,3 +774,180 @@ class NavDotTests(AbyssTestBase):
         self.assertContains(staff.get('/abyss/'), 'data-abyss-latest="{}"'.format(
             latest.strftime('%Y-%m-%dT%H:%M:%S'),
         ))
+
+
+class AlphabettyTests(AbyssTestBase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        from games.tests.test_alphabetty import _ensure_alphabetty_game
+
+        cls.alphabetty_game = _ensure_alphabetty_game()
+
+    def _word_draft(self, word='БЛЯМБУРГЕТОНИК', user=None):
+        from games.club.offers.alphabetty import create_offer as create_ab, update_offer_content as update_ab
+        from games.models import AlphabettyOffer
+
+        offer = create_ab(user or self.author)
+        update_ab(offer, word=word)
+        return AlphabettyOffer.objects.get(pk=offer.pk)
+
+    @patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True)
+    def test_alphabetty_goes_in_without_spoiling_the_word(self, send_admin):
+        from games.models import AlphabettyOffer
+
+        offer = self._word_draft()
+        with self.captureOnCommitCallbacks(execute=True):
+            entry = request_publication('alphabetty', offer, self.author)
+        self.assertEqual(entry.status, AbyssEntry.STATUS_PENDING)
+        self.assertEqual(AlphabettyOffer.objects.get(pk=offer.pk).status, AlphabettyOffer.STATUS_ABYSS)
+        self.assertIn('Алфавитка в Бездну на проверку', send_admin.call_args.args[0])
+        moderate(entry.pk, approve=True)
+
+        row = catalog()['rows'][0]
+        self.assertEqual((row.kind, row.title, row.kind_label), ('alphabetty', '', 'Алфавитка'))
+        self.assertEqual(row.play_url, '/alphabetty/{}/'.format(offer.share_hash))
+        staff = Client()
+        staff.force_login(self.staff)
+        page = staff.get('/abyss/').content.decode()
+        self.assertIn('Алфавитка от Анна Автор', page)
+        self.assertNotIn('БЛЯМБУРГЕТОНИК', page)
+
+    def test_a_placeholder_word_is_refused(self):
+        from games.club.offers.alphabetty import create_offer as create_ab
+
+        with self.assertRaises(AbyssError):
+            request_publication('alphabetty', create_ab(self.author), self.author)
+
+    @patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True)
+    def test_weekly_limit_for_an_easy_kind(self, send_admin):
+        words = ['СЛОВОА', 'СЛОВОБ', 'СЛОВОВ', 'СЛОВОГ']
+        entries = [
+            request_publication('alphabetty', self._word_draft(w, user=self.staff), self.staff) for w in words[:2]
+        ]
+        moderate(entries[0].pk, approve=True)
+        # Третья вышла и снята: лимит она всё равно расходует, четвёртая ждёт.
+        offer = self._word_draft(words[2], user=self.staff)
+        moderate(request_publication('alphabetty', offer, self.staff).pk, approve=True)
+        withdraw('alphabetty', offer, self.staff)
+        with self.assertRaisesMessage(AbyssError, 'не больше 3'):
+            request_publication('alphabetty', self._word_draft(words[3], user=self.staff), self.staff)
+        # Лесенки лимитом не ограничены.
+        from games.abyss.kinds import get_kind
+
+        self.assertIsNone(get_kind('ladder').weekly_limit)
+
+    def test_admin_chat_offers_the_abyss_for_alphabetty(self):
+        rows = offer_keyboard('alphabetty', 5)['inline_keyboard']
+        self.assertEqual(rows[1][0]['callback_data'], 'offer:alphabetty.abyss:5')
+
+    def test_send_with_consent_and_the_play_page(self):
+        offer = self._word_draft(user=self.staff)
+        self.client.force_login(self.staff)
+        response = self.client.post(
+            '/create_alphabetty/{}/send/'.format(offer.pk),
+            data=json.dumps({'abyss_fallback': True}), content_type='application/json',
+        )
+        self.assertEqual(response.json()['offer']['abyss']['status'], AbyssEntry.STATUS_FALLBACK)
+        publish_offer('alphabetty', offer)
+
+        page = Client()
+        page.force_login(self.player)
+        with override_settings(ABYSS_PUBLIC=True):
+            html = page.get('/alphabetty/{}/'.format(offer.share_hash))
+        self.assertContains(html, 'data-abyss-plaque')
+        self.assertEqual(html.context['back_url'], '/abyss/')
+
+
+class CensorlyTests(AbyssTestBase):
+    def _party(self, title='Москва'):
+        from games.models import RandomCensorlyGame
+        from games.tests.test_censorly import _make_puzzle_task
+
+        _game, _task, share_hash, _puzzle = _make_puzzle_task(title=title)
+        return RandomCensorlyGame.objects.get(share_hash=share_hash)
+
+    def _offer(self, party=None, user=None):
+        from games.club.offers.censorly import create_offer as create_cz
+
+        return create_cz(user or self.author, party or self._party())
+
+    @patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True)
+    def test_a_sent_or_passed_over_article_goes_in_without_its_title(self, send_admin):
+        from games.models import CensorlyOffer
+
+        offer = self._offer()
+        self.assertEqual(offer.status, CensorlyOffer.STATUS_SENT)
+        entry = request_publication('censorly', offer, self.author)
+        self.assertEqual(entry.task_group_id, offer.party.task_group_id)
+        moderate(entry.pk, approve=True)
+        self.assertEqual(CensorlyOffer.objects.get(pk=offer.pk).status, CensorlyOffer.STATUS_ABYSS)
+
+        row = catalog()['rows'][0]
+        self.assertEqual((row.kind, row.title), ('censorly', ''))
+        self.assertEqual(row.play_url, offer.party.play_url())
+        staff = Client()
+        staff.force_login(self.staff)
+        self.assertNotIn('Москва', staff.get('/abyss/').content.decode())
+
+        # Снятая становится «не выбранной» — её можно выложить снова.
+        withdraw('censorly', offer, self.author)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, CensorlyOffer.STATUS_REJECTED)
+        self.assertEqual(request_publication('censorly', offer, self.author).status, AbyssEntry.STATUS_PENDING)
+
+    def test_one_article_lies_in_the_abyss_once(self):
+        party = self._party()
+        first = self._offer(party)
+        second = self._offer(party, user=self.player)
+        publish_offer('censorly', first)
+        with self.assertRaisesMessage(AbyssError, 'уже в Бездне'):
+            publish_offer('censorly', second)
+
+    def test_an_article_in_the_abyss_is_not_accepted_for_the_dailies(self):
+        from games.console.games.censorly import CensorlySupportError, accept_censorly_offer
+
+        party = self._party()
+        publish_offer('censorly', self._offer(party))
+        with self.assertRaisesMessage(CensorlySupportError, 'уже в Бездне'):
+            accept_censorly_offer(self._offer(party, user=self.player).pk)
+
+    def test_an_article_in_the_daily_schedule_stays_out(self):
+        from games.models import GameTaskGroup
+
+        offer = self._offer()
+        # Принятая в расписание партия получает номер выпуска вместо своего хеша.
+        GameTaskGroup.objects.filter(game_id='censorly', task_group=offer.party.task_group).update(number='7')
+        with self.assertRaisesMessage(AbyssError, 'уже стоит в ежедневных'):
+            request_publication('censorly', offer, self.author)
+
+    def test_accepted_offer_cannot_be_put_in(self):
+        from games.models import CensorlyOffer
+
+        offer = self._offer()
+        CensorlyOffer.objects.filter(pk=offer.pk).update(status=CensorlyOffer.STATUS_ACCEPTED)
+        with self.assertRaisesMessage(AbyssError, 'уже нельзя'):
+            request_publication('censorly', CensorlyOffer.objects.get(pk=offer.pk), self.author)
+
+    def test_create_with_consent_and_the_play_page(self):
+        party = self._party()
+        self.client.force_login(self.staff)
+        with patch('games.site.views.offers.censorly.create_from_title', return_value=party):
+            response = self.client.post(
+                '/create_censorly/create/', data=json.dumps({'title': 'Москва', 'abyss_fallback': True}),
+                content_type='application/json',
+            )
+        offer_json = response.json()['offer']
+        self.assertEqual(offer_json['abyss']['status'], AbyssEntry.STATUS_FALLBACK)
+        from games.models import CensorlyOffer
+
+        publish_offer('censorly', CensorlyOffer.objects.get(pk=offer_json['id']))
+        from games.models import Game
+
+        Game.objects.filter(id='censorly').update(is_ready=True)
+        page = Client()
+        page.force_login(self.player)
+        with override_settings(ABYSS_PUBLIC=True):
+            html = page.get(party.play_url())
+        self.assertContains(html, 'data-abyss-plaque')
+        self.assertEqual(html.context['back_url'], '/abyss/')

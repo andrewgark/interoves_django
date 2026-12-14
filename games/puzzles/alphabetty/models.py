@@ -10,10 +10,13 @@ class AlphabettyOffer(models.Model):
     STATUS_DRAFT = 'draft'
     STATUS_SENT = 'sent'
     STATUS_ACCEPTED = 'accepted'
+    # В ежедневные не взяли, задание лежит в Бездне (games.abyss).
+    STATUS_ABYSS = 'abyss'
     STATUS_VARIANTS = (
         (STATUS_DRAFT, 'Черновик'),
         (STATUS_SENT, 'Отправлена'),
         (STATUS_ACCEPTED, 'Принята'),
+        (STATUS_ABYSS, 'В Бездне'),
     )
 
     id = models.AutoField(primary_key=True)

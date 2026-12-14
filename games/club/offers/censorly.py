@@ -15,6 +15,20 @@ from games.models import CensorlyOffer, RandomCensorlyGame
 logger = logging.getLogger('application')
 
 
+class CensorlyOfferError(ValueError):
+    """Ошибка с готовым текстом для автора."""
+
+
+def prepare_for_publication(offer: CensorlyOffer) -> None:
+    """Перед Бездной: партия по статье не должна стоять в ежедневном расписании."""
+    from games.daily.catalog.censorly import CENSORLY_GAME_ID
+    from games.models import GameTaskGroup
+
+    links = GameTaskGroup.objects.filter(game_id=CENSORLY_GAME_ID, task_group_id=offer.party.task_group_id)
+    if any(not link.is_random_game_link() for link in links):
+        raise CensorlyOfferError('Эта статья уже стоит в ежедневных Цензурках')
+
+
 @dataclass(frozen=True)
 class CensorlyOfferRow:
     id: int

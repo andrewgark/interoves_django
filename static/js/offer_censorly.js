@@ -10,6 +10,7 @@
   var status = document.getElementById('censorly-create-status');
   var submit = document.getElementById('censorly-create-submit');
   var comment = document.getElementById('censorly-offer-comment');
+  var abyssFallback = document.getElementById('censorly-abyss-fallback');
   var timer = null;
   var controller = null;
   var busy = false;
@@ -88,17 +89,46 @@
         if (error.name !== 'AbortError' && input.value.trim() === query) closeSuggestions();
       });
   }
+  function upsert(offer) {
+    offers = offers.filter(function (o) { return o.id !== offer.id; });
+    offers.unshift(offer);
+    renderOffers();
+  }
+  // Бездна (static/js/abyss_author.js): у Цензурки нет черновика, выложить можно
+  // отправленную или «не выбранную»; снятая становится «не выбранной».
+  var abyss = window.InterovesAbyssAuthor ? window.InterovesAbyssAuthor({
+    enabled: config.dataset.abyssEnabled === '1',
+    urlTpl: config.dataset.abyssUrl || '',
+    postJson: function (url, body) {
+      return requestJson(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+        body: JSON.stringify(body || {})
+      });
+    },
+    onOffer: upsert,
+    canPublish: function (o) { return o.status === 'sent' || o.status === 'rejected'; },
+    confirm: {
+      publish: 'Выложить Цензурку в Бездну? Её увидят все, а в ежедневные она уже не попадёт.',
+      withdraw: 'Убрать Цензурку из Бездны?'
+    }
+  }) : null;
   function renderOffers() {
     offerList.innerHTML = offers.length ? offers.map(function (offer) {
       var number = offer.accepted_number ? '№' + esc(offer.accepted_number) : '#' + offer.id;
       return '<div class="support-ladder-item"><div class="support-ladder-item__num">' + number + '</div>' +
         '<div class="support-ladder-item__body"><div class="support-ladder-item__title">' + esc(offer.wiki_title) +
-        ' <span class="support-flag">' + esc(offer.status_label) + '</span></div><div class="support-ladder-item__meta">' +
+        ' <span class="support-flag">' + esc(abyss ? abyss.flag(offer) : offer.status_label) + '</span></div><div class="support-ladder-item__meta">' +
         esc(offer.created_at || '') + (offer.admin_note ? ' — ' + esc(offer.admin_note) : '') + '</div>' +
+        (abyss ? abyss.hintHtml(offer) : '') +
         (offer.comment ? '<div class="support-ladder-item__preview">' + esc(offer.comment) + '</div>' : '') + '</div>' +
-        '<div class="support-ladder-item__actions"><a class="new-btn new-btn--mini new-btn--ghost" href="' + esc(offer.play_url) + '" target="_blank" rel="noopener">Решить</a></div></div>';
+        '<div class="support-ladder-item__actions">' + (abyss ? abyss.actionsHtml(offer) : '') +
+        '<a class="new-btn new-btn--mini new-btn--ghost" href="' + esc(offer.play_url) + '" target="_blank" rel="noopener">Решить</a></div></div>';
     }).join('') : '<p class="support-empty">Пока нет предложений. Выберите статью выше.</p>';
   }
+  offerList.addEventListener('click', function (event) {
+    if (abyss) abyss.handleClick(event);
+  });
 
   input.setAttribute('aria-expanded', 'false');
   submit.disabled = true;
@@ -137,11 +167,12 @@
     requestJson(config.dataset.createUrl, {
       method: 'POST',
       headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
-      body: JSON.stringify({title: input.value.trim(), comment: comment.value.trim()})
+      body: JSON.stringify(Object.assign(
+        {title: input.value.trim(), comment: comment.value.trim()},
+        abyssFallback ? {abyss_fallback: abyssFallback.checked} : {}
+      ))
     }).then(function (data) {
-      offers = offers.filter(function (offer) { return offer.id !== data.offer.id; });
-      offers.unshift(data.offer);
-      renderOffers();
+      upsert(data.offer);
       input.value = '';
       comment.value = '';
       closeSuggestions();

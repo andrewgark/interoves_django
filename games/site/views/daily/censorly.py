@@ -492,8 +492,15 @@ def _render_play(request, *, game, task, load_meta):
     stats_enabled = bool(get_daily_game(CENSORLY_GAME_ID) and get_daily_game(CENSORLY_GAME_ID).capabilities.statistics)
     stats_number = play_number if is_random else (link.number if link else play_number)
     random_access = has_club_access(request.user)
+    abyss_play = None
+    if is_random:
+        from games.abyss.play import play_context_for_task_group
+
+        abyss_play = play_context_for_task_group(request, task.task_group_id, anon_key=anon_key)
+    abyss_back = abyss_play is not None and not abyss_play['is_author']
     return render(request, 'site/censorly_play.html', {
         'game': game,
+        'abyss_play': abyss_play,
         'offer_share_hash': (
             play_number if is_random or (link is not None and load_meta.get('is_share_link')) else ''
         ),
@@ -535,7 +542,7 @@ def _render_play(request, *, game, task, load_meta):
             enabled=stats_enabled,
         ),
         'show_sections_nav': True,
-        'back_url': section_hub_path(CENSORLY_GAME_ID),
+        'back_url': abyss_play['catalog_url'] if abyss_back else section_hub_path(CENSORLY_GAME_ID),
         'bootstrap': {
             **state,
             'guess_url': f'{play_path}guess/',
@@ -561,7 +568,9 @@ def _render_play(request, *, game, task, load_meta):
         ),
         **(onboarding_followup_context(CENSORLY_GAME_ID) if not is_random else {}),
         **meta_ctx,
-        **_task_group_page_nav_context(game, prev_tg=prev_tg, next_tg=next_tg),
+        **_task_group_page_nav_context(
+            game, prev_tg=prev_tg, next_tg=next_tg, back_label='Бездна' if abyss_back else None,
+        ),
         **daily_timing_page_context(
             request,
             game,

@@ -281,8 +281,15 @@ def alphabetty_play_page(request, number):
         offer is not None and request.user.is_authenticated
         and offer.user_id == request.user.id
     )
+    abyss_play = None
+    if offer is not None and not offer.accepted_link_id:
+        from games.abyss.play import play_context as abyss_play_context
+
+        abyss_play = abyss_play_context(request, 'alphabetty', offer, anon_key=anon_key)
+    abyss_back = abyss_play is not None and not abyss_play['is_author']
     return render(request, 'site/alphabetty_play.html', {
         'game': game,
+        'abyss_play': abyss_play,
         'offer_share_hash': (
             offer.share_hash if offer is not None
             else link.share_hash if link is not None and str(play_number) == str(link.share_hash)
@@ -315,7 +322,8 @@ def alphabetty_play_page(request, number):
         **daily_lifecycle_context,
         'show_sections_nav': True,
         'back_url': (
-            reverse('ui_create_alphabetty') if is_own_offer
+            abyss_play['catalog_url'] if abyss_back
+            else reverse('ui_create_alphabetty') if is_own_offer
             else section_hub_path(ALPHABETTY_GAME_ID)
         ),
         'bootstrap': state,
@@ -342,7 +350,7 @@ def alphabetty_play_page(request, number):
             game,
             prev_tg=prev_tg,
             next_tg=next_tg,
-            back_label='Мои Алфавитки' if is_own_offer else None,
+            back_label='Бездна' if abyss_back else 'Мои Алфавитки' if is_own_offer else None,
         ),
         **daily_timing_page_context(
             request,

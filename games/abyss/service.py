@@ -22,9 +22,11 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from games.abyss.kinds import get_kind
@@ -94,7 +96,7 @@ def _kind(kind_key: str):
 
 
 def _lock(kind, offer):
-    return kind.model.objects.select_for_update().select_related('user').get(pk=offer.pk)
+    return kind.model.objects.select_for_update().select_related('user', *kind.related).get(pk=offer.pk)
 
 
 def _lock_entry(kind, offer) -> AbyssEntry | None:
@@ -120,6 +122,15 @@ def _credit_author(offer) -> None:
         offer.task_group.authors.add(profile)
 
 
+def _check_not_in_twice(offer, entry) -> None:
+    """Одно задание — одна запись: партию Цензурки по статье могли предложить двое."""
+    others = AbyssEntry.objects.filter(task_group_id=offer.task_group_id, status__in=LIVE_STATUSES)
+    if entry is not None:
+        others = others.exclude(pk=entry.pk)
+    if others.exists():
+        raise AbyssError('Это задание уже в Бездне')
+
+
 def _save_entry(kind, offer, entry, *, status, by=None, note=''):
     now = timezone.now()
     fields = {
@@ -131,6 +142,8 @@ def _save_entry(kind, offer, entry, *, status, by=None, note=''):
     if status == AbyssEntry.STATUS_PUBLISHED:
         fields['published_at'] = now
         fields['published_by'] = by
+    if status in LIVE_STATUSES:
+        _check_not_in_twice(offer, entry)
     if status == AbyssEntry.STATUS_PUBLISHED:
         _credit_author(offer)
     _catalog_changed()
@@ -229,13 +242,17 @@ def request_publication(kind_key: str, offer, user) -> AbyssEntry:
     _check_author(offer, user)
     # Только черновик: отправленное ждёт решения по ежедневным, а принятое
     # (даже возвращённое на доработку) — будущий или вышедший выпуск.
-    if offer.status != kind.model.STATUS_DRAFT or offer.accepted_link_id:
-        raise AbyssError('В Бездну можно выложить только черновик')
+    if offer.status not in kind.publishable_statuses or offer.accepted_link_id:
+        raise AbyssError(
+            'В Бездну можно выложить только черновик' if kind.publishable_statuses == ('draft',)
+            else 'Это предложение уже нельзя выложить в Бездну'
+        )
     _check_playable(kind, offer)
     try:
         kind.prepare(offer)
     except kind.error as exc:
         raise AbyssError(str(exc)) from exc
+    _check_weekly_limit(kind, user)
     trusted = author_is_trusted(user)
     if not trusted:
         waiting = AbyssEntry.objects.filter(author=user, status=AbyssEntry.STATUS_PENDING).count()
@@ -247,6 +264,29 @@ def request_publication(kind_key: str, offer, user) -> AbyssEntry:
     entry = _save_entry(kind, offer, entry, status=status)
     _after_commit_notify_admin(entry.pk)
     return entry
+
+
+WEEK = timedelta(days=7)
+
+
+def _check_weekly_limit(kind, user) -> None:
+    """Лёгкий тип: не больше ``weekly_limit`` заданий автора в Бездне за 7 дней.
+
+    Считаются ждущие проверки, вышедшие за неделю (как бы ни вышли) и скрытые
+    за неделю: снять и выложить заново лимит не обходит.
+    """
+    if not kind.weekly_limit:
+        return
+    since = timezone.now() - WEEK
+    used = AbyssEntry.objects.filter(author=user, kind=kind.key).filter(
+        Q(status=AbyssEntry.STATUS_PENDING)
+        | Q(published_at__gte=since)
+        | Q(hidden_at__gte=since),
+    ).count()
+    if used >= kind.weekly_limit:
+        raise AbyssError('За неделю можно выложить не больше {} заданий типа «{}». Остальные подождут.'.format(
+            kind.weekly_limit, kind.label,
+        ))
 
 
 @transaction.atomic
@@ -269,7 +309,7 @@ def withdraw(kind_key: str, offer, user) -> AbyssEntry:
     entry = _lock_entry(kind, offer)
     if entry is None or entry.status not in LIVE_STATUSES:
         raise AbyssError('Задания нет в Бездне')
-    _set_offer_status(offer, kind.model.STATUS_DRAFT)
+    _set_offer_status(offer, kind.return_status)
     entry.status = AbyssEntry.STATUS_WITHDRAWN
     entry.save(update_fields=['status', 'updated_at'])
     _catalog_changed()
@@ -303,7 +343,7 @@ def moderate(entry_id: int, *, approve: bool, by=None, note: str = '') -> AbyssE
         raise AbyssError('Уже решено: {}'.format(entry.get_status_display().lower()))
     note = (note or '').strip()
     _close_complaints(entry)
-    _set_offer_status(offer, kind.model.STATUS_DRAFT, note=note)
+    _set_offer_status(offer, kind.return_status, note=note)
     entry.status = AbyssEntry.STATUS_HIDDEN
     entry.moderator_note = note
     entry.hidden_at = timezone.now()

@@ -4,6 +4,7 @@
 {% block extrahead %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/support.css' %}?v={{ site_deploy_version|default:'0'|urlencode }}">
+  <script src="{% static 'js/abyss_author.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}" defer></script>
   <script src="{% static 'js/offer_censorly.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}" defer></script>
 {% endblock %}
 {% block content %}
@@ -41,6 +42,12 @@
     <span>Комментарий для редактора (необязательно)</span>
     <textarea id="censorly-offer-comment" rows="2" maxlength="4000" placeholder="Почему стоит взять эту статью"></textarea>
   </label>
+  {% if abyss_enabled %}
+  <label class="abyss-send__check">
+    <input type="checkbox" id="censorly-abyss-fallback" checked>
+    <span>Если не возьмут в ежедневные, опубликовать в Бездне: там её решат все желающие</span>
+  </label>
+  {% endif %}
   <p id="censorly-create-status" class="support-hint" role="status" aria-live="polite"></p>
   <button type="button" class="new-btn" id="censorly-create-submit" disabled>Создать и предложить в ежедневные</button>
 </section>
@@ -50,6 +57,8 @@
 </section>
 {% endif %}
 <div id="censorly-offer-config"
+     data-abyss-enabled="{{ abyss_enabled|yesno:'1,' }}"
+     data-abyss-url="{% url 'ui_abyss_author_action' 'censorly' 0 'publish' %}"
      data-create-url="{% url 'ui_create_censorly_create' %}"
      data-suggest-url="{% url 'ui_create_censorly_suggest' %}"></div>
 {% endblock %}

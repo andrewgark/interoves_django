@@ -309,6 +309,12 @@ def accept_censorly_offer(offer_id: int) -> CensorlyOffer:
         raise CensorlySupportError('Предложение не найдено')
     if offer.status != CensorlyOffer.STATUS_SENT:
         raise CensorlySupportError('Предложение уже обработано')
+    from games.abyss.models import AbyssEntry
+    from games.abyss.service import LIVE_STATUSES
+
+    # Ту же статью мог выложить в Бездну другой игрок: выпуск был бы раскрыт заранее.
+    if AbyssEntry.objects.filter(task_group_id=offer.party.task_group_id, status__in=LIVE_STATUSES).exists():
+        raise CensorlySupportError('Эта статья уже в Бездне')
     game = Game.objects.select_for_update().get(pk=CENSORLY_GAME_ID)
     scheduled = _scheduled_slot_for_title(game, offer.party.wiki_title)
     if scheduled is not None:

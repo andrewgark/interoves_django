@@ -89,9 +89,12 @@
     });
   }
 
+  // opts.canPublish(o) и opts.confirm — для типов без черновиков (Цензурка):
+  // когда показывать «В Бездну» и какими словами переспрашивать.
   window.InterovesAbyssAuthor = function (opts) {
     var enabled = !!opts.enabled;
     var busy = false;
+    var confirmText = Object.assign({}, CONFIRM, opts.confirm || {});
 
     function actionUrl(id, action) {
       return opts.urlTpl.replace('/0/publish/', '/' + id + '/' + action + '/');
@@ -100,13 +103,16 @@
       return enabled && o && o.abyss ? o.abyss : null;
     }
     function canPublishDraft(o) {
+      if (typeof opts.canPublish === 'function') {
+        return enabled && !!o && typeof o.id === 'number' && !!opts.canPublish(o);
+      }
       // Принятое в ежедневные (даже возвращённое на доработку) — выпуск, не Бездна.
       return enabled && o && o.can_edit && typeof o.id === 'number' &&
         o.kind !== 'idea' && !!o.play_url && !o.production_number;
     }
     function run(id, action) {
       if (busy) return Promise.resolve(null);
-      if (!window.confirm(CONFIRM[action])) return Promise.resolve(null);
+      if (!window.confirm(confirmText[action])) return Promise.resolve(null);
       busy = true;
       return opts.postJson(actionUrl(id, action), {})
         .then(function (data) {

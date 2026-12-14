@@ -3,7 +3,15 @@
 Новый тип подключается одной записью в ``ABYSS_KINDS``: каталогу, главной и
 модерации больше ничего знать о нём не нужно. Название в каталоге не должно
 выдавать ответ: у Цензурки это название статьи, у Алфавитки — само слово,
-поэтому их ``title`` будет пустым.
+поэтому их ``title`` пустой.
+
+Алфавитку и Цензурку собрать легко (одно слово, одна статья), поэтому у них
+недельный лимит на автора (``weekly_limit``): иначе Бездну быстро завалило бы.
+
+У Цензурки нет черновика: предложение сразу отправлено. Автор выкладывает
+отправленное или «не выбранное» (``publishable_statuses``), снятое и скрытое
+становится «не выбранным» (``return_status``). Задание — партия по статье;
+её может предложить и другой игрок, но в Бездне одна статья лежит один раз.
 """
 
 from __future__ import annotations
@@ -32,6 +40,13 @@ class AbyssKind:
     error_name: str
     task_type: str      # тип задания для текста в админ-чате (puzzle_text.PUZZLE_LINES)
     author_page: str    # url name страницы «Мои …»
+    # Сколько заданий этого типа автор может выложить сам за 7 дней (None — без лимита).
+    weekly_limit: int | None = None
+    # Из каких статусов автор выкладывает предложение сам и куда оно возвращается.
+    publishable_statuses: tuple[str, ...] = ('draft',)
+    return_status: str = 'draft'
+    # select_related для каталога: что нужно title и play_url.
+    related: tuple[str, ...] = ()
 
     @property
     def model(self):
@@ -92,6 +107,39 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             error_name='WordSaladOfferError',
             task_type='word_salad',
             author_page='ui_create_salad',
+        ),
+        AbyssKind(
+            key='alphabetty',
+            label='Алфавитка',
+            plural='Алфавитки',
+            ph_icon='text-aa',
+            game_id='alphabetty',
+            model_path='games.puzzles.alphabetty.models.AlphabettyOffer',
+            title=lambda offer: '',  # слово — это ответ
+            play_url=lambda offer: offer.play_url(),
+            offers_module='games.club.offers.alphabetty',
+            error_name='AlphabettyOfferError',
+            task_type='alphabetty',
+            author_page='new_create_alphabetty',
+            weekly_limit=3,
+        ),
+        AbyssKind(
+            key='censorly',
+            label='Цензурка',
+            plural='Цензурки',
+            ph_icon='newspaper',
+            game_id='censorly',
+            model_path='games.puzzles.censorly.models.CensorlyOffer',
+            title=lambda offer: '',  # название статьи — это ответ
+            play_url=lambda offer: offer.party.play_url(),
+            offers_module='games.club.offers.censorly',
+            error_name='CensorlyOfferError',
+            task_type='censorly',
+            author_page='ui_create_censorly',
+            weekly_limit=3,
+            publishable_statuses=('sent', 'rejected'),
+            return_status='rejected',
+            related=('party',),
         ),
     )
 }

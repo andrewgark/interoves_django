@@ -145,7 +145,7 @@ def _offers_by_entry(entries) -> dict[int, object]:
     offers = {}
     for key, ids in ids_by_kind.items():
         kind = get_kind(key)
-        for offer in kind.model.objects.filter(pk__in=ids).select_related('user', 'user__profile'):
+        for offer in kind.model.objects.filter(pk__in=ids).select_related('user', 'user__profile', *kind.related):
             offers[(key, offer.pk)] = offer
     return {entry.pk: offers.get((entry.kind, entry.offer_id)) for entry in entries}
 

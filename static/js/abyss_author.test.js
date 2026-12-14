@@ -29,6 +29,14 @@ var acceptedDraft = { id: 10, status: 'draft', status_label: 'На дорабо�
 assert.strictEqual(on.canPublishDraft(acceptedDraft), false);
 assert.strictEqual(on.canPublishDraft(draft), true);
 assert.strictEqual(off.canPublishDraft(draft), false);
+// Тип без черновиков (Цензурка) задаёт своё правило.
+var censorly = global.window.InterovesAbyssAuthor({
+  enabled: true, urlTpl: '/abyss/my/censorly/0/publish/', postJson: function () {}, onOffer: function () {},
+  canPublish: function (o) { return o.status === 'sent' || o.status === 'rejected'; }
+});
+assert.strictEqual(censorly.canPublishDraft({ id: 3, status: 'rejected' }), true);
+assert.strictEqual(censorly.canPublishDraft({ id: 3, status: 'accepted' }), false);
+assert.ok(censorly.actionsHtml({ id: 3, status: 'sent' }).indexOf('data-abyss-action="publish"') !== -1);
 var slot = { id: 'slot-3', status_label: 'Вышла', can_edit: false, kind: 'slot', play_url: '/ladder/x/' };
 
 // Черновик можно выложить самому; идею и вышедший слот — нельзя.
