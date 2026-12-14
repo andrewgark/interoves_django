@@ -176,6 +176,10 @@ def offer_cryptic_check(request, share_hash):
     offer = draft_offer_for_segment(share_hash)
     if offer is None or not offer.answer:
         raise Http404()
+    if offer.status == CrypticOffer.STATUS_ABYSS:
+        # В Бездне криптик решают как день, с попытками: «Сдаться» здесь
+        # выдавало бы ответ мимо них.
+        raise Http404()
     # ``ok`` is whether the answer is right; the draft page reads only that.
     return JsonResponse(check_draft_answer(
         offer, request.POST.get('text') or '', give_up=request.POST.get('give_up') == '1',

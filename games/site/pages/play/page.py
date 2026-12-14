@@ -707,6 +707,9 @@ def task_group_page(
     elif salad_offer is not None and request.user.is_authenticated and salad_offer.user_id == request.user.id:
         back_url = reverse('ui_create_salad')
         back_label = 'Мои Салатики'
+    elif cryptic_offer is not None and request.user.is_authenticated and cryptic_offer.user_id == request.user.id:
+        back_url = reverse('ui_create_cryptic')
+        back_label = 'Мои Криптики'
     elif game.project_id not in (NEW_UI_SECTIONS_PROJECT, NEW_UI_PROJECT):
         back_label = 'Все игры'
     else:

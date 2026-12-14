@@ -139,6 +139,21 @@ def _check_not_in_twice(offer, entry) -> None:
         raise AbyssError('Это задание уже в Бездне')
 
 
+def _check_not_scheduled(offer) -> None:
+    """Задание из ежедневного расписания в Бездну не идёт: Бездна раскрыла бы выпуск.
+
+    Так бывает у Цензурки: статью из чужого принятого предложения можно
+    выложить своим. Собственные ссылки случайных игр — не расписание.
+    """
+    from games.models import GameTaskGroup
+
+    links = GameTaskGroup.objects.filter(task_group_id=offer.task_group_id).exclude(
+        GameTaskGroup.random_game_link_q(),
+    )
+    if links.exists():
+        raise AbyssError('Это задание уже стоит в ежедневных')
+
+
 def _save_entry(kind, offer, entry, *, status, by=None, note=''):
     now = timezone.now()
     fields = {
@@ -152,6 +167,7 @@ def _save_entry(kind, offer, entry, *, status, by=None, note=''):
         fields['published_by'] = by
     if status in LIVE_STATUSES:
         _check_not_in_twice(offer, entry)
+        _check_not_scheduled(offer)
     if status == AbyssEntry.STATUS_PUBLISHED:
         _credit_author(offer)
     _catalog_changed()

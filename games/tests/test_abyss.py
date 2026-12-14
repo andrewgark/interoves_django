@@ -910,6 +910,14 @@ class CensorlyTests(AbyssTestBase):
         with self.assertRaisesMessage(CensorlySupportError, 'уже в Бездне'):
             accept_censorly_offer(self._offer(party, user=self.player).pk)
 
+    def test_moderator_cannot_put_in_an_article_from_the_schedule(self):
+        from games.models import GameTaskGroup
+
+        offer = self._offer()
+        GameTaskGroup.objects.filter(game_id='censorly', task_group=offer.party.task_group).update(number='7')
+        with self.assertRaisesMessage(AbyssError, 'уже стоит в ежедневных'):
+            publish_offer('censorly', offer)
+
     def test_an_article_in_the_daily_schedule_stays_out(self):
         from games.models import GameTaskGroup
 
@@ -998,6 +1006,17 @@ class CrypticTests(AbyssTestBase):
             page.post('/send_attempt/{}/'.format(task.pk), {'text': 'клоп', 'game_id': 'cryptic'})
         self.assertEqual(Attempt.manager.filter(task=task, user=self.player).count(), 2)
         self.assertTrue(Attempt.manager.filter(task=task, user=self.player, status='Ok').exists())
+        # Решение — законченная игра: от неё зависят решившие, голоса и вехи автора.
+        self.assertTrue(PlayerCompletedGame.objects.filter(
+            task_group_id=offer.task_group_id, user=self.player,
+        ).exists())
+        self.assertEqual(catalog(user=self.player, hide_solved=False)['rows'][0].solves, 1)
+        liked = page.post(
+            '/like-dislike/{}/'.format(task.pk), data={'likes': '1', 'dislikes': '0', 'game_id': 'cryptic'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(liked.status_code, 200)
+        self.assertEqual(catalog(user=self.player, hide_solved=False)['rows'][0].likes, 1)
 
     def test_a_withdrawn_draft_is_edited_and_the_same_task_updated(self):
         from games.models import CrypticOffer
@@ -1023,6 +1042,17 @@ class CrypticTests(AbyssTestBase):
         self.assertEqual(
             Task.objects.get(task_group_id=task_group_id).tags['cryptic_clue'], 'Разбитый полк — кровопийца в кровати',
         )
+
+    def test_in_the_abyss_the_draft_check_is_closed_and_the_author_goes_back_to_his_list(self):
+        from django.urls import reverse
+
+        offer = self._offer()
+        request_publication('cryptic', offer, self.author)
+        check = reverse('ui_cryptic_offer_check', args=[offer.share_hash])
+        self.assertEqual(Client().post(check, {'text': '', 'give_up': '1'}).status_code, 404)
+        self.client.force_login(self.author)
+        page = self.client.get(offer.play_url())
+        self.assertEqual(page.context['back_url'], '/create_cryptic/')
 
     def test_a_draft_without_a_breakdown_stays_out(self):
         from games.models import TaskGroup

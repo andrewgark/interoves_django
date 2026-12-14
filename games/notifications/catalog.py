@@ -339,7 +339,7 @@ def _offer_abyss_render(notification):
     if item is None:
         return None
     if not item['body']:
-        item['body'] = 'Теперь его решат все желающие.'
+        item['body'] = 'Теперь это задание решат все желающие.'
     item['url'] = reverse('ui_abyss')
     return item
 
@@ -350,7 +350,7 @@ def _offer_abyss_invite_render(notification):
     if item is None:
         return None
     note = item['body']
-    item['body'] = 'В ежедневные не взяли, но в Бездне его решат все желающие. Выложить?'
+    item['body'] = 'В ежедневные не взяли, но в Бездне это задание решат все желающие. Выложить?'
     if note:
         item['body'] = '{} {}'.format(note, item['body'])[:200]
     return item
