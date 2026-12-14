@@ -1,3 +1,4 @@
+import datetime
 import json
 import re
 import uuid
@@ -538,3 +539,31 @@ class GridPuzzleIntegrationTests(TestCase):
         request.user = AnonymousUser()
         self.assertEqual(draft_owner(request=request, user=None, anon_key='guest'), (None, 'guest'))
         self.assertEqual(draft_owner(request=request), (None, None))
+
+    def test_guest_drawings_move_to_the_account_on_merge(self):
+        from django.contrib.auth.models import User
+
+        from games.identity.merge.anon_steps import migrate_anon_history_step
+        from games.models import GridPuzzleDraft
+
+        self.post_draft(self.task, {'walls': ['h:1:0']})
+        self.post_draft(self.shading_task, {'shading': ['BWW', 'WWW']})
+        user = User.objects.create_user('grid-merge')
+        # The account already has an older drawing of the shading puzzle and a
+        # newer one would have won; here the guest's is newer.
+        GridPuzzleDraft.objects.create(
+            user=user, task=self.shading_task, board={'shading': ['GGG', 'GGG']},
+        )
+        GridPuzzleDraft.objects.filter(user=user).update(
+            updated_at=GridPuzzleDraft.objects.get(anon_key=self.anon_key, task=self.shading_task).updated_at
+            - datetime.timedelta(minutes=5),
+        )
+        result = migrate_anon_history_step(user, self.anon_key, 'ui_states')
+        self.assertTrue(result['complete'])
+        self.assertFalse(GridPuzzleDraft.objects.filter(anon_key=self.anon_key).exists())
+        boards = {row.task_id: row.board for row in GridPuzzleDraft.objects.filter(user=user)}
+        self.assertEqual(boards[self.task.pk]['walls'], ['h:1:0'])
+        self.assertEqual(boards[self.shading_task.pk]['shading'], ['BWW', 'WWW'])
+        self.assertEqual(
+            set(GridPuzzleDraft.objects.values_list('actor_key', flat=True)), {'user:{}'.format(user.pk)},
+        )

@@ -198,6 +198,8 @@ def migrate_anon_history_step(
         return {'status': 'ok', 'moved': moved, 'complete': not bool(ids) or moved < batch_size}
     if step == 'ui_states':
         moved = migrate_anon_raddle_ui_states(user, anon_key, batch_size=batch_size)
+        if moved < batch_size:
+            moved += migrate_anon_grid_puzzle_drafts(user, anon_key, batch_size=batch_size - moved)
         return {'status': 'ok', 'moved_ui_states': moved, 'complete': moved < batch_size}
     if step == 'replays':
         moved = migrate_anon_replay_slots(user, anon_key, batch_size=batch_size)
@@ -319,6 +321,40 @@ def migrate_anon_raddle_ui_states(user, anon_key, *, batch_size=None):
         existing.revision = max(existing.revision, row.revision)
         existing.save(update_fields=['drafts', 'clue_marks', 'revision', 'updated_at'])
         row.delete()
+        moved += 1
+    return moved
+
+
+@transaction.atomic
+def migrate_anon_grid_puzzle_drafts(user, anon_key, *, batch_size=None):
+    """Move grid-puzzle drawings to the account; of two drawings the later one stays.
+
+    Not part of ``anon_migration_counts``: a drawing alone is no reason to
+    offer the transfer. The replay run id is kept: the replays step moves
+    the guest's slot, run id and all, unless the account already has one.
+    """
+    from games.models import GridPuzzleDraft
+
+    rows = GridPuzzleDraft.objects.filter(anon_key=anon_key, user__isnull=True).order_by('id')
+    if batch_size:
+        rows = rows[:batch_size]
+    moved = 0
+    for row in list(rows):
+        actor_key, namespace_key = GridPuzzleDraft.identity_keys(
+            user=user, replay_run_id=row.replay_run_id,
+        )
+        existing = GridPuzzleDraft.objects.select_for_update().filter(
+            actor_key=actor_key, task_id=row.task_id, namespace_key=namespace_key,
+        ).first()
+        if existing is not None and existing.updated_at >= row.updated_at:
+            row.delete()
+        else:
+            if existing is not None:
+                existing.delete()
+            # Keep updated_at: it decides between this and a newer browser copy.
+            GridPuzzleDraft.objects.filter(pk=row.pk).update(
+                user=user, anon_key=None, actor_key=actor_key,
+            )
         moved += 1
     return moved
 

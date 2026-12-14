@@ -320,6 +320,10 @@
   // on leaving, which carries the newest drawing anyway).
   Controller.prototype.pushDraft = function (keepalive) {
     var self = this;
+    if (this.detached()) {
+      this.stopSync();
+      return;
+    }
     if (!this.draftUrl || !this.dirty || !this.form || !root.fetch || !root.FormData) return;
     if (this.pushTimer) {
       root.clearTimeout(this.pushTimer);
@@ -339,6 +343,7 @@
       keepalive: !!keepalive,
     }).then(function (response) { return response.json(); }).then(function (data) {
       self.pushing = false;
+      if (self.detached() || !self.draftUrl) return;
       if (!data || data.status !== 'ok') {
         self.setSaved('Сохранено в этом браузере');
         return;
@@ -357,7 +362,22 @@
   };
 
   Controller.prototype.removeDraft = function () {
+    this.stopSync();
     try { root.localStorage.removeItem(this.storageKey); } catch (e) {}
+  };
+
+  // A card replaced after an answer (or by a teammate's move) leaves this
+  // controller behind; the fresh one has loaded the drawing from localStorage
+  // and owns it. The old one must not send or store anything after that.
+  Controller.prototype.detached = function () {
+    return !!(this.container && this.container.isConnected === false);
+  };
+
+  Controller.prototype.stopSync = function () {
+    if (this.pushTimer) root.clearTimeout(this.pushTimer);
+    this.pushTimer = null;
+    this.draftUrl = '';
+    this.dirty = false;
   };
 
   Controller.prototype.restore = function (snap) {
@@ -1062,6 +1082,7 @@
     if (this.draftUrl && root.addEventListener) {
       // Leaving the page or the tab: send what the timer has not sent yet.
       var flush = function () { if (self.dirty) self.pushDraft(true); };
+      // pushDraft() drops a controller whose card was replaced.
       root.addEventListener('pagehide', flush);
       if (root.document) {
         root.document.addEventListener('visibilitychange', function () {

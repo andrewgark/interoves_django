@@ -179,4 +179,34 @@ function makeController() {
   assert.strictEqual(G.pickStartDraft(Object.assign({ syncedRevision: 3, dirty: true, savedAt: 1000 }, drawn), server), 'server');
 })();
 
+(function testReplacedOrSolvedCardStopsSaving() {
+  var sent = [];
+  global.fetch = function (url) { sent.push(url); return new Promise(function () {}); };
+  global.FormData = function () { this.set = function () {}; };
+  function syncing(connected) {
+    var c = makeController();
+    c.container = { isConnected: connected };
+    c.form = { querySelector: function () { return null; } };
+    c.draftUrl = '/send_grid_puzzle_draft/1/';
+    c.dirty = true;
+    c.pushTimer = null;
+    return c;
+  }
+  var replaced = syncing(false);
+  replaced.pushDraft(true);
+  assert.deepStrictEqual(sent, []);
+  assert.strictEqual(replaced.draftUrl, '');
+
+  var solved = syncing(true);
+  solved.removeDraft();
+  solved.pushDraft(false);
+  assert.deepStrictEqual(sent, []);
+
+  var live = syncing(true);
+  live.pushDraft(false);
+  assert.deepStrictEqual(sent, ['/send_grid_puzzle_draft/1/']);
+  delete global.fetch;
+  delete global.FormData;
+})();
+
 console.log('grid_puzzle.test.js: ok');
