@@ -848,6 +848,12 @@ def format_abyss_entry_message(entry, offer, kind) -> str:
 
     if entry.status == AbyssEntry.STATUS_PENDING:
         title = '🕳 <b>{} в Бездну на проверку</b>'.format(kind.label)
+    elif entry.status == AbyssEntry.STATUS_HELD:
+        from games.abyss.service import complaint_reporters
+
+        title = '🕳 <b>Жалобы: {} пока не в списках Бездны</b> (пожаловались {}). Вернуть или скрыть совсем?'.format(
+            kind.label, complaint_reporters(entry),
+        )
     else:
         title = '🕳 <b>{} в Бездне</b> (автор проверенный, вышла сразу)'.format(kind.label)
     return _offer_message(
@@ -1060,6 +1066,14 @@ def format_censorly_word_report_message(report: BugReport) -> str:
     return _join_lines(lines)
 
 
+def _abyss_complaint_entry(report: BugReport):
+    if report.report_type == BugReport.REPORT_TYPE_CENSORLY_WORD_MATCH or not report.task_id:
+        return None
+    from games.abyss.service import complaint_entry
+
+    return complaint_entry(report.task.task_group_id)
+
+
 def notify_new_bug_report(report: BugReport) -> bool:
     report = (
         BugReport.objects
@@ -1074,7 +1088,15 @@ def notify_new_bug_report(report: BugReport) -> bool:
         if report.report_type == BugReport.REPORT_TYPE_CENSORLY_WORD_MATCH
         else bug_report_keyboard(report.pk)
     )
-    sent = send_admin_message_result(format_bug_report_message(report), reply_markup=keyboard)
+    text = format_bug_report_message(report)
+    abyss_entry = _abyss_complaint_entry(report)
+    if abyss_entry is not None:
+        from games.abyss.service import complaint_reporters
+        from games.ops.telegram.bot.abyss import complaint_row
+
+        text += '\n\n🕳 Задание из Бездны, жалоб от разных игроков: {}'.format(complaint_reporters(abyss_entry))
+        keyboard = {'inline_keyboard': [*keyboard['inline_keyboard'], complaint_row(abyss_entry)]}
+    sent = send_admin_message_result(text, reply_markup=keyboard)
     if sent is None:
         return False
     remember_bug_report_message(report.pk, sent.get('message_id'))

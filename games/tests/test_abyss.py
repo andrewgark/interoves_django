@@ -269,11 +269,11 @@ class TelegramTests(AbyssTestBase):
     def test_entry_buttons(self, send_admin, answer, edit_markup):
         entry = request_publication('ladder', self._draft(), self.author)
         handle_abyss_callback('publish', entry.pk, 'cb', 1, 2)
-        answer.assert_called_with('cb', '🕳 Опубликовано')
+        answer.assert_called_with('cb', '🕳 В Бездне')
         handle_abyss_callback('publish', entry.pk, 'cb', 1, 2)
         answer.assert_called_with('cb', 'Уже решено: опубликовано', show_alert=True)
         handle_abyss_callback('hide', entry.pk, 'cb', 1, 2)
-        answer.assert_called_with('cb', '✖️ Скрыто')
+        answer.assert_called_with('cb', '✖️ Скрыто из Бездны')
         self.assertEqual(self._entry(LadderOffer.objects.get(pk=entry.offer_id)).status, AbyssEntry.STATUS_HIDDEN)
 
 
@@ -531,3 +531,155 @@ class NotifyAuthorsCommandTests(AbyssTestBase):
         kinds = sorted(Notification.objects.filter(user=self.author).values_list('kind', flat=True))
         self.assertEqual(kinds, ['offer.abyss', 'offer.abyss_invite'])
 
+
+
+class ComplaintTests(AbyssTestBase):
+    def _report(self, offer, *, user=None, anon_key=None):
+        from games.models import BugReport
+
+        return BugReport.objects.create(
+            task=Task.objects.get(task_group=offer.task_group, number='1'), game=self.game,
+            user=user, anon_key=anon_key, text='Ответ не подходит к подсказке',
+        )
+
+    @patch('games.ops.telegram.bot.notify.send_admin_message_result', return_value={'message_id': 7})
+    @patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True)
+    def test_three_players_take_the_puzzle_out_of_the_lists(self, send_admin, send_report):
+        offer = self._published()
+        with self.captureOnCommitCallbacks(execute=True):
+            self._report(offer, user=self.player)
+        keyboard = send_report.call_args.kwargs['reply_markup']['inline_keyboard']
+        self.assertEqual(keyboard[-1][0]['callback_data'], 'abyss:hide:{}'.format(self._entry(offer).pk))
+        self.assertIn('Задание из Бездны', send_report.call_args.args[0])
+
+        with self.captureOnCommitCallbacks(execute=True):
+            self._report(offer, user=self.player)  # тот же игрок
+            self._report(offer, user=self.author)  # автор не в счёт
+            self._report(offer, anon_key='anon-1')
+        self.assertTrue(self._entry(offer).is_published)
+        send_admin.assert_not_called()
+
+        with self.captureOnCommitCallbacks(execute=True):
+            self._report(offer, user=self.staff)
+        entry = self._entry(offer)
+        self.assertEqual(entry.status, AbyssEntry.STATUS_HELD)
+        self.assertEqual(catalog()['rows'], [])
+        self.assertIn('пока не в списках Бездны', send_admin.call_args.args[0])
+        buttons = [b['callback_data'] for b in entry_keyboard(entry)['inline_keyboard'][0]]
+        self.assertEqual(buttons, ['abyss:publish:{}'.format(entry.pk), 'abyss:hide:{}'.format(entry.pk)])
+
+        # Вернули: старые жалобы больше не считаются, дата публикации та же.
+        published_at = entry.published_at
+        moderate(entry.pk, approve=True)
+        entry.refresh_from_db()
+        self.assertTrue(entry.is_published)
+        self.assertEqual(entry.published_at, published_at)
+        with self.captureOnCommitCallbacks(execute=True):
+            self._report(offer, anon_key='anon-2')
+        self.assertTrue(self._entry(offer).is_published)
+
+    @patch('games.ops.telegram.bot.notify.send_admin_message_result', return_value={'message_id': 7})
+    def test_hiding_closes_the_complaints(self, send_report):
+        from games.models import BugReport
+
+        offer = self._published()
+        report = self._report(offer, user=self.player)
+        moderate(self._entry(offer).pk, approve=False)
+        report.refresh_from_db()
+        self.assertEqual(report.status, BugReport.STATUS_REVIEWED)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, LadderOffer.STATUS_DRAFT)
+
+    def test_author_can_take_a_held_puzzle_back(self):
+        offer = self._published()
+        AbyssEntry.objects.filter(pk=self._entry(offer).pk).update(status=AbyssEntry.STATUS_HELD)
+        withdraw('ladder', offer, self.author)
+        self.assertEqual(self._entry(offer).status, AbyssEntry.STATUS_WITHDRAWN)
+
+
+class SinkAndRateTests(AbyssTestBase):
+    def _voters(self, count, value):
+        for n in range(count):
+            user = User.objects.create_user('v{}_{}'.format(value, n), password='x')
+            yield user
+
+    def test_heavily_disliked_puzzle_sinks(self):
+        offer = self._published(intro='Тонет')
+        self._published(intro='Держится')
+        for user in self._voters(8, -1):
+            self._like(offer, user, value=-1)
+            self._complete(offer, user)
+
+        rows = catalog()
+        self.assertEqual([row.title for row in rows['rows']], ['Держится'])
+        self.assertEqual(rows['sunk_count'], 1)
+        self.assertEqual([row.title for row in catalog(sunk=True)['rows']], ['Тонет'])
+        self.assertNotIn('Тонет', [row.title for row in hub_teaser(user=self.player)])
+
+        staff = Client()
+        staff.force_login(self.staff)
+        self.assertContains(staff.get('/abyss/'), 'Утонувшие (1)')
+        self.assertContains(staff.get('/abyss/?sunk=1'), 'Тонет')
+
+    def test_few_dislikes_do_not_sink(self):
+        offer = self._published()
+        for user in self._voters(7, -1):
+            self._like(offer, user, value=-1)
+            self._complete(offer, user)
+        self.assertEqual(len(catalog()['rows']), 1)
+
+    def test_solve_rate_needs_enough_starts(self):
+        from games.models import PlayerStartedGame
+
+        offer = self._published()
+        instance = game_instance_id_for_task_group(self.game, offer.task_group)
+        for n in range(5):
+            PlayerStartedGame.objects.create(
+                anon_key='a{}'.format(n), game=self.game, task_group=offer.task_group,
+                game_kind='ladder', game_instance_id=instance,
+            )
+        self._complete(offer, self.player)
+        row = catalog()['rows'][0]
+        self.assertEqual((row.solves, row.starts, row.solve_percent), (1, 5, 20))
+
+
+class SolveMilestoneTests(AbyssTestBase):
+    def _solves(self, offer):
+        return list(
+            Notification.objects.filter(user=self.author, kind='offer.abyss_solves').values_list('payload', flat=True)
+        )
+
+    def test_quiet_until_the_abyss_is_public(self):
+        offer = self._published()
+        with self.captureOnCommitCallbacks(execute=True):
+            self._complete(offer, self.player)
+        self.assertEqual(self._solves(offer), [])
+
+    @override_settings(ABYSS_PUBLIC=True)
+    def test_first_solve_is_announced_once(self):
+        from games.notifications.catalog import _offer_abyss_solves_render
+
+        offer = self._published()
+        with self.captureOnCommitCallbacks(execute=True):
+            self._complete(offer, self.author)
+        self.assertEqual(self._solves(offer), [])
+        with self.captureOnCommitCallbacks(execute=True):
+            self._complete(offer, self.player)
+            self._complete(offer, self.staff)
+        payloads = self._solves(offer)
+        self.assertEqual([p['solves'] for p in payloads], [1])
+        item = _offer_abyss_solves_render(Notification.objects.get(kind='offer.abyss_solves'))
+        self.assertEqual(item['title'], 'Вашу лесенку в Бездне решили впервые')
+        self.assertEqual(item['url'], '/ladder/{}/'.format(offer.share_hash))
+
+
+class NavDotTests(AbyssTestBase):
+    def test_nav_item_carries_the_latest_publication(self):
+        staff = Client()
+        staff.force_login(self.staff)
+        self.assertContains(staff.get('/abyss/'), 'data-abyss-latest=""')
+        self._published()
+        latest = self._entry(LadderOffer.objects.get()).published_at
+        self.assertContains(staff.get('/abyss/'), 'data-abyss-latest="{}"'.format(
+            latest.strftime('%Y-%m-%dT%H:%M:%S'),
+        ))

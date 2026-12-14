@@ -16,8 +16,10 @@ from games.daily.fresh import request_actor
 SORT_LABELS = ((SORT_BEST, 'Лучшие'), (SORT_NEW, 'Новые'))
 
 
-def _query(kind, sort, show_solved) -> str:
+def _query(kind, sort, show_solved, sunk=False) -> str:
     params = {}
+    if sunk:
+        params['sunk'] = '1'
     if kind:
         params['kind'] = kind
     if sort != SORT_BEST:
@@ -31,24 +33,27 @@ def abyss_page(request):
     if not abyss_visible_to(request.user):
         raise Http404()
     show_solved = request.GET.get('solved') == '1'
+    sunk = request.GET.get('sunk') == '1'
     data = catalog(
         kind=(request.GET.get('kind') or '').strip() or None,
         sort=(request.GET.get('sort') or '').strip() or SORT_BEST,
         hide_solved=not show_solved,
+        sunk=sunk,
         **request_actor(request),
     )
     kind, sort = data['kind'], data['sort']
     for chip in data['chips']:
-        chip['url'] = _query(chip['key'], sort, show_solved)
+        chip['url'] = _query(chip['key'], sort, show_solved, sunk)
     return render(request, 'site/abyss.html', {
         **data,
-        'all_url': _query(None, sort, show_solved),
+        'all_url': _query(None, sort, show_solved, sunk),
         'sorts': [
-            {'key': key, 'label': label, 'url': _query(kind, key, show_solved), 'active': key == sort}
+            {'key': key, 'label': label, 'url': _query(kind, key, show_solved, sunk), 'active': key == sort}
             for key, label in SORT_LABELS
         ],
         'show_solved': show_solved,
-        'toggle_solved_url': _query(kind, sort, not show_solved),
+        'toggle_solved_url': _query(kind, sort, not show_solved, sunk),
+        'toggle_sunk_url': _query(None, sort, show_solved, not sunk),
         'abyss_preview': not abyss_public(),
         'page_title': 'Бездна',
         'show_sections_nav': True,

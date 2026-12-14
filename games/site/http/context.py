@@ -197,6 +197,15 @@ def analytics_bootstrap(request):
     }
 
 
+def _abyss_latest_iso() -> str:
+    from datetime import timezone as dt_timezone
+
+    from games.abyss.catalog import latest_published_at
+
+    latest = latest_published_at()
+    return latest.astimezone(dt_timezone.utc).strftime('%Y-%m-%dT%H:%M:%S') if latest is not None else ''
+
+
 def ui_section_games(request):
     """Section menu of the header, built only where a page shows it.
 
@@ -251,6 +260,8 @@ def ui_section_games(request):
         'nav_desyatochki_active': nav_desyatochki_active,
         # Без запросов: флаг из настроек и is_staff.
         'abyss_nav_visible': abyss_visible_to(getattr(request, 'user', None)),
+        # Lazy: только где меню показывает Бездну; берётся из кеша каталога.
+        'abyss_nav_latest': SimpleLazyObject(_abyss_latest_iso),
     }
 
 

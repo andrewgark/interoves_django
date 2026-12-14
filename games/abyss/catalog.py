@@ -9,6 +9,11 @@
 Голос в рейтинге — лайк или дизлайк залогиненного игрока, который закончил
 задание (решил или сдался) и не является его автором. Решения автора тоже
 не считаются.
+
+Задание «тонет», когда голосов набралось ``SINK_MIN_VOTES``, а даже
+оптимистичная оценка доли лайков (верхняя граница Уилсона) ниже
+``SINK_BELOW``: его нет в списках, на главной и в «Следующем», но ссылка
+работает. Каталог показывает их по ссылке «утонувшие».
 """
 
 from __future__ import annotations
@@ -31,12 +36,19 @@ SORTS = (SORT_BEST, SORT_NEW)
 # Процент лайков показываем, когда голосов хватает, чтобы он что-то значил.
 MIN_VOTES_FOR_PERCENT = 3
 HUB_TEASER_SIZE = 3
-CACHE_KEY = 'abyss:catalog-rows:v1'
+SINK_MIN_VOTES = 8
+SINK_BELOW = 0.3
+# Односторонние 95%: 8 дизлайков из 8 топят (граница 0.25), 1 лайк из 8 — нет (0.41).
+SINK_Z = 1.64
+# Долю решивших показываем, когда начавших хватает.
+MIN_STARTS_FOR_RATE = 5
+CACHE_KEY = 'abyss:catalog-rows:v2'
 
 
 @dataclass
 class AbyssRow:
     entry_id: int
+    offer_id: int
     kind: str
     kind_label: str
     ph_icon: str
@@ -48,6 +60,7 @@ class AbyssRow:
     likes: int = 0
     dislikes: int = 0
     solves: int = 0
+    starts: int = 0
     is_solved: bool = False
     is_started: bool = False
     score: float = 0.0
@@ -63,6 +76,20 @@ class AbyssRow:
             return None
         return round(100 * self.likes / self.votes)
 
+    @property
+    def solve_percent(self) -> int | None:
+        """Доля решивших среди начавших (решения без начала — у старых записей — не в плюс)."""
+        if self.starts < MIN_STARTS_FOR_RATE:
+            return None
+        return min(100, round(100 * self.solves / self.starts))
+
+    @property
+    def is_sunk(self) -> bool:
+        return (
+            self.votes >= SINK_MIN_VOTES
+            and wilson_upper_bound(self.likes, self.dislikes, z=SINK_Z) < SINK_BELOW
+        )
+
 
 def wilson_lower_bound(likes: int, dislikes: int, z: float = 1.96) -> float:
     """Нижняя граница доверительного интервала доли лайков.
@@ -76,6 +103,17 @@ def wilson_lower_bound(likes: int, dislikes: int, z: float = 1.96) -> float:
     centre = p + z * z / (2 * n)
     spread = z * math.sqrt((p * (1 - p) + z * z / (4 * n)) / n)
     return (centre - spread) / (1 + z * z / n)
+
+
+def wilson_upper_bound(likes: int, dislikes: int, z: float = 1.96) -> float:
+    """Верхняя граница того же интервала: «даже в лучшем случае не больше»."""
+    n = likes + dislikes
+    if n <= 0:
+        return 1.0
+    p = likes / n
+    centre = p + z * z / (2 * n)
+    spread = z * math.sqrt((p * (1 - p) + z * z / (4 * n)) / n)
+    return (centre + spread) / (1 + z * z / n)
 
 
 def invalidate_catalog() -> None:
@@ -153,6 +191,24 @@ def _solves(entries) -> dict[int, int]:
     return counts
 
 
+def _starts(entries) -> dict[int, int]:
+    """Начавшие (игроки, команды, анонимы), без автора."""
+    from games.models import PlayerStartedGame
+
+    authors = {entry.task_group_id: entry.author_id for entry in entries}
+    counts = dict.fromkeys(authors, 0)
+    rows = (
+        PlayerStartedGame.objects.filter(task_group_id__in=list(authors))
+        .values('task_group_id', 'user_id')
+        .annotate(n=Count('id'))
+    )
+    for row in rows:
+        if row['user_id'] is not None and row['user_id'] == authors.get(row['task_group_id']):
+            continue
+        counts[row['task_group_id']] += row['n']
+    return counts
+
+
 def _build_shared_rows() -> list[AbyssRow]:
     entries = _published_entries()
     if not entries:
@@ -161,6 +217,7 @@ def _build_shared_rows() -> list[AbyssRow]:
     group_ids = [entry.task_group_id for entry in entries]
     reactions = _reactions(entries, _finishers(group_ids))
     solves = _solves(entries)
+    starts = _starts(entries)
     rows = []
     for entry in entries:
         offer = offers.get(entry.pk)
@@ -170,6 +227,7 @@ def _build_shared_rows() -> list[AbyssRow]:
         likes, dislikes = reactions.get(entry.task_group_id, (0, 0))
         rows.append(AbyssRow(
             entry_id=entry.pk,
+            offer_id=entry.offer_id,
             kind=kind.key,
             kind_label=kind.label,
             ph_icon=kind.ph_icon,
@@ -181,6 +239,7 @@ def _build_shared_rows() -> list[AbyssRow]:
             likes=likes,
             dislikes=dislikes,
             solves=solves.get(entry.task_group_id, 0),
+            starts=starts.get(entry.task_group_id, 0),
             score=wilson_lower_bound(likes, dislikes),
             task_group_id=entry.task_group_id,
         ))
@@ -196,6 +255,12 @@ def shared_rows() -> list[AbyssRow]:
         rows = _build_shared_rows()
         cache.set(CACHE_KEY, rows, seconds)
     return rows
+
+
+def latest_published_at():
+    """Когда вышло самое свежее задание (для точки «новое» у пункта меню)."""
+    rows = shared_rows()
+    return max((row.published_at for row in rows if row.published_at is not None), default=None)
 
 
 def _actor_progress(task_group_ids, *, user=None, anon_key=None) -> tuple[set[int], set[int]]:
@@ -253,12 +318,15 @@ def kind_chips(rows: list[AbyssRow], selected: str | None) -> list[dict]:
 
 
 def catalog(*, kind: str | None = None, sort: str = SORT_BEST, hide_solved: bool = False,
-            user=None, anon_key=None) -> dict:
+            sunk: bool = False, user=None, anon_key=None) -> dict:
+    """Строки каталога; ``sunk`` — только утонувшие вместо остальных."""
     if kind not in ABYSS_KINDS:
         kind = None
     if sort not in SORTS:
         sort = SORT_BEST
-    everything = rows_for(user=user, anon_key=anon_key)
+    every_row = rows_for(user=user, anon_key=anon_key)
+    sunk_count = sum(1 for row in every_row if row.is_sunk)
+    everything = [row for row in every_row if row.is_sunk == sunk]
     rows = sort_rows([row for row in everything if kind is None or row.kind == kind], sort)
     solved_hidden = 0
     if hide_solved:
@@ -271,13 +339,18 @@ def catalog(*, kind: str | None = None, sort: str = SORT_BEST, hide_solved: bool
         'sort': sort,
         'hide_solved': hide_solved,
         'solved_hidden': solved_hidden,
+        'sunk': sunk,
+        'sunk_count': sunk_count,
     }
 
 
 def _open_for(rows, user):
     """Что предлагать посетителю: не решённое им и не его собственное."""
     user_id = getattr(user, 'pk', None)
-    return [row for row in rows if not row.is_solved and (user_id is None or row.author_id != user_id)]
+    return [
+        row for row in rows
+        if not row.is_solved and not row.is_sunk and (user_id is None or row.author_id != user_id)
+    ]
 
 
 def hub_teaser(*, user=None, anon_key=None, size: int = HUB_TEASER_SIZE) -> list[AbyssRow]:

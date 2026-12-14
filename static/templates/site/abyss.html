@@ -5,6 +5,9 @@
 <p class="abyss-preview-note"><i class="ph ph-eye-slash" aria-hidden="true"></i> Бездна пока скрыта: её видят только staff. Открыть всем — <code>ABYSS_PUBLIC</code>.</p>
 {% endif %}
 
+{% if sunk %}
+<p class="abyss-preview-note"><i class="ph ph-arrow-down" aria-hidden="true"></i> Утонувшие: задания, которым поставили много дизлайков. Их нет в общем списке, но решить можно. <a href="{{ toggle_sunk_url }}">Ко всем заданиям</a></p>
+{% endif %}
 <header class="abyss-head">
   <h1 class="new-heading new-heading--page abyss-head__title"><i class="ph ph-spiral" aria-hidden="true"></i> Бездна</h1>
   <p class="abyss-head__lead">Задания от игроков без редактуры. Бывает гениально, бывает странно.</p>
@@ -48,7 +51,7 @@
       </span>
       <span class="abyss-row__stats">
         {% if row.like_percent is not None %}<span class="abyss-stat" data-tooltip="Лайков: {{ row.likes }}, дизлайков: {{ row.dislikes }}"><i class="ph ph-thumbs-up" aria-hidden="true"></i>{{ row.like_percent }}%</span>{% elif row.votes %}<span class="abyss-stat" data-tooltip="Лайков: {{ row.likes }}, дизлайков: {{ row.dislikes }}"><i class="ph ph-thumbs-up" aria-hidden="true"></i>{{ row.likes }}</span>{% else %}<span class="abyss-stat abyss-stat--new">новое</span>{% endif %}
-        {% if row.solves %}<span class="abyss-stat" data-tooltip="Решили"><i class="ph ph-users" aria-hidden="true"></i>{{ row.solves }}</span>{% endif %}
+        {% if row.solve_percent is not None %}<span class="abyss-stat" data-tooltip="Решили {{ row.solves }} из {{ row.starts }} начавших"><i class="ph ph-users" aria-hidden="true"></i>{{ row.solve_percent }}%</span>{% elif row.solves %}<span class="abyss-stat" data-tooltip="Решили"><i class="ph ph-users" aria-hidden="true"></i>{{ row.solves }}</span>{% endif %}
         {% if row.is_solved %}<span class="abyss-stat abyss-stat--solved"><i class="ph ph-check-circle" aria-hidden="true"></i><span class="new-visually-hidden">Решено</span></span>{% elif row.is_started %}<span class="abyss-stat abyss-stat--started" data-tooltip="Начато"><i class="ph ph-circle-half" aria-hidden="true"></i><span class="new-visually-hidden">Начато</span></span>{% endif %}
       </span>
     </a>
@@ -57,8 +60,13 @@
 </ol>
 {% elif solved_hidden %}
 <p class="abyss-empty">Здесь вы решили всё. <a href="{{ toggle_solved_url }}">Показать решённые</a></p>
+{% elif sunk %}
+<p class="abyss-empty">Утонувших нет.</p>
 {% else %}
 <p class="abyss-empty">В Бездне пока пусто. Станьте первым автором.</p>
+{% endif %}
+{% if sunk_count and not sunk %}
+<p class="abyss-sunk-link"><a class="new-link-dotted" href="{{ toggle_sunk_url }}">Утонувшие ({{ sunk_count }})</a>: задания с большим числом дизлайков</p>
 {% endif %}
 
 <section id="abyss-create" class="abyss-create pal-card new-card" aria-labelledby="abyss-create-title">

@@ -12,6 +12,11 @@
 
 Автор может снять задание (``withdraw``), модератор — скрыть (``moderate``);
 в обоих случаях предложение возвращается автору черновиком.
+
+Жалобы игроков (обычная кнопка «Сообщить о проблеме») приходят в админ-чат с
+кнопкой «Скрыть из Бездны»; после жалоб от ``COMPLAINTS_TO_HOLD`` разных
+игроков задание само уходит из списков (``held``) до решения модератора
+(``complaint_filed``).
 """
 
 from __future__ import annotations
@@ -31,7 +36,13 @@ logger = logging.getLogger('application')
 # (у каждой модели offer свой STATUS_ABYSS с этим значением). Такое
 # предложение не правится автором и не стоит в очереди «отправленных».
 OFFER_STATUS_ABYSS = 'abyss'
-LIVE_STATUSES = (AbyssEntry.STATUS_INVITED, AbyssEntry.STATUS_PENDING, AbyssEntry.STATUS_PUBLISHED)
+LIVE_STATUSES = (
+    AbyssEntry.STATUS_INVITED, AbyssEntry.STATUS_PENDING, AbyssEntry.STATUS_PUBLISHED, AbyssEntry.STATUS_HELD,
+)
+# Модератор может скрыть задание в этих статусах; одобрить — ждущее проверки или придержанное.
+HIDEABLE_STATUSES = (AbyssEntry.STATUS_PENDING, AbyssEntry.STATUS_PUBLISHED, AbyssEntry.STATUS_HELD)
+# Жалобы от стольких разных игроков убирают задание из списков до решения модератора.
+COMPLAINTS_TO_HOLD = 3
 # Автор без проверки: столько его заданий уже вышло (в Бездне или в ежедневных).
 TRUSTED_AFTER = 2
 # Сколько заданий одного автора может одновременно ждать проверки.
@@ -263,7 +274,7 @@ def withdraw(kind_key: str, offer, user) -> AbyssEntry:
 
 @transaction.atomic
 def moderate(entry_id: int, *, approve: bool, by=None, note: str = '') -> AbyssEntry:
-    """Модератор: опубликовать ждущее проверки или скрыть (ждущее или вышедшее)."""
+    """Модератор: опубликовать ждущее проверки, вернуть придержанное по жалобам или скрыть."""
     entry = AbyssEntry.objects.select_for_update().filter(pk=entry_id).first()
     if entry is None:
         raise AbyssError('Задание не найдено')
@@ -271,15 +282,23 @@ def moderate(entry_id: int, *, approve: bool, by=None, note: str = '') -> AbyssE
     offer = kind.model.objects.select_for_update().select_related('user').filter(pk=entry.offer_id).first()
     if offer is None:
         raise AbyssError('Предложение удалено')
+    if approve and entry.status == AbyssEntry.STATUS_HELD:
+        # Жалобы не подтвердились: задание возвращается на своё место в «Новых».
+        entry.status = AbyssEntry.STATUS_PUBLISHED
+        entry.complaints_since = timezone.now()
+        entry.save(update_fields=['status', 'complaints_since', 'updated_at'])
+        _catalog_changed()
+        return entry
     if approve:
         if entry.status != AbyssEntry.STATUS_PENDING:
             raise AbyssError('Уже решено: {}'.format(entry.get_status_display().lower()))
         entry = _save_entry(kind, offer, entry, status=AbyssEntry.STATUS_PUBLISHED, by=by)
         _after_commit_notify_author(kind.key, offer, 'offer.abyss')
         return entry
-    if entry.status not in (AbyssEntry.STATUS_PENDING, AbyssEntry.STATUS_PUBLISHED):
+    if entry.status not in HIDEABLE_STATUSES:
         raise AbyssError('Уже решено: {}'.format(entry.get_status_display().lower()))
     note = (note or '').strip()
+    _close_complaints(entry)
     _set_offer_status(offer, kind.model.STATUS_DRAFT, note=note)
     entry.status = AbyssEntry.STATUS_HIDDEN
     entry.moderator_note = note
@@ -288,6 +307,70 @@ def moderate(entry_id: int, *, approve: bool, by=None, note: str = '') -> AbyssE
     _catalog_changed()
     _after_commit_notify_author(kind.key, offer, 'offer.abyss_hidden')
     return entry
+
+
+# ---- жалобы игроков ---------------------------------------------------------
+
+def _complaints(entry):
+    """Жалобы на задание записи, после публикации или после «Вернуть»; без автора."""
+    from games.models import BugReport
+
+    since = entry.complaints_since or entry.published_at
+    reports = BugReport.objects.filter(task__task_group_id=entry.task_group_id).exclude(user_id=entry.author_id)
+    if since is not None:
+        reports = reports.filter(time__gte=since)
+    return reports
+
+
+def complaint_entry(task_group_id) -> AbyssEntry | None:
+    """Запись Бездны, к которой относится жалоба: вышедшая или придержанная."""
+    return AbyssEntry.objects.filter(
+        task_group_id=task_group_id,
+        status__in=(AbyssEntry.STATUS_PUBLISHED, AbyssEntry.STATUS_HELD),
+    ).first()
+
+
+def complaint_reporters(entry) -> int:
+    """Сколько разных игроков, команд или анонимов пожаловались."""
+    seen = set()
+    for user_id, team_id, anon_key in _complaints(entry).values_list('user_id', 'team_id', 'anon_key'):
+        seen.add(('user', user_id) if user_id else ('team', team_id) if team_id else ('anon', anon_key))
+    return len(seen)
+
+
+@transaction.atomic
+def complaint_filed(report) -> AbyssEntry | None:
+    """Жалоба на задание из Бездны: на ``COMPLAINTS_TO_HOLD``-й задание уходит из списков.
+
+    Возвращает запись, если её только что придержали.
+    """
+    entry = complaint_entry(report.task.task_group_id) if report.task_id else None
+    if entry is None or not entry.is_published:
+        return None
+    entry = AbyssEntry.objects.select_for_update().get(pk=entry.pk)
+    if not entry.is_published or complaint_reporters(entry) < COMPLAINTS_TO_HOLD:
+        return None
+    entry.status = AbyssEntry.STATUS_HELD
+    entry.save(update_fields=['status', 'updated_at'])
+    _catalog_changed()
+    transaction.on_commit(lambda: _notify_held(entry.pk))
+    return entry
+
+
+def _notify_held(entry_id) -> None:
+    try:
+        from games.ops.telegram.bot.notify import notify_abyss_entry
+
+        notify_abyss_entry(entry_id)
+    except Exception:
+        logger.exception('event=abyss_held_notify_failed entry=%s', entry_id)
+
+
+def _close_complaints(entry) -> None:
+    """Скрыли задание — его жалобы рассмотрены."""
+    from games.models import BugReport
+
+    _complaints(entry).filter(status=BugReport.STATUS_PENDING).update(status=BugReport.STATUS_REVIEWED)
 
 
 # ---- состояние для страницы автора -----------------------------------------
@@ -300,6 +383,7 @@ STATE_LABELS = {
     ),
     AbyssEntry.STATUS_PENDING: ('Ждёт проверки', 'Посмотрим и выложим в Бездну.'),
     AbyssEntry.STATUS_PUBLISHED: ('В Бездне', ''),
+    AbyssEntry.STATUS_HELD: ('Ждёт проверки', 'Игроки пожаловались: пока смотрим, задания нет в списках Бездны.'),
     AbyssEntry.STATUS_HIDDEN: ('Убрано из Бездны', ''),
 }
 

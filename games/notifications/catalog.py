@@ -359,6 +359,29 @@ def _offer_abyss_invite_render(notification):
 _offer_abyss_hidden_render = _offer_render('{Noun} убрали из Бездны', with_note=True)
 
 
+def _offer_abyss_solves_render(notification):
+    """Задание в Бездне решили 1, 10, 50… человек: ссылка на само задание."""
+    from games.abyss.catalog import shared_rows
+    from games.abyss.kinds import get_kind
+
+    item = _offer_render('{Noun}', with_note=False)(notification)
+    kind = get_kind(notification.payload.get('game'))
+    if item is None or kind is None:
+        return None
+    solves = int(notification.payload.get('solves') or 0)
+    if solves <= 1:
+        item['title'] = '{} в Бездне решили впервые'.format(item['title'])
+    else:
+        item['title'] = '{} в Бездне решили {} человек'.format(item['title'], solves)
+    offer_id = notification.payload.get('offer_id')
+    row = next((row for row in shared_rows() if row.kind == kind.key and row.offer_id == offer_id), None)
+    percent = row.like_percent if row is not None else None
+    item['body'] = '👍 {}% проголосовавших.'.format(percent) if percent is not None else 'Спасибо, что придумали!'
+    offer = _offer(notification)
+    item['url'] = kind.play_url(offer) if offer is not None else reverse('ui_abyss')
+    return item
+
+
 def _abyss_entry_is(status):
     def check(notification) -> bool:
         from games.abyss.models import AbyssEntry
@@ -415,6 +438,16 @@ OFFER_ABYSS_INVITE = register(NotificationKind(
     render=_offer_abyss_invite_render,
     render_telegram=_offer_telegram(_offer_abyss_invite_render),
     is_valid=_abyss_entry_is('invited'),
+))
+
+OFFER_ABYSS_SOLVES = register(NotificationKind(
+    key='offer.abyss_solves',
+    group=GROUP_OFFERS,
+    group_key=lambda data: '{}:{}:{}'.format(data['game'], data['offer_id'], data['solves']),
+    render=_offer_abyss_solves_render,
+    render_telegram=_offer_telegram(_offer_abyss_solves_render),
+    is_valid=_abyss_entry_is('published'),
+    once=True,
 ))
 
 OFFER_ABYSS_HIDDEN = register(NotificationKind(

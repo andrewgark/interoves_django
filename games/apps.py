@@ -24,6 +24,7 @@ class GamesConfig(AppConfig):
         m2m_changed.connect(
             clear_social_apps_cache, sender=SocialApp.sites.through, dispatch_uid='social-apps-cache-sites',
         )
+        import games.abyss.signals  # noqa: F401 — complaints and solve milestones
         import games.ops.analytics.identity  # noqa: F401 — logout rotation receiver
         import games.ops.social.instagram.models  # noqa: F401
         import games.ops.social.models  # noqa: F401

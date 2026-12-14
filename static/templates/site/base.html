@@ -145,9 +145,27 @@
           </a>
           {% endfor %}
           {% if abyss_nav_visible %}
-          <a class="new-nav__section" href="{% url 'ui_abyss' %}" aria-label="{% ui "Бездна" %}" {% if request.resolver_match.url_name == 'ui_abyss' %}aria-current="page"{% endif %}>
-            <i class="ph ph-spiral new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui "Бездна" %}</span>
+          <a class="new-nav__section" href="{% url 'ui_abyss' %}" aria-label="{% ui "Бездна" %}" data-abyss-latest="{{ abyss_nav_latest }}" {% if request.resolver_match.url_name == 'ui_abyss' %}aria-current="page"{% endif %}>
+            <i class="ph ph-spiral new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui "Бездна" %}</span><span data-abyss-new-dot aria-hidden="true" hidden></span>
           </a>
+          {# Точка: в Бездне вышло задание после последнего визита в каталог (или каталог ещё не открывали). #}
+          <script>
+          (function () {
+            var link = document.querySelector('[data-abyss-latest]');
+            var latest = link && link.getAttribute('data-abyss-latest');
+            if (!latest) return;
+            var key = 'interoves_abyss_seen';
+            try {
+              if (location.pathname === link.getAttribute('href')) { (window.interovesSharedPrefs || localStorage).setItem(key, latest); return; }
+              var seen = localStorage.getItem(key);
+              if (!seen || seen < latest) {
+                var dot = link.querySelector('[data-abyss-new-dot]');
+                dot.className = 'new-fresh-dot';
+                dot.hidden = false;
+              }
+            } catch (e) {}
+          })();
+          </script>
           {% endif %}
           <a class="new-nav__section" href="{{ ui_project_games_url|default:'/games/' }}" aria-label="{% ui "Десяточки" %}" {% if nav_desyatochki_active %}aria-current="page"{% endif %}>
             <i class="ph ph-puzzle-piece new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui "Десяточки" %}</span>

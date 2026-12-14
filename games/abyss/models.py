@@ -22,6 +22,8 @@ class AbyssEntry(models.Model):
     STATUS_INVITED = 'invited'
     STATUS_PENDING = 'pending'
     STATUS_PUBLISHED = 'published'
+    # Игроки пожаловались (games.abyss.complaints): убрано из списков до решения модератора.
+    STATUS_HELD = 'held'
     STATUS_HIDDEN = 'hidden'
     STATUS_WITHDRAWN = 'withdrawn'
     STATUS_VARIANTS = (
@@ -29,6 +31,7 @@ class AbyssEntry(models.Model):
         (STATUS_INVITED, 'Предложено автору'),
         (STATUS_PENDING, 'Ждёт проверки'),
         (STATUS_PUBLISHED, 'Опубликовано'),
+        (STATUS_HELD, 'Скрыто по жалобам'),
         (STATUS_HIDDEN, 'Скрыто модератором'),
         (STATUS_WITHDRAWN, 'Снято автором'),
     )
@@ -54,6 +57,8 @@ class AbyssEntry(models.Model):
     # Последний раз, когда модератор убрал задание. Переживает повторную
     # публикацию: по нему автор теряет статус проверенного.
     hidden_at = models.DateTimeField(blank=True, null=True)
+    # Модератор вернул задание после жалоб: считаются только жалобы позже.
+    complaints_since = models.DateTimeField(blank=True, null=True)
 
     class Meta:
         app_label = 'games'
