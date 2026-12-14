@@ -59,6 +59,12 @@ class AbyssEntry(models.Model):
     hidden_at = models.DateTimeField(blank=True, null=True)
     # Модератор вернул задание после жалоб: считаются только жалобы позже.
     complaints_since = models.DateTimeField(blank=True, null=True)
+    # Автор выложил сам (а не модератор из очереди предложений): только такие
+    # считаются в недельном лимите.
+    by_author = models.BooleanField(default=False)
+    # Статус предложения до Бездны: снятое до проверки возвращается туда же
+    # (отправленная Цензурка — обратно в очередь редакторов).
+    offer_status_before = models.CharField(max_length=16, blank=True, default='')
 
     class Meta:
         app_label = 'games'

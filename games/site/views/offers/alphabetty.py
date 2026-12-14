@@ -8,7 +8,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
-from games.abyss.service import abyss_visible_to, attach_states
+from games.abyss.service import abyss_visible_to, attach_states, quota_text
 from games.abyss.views import apply_send_choice, offer_row
 from games.club.link import offer_profile_error
 from games.club.offers.alphabetty import (
@@ -44,6 +44,7 @@ def _profile_context(profile, *, ready, missing, offers, profile_error=None):
         attach_states('alphabetty', offers_json)
     return {
         'abyss_enabled': abyss_enabled,
+        'abyss_quota_text': quota_text('alphabetty', profile.user) if abyss_enabled else '',
         'page_title': 'Создать свою Алфавитку',
         'profile_ready': ready,
         'profile_missing': missing,

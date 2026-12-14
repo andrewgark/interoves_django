@@ -110,6 +110,14 @@
       return enabled && o && o.can_edit && typeof o.id === 'number' &&
         o.kind !== 'idea' && !!o.play_url && !o.production_number;
     }
+    // Строка недельного лимита на странице автора (data-abyss-quota), если она есть.
+    function showQuota(text) {
+      if (typeof text !== 'string' || typeof document === 'undefined') return;
+      var el = document.querySelector('[data-abyss-quota]');
+      if (!el) return;
+      el.textContent = text;
+      el.hidden = !text;
+    }
     function run(id, action) {
       if (busy) return Promise.resolve(null);
       if (!window.confirm(confirmText[action])) return Promise.resolve(null);
@@ -117,6 +125,7 @@
       return opts.postJson(actionUrl(id, action), {})
         .then(function (data) {
           opts.onOffer(data.offer);
+          showQuota(data.quota_text);
           return data.offer;
         })
         .finally(function () { busy = false; });

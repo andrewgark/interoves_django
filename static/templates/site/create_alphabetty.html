@@ -40,6 +40,7 @@
 <div class="new-stack-gap new-stack-gap--after-button">
   <button type="button" class="new-btn" id="offer-create-btn">Добавить Алфавитку</button>
 </div>
+{% if abyss_enabled %}<p class="support-hint" data-abyss-quota{% if not abyss_quota_text %} hidden{% endif %}>{{ abyss_quota_text }}</p>{% endif %}
 <section class="pal-card new-card new-stack-gap" id="offer-list" aria-label="Ваши Алфавитки"></section>
 
 <div id="offer-edit-modal" class="new-rules-modal" role="dialog" aria-labelledby="offer-edit-title" aria-modal="true" hidden>

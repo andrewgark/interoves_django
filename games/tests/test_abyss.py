@@ -830,10 +830,30 @@ class AlphabettyTests(AbyssTestBase):
         withdraw('alphabetty', offer, self.staff)
         with self.assertRaisesMessage(AbyssError, 'не больше 3'):
             request_publication('alphabetty', self._word_draft(words[3], user=self.staff), self.staff)
+        from games.abyss.service import quota_text
+
+        # Ждущая проверки не знает, когда освободится; вышедшие освобождают место через неделю.
+        self.assertIn('исчерпан', quota_text('alphabetty', self.staff))
+        self.assertIn('Следующее можно будет выложить', quota_text('alphabetty', self.staff))
         # Лесенки лимитом не ограничены.
         from games.abyss.kinds import get_kind
 
         self.assertIsNone(get_kind('ladder').weekly_limit)
+
+    @patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True)
+    def test_what_the_moderator_put_in_does_not_use_the_authors_limit(self, send_admin):
+        from games.abyss.service import quota_text
+        from games.club.offers.alphabetty import send_offer as send_ab
+
+        for word in ('СЛОВОА', 'СЛОВОБ', 'СЛОВОВ'):
+            offer = send_ab(self._word_draft(word, user=self.staff))
+            set_fallback('alphabetty', offer, True)
+            publish_offer('alphabetty', offer)
+        self.assertEqual(quota_text('alphabetty', self.staff), 'Сами вы можете выложить в Бездну ещё 3 из 3 за неделю.')
+        request_publication('alphabetty', self._word_draft('СЛОВОГ', user=self.staff), self.staff)
+
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get('/create_alphabetty/'), 'ещё 2 из 3')
 
     def test_admin_chat_offers_the_abyss_for_alphabetty(self):
         rows = offer_keyboard('alphabetty', 5)['inline_keyboard']
@@ -893,6 +913,26 @@ class CensorlyTests(AbyssTestBase):
         offer.refresh_from_db()
         self.assertEqual(offer.status, CensorlyOffer.STATUS_REJECTED)
         self.assertEqual(request_publication('censorly', offer, self.author).status, AbyssEntry.STATUS_PENDING)
+
+    def test_withdrawn_before_the_check_goes_back_to_the_editors(self):
+        from games.models import CensorlyOffer
+
+        offer = self._offer()
+        request_publication('censorly', offer, self.author)
+        withdraw('censorly', offer, self.author)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, CensorlyOffer.STATUS_SENT)
+
+    def test_withdrawn_after_going_out_is_labelled_so(self):
+        from games.abyss.views import offer_row
+        from games.models import CensorlyOffer
+
+        offer = self._offer()
+        moderate(request_publication('censorly', offer, self.author).pk, approve=True)
+        withdraw('censorly', offer, self.author)
+        offer = CensorlyOffer.objects.get(pk=offer.pk)
+        self.assertEqual(offer.status, CensorlyOffer.STATUS_REJECTED)
+        self.assertEqual(offer_row('censorly', offer)['status_label'], 'Снято из Бездны')
 
     def test_one_article_lies_in_the_abyss_once(self):
         party = self._party()

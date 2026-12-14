@@ -70,6 +70,7 @@ def abyss_page(request):
         'toggle_sunk_url': _query(None, sort, show_solved, not sunk),
         'abyss_preview': not abyss_public(),
         'abyss_paywall_lead': _paywall_lead(data['free_days']),
+        'abyss_paywall_benefit': 'Вся Бездна, а не только свежие задания' if data['deep_count'] else '',
         'page_title': 'Бездна',
         'show_sections_nav': True,
     })
@@ -134,5 +135,7 @@ def author_action(request, kind, offer_id, action):
         handler(kind, offer, request.user)
     except AbyssError as exc:
         return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
+    from games.abyss.service import quota_text
+
     offer.refresh_from_db()
-    return JsonResponse({'ok': True, 'offer': offer_row(kind, offer)})
+    return JsonResponse({'ok': True, 'offer': offer_row(kind, offer), 'quota_text': quota_text(kind, request.user)})

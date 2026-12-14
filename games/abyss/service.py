@@ -154,7 +154,7 @@ def _check_not_scheduled(offer) -> None:
         raise AbyssError('Это задание уже стоит в ежедневных')
 
 
-def _save_entry(kind, offer, entry, *, status, by=None, note=''):
+def _save_entry(kind, offer, entry, *, status, by=None, note='', by_author=None, before=None):
     now = timezone.now()
     fields = {
         'task_group_id': offer.task_group_id,
@@ -162,6 +162,10 @@ def _save_entry(kind, offer, entry, *, status, by=None, note=''):
         'status': status,
         'moderator_note': note,
     }
+    if by_author is not None:
+        fields['by_author'] = by_author
+    if before is not None:
+        fields['offer_status_before'] = before
     if status == AbyssEntry.STATUS_PUBLISHED:
         fields['published_at'] = now
         fields['published_by'] = by
@@ -250,8 +254,9 @@ def publish_offer(kind_key: str, offer, *, by=None, note: str = '') -> AbyssEntr
     entry = _lock_entry(kind, offer)
     consented = entry is not None and entry.status == AbyssEntry.STATUS_FALLBACK
     status = AbyssEntry.STATUS_PUBLISHED if consented else AbyssEntry.STATUS_INVITED
+    before = offer.status
     _set_offer_status(offer, OFFER_STATUS_ABYSS, note=(note or '').strip())
-    entry = _save_entry(kind, offer, entry, status=status, by=by)
+    entry = _save_entry(kind, offer, entry, status=status, by=by, by_author=False, before=before)
     _after_commit_notify_author(kind.key, offer, 'offer.abyss' if consented else 'offer.abyss_invite')
     return entry
 
@@ -288,8 +293,9 @@ def request_publication(kind_key: str, offer, user) -> AbyssEntry:
             raise AbyssError('Дождитесь, пока мы посмотрим ваши задания, которые уже ждут проверки')
     entry = _lock_entry(kind, offer)
     status = AbyssEntry.STATUS_PUBLISHED if trusted else AbyssEntry.STATUS_PENDING
+    before = offer.status
     _set_offer_status(offer, OFFER_STATUS_ABYSS, note='')
-    entry = _save_entry(kind, offer, entry, status=status)
+    entry = _save_entry(kind, offer, entry, status=status, by_author=True, before=before)
     _after_commit_notify_admin(entry.pk)
     return entry
 
@@ -297,24 +303,72 @@ def request_publication(kind_key: str, offer, user) -> AbyssEntry:
 WEEK = timedelta(days=7)
 
 
-def _check_weekly_limit(kind, user) -> None:
-    """Лёгкий тип: не больше ``weekly_limit`` заданий автора в Бездне за 7 дней.
+def weekly_quota(kind, user) -> dict | None:
+    """Недельный лимит автора: {limit, used, left, frees_at}; None — у типа лимита нет.
 
-    Считаются ждущие проверки, вышедшие за неделю (как бы ни вышли) и скрытые
-    за неделю: снять и выложить заново лимит не обходит.
+    Считается только выложенное автором самим: задания, выложенные
+    модератором из очереди предложений, лимит не занимают. ``frees_at`` —
+    когда освободится место (ждущие проверки освобождают его, только
+    когда их посмотрят).
     """
-    if not kind.weekly_limit:
-        return
-    since = timezone.now() - WEEK
-    used = AbyssEntry.objects.filter(author=user, kind=kind.key).filter(
+    if not kind.weekly_limit or user is None:
+        return None
+    now = timezone.now()
+    since = now - WEEK
+    entries = AbyssEntry.objects.filter(author=user, kind=kind.key, by_author=True).filter(
         Q(status=AbyssEntry.STATUS_PENDING)
         | Q(published_at__gte=since)
         | Q(hidden_at__gte=since),
-    ).count()
-    if used >= kind.weekly_limit:
-        raise AbyssError('За неделю можно выложить не больше {} заданий типа «{}». Остальные подождут.'.format(
-            kind.weekly_limit, kind.label,
+    )
+    used = 0
+    frees = []
+    for entry in entries.only('status', 'published_at', 'hidden_at'):
+        used += 1
+        if entry.status == AbyssEntry.STATUS_PENDING and entry.published_at is None:
+            continue
+        times = [t for t in (entry.published_at, entry.hidden_at) if t is not None and t >= since]
+        if times:
+            frees.append(max(times) + WEEK)
+    return {
+        'limit': kind.weekly_limit,
+        'used': used,
+        'left': max(0, kind.weekly_limit - used),
+        'frees_at': min(frees) if frees else None,
+    }
+
+
+def quota_text(kind_key: str, user) -> str:
+    """Строка для страницы автора: сколько ещё можно выложить в Бездну на этой неделе."""
+    kind = get_kind(kind_key)
+    quota = weekly_quota(kind, user) if kind is not None else None
+    if quota is None:
+        return ''
+    if quota['left'] > 0:
+        return 'Сами вы можете выложить в Бездну ещё {} из {} за неделю.'.format(quota['left'], quota['limit'])
+    return 'Лимит Бездны на неделю исчерпан. {}'.format(_when_frees(quota))
+
+
+def _check_weekly_limit(kind, user) -> None:
+    """Лёгкий тип: не больше ``weekly_limit`` заданий, выложенных автором за 7 дней.
+
+    Считаются ждущие проверки, вышедшие за неделю и скрытые за неделю: снять
+    и выложить заново лимит не обходит.
+    """
+    quota = weekly_quota(kind, user)
+    if quota is not None and quota['left'] <= 0:
+        raise AbyssError('За неделю можно выложить не больше {} заданий типа «{}». {}'.format(
+            kind.weekly_limit, kind.label, _when_frees(quota),
         ))
+
+
+def _when_frees(quota) -> str:
+    from django.utils import formats
+
+    if quota['frees_at'] is None:
+        return 'Место освободится, когда мы посмотрим ваши задания.'
+    return 'Следующее можно будет выложить {}.'.format(
+        formats.date_format(timezone.localtime(quota['frees_at']), 'j E, H:i'),
+    )
 
 
 @transaction.atomic
@@ -328,6 +382,19 @@ def accept_invitation(kind_key: str, offer, user) -> AbyssEntry:
     return _save_entry(kind, offer, entry, status=AbyssEntry.STATUS_PUBLISHED)
 
 
+def _return_status(kind, entry) -> str:
+    """Куда вернуть снятое автором: не выходившее — откуда пришло, иначе ``return_status``.
+
+    Отправленную Цензурку, которую автор выложил сам и передумал до проверки,
+    редакторы ещё не смотрели: она возвращается в их очередь. Вышедшую в
+    ежедневные уже не берут, она становится «не выбранной».
+    """
+    before = entry.offer_status_before
+    if entry.status == AbyssEntry.STATUS_PENDING and entry.published_at is None and before in kind.publishable_statuses:
+        return before
+    return kind.return_status
+
+
 @transaction.atomic
 def withdraw(kind_key: str, offer, user) -> AbyssEntry:
     """Автор снимает задание, отказывается от приглашения или от проверки."""
@@ -337,7 +404,7 @@ def withdraw(kind_key: str, offer, user) -> AbyssEntry:
     entry = _lock_entry(kind, offer)
     if entry is None or entry.status not in LIVE_STATUSES:
         raise AbyssError('Задания нет в Бездне')
-    _set_offer_status(offer, kind.return_status)
+    _set_offer_status(offer, _return_status(kind, entry))
     entry.status = AbyssEntry.STATUS_WITHDRAWN
     entry.save(update_fields=['status', 'updated_at'])
     _catalog_changed()
@@ -486,6 +553,7 @@ STATE_LABELS = {
     AbyssEntry.STATUS_PUBLISHED: ('В Бездне', ''),
     AbyssEntry.STATUS_HELD: ('Ждёт проверки', 'Игроки пожаловались: пока смотрим, задания нет в списках Бездны.'),
     AbyssEntry.STATUS_HIDDEN: ('Убрано из Бездны', ''),
+    AbyssEntry.STATUS_WITHDRAWN: ('Снято из Бездны', ''),
 }
 
 
@@ -519,7 +587,9 @@ def author_states(kind_key: str, offer_ids) -> dict[int, dict]:
             if rows is None:
                 rows = {row.entry_id: row for row in shared_rows()}
             hint = published_hint(rows.get(entry.pk))
-        states[entry.offer_id] = {'status': entry.status, 'label': label, 'hint': hint}
+        states[entry.offer_id] = {
+            'status': entry.status, 'label': label, 'hint': hint, 'was_published': entry.published_at is not None,
+        }
     return states
 
 
@@ -528,11 +598,24 @@ def attach_states(kind_key: str, rows: list[dict]) -> list[dict]:
     # У Лесенок в списке есть и вышедшие слоты без предложения: id «slot-N».
     ids = [row['id'] for row in rows if isinstance(row.get('id'), int)]
     states = author_states(kind_key, ids)
+    kind = get_kind(kind_key)
     for row in rows:
         state = states.get(row['id']) if isinstance(row.get('id'), int) else None
         # Согласие важно, только пока предложение ждёт решения: у принятого,
         # отклонённого или возвращённого на доработку подсказка обманывала бы.
         if state is not None and state['status'] == AbyssEntry.STATUS_FALLBACK and row.get('status') != 'sent':
             state = None
+        if state is not None and _left_the_abyss(kind, state, row):
+            # У Цензурки снятое и скрытое становится «не выбранным», как
+            # отклонённое редакторами: пометка говорит, что случилось на самом деле.
+            row['status_label'] = state['label']
         row['abyss'] = state
     return rows
+
+
+def _left_the_abyss(kind, state, row) -> bool:
+    if kind is None or kind.return_status == 'draft' or row.get('status') != kind.return_status:
+        return False
+    return state['status'] == AbyssEntry.STATUS_HIDDEN or (
+        state['status'] == AbyssEntry.STATUS_WITHDRAWN and state['was_published']
+    )

@@ -90,7 +90,7 @@
 </section>
 
 {% include "site/partials/abyss_about_modal.html" %}
-{% if deep_count %}{% include "site/partials/club_paywall_modal.html" with paywall_source="abyss" paywall_title="Глубина Бездны — для клуба" paywall_lead=abyss_paywall_lead paywall_benefits_title="Что ещё доступно участникам клуба:" %}{% endif %}
+{% if deep_count %}{% include "site/partials/club_paywall_modal.html" with paywall_source="abyss" paywall_title="Глубина Бездны — для клуба" paywall_lead=abyss_paywall_lead paywall_extra_benefit=abyss_paywall_benefit paywall_benefits_title="Что даёт клуб:" %}{% endif %}
 <script>
 (function () {
   var analytics = window.interovesAnalytics;

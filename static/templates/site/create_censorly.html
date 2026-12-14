@@ -53,6 +53,7 @@
 </section>
 <section class="pal-card new-card new-stack-gap" aria-labelledby="censorly-my-offers-title">
   <h2 id="censorly-my-offers-title" class="pal-title">Мои предложения</h2>
+  {% if abyss_enabled %}<p class="support-hint" data-abyss-quota{% if not abyss_quota_text %} hidden{% endif %}>{{ abyss_quota_text }}</p>{% endif %}
   <div id="censorly-offer-list" class="support-ladder-list"></div>
 </section>
 {% endif %}

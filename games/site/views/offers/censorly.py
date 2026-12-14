@@ -10,7 +10,7 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from games.abyss.service import abyss_visible_to, attach_states
+from games.abyss.service import abyss_visible_to, attach_states, quota_text
 from games.abyss.views import apply_send_choice, offer_row
 from games.club.link import offer_profile_error
 from games.club.offers.censorly import create_offer, list_user_offers
@@ -36,6 +36,7 @@ def _page_context(profile, *, ready, missing, offers, error=None):
         attach_states('censorly', offers_json)
     return {
         'abyss_enabled': abyss_enabled,
+        'abyss_quota_text': quota_text('censorly', profile.user) if abyss_enabled else '',
         'page_title': 'Создать Цензурку',
         'profile_ready': ready,
         'profile_missing': missing,
