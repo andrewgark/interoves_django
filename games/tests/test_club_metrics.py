@@ -13,6 +13,7 @@ from games.models import (
     SubscriptionGift,
 )
 from games.ops.telegram.bot.reports import build_admin_report
+from games.ops.telegram.models import TelegramAdminReport
 
 MOSCOW = ZoneInfo('Europe/Moscow')
 NOW = datetime(2026, 11, 2, 0, 25, tzinfo=MOSCOW)
@@ -141,7 +142,7 @@ class ClubMetricsTests(TestCase):
         user = self._user()
         self._tribute_paid(user, self._subscription(user, 'tribute'), NOW - timedelta(hours=4))
         self._gift(self._user())
-        text, _kind, _period = build_admin_report(now=NOW)
+        text, _kind, _period = build_admin_report(now=NOW, kind=TelegramAdminReport.REPORT_WEEKLY)
         self.assertIn('Клуб', text)
         self.assertIn('Клуб · подписок: 2</b> (+2 за неделю)', text)
         self.assertIn('Оплачены 1 (ЮKassa 0 · Tribute 1)', text)

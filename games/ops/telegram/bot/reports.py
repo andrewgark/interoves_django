@@ -51,23 +51,36 @@ def _local_boundary(day, at=time.min):
     return timezone.make_aware(datetime.combine(day, at), timezone.get_current_timezone())
 
 
-def report_periods(now=None):
-    """Return (kind, current, comparison periods) using the project's local TZ."""
+def scheduled_report_kinds(now=None):
+    """Reports due at 00:25 of ``now``'s local day: every day closes a day, Monday also a week."""
+    now = timezone.localtime(now or timezone.now())
+    kinds = [TelegramAdminReport.REPORT_DAILY]
+    if now.weekday() == 0:
+        kinds.append(TelegramAdminReport.REPORT_WEEKLY)
+    return kinds
+
+
+def report_periods(now=None, kind=TelegramAdminReport.REPORT_DAILY):
+    """Return (kind, current, comparison periods) using the project's local TZ.
+
+    The daily report covers the day before ``now``; the weekly one, the last
+    Monday-to-Sunday week that ended by ``now``.
+    """
     now = timezone.localtime(now or timezone.now())
     today = now.date()
-    if now.weekday() == 0:
-        start_day = today - timedelta(days=7)
-        kind = TelegramAdminReport.REPORT_WEEKLY
-        previous = (start_day - timedelta(days=7), start_day)
+    if kind == TelegramAdminReport.REPORT_WEEKLY:
+        end_day = today - timedelta(days=today.weekday())
+        start_day = end_day - timedelta(days=7)
+        current = (start_day, end_day)
+        comparisons = [(start_day - timedelta(days=7), start_day)]
     else:
-        start_day = today - timedelta(days=1)
         kind = TelegramAdminReport.REPORT_DAILY
-        previous = (start_day - timedelta(days=1), start_day)
-    current = (start_day, today if kind == 'weekly' else start_day + timedelta(days=1))
-    if kind == 'weekly':
-        comparisons = [previous]
-    else:
-        comparisons = [previous, (start_day - timedelta(days=7), start_day - timedelta(days=6))]
+        start_day = today - timedelta(days=1)
+        current = (start_day, today)
+        comparisons = [
+            (start_day - timedelta(days=1), start_day),
+            (start_day - timedelta(days=7), start_day - timedelta(days=6)),
+        ]
     return kind, tuple(_local_boundary(d) for d in current), [tuple(_local_boundary(d) for d in p) for p in comparisons]
 
 
@@ -213,8 +226,8 @@ def _retention_lines(current, weekly):
     return lines
 
 
-def build_admin_report(*, now=None):
-    kind, current, comparisons = report_periods(now)
+def build_admin_report(*, now=None, kind=TelegramAdminReport.REPORT_DAILY):
+    kind, current, comparisons = report_periods(now, kind)
     weekly = kind == TelegramAdminReport.REPORT_WEEKLY
     stats = collect_report_stats(*current)
     baselines = [collect_report_stats(*period) for period in comparisons]
@@ -330,19 +343,41 @@ def build_stale_bugs_message(*, now=None) -> str | None:
     return _join_lines(lines)
 
 
-def process_admin_report_tick(*, now=None):
-    now = timezone.localtime(now or timezone.now())
-    if now.hour != 0 or not (25 <= now.minute <= 29) or not telegram_admin_configured():
-        return {'sent': 0, 'skipped': 1}
-    text, kind, (start, end) = build_admin_report(now=now)
+def _send_scheduled_report(now, kind):
+    """Send one report once per period; the marker row is the guard."""
+    text, kind, (start, end) = build_admin_report(now=now, kind=kind)
     try:
         with transaction.atomic():
             marker = TelegramAdminReport.objects.create(
                 report_type=kind, period_start=start, period_end=end,
             )
     except IntegrityError:
-        return {'sent': 0, 'skipped': 1}
+        return None
     if send_admin_message(text, force=True):
+        return True
+    marker.delete()
+    return False
+
+
+def process_admin_report_tick(*, now=None):
+    now = timezone.localtime(now or timezone.now())
+    if now.hour != 0 or not (25 <= now.minute <= 29) or not telegram_admin_configured():
+        return {'sent': 0, 'skipped': 1}
+    result = {'sent': 0, 'skipped': 0}
+    # On Monday the day (Sunday) goes first, then the week it closes.
+    for kind in scheduled_report_kinds(now):
+        try:
+            sent = _send_scheduled_report(now, kind)
+        except Exception:
+            # One failing report must not keep the other from going out.
+            logger.exception('admin report: %s report failed', kind)
+            sent = False
+        if sent is None:
+            result['skipped'] += 1
+            continue
+        if not sent:
+            continue
+        result['sent'] += 1
         if kind == TelegramAdminReport.REPORT_WEEKLY:
             # Sent once with the weekly report: the report marker guards both.
             try:
@@ -351,6 +386,4 @@ def process_admin_report_tick(*, now=None):
                     send_admin_message(stale, force=True)
             except Exception:
                 logger.exception('admin report: stale bugs message failed')
-        return {'sent': 1, 'skipped': 0}
-    marker.delete()
-    return {'sent': 0, 'skipped': 0}
+    return result

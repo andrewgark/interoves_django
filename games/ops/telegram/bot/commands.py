@@ -54,6 +54,8 @@ def _help_text() -> str:
         '/db — размер БД и фоновые миграции',
         '/infra — webhook и чаты бота',
         '/digest — дайджест за сутки',
+        '/report [дата] — дневной отчёт за вчера или за дату (2026-12-13, 13.12)',
+        '/report week [дата] — недельный отчёт за прошлую неделю или за неделю с датой',
         '/ladder — превью сегодняшней лесенки (картинка в этот чат)',
         '/salad — превью сегодняшнего салатика (картинка в этот чат)',
         '/mute &lt;мин&gt; — заглушить рутину',
@@ -101,6 +103,7 @@ def handle_admin_command(text: str, *, telegram_user_id=None) -> str:
         '/db': _cmd_db,
         '/infra': _cmd_infra,
         '/digest': _cmd_digest,
+        '/report': _cmd_report,
         '/ladder': _cmd_ladder,
         '/salad': _cmd_salad,
         '/mute': _cmd_mute,
@@ -575,6 +578,60 @@ def _cmd_digest(_args) -> str:
     from games.ops.telegram.channels.digest import build_daily_digest
 
     return build_daily_digest()
+
+
+REPORT_WEEK_WORDS = ('week', 'w', 'неделя', 'нед')
+REPORT_USAGE = 'Использование: /report [дата] или /report week [дата]; дата 2026-12-13 или 13.12'
+
+
+def _parse_report_day(value, today):
+    for fmt in ('%Y-%m-%d', '%d.%m.%Y'):
+        try:
+            return datetime.strptime(value, fmt).date()
+        except ValueError:
+            pass
+    try:
+        day = datetime.strptime('{}.{}'.format(value, today.year), '%d.%m.%Y').date()
+    except ValueError:
+        return None
+    # A day without a year is the latest past one: 28.12 in January is last December.
+    return day if day < today else day.replace(year=day.year - 1)
+
+
+def _cmd_report(args) -> str:
+    """The scheduled admin report, rebuilt on demand for any finished day or week."""
+    from games.ops.telegram.bot.reports import build_admin_report
+    from games.ops.telegram.models import TelegramAdminReport
+
+    args = list(args)
+    weekly = bool(args) and args[0].lower() in REPORT_WEEK_WORDS
+    if weekly:
+        args.pop(0)
+    if len(args) > 1:
+        return REPORT_USAGE
+    now = timezone.localtime()
+    today = now.date()
+    day = None
+    if args:
+        day = _parse_report_day(args[0], today)
+        if day is None:
+            return REPORT_USAGE
+    if weekly:
+        # The report is built as at the Monday after the week holding ``day``.
+        end = today - timedelta(days=today.weekday())
+        if day is not None:
+            end = day + timedelta(days=7 - day.weekday())
+            if end > today:
+                return 'Эта неделя ещё не закончилась.'
+        kind = TelegramAdminReport.REPORT_WEEKLY
+    else:
+        end = today if day is None else day + timedelta(days=1)
+        if end > today:
+            return 'Этот день ещё не закончился.'
+        kind = TelegramAdminReport.REPORT_DAILY
+    at = timezone.make_aware(datetime.combine(end, datetime.min.time()), timezone.get_current_timezone())
+    text, _kind, _period = build_admin_report(now=at + timedelta(minutes=25), kind=kind)
+    return text
 
 
 def _cmd_ladder(_args) -> str:

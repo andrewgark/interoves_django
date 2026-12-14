@@ -126,7 +126,7 @@ def run_announcement_shadow(*, now):
 def run_admin_report_shadow(*, now):
     """Use ``now`` as the schedule time, not the worker clock."""
     from games.ops.telegram.bot.notify import telegram_admin_configured
-    from games.ops.telegram.bot.reports import report_periods
+    from games.ops.telegram.bot.reports import report_periods, scheduled_report_kinds
     from games.ops.telegram.models import TelegramAdminReport
 
     scheduled = timezone.localtime(now)
@@ -134,14 +134,18 @@ def run_admin_report_shadow(*, now):
         return {'would_send': 0, 'skipped': 1, 'reason': 'outside_window'}
     if not telegram_admin_configured():
         return {'would_send': 0, 'skipped': 1, 'reason': 'not_configured'}
-    kind, current, _comparisons = report_periods(scheduled)
-    start, end = current
-    if TelegramAdminReport.objects.filter(
-        report_type=kind, period_start=start, period_end=end,
-    ).exists():
+    would_send = 0
+    for kind in scheduled_report_kinds(scheduled):
+        kind, (start, end), _comparisons = report_periods(scheduled, kind)
+        if TelegramAdminReport.objects.filter(
+            report_type=kind, period_start=start, period_end=end,
+        ).exists():
+            continue
+        logger.info(
+            'telegram shadow would send admin report type=%s period_start=%s',
+            kind, start.isoformat(),
+        )
+        would_send += 1
+    if not would_send:
         return {'would_send': 0, 'skipped': 1, 'reason': 'already_sent'}
-    logger.info(
-        'telegram shadow would send admin report type=%s period_start=%s',
-        kind, start.isoformat(),
-    )
-    return {'would_send': 1, 'skipped': 0, 'reason': 'would_send'}
+    return {'would_send': would_send, 'skipped': 0, 'reason': 'would_send'}
