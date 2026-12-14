@@ -69,7 +69,7 @@
   }
 
   function writeLocal(storageKey, list) {
-    try { global.localStorage.setItem(storageKey, JSON.stringify(list)); } catch (err) {}
+    try { (global.interovesSharedPrefs || global.localStorage).setItem(storageKey, JSON.stringify(list)); } catch (err) {}
   }
 
   function track(goal, params) {

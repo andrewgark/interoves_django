@@ -29,7 +29,7 @@
     analytics.trackYandexGoalOnce(name + ':' + new Date().toISOString().slice(0, 10), name, params);
   }
   function snooze() {
-    try { localStorage.setItem(storageKey, String(Date.now() + snoozeMs)); } catch (e) {}
+    try { (window.interovesSharedPrefs || localStorage).setItem(storageKey, String(Date.now() + snoozeMs)); } catch (e) {}
   }
   function hide() {
     card.classList.remove('is-visible');

@@ -46,7 +46,7 @@
   });
   function skip() {
     if (modal.hidden) return;
-    try { localStorage.setItem(DECLINED_KEY, 'declined'); } catch (e) {}
+    try { (window.interovesSharedPrefs || localStorage).setItem(DECLINED_KEY, 'declined'); } catch (e) {}
     modal.hidden = true;
     modal.classList.remove('is-open');
     document.body.style.overflow = '';

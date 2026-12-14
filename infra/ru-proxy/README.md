@@ -76,6 +76,12 @@ VPN), Preserve query string — вкл.
   (сессии живут 90 дней, `interoves_anon` — год).
 - Отключение правила в панели откатывает всё мгновенно.
 
+Тема и отметки «правила / 18+ / подсказка уже закрыты» живут в localStorage,
+а он у двух хостов свой: `static/js/shared_prefs.js` дублирует их в куку
+`interoves_prefs` на `.interoves.com` и при загрузке страницы копирует обратно.
+Новый ключ такого рода добавляйте в его список и пишите через
+`interovesSharedPrefs.setItem`.
+
 Обратное направление (ru.interoves.com → interoves.com для посетителей не из
 России) делает само приложение: `GeoRedirectMiddleware`
 (`games/site/http/middleware/geo_redirect.py`). Cloudflare этот домен не

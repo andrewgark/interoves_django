@@ -42,12 +42,12 @@
       if (!state) return false;
       if (state.state === 'never') return true;
       if (state.state === 'later' && Number(state.until || 0) > Date.now()) return true;
-      try { localStorage.removeItem(storageKey); } catch (e) {}
+      try { (window.interovesSharedPrefs || localStorage).removeItem(storageKey); } catch (e) {}
       return false;
     }
     if (isLocallySuppressed()) return;
     function saveLocalState(state, until) {
-      try { localStorage.setItem(storageKey, JSON.stringify({state: state, until: until || 0})); } catch (e) {}
+      try { (window.interovesSharedPrefs || localStorage).setItem(storageKey, JSON.stringify({state: state, until: until || 0})); } catch (e) {}
     }
     function goal(name) {
       var analytics = window.interovesAnalytics;

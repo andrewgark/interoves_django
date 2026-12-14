@@ -10,6 +10,7 @@
   <script src="{% static "js/game_bfcache.js" %}?v={{ site_deploy_version|default:'0'|urlencode }}" defer></script>
   <script src="{% static "js/popover_fallback.js" %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
   {% include "partials/yandex_metrika.html" %}
+  <script src="{% static "js/shared_prefs.js" %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
   <script>
   (function () {
     var KEY = 'interoves_color_theme';
@@ -977,12 +978,12 @@
         modal.setAttribute('hidden', '');
         modal.classList.remove('is-open');
         document.body.style.overflow = '';
-        try { localStorage.setItem(storageKey, '1'); } catch (e) {}
+        try { (window.interovesSharedPrefs || localStorage).setItem(storageKey, '1'); } catch (e) {}
       }
       function dismissBanner() {
         if (!banner) return;
         banner.hidden = true;
-        try { localStorage.setItem(storageKey, '1'); } catch (e) {}
+        try { (window.interovesSharedPrefs || localStorage).setItem(storageKey, '1'); } catch (e) {}
       }
       document.querySelectorAll('[data-rules-open]').forEach(function (btn) {
         btn.addEventListener('click', openRules);
@@ -1220,8 +1221,9 @@
       btn.addEventListener('click', function () {
         var v = btn.getAttribute('data-theme-choice');
         try {
-          if (v === 'auto') localStorage.removeItem(KEY);
-          else localStorage.setItem(KEY, v);
+          var prefs = (window.interovesSharedPrefs || localStorage);
+          if (v === 'auto') prefs.removeItem(KEY);
+          else prefs.setItem(KEY, v);
         } catch (e) {}
         if (window.interovesColorTheme && window.interovesColorTheme.apply) {
           window.interovesColorTheme.apply(v === 'auto' ? 'auto' : v);

@@ -103,7 +103,7 @@
 
   function writeNudges(n) {
     try {
-      window.localStorage.setItem(NUDGE_KEY, String(n));
+      (window.interovesSharedPrefs || window.localStorage).setItem(NUDGE_KEY, String(n));
     } catch (err) { /* private mode: no nudges, nothing to remember */ }
   }
 
