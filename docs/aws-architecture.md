@@ -29,13 +29,13 @@ The four active consumers are:
 
 | Worker | ECS service | Queue | Capacity |
 |---|---|---|---|
-| identity | `interoves-identity-ecs` | `interoves-identity` | Fargate On-Demand |
+| identity | `interoves-identity-ecs` | `interoves-identity` | Fargate Spot |
 | background | `interoves-background-ecs` | `interoves-background` | Fargate Spot |
-| integrations | `interoves-integrations-ecs` | `interoves-integrations` | Fargate On-Demand |
+| integrations | `interoves-integrations-ecs` | `interoves-integrations` | Fargate Spot |
 | recheck | `interoves-recheck-ecs` | `interoves-recheck` | Fargate Spot |
 
-The normal desired count is `1` per service. The game-day profile moves the
-Spot-capable workers to On-Demand; it does not create an EB worker or a second
+The normal desired count is `1` per service. The game-day profile moves a
+worker to On-Demand; it does not create an EB worker or a second
 consumer for the same queue. Queue, DLQ and log-group details are in
 `docs/worker-queues.md`.
 

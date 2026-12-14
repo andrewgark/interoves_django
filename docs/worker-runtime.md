@@ -15,8 +15,8 @@ normalizes the mode and validates configuration without ever printing values.
 ## Current runtime state
 
 All production workers are currently consumed by ECS services in the
-`interoves-workers` cluster. `identity` and `integrations` run on Fargate
-On-Demand; `background` and `recheck` run on Fargate Spot. The old EB worker
+`interoves-workers` cluster, all four on Fargate Spot (the `normal` deploy
+profile; `game-day` moves a worker to On-Demand). The old EB worker
 environments are legacy/compatibility state and must not be enabled against
 the same queues.
 

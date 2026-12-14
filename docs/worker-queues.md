@@ -10,7 +10,7 @@ this file and the live AWS resources before changing production.
 |---|---|---|---|---|---|
 | identity | ECS service `interoves-identity-ecs` (Fargate Spot) | `interoves-identity` | `interoves-identity-dlq` | `/interoves/workers/identity` | `anonymous.merge`, `anonymous.merge_reconcile`, `account.merge` |
 | background | ECS service `interoves-background-ecs` (Fargate Spot) | `interoves-background` | `interoves-background-dlq` | `/interoves/workers/background` | `difficulty.refresh`, `difficulty.minute.refresh` (alias `difficulty.censorly.refresh`), `difficulty.health_check`, `projection.reconcile`, `projection.refresh` |
-| integrations | ECS service `interoves-integrations-ecs` (Fargate On-Demand) | `interoves-integrations` | `interoves-integrations-dlq` | `/interoves/workers/integrations` | `telegram.announcements`, `telegram.admin_report`, `telegram.admin_alert`, `telegram.user_notice`, `instagram.token_refresh`, `social.publish`, `social.regenerate_image` |
+| integrations | ECS service `interoves-integrations-ecs` (Fargate Spot) | `interoves-integrations` | `interoves-integrations-dlq` | `/interoves/workers/integrations` | `telegram.announcements`, `telegram.admin_report`, `telegram.admin_alert`, `telegram.user_notice`, `instagram.token_refresh`, `social.publish`, `social.regenerate_image` |
 | recheck | ECS service `interoves-recheck-ecs` (Fargate Spot) | `interoves-recheck` | `interoves-recheck-dlq` | `/interoves/workers/recheck` | `word_salad.recheck` |
 
 The existing one-minute `difficulty.minute.refresh` schedule also runs the due
@@ -30,8 +30,8 @@ https://sqs.eu-central-1.amazonaws.com/916000456640/interoves-identity
 ```
 
 All four ECS services are currently the active consumers, normally at desired
-count `1`. `background`, `identity`, and `recheck` use Fargate Spot;
-`integrations` uses Fargate On-Demand. The old Elastic Beanstalk worker
+count `1`, all on Fargate Spot (the `normal` deploy profile); the `game-day`
+profile moves a worker to Fargate On-Demand. The old Elastic Beanstalk worker
 environments are legacy/compatibility state and must not be re-enabled against
 the same queues.
 

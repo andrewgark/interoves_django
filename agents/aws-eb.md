@@ -136,7 +136,12 @@ Telegram routing:
   `TELEGRAM_CHANNEL_CHAT_ID` относятся к постам в канал, не к списку игровых
   чатов; bot token — секрет;
 - integrations worker выполняет `telegram.announcements`,
-  `telegram.admin_report`, `instagram.token_refresh`, `social.publish`.
+  `telegram.admin_report`, `instagram.token_refresh`, `social.publish`;
+- ежеминутный тик `telegram.announcements` шлёт и вечерние обзоры в admin
+  chat: выпуски на завтра в 22:00 МСК (`channels/review.py`) и все Pending-слова
+  Алфавитки в 22:00 по Еревану (`channels/alphabetty_dict.py`, с проверкой
+  названий в ru.wikipedia.org, поэтому воркеру нужен доступ туда). Кнопки
+  обзора Алфавитки обрабатывает вебхук на Green.
 
 ### Social images for daily games
 

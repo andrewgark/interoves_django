@@ -17,8 +17,8 @@ allowed for the worker before applying it.
 
 Current production services are `interoves-identity-ecs`,
 `interoves-background-ecs`, `interoves-integrations-ecs` and
-`interoves-recheck-ecs`. Identity, background and recheck use Fargate Spot;
-integrations uses Fargate On-Demand. Each is currently `1/1`; queue and DLQ
+`interoves-recheck-ecs`. All four use Fargate Spot (the `normal` profile;
+`game-day` is On-Demand). Each is currently `1/1`; queue and DLQ
 names are maintained in `docs/worker-queues.md`. The legacy EB worker
 environments are not consumers. The integrations EB environment is retained
 for rollback with its Auto Scaling Group at zero capacity.
