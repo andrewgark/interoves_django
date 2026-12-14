@@ -26,6 +26,9 @@ if command -v node >/dev/null 2>&1; then
     node --check "$script"
   done
   node static/js/support_daily_console.test.js
+  # Abyss buttons on the authors' pages («Мои Лесенки», «Мои Салатики»).
+  "$PYTHON" scripts/check_inline_js_syntax.py static/templates/site/offer_ladder.html static/templates/site/create_salad.html
+  node static/js/abyss_author.test.js
 fi
 TEST_SETTINGS="${DJANGO_TEST_SETTINGS:-interoves_django.test_settings}"
 exec "$PYTHON" manage.py test --settings="$TEST_SETTINGS" --keepdb "$@"

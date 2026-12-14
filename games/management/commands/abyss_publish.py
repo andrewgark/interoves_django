@@ -1,7 +1,9 @@
 """Выложить отправленные предложения в Бездну: ``abyss_publish ladder 12 15``.
 
 Для очереди, которая была до кнопки «В Бездну»: у старых сообщений в
-админ-чате этой кнопки нет. Без ``--apply`` только показывает, что сделает.
+админ-чате этой кнопки нет. Как и кнопка, публикует сразу, если автор
+согласился на Бездну при отправке, иначе предлагает Бездну автору.
+Без ``--apply`` только показывает, что сделает.
 """
 
 from django.core.management.base import BaseCommand, CommandError
@@ -31,8 +33,9 @@ class Command(BaseCommand):
                 self.stdout.write('{} #{} [{}] — будет выложено'.format(kind, pk, offer.status))
                 continue
             try:
-                publish_offer(kind, offer, note=note)
+                entry = publish_offer(kind, offer, note=note)
             except AbyssError as exc:
                 self.stdout.write('{} #{}: {}'.format(kind, pk, exc))
             else:
-                self.stdout.write('{} #{}: в Бездне'.format(kind, pk))
+                done = 'в Бездне' if entry.is_published else 'Бездну предложили автору'
+                self.stdout.write('{} #{}: {}'.format(kind, pk, done))

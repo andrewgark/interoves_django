@@ -5,6 +5,7 @@
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/support.css' %}?v={{ site_deploy_version|default:'0'|urlencode }}">
   <script src="{% static 'js/offer_draft_autosave.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
+  <script src="{% static 'js/abyss_author.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
 {% endblock %}
 {% block content %}
 {% csrf_token %}
@@ -82,6 +83,7 @@
     <div class="support-action-row support-action-row--mt">
       <button type="button" class="new-btn" id="offer-edit-save">Сохранить</button>
       <button type="button" class="new-btn new-btn--ghost" id="offer-edit-send">Предложить опубликовать</button>
+      {% if abyss_enabled %}<button type="button" class="new-btn new-btn--ghost" id="offer-edit-abyss"><i class="ph ph-spiral" aria-hidden="true"></i> В Бездну</button>{% endif %}
       <a href="#" target="_blank" rel="noopener" class="new-btn new-btn--mini new-btn--ghost" id="offer-edit-preview">Решать Лесенку</a>
       <button type="button" class="new-btn new-btn--ghost" data-offer-close>Закрыть</button>
     </div>
@@ -102,6 +104,7 @@
     detailTpl: "{% url 'new_create_ladder_detail' 0 %}".replace('/0/', '/{id}/'),
     sendTpl: "{% url 'new_create_ladder_send' 0 %}".replace('/0/', '/{id}/')
   };
+  var abyss = null;
 
   function csrf() {
     var el = document.querySelector('input[name=csrfmiddlewaretoken]');
@@ -134,9 +137,17 @@
   }
   function upsert(offer) {
     var i = offers.findIndex(function (o) { return o.id === offer.id; });
+    // Сохранение черновика отвечает без состояния в Бездне: оставляем прежнее.
+    if (i >= 0 && !('abyss' in offer)) offer.abyss = offers[i].abyss;
     if (i >= 0) offers[i] = offer; else offers.unshift(offer);
     renderList();
   }
+  abyss = window.InterovesAbyssAuthor({
+    enabled: {{ abyss_enabled|yesno:"true,false" }},
+    urlTpl: "{% url 'ui_abyss_author_action' 'ladder' 0 'publish' %}",
+    postJson: postJson,
+    onOffer: upsert
+  });
   function renderList() {
     listEl.innerHTML = '';
     if (!offers.length) {
@@ -153,15 +164,17 @@
         '<div class="support-ladder-item__num">' + escapeHtml(num) + '</div>' +
         '<div class="support-ladder-item__body">' +
           '<div class="support-ladder-item__title">' + escapeHtml(offerTitle(o)) +
-            ' <span class="support-flag">' + escapeHtml(o.status_label) + '</span></div>' +
+            ' <span class="support-flag">' + escapeHtml(abyss.flag(o)) + '</span></div>' +
           '<div class="support-ladder-item__meta">' + escapeHtml(date) +
             (o.admin_note ? ' — <em>' + escapeHtml(o.admin_note) + '</em>' : '') +
             ', ' + o.word_count + ' сл.</div>' +
+          abyss.hintHtml(o) +
           '<div class="support-ladder-item__preview">' + escapeHtml(o.words_preview || '') + '</div>' +
         '</div>' +
         '<div class="support-ladder-item__actions">' +
           (o.can_edit ? '<button type="button" class="new-btn new-btn--mini" data-edit="' + o.id + '">Править</button>' : '') +
           (o.can_edit ? '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-send="' + o.id + '">Предложить опубликовать</button>' : '') +
+          abyss.actionsHtml(o) +
           '<a class="new-btn new-btn--mini new-btn--ghost" href="' + escapeHtml(o.play_url) + '" target="_blank" rel="noopener">Решать Лесенку</a>' +
         '</div>';
       listEl.appendChild(item);
@@ -456,33 +469,40 @@
     renderWordRows(offer.words || [], offer.hints || [], offer.emojis || []);
     document.getElementById('offer-edit-preview').href = offer.play_url || '#';
     var canEdit = !!offer.can_edit;
-    ['offer-edit-intro', 'offer-edit-author', 'offer-edit-comment', 'offer-edit-mixed-script', 'offer-add-word', 'offer-edit-save', 'offer-edit-send']
+    ['offer-edit-intro', 'offer-edit-author', 'offer-edit-comment', 'offer-edit-mixed-script', 'offer-add-word', 'offer-edit-save', 'offer-edit-send', 'offer-edit-abyss']
       .forEach(function (id) {
         var el = document.getElementById(id);
         if (!el) return;
         if (el.tagName === 'BUTTON') el.disabled = !canEdit;
         else el.disabled = !canEdit;
       });
+    var abyssEditBtn = document.getElementById('offer-edit-abyss');
+    if (abyssEditBtn) abyssEditBtn.hidden = !abyss.canPublishDraft(offer);
     document.getElementById('offer-autosave-status').hidden = !canEdit;
     if (canEdit) autosave.open(offer.id, readEditorPayload());
     openModal();
   }
 
+  var SEND_QUESTION = 'Предложить Лесенку в ежедневные? После этого редактировать нельзя.';
+
   function sendOfferById(id) {
     if (!id || busy) return;
-    if (!window.confirm('Предложить опубликовать Лесенку? После этого редактировать нельзя.')) return;
-    busy = true;
-    postJson(endpoints.sendTpl.replace('{id}', String(id)), {})
-      .then(function (data) {
-        autosave.discard(id);
-        upsert(data.offer);
-        if (editId === id) closeModal();
-      })
-      .catch(function (e) { alert(e.message || String(e)); })
-      .finally(function () { busy = false; });
+    abyss.confirmSend(SEND_QUESTION).then(function (body) {
+      if (!body || busy) return;
+      busy = true;
+      postJson(endpoints.sendTpl.replace('{id}', String(id)), body)
+        .then(function (data) {
+          autosave.discard(id);
+          upsert(data.offer);
+          if (editId === id) closeModal();
+        })
+        .catch(function (e) { alert(e.message || String(e)); })
+        .finally(function () { busy = false; });
+    });
   }
 
   listEl.addEventListener('click', function (e) {
+    if (abyss.handleClick(e)) return;
     var editBtn = e.target.closest('[data-edit]');
     if (editBtn) {
       var editOfferId = parseInt(editBtn.getAttribute('data-edit'), 10);
@@ -521,23 +541,44 @@
     }).finally(function () { busy = false; });
   });
 
+  function showEditError(e) {
+    var err = document.getElementById('offer-edit-error');
+    err.hidden = false;
+    err.textContent = e.message || String(e);
+  }
+
   document.getElementById('offer-edit-send').addEventListener('click', function () {
     if (!editId || busy) return;
-    if (!window.confirm('Предложить опубликовать Лесенку? После этого редактировать нельзя.')) return;
     var sendingId = editId;
-    busy = true;
-    autosave.flush().then(function () {
-      return postJson(endpoints.sendTpl.replace('{id}', String(sendingId)), {});
-    }).then(function (data) {
-      autosave.discard(sendingId);
-      upsert(data.offer);
-      closeModal();
-    }).catch(function (e) {
-      var err = document.getElementById('offer-edit-error');
-      err.hidden = false;
-      err.textContent = e.message || String(e);
-    }).finally(function () { busy = false; });
+    abyss.confirmSend(SEND_QUESTION).then(function (body) {
+      if (!body || busy || editId !== sendingId) return;
+      busy = true;
+      autosave.flush().then(function () {
+        return postJson(endpoints.sendTpl.replace('{id}', String(sendingId)), body);
+      }).then(function (data) {
+        autosave.discard(sendingId);
+        upsert(data.offer);
+        closeModal();
+      }).catch(showEditError).finally(function () { busy = false; });
+    });
   });
+
+  var abyssBtn = document.getElementById('offer-edit-abyss');
+  if (abyssBtn) {
+    abyssBtn.addEventListener('click', function () {
+      if (!editId || busy) return;
+      var publishingId = editId;
+      busy = true;
+      autosave.flush().then(function () {
+        busy = false;
+        return abyss.publish(publishingId);
+      }).then(function (offer) {
+        if (!offer) return;
+        autosave.discard(publishingId);
+        closeModal();
+      }).catch(showEditError).finally(function () { busy = false; });
+    });
+  }
 
   renderList();
   (function focusOfferFromHash() {

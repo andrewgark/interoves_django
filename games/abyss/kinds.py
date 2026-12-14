@@ -26,10 +26,30 @@ class AbyssKind:
     model_path: str
     title: Callable     # offer -> str без спойлера, может быть пустым
     play_url: Callable  # offer -> share-ссылка
+    # Модуль предложений этого типа (games.club.offers.*): оттуда берутся
+    # prepare_for_publication, serialize_offer и класс ошибки.
+    offers_module: str
+    error_name: str
+    task_type: str      # тип задания для текста в админ-чате (puzzle_text.PUZZLE_LINES)
+    author_page: str    # url name страницы «Мои …»
 
     @property
     def model(self):
         return import_string(self.model_path)
+
+    def _offers(self, name):
+        return import_string('{}.{}'.format(self.offers_module, name))
+
+    def prepare(self, offer) -> None:
+        """Проверка черновика перед публикацией; ошибка — kind.error с готовым текстом."""
+        self._offers('prepare_for_publication')(offer)
+
+    @property
+    def error(self):
+        return self._offers(self.error_name)
+
+    def serialize(self, offer) -> dict:
+        return self._offers('serialize_offer')(offer).to_dict()
 
 
 def _clip(text: str) -> str:
@@ -54,6 +74,10 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             model_path='games.puzzles.raddle.models.LadderOffer',
             title=lambda offer: _clip(offer.intro),
             play_url=_ladder_url,
+            offers_module='games.club.offers.ladder',
+            error_name='LadderOfferError',
+            task_type='raddle',
+            author_page='ui_create_ladder',
         ),
         AbyssKind(
             key='salad',
@@ -64,6 +88,10 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             model_path='games.puzzles.salad.models.WordSaladOffer',
             title=lambda offer: _clip(offer.theme),
             play_url=lambda offer: offer.play_url(),
+            offers_module='games.club.offers.salad',
+            error_name='WordSaladOfferError',
+            task_type='word_salad',
+            author_page='ui_create_salad',
         ),
     )
 }

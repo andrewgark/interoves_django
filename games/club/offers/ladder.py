@@ -320,8 +320,8 @@ def update_offer_content(
     return offer
 
 
-@transaction.atomic
-def send_offer(offer: LadderOffer) -> LadderOffer:
+def prepare_for_publication(offer: LadderOffer) -> None:
+    """Проверить черновик перед публикацией: в ежедневные или в Бездну."""
     if offer.status != LadderOffer.STATUS_DRAFT:
         raise LadderOfferError('Отправить можно только черновик')
     task = _task_for_offer(offer)
@@ -339,6 +339,11 @@ def send_offer(offer: LadderOffer) -> LadderOffer:
     words = [w.upper() for w in (payload.get('words') or [])]
     if words == ['ОДИН', 'ДВА']:
         raise LadderOfferError('Замените слова-заглушки на настоящую лесенку')
+
+
+@transaction.atomic
+def send_offer(offer: LadderOffer) -> LadderOffer:
+    prepare_for_publication(offer)
     offer.status = LadderOffer.STATUS_SENT
     offer.sent_at = timezone.now()
     offer.admin_note = ''

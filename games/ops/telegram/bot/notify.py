@@ -842,6 +842,41 @@ def notify_new_word_salad_offer(offer_id: int) -> bool:
     return send_admin_message(format_word_salad_offer_message(offer), reply_markup=_offer_keyboard('salad', offer))
 
 
+def format_abyss_entry_message(entry, offer, kind) -> str:
+    """An author put a draft into the Abyss: to check (new author) or for the record."""
+    from games.abyss.models import AbyssEntry
+
+    if entry.status == AbyssEntry.STATUS_PENDING:
+        title = '🕳 <b>{} в Бездну на проверку</b>'.format(kind.label)
+    else:
+        title = '🕳 <b>{} в Бездне</b> (автор проверенный, вышла сразу)'.format(kind.label)
+    return _offer_message(
+        title=title,
+        offer=offer,
+        body=_offer_puzzle_lines(offer.task_group_id, kind.task_type),
+        comment=getattr(offer, 'comment', '') or '',
+        support_path='/admin/games/abyssentry/{}/change/'.format(entry.pk),
+        play_path=kind.play_url(offer),
+    )
+
+
+def notify_abyss_entry(entry_id: int) -> bool:
+    from games.abyss.kinds import get_kind
+    from games.abyss.models import AbyssEntry
+    from games.ops.telegram.bot.abyss import entry_keyboard
+
+    entry = AbyssEntry.objects.filter(pk=entry_id).first()
+    kind = get_kind(entry.kind) if entry is not None else None
+    if kind is None:
+        return False
+    offer = kind.model.objects.select_related('user', 'user__profile').filter(pk=entry.offer_id).first()
+    if offer is None:
+        return False
+    return send_admin_message(
+        format_abyss_entry_message(entry, offer, kind), reply_markup=entry_keyboard(entry),
+    )
+
+
 def format_censorly_offer_message(offer: CensorlyOffer) -> str:
     party = offer.party
     return _offer_message(

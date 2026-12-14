@@ -1,0 +1,175 @@
+/*
+ * Бездна на страницах автора («Мои Лесенки», «Мои Салатики»).
+ *
+ * window.InterovesAbyssAuthor(opts) → помощник одной страницы:
+ *   opts.enabled  — Бездна видна этому пользователю (до запуска — только staff);
+ *   opts.urlTpl   — URL действия для offer 0 и действия publish
+ *                   (/abyss/my/<kind>/0/publish/), id и действие подставляются;
+ *   opts.postJson — (url, body) → Promise с ответом { ok, offer };
+ *   opts.onOffer  — (offer) → обновить строку списка.
+ *
+ * Строке предложения сервер добавляет offer.abyss = { status, label, hint }
+ * (games.abyss.service.attach_states) или null.
+ */
+(function () {
+  'use strict';
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  var CONFIRM = {
+    publish: 'Выложить задание в Бездну? Его увидят все, а править его можно будет, только сняв из Бездны.',
+    accept: 'Выложить задание в Бездну? Его увидят все.',
+    withdraw: 'Убрать задание из Бездны? Оно вернётся в черновики.'
+  };
+
+  var sendModal = null;
+
+  function buildSendModal() {
+    var root = document.createElement('div');
+    root.className = 'new-rules-modal';
+    root.id = 'abyss-send-modal';
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-labelledby', 'abyss-send-title');
+    root.hidden = true;
+    root.innerHTML =
+      '<div class="new-rules-overlay" data-abyss-send-cancel></div>' +
+      '<div class="new-rules-modal__box pal-card abyss-send">' +
+        '<button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-abyss-send-cancel><i class="ph ph-x" aria-hidden="true"></i></button>' +
+        '<h2 id="abyss-send-title" class="pal-title abyss-send__title"></h2>' +
+        '<label class="abyss-send__check"><input type="checkbox" data-abyss-send-fallback checked>' +
+          '<span>Если не возьмут в ежедневные, опубликовать в <a href="/abyss/" target="_blank" rel="noopener">Бездне</a>: там задания игроков решают без редактуры</span></label>' +
+        '<div class="new-rules-modal__actions abyss-send__actions">' +
+          '<button type="button" class="new-btn" data-abyss-send-ok>Предложить</button>' +
+          '<button type="button" class="new-btn new-btn--ghost" data-abyss-send-cancel>Отмена</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(root);
+    return root;
+  }
+
+  // Окно «Предложить в ежедневные» с галочкой; null — передумали.
+  function confirmSendWithFallback(question) {
+    if (!sendModal) sendModal = buildSendModal();
+    var modal = sendModal;
+    modal.querySelector('#abyss-send-title').textContent = question;
+    modal.querySelector('[data-abyss-send-fallback]').checked = true;
+    var previousOverflow = document.body.style.overflow;
+    return new Promise(function (resolve) {
+      function close(result) {
+        modal.classList.remove('is-open');
+        modal.hidden = true;
+        document.body.style.overflow = previousOverflow;
+        modal.removeEventListener('click', onClick);
+        document.removeEventListener('keydown', onKey, true);
+        resolve(result);
+      }
+      function onClick(e) {
+        if (e.target.closest('[data-abyss-send-ok]')) {
+          close({ abyss_fallback: modal.querySelector('[data-abyss-send-fallback]').checked });
+        } else if (e.target.closest('[data-abyss-send-cancel]')) {
+          close(null);
+        }
+      }
+      function onKey(e) {
+        if (e.key !== 'Escape') return;
+        // Окно поверх редактора: Escape закрывает только его.
+        e.stopPropagation();
+        close(null);
+      }
+      modal.addEventListener('click', onClick);
+      document.addEventListener('keydown', onKey, true);
+      modal.hidden = false;
+      modal.classList.add('is-open');
+      document.body.style.overflow = 'hidden';
+      modal.querySelector('[data-abyss-send-ok]').focus();
+    });
+  }
+
+  window.InterovesAbyssAuthor = function (opts) {
+    var enabled = !!opts.enabled;
+    var busy = false;
+
+    function actionUrl(id, action) {
+      return opts.urlTpl.replace('/0/publish/', '/' + id + '/' + action + '/');
+    }
+    function state(o) {
+      return enabled && o && o.abyss ? o.abyss : null;
+    }
+    function canPublishDraft(o) {
+      return enabled && o && o.can_edit && typeof o.id === 'number' &&
+        o.kind !== 'idea' && !!o.play_url;
+    }
+    function run(id, action) {
+      if (busy) return Promise.resolve(null);
+      if (!window.confirm(CONFIRM[action])) return Promise.resolve(null);
+      busy = true;
+      return opts.postJson(actionUrl(id, action), {})
+        .then(function (data) {
+          opts.onOffer(data.offer);
+          return data.offer;
+        })
+        .finally(function () { busy = false; });
+    }
+
+    return {
+      enabled: enabled,
+      // Подпись статуса: у выложенного предложения — состояние в Бездне.
+      flag: function (o) {
+        var a = state(o);
+        if (a && o.status === 'abyss' && a.label) return a.label;
+        return o.status_label || '';
+      },
+      hintHtml: function (o) {
+        var a = state(o);
+        if (!a) return '';
+        // Согласие важно, пока задание ждёт решения по ежедневным.
+        if (a.status === 'fallback' && o.status !== 'sent') return '';
+        if (a.status === 'hidden' && o.status !== 'draft') return '';
+        var text = a.hint;
+        if (a.status === 'published') {
+          return '<div class="support-ladder-item__meta abyss-author-hint"><i class="ph ph-spiral" aria-hidden="true"></i> ' +
+            '<a href="/abyss/">Смотреть в Бездне</a></div>';
+        }
+        if (!text) return '';
+        return '<div class="support-ladder-item__meta abyss-author-hint"><i class="ph ph-spiral" aria-hidden="true"></i> ' +
+          escapeHtml(text) + '</div>';
+      },
+      actionsHtml: function (o) {
+        var a = state(o);
+        var id = o && o.id;
+        function button(action, label, ghost) {
+          return '<button type="button" class="new-btn new-btn--mini' + (ghost ? ' new-btn--ghost' : '') +
+            '" data-abyss-action="' + action + '" data-abyss-id="' + id + '">' + escapeHtml(label) + '</button>';
+        }
+        if (a && o.status === 'abyss') {
+          if (a.status === 'invited') return button('accept', 'Выложить в Бездну') + button('withdraw', 'Оставить себе', true);
+          if (a.status === 'pending') return button('withdraw', 'Не выкладывать', true);
+          if (a.status === 'published') return button('withdraw', 'Убрать из Бездны', true);
+        }
+        if (canPublishDraft(o)) return button('publish', 'В Бездну', true);
+        return '';
+      },
+      canPublishDraft: canPublishDraft,
+      handleClick: function (e) {
+        var btn = e.target.closest('[data-abyss-action]');
+        if (!btn) return false;
+        run(parseInt(btn.getAttribute('data-abyss-id'), 10), btn.getAttribute('data-abyss-action'))
+          .catch(function (err) { alert(err.message || String(err)); });
+        return true;
+      },
+      // Кнопка «В Бездну» в редакторе: страница сначала сохраняет черновик.
+      publish: function (id) {
+        return run(id, 'publish');
+      },
+      // Тело запроса отправки в ежедневные, или null, если автор передумал.
+      confirmSend: function (question) {
+        if (!enabled) return Promise.resolve(window.confirm(question) ? {} : null);
+        return confirmSendWithFallback(question);
+      }
+    };
+  };
+})();

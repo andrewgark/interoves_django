@@ -8,6 +8,8 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
+from games.abyss.service import abyss_visible_to, attach_states
+from games.abyss.views import apply_send_choice, offer_row
 from games.club.link import offer_profile_error
 from games.club.offers.ladder import (
     LadderOfferError,
@@ -37,14 +39,19 @@ def _offer_for_user(request, offer_id):
 
 
 def _profile_context(profile, *, ready, missing, offers, authored=(), profile_error=None):
+    abyss_enabled = abyss_visible_to(profile.user)
+    offers_json = [offer.to_dict() for offer in offers]
+    if abyss_enabled:
+        attach_states('ladder', offers_json)
     return {
+        'abyss_enabled': abyss_enabled,
         'page_title': 'Создать свою Лесенку',
         'profile_ready': ready,
         'profile_missing': missing,
         'profile': profile,
         'offers': offers,
         # Ladders the player wrote without an offer follow their own offers.
-        'offers_json': [offer.to_dict() for offer in offers] + list(authored),
+        'offers_json': offers_json + list(authored),
         'show_sections_nav': True,
         'profile_error': profile_error,
     }
@@ -142,7 +149,8 @@ def offer_ladder_send(request, offer_id):
         offer = send_offer(offer)
     except LadderOfferError as exc:
         return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
-    return JsonResponse({'ok': True, 'offer': serialize_offer(offer).to_dict()})
+    apply_send_choice(request, 'ladder', offer)
+    return JsonResponse({'ok': True, 'offer': offer_row('ladder', offer)})
 
 
 @require_POST

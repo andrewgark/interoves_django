@@ -1,4 +1,18 @@
-"""Публикация предложений в Бездну и видимость раздела."""
+"""Как задания попадают в Бездну и уходят из неё.
+
+Три пути внутрь:
+
+* автор отправил задание в ежедневные с галочкой «если не возьмут — в
+  Бездну» (``set_fallback``), и модератор нажал «В Бездну» — задание сразу
+  опубликовано (``publish_offer``);
+* модератор нажал «В Бездну» без такого согласия — Бездну предлагают автору,
+  и задание выходит, когда автор согласится (``accept_invitation``);
+* автор выкладывает черновик сам (``request_publication``): первые задания
+  нового автора ждут проверки, у проверенного автора выходят сразу.
+
+Автор может снять задание (``withdraw``), модератор — скрыть (``moderate``);
+в обоих случаях предложение возвращается автору черновиком.
+"""
 
 from __future__ import annotations
 
@@ -13,10 +27,17 @@ from games.abyss.models import AbyssEntry
 
 logger = logging.getLogger('application')
 
-# Статус предложения, выложенного в Бездну (у каждой модели offer свой
-# STATUS_ABYSS с этим значением). Такое предложение не правится автором и не
-# стоит в очереди «отправленных».
+# Статус предложения, пока его запись в Бездне invited, pending или published
+# (у каждой модели offer свой STATUS_ABYSS с этим значением). Такое
+# предложение не правится автором и не стоит в очереди «отправленных».
 OFFER_STATUS_ABYSS = 'abyss'
+LIVE_STATUSES = (AbyssEntry.STATUS_INVITED, AbyssEntry.STATUS_PENDING, AbyssEntry.STATUS_PUBLISHED)
+# Автор без проверки: столько его заданий уже вышло (в Бездне или в ежедневных).
+TRUSTED_AFTER = 2
+# Сколько заданий одного автора может одновременно ждать проверки.
+MAX_PENDING_PER_AUTHOR = 2
+# Предложения всех типов: принятое в ежедневные тоже делает автора проверенным.
+OFFER_MODELS = ('LadderOffer', 'WordSaladOffer', 'AlphabettyOffer', 'CrypticOffer', 'CensorlyOffer')
 
 
 class AbyssError(Exception):
@@ -38,50 +59,247 @@ def entry_for_offer(kind_key: str, offer_id: int) -> AbyssEntry | None:
     return AbyssEntry.objects.filter(kind=kind_key, offer_id=offer_id).first()
 
 
-@transaction.atomic
-def publish_offer(kind_key: str, offer, *, by=None, note: str = ''):
-    """«В ежедневные не берём, но публикуем в Бездне»: решение по отправленному предложению.
+def author_is_trusted(user) -> bool:
+    """Два вышедших задания и ни одного скрытого модератором."""
+    from games import models
 
-    Возвращает предложение в новом статусе. Автор получает уведомление,
-    когда раздел открыт всем: до запуска ссылка вела бы в 404.
-    """
+    entries = AbyssEntry.objects.filter(author=user)
+    if entries.filter(status=AbyssEntry.STATUS_HIDDEN).exists():
+        return False
+    count = entries.filter(status=AbyssEntry.STATUS_PUBLISHED).count()
+    for name in OFFER_MODELS:
+        if count >= TRUSTED_AFTER:
+            break
+        model = getattr(models, name)
+        count += model.objects.filter(user=user, status=model.STATUS_ACCEPTED).count()
+    return count >= TRUSTED_AFTER
+
+
+def _kind(kind_key: str):
     kind = get_kind(kind_key)
     if kind is None:
         raise AbyssError('Этот тип заданий пока не выкладывается в Бездну')
-    offer = kind.model.objects.select_for_update().select_related('user').get(pk=offer.pk)
+    return kind
+
+
+def _lock(kind, offer):
+    return kind.model.objects.select_for_update().select_related('user').get(pk=offer.pk)
+
+
+def _lock_entry(kind, offer) -> AbyssEntry | None:
+    return AbyssEntry.objects.select_for_update().filter(kind=kind.key, offer_id=offer.pk).first()
+
+
+def _check_playable(kind, offer) -> None:
+    if not offer.task_group_id or not kind.play_url(offer):
+        raise AbyssError('Это предложение нельзя решить по ссылке')
+
+
+def _save_entry(kind, offer, entry, *, status, by=None, note=''):
+    now = timezone.now()
+    fields = {
+        'task_group_id': offer.task_group_id,
+        'author_id': offer.user_id,
+        'status': status,
+        'moderator_note': note,
+    }
+    if status == AbyssEntry.STATUS_PUBLISHED:
+        fields['published_at'] = now
+        fields['published_by'] = by
+    if entry is None:
+        return AbyssEntry.objects.create(kind=kind.key, offer_id=offer.pk, **fields)
+    for name, value in fields.items():
+        setattr(entry, name, value)
+    entry.save()
+    return entry
+
+
+def _set_offer_status(offer, status, *, note=None) -> None:
+    offer.status = status
+    fields = ['status', 'updated_at']
+    if note is not None:
+        offer.admin_note = note
+        fields.append('admin_note')
+    offer.save(update_fields=fields)
+
+
+def _after_commit_notify_author(kind_key, offer, notification_kind) -> None:
+    """Автору пишем, только когда Бездна открыта всем: до запуска ссылка вела бы в 404."""
+    if not abyss_public():
+        return
+
+    def send():
+        from games.notifications.catalog import notify_offer
+
+        try:
+            notify_offer(notification_kind, kind_key, offer)
+        except Exception:
+            # Уведомление не должно отменять уже принятое решение.
+            logger.exception('Failed to notify author: %s %s:%s', notification_kind, kind_key, offer.pk)
+
+    transaction.on_commit(send)
+
+
+def _after_commit_notify_admin(entry_id) -> None:
+    def send():
+        from games.ops.telegram.bot.notify import notify_abyss_entry
+
+        try:
+            notify_abyss_entry(entry_id)
+        except Exception:
+            logger.exception('Failed to notify admin about abyss entry %s', entry_id)
+
+    transaction.on_commit(send)
+
+
+@transaction.atomic
+def set_fallback(kind_key: str, offer, enabled: bool) -> None:
+    """Галочка при отправке в ежедневные: «если не возьмут — опубликовать в Бездне»."""
+    kind = _kind(kind_key)
+    entry = _lock_entry(kind, offer)
+    if entry is not None and entry.status in LIVE_STATUSES:
+        return
+    if enabled:
+        _save_entry(kind, offer, entry, status=AbyssEntry.STATUS_FALLBACK)
+    elif entry is not None and entry.status == AbyssEntry.STATUS_FALLBACK:
+        entry.delete()
+
+
+@transaction.atomic
+def publish_offer(kind_key: str, offer, *, by=None, note: str = '') -> AbyssEntry:
+    """Модератор: «в ежедневные не берём, но в Бездну — да».
+
+    С согласием автора задание выходит сразу, без него — Бездну предлагают
+    автору. Возвращает запись: её статус говорит, что произошло.
+    """
+    kind = _kind(kind_key)
+    offer = _lock(kind, offer)
     if offer.status == OFFER_STATUS_ABYSS:
         raise AbyssError('Уже в Бездне')
     if offer.status != kind.model.STATUS_SENT:
         raise AbyssError('В Бездну можно выложить только отправленное предложение')
-    if not offer.task_group_id or not kind.play_url(offer):
-        raise AbyssError('Это предложение нельзя решить по ссылке')
-
-    now = timezone.now()
-    offer.status = OFFER_STATUS_ABYSS
-    offer.admin_note = (note or '').strip()
-    offer.save(update_fields=['status', 'admin_note', 'updated_at'])
-    AbyssEntry.objects.update_or_create(
-        kind=kind.key,
-        offer_id=offer.pk,
-        defaults={
-            'task_group_id': offer.task_group_id,
-            'author_id': offer.user_id,
-            'status': AbyssEntry.STATUS_PUBLISHED,
-            'published_by': by,
-            'published_at': now,
-            'moderator_note': '',
-        },
-    )
-    if abyss_public():
-        transaction.on_commit(lambda: _notify_author(kind.key, offer))
-    return offer
+    _check_playable(kind, offer)
+    entry = _lock_entry(kind, offer)
+    consented = entry is not None and entry.status == AbyssEntry.STATUS_FALLBACK
+    status = AbyssEntry.STATUS_PUBLISHED if consented else AbyssEntry.STATUS_INVITED
+    _set_offer_status(offer, OFFER_STATUS_ABYSS, note=(note or '').strip())
+    entry = _save_entry(kind, offer, entry, status=status, by=by)
+    _after_commit_notify_author(kind.key, offer, 'offer.abyss' if consented else 'offer.abyss_invite')
+    return entry
 
 
-def _notify_author(kind_key, offer) -> None:
-    from games.notifications.catalog import notify_offer
+def _check_author(offer, user) -> None:
+    if user is None or offer.user_id != getattr(user, 'pk', None):
+        raise AbyssError('Это не ваше задание')
 
+
+@transaction.atomic
+def request_publication(kind_key: str, offer, user) -> AbyssEntry:
+    """Автор выкладывает свой черновик в Бездну сам."""
+    kind = _kind(kind_key)
+    offer = _lock(kind, offer)
+    _check_author(offer, user)
+    _check_playable(kind, offer)
     try:
-        notify_offer('offer.abyss', kind_key, offer)
-    except Exception:
-        # Уведомление не должно отменять уже принятое решение.
-        logger.exception('Failed to notify author about abyss offer %s:%s', kind_key, offer.pk)
+        kind.prepare(offer)
+    except kind.error as exc:
+        raise AbyssError(str(exc)) from exc
+    trusted = author_is_trusted(user)
+    if not trusted:
+        waiting = AbyssEntry.objects.filter(author=user, status=AbyssEntry.STATUS_PENDING).count()
+        if waiting >= MAX_PENDING_PER_AUTHOR:
+            raise AbyssError('Дождитесь, пока мы посмотрим ваши задания, которые уже ждут проверки')
+    entry = _lock_entry(kind, offer)
+    status = AbyssEntry.STATUS_PUBLISHED if trusted else AbyssEntry.STATUS_PENDING
+    _set_offer_status(offer, OFFER_STATUS_ABYSS, note='')
+    entry = _save_entry(kind, offer, entry, status=status)
+    _after_commit_notify_admin(entry.pk)
+    return entry
+
+
+@transaction.atomic
+def accept_invitation(kind_key: str, offer, user) -> AbyssEntry:
+    kind = _kind(kind_key)
+    offer = _lock(kind, offer)
+    _check_author(offer, user)
+    entry = _lock_entry(kind, offer)
+    if entry is None or entry.status != AbyssEntry.STATUS_INVITED:
+        raise AbyssError('Приглашение в Бездну уже неактуально')
+    return _save_entry(kind, offer, entry, status=AbyssEntry.STATUS_PUBLISHED)
+
+
+@transaction.atomic
+def withdraw(kind_key: str, offer, user) -> AbyssEntry:
+    """Автор снимает задание, отказывается от приглашения или от проверки."""
+    kind = _kind(kind_key)
+    offer = _lock(kind, offer)
+    _check_author(offer, user)
+    entry = _lock_entry(kind, offer)
+    if entry is None or entry.status not in LIVE_STATUSES:
+        raise AbyssError('Задания нет в Бездне')
+    _set_offer_status(offer, kind.model.STATUS_DRAFT)
+    entry.status = AbyssEntry.STATUS_WITHDRAWN
+    entry.save(update_fields=['status', 'updated_at'])
+    return entry
+
+
+@transaction.atomic
+def moderate(entry_id: int, *, approve: bool, by=None, note: str = '') -> AbyssEntry:
+    """Модератор: опубликовать ждущее проверки или скрыть (ждущее или вышедшее)."""
+    entry = AbyssEntry.objects.select_for_update().filter(pk=entry_id).first()
+    if entry is None:
+        raise AbyssError('Задание не найдено')
+    kind = _kind(entry.kind)
+    offer = kind.model.objects.select_for_update().select_related('user').filter(pk=entry.offer_id).first()
+    if offer is None:
+        raise AbyssError('Предложение удалено')
+    if approve:
+        if entry.status != AbyssEntry.STATUS_PENDING:
+            raise AbyssError('Уже решено: {}'.format(entry.get_status_display().lower()))
+        entry = _save_entry(kind, offer, entry, status=AbyssEntry.STATUS_PUBLISHED, by=by)
+        _after_commit_notify_author(kind.key, offer, 'offer.abyss')
+        return entry
+    if entry.status not in (AbyssEntry.STATUS_PENDING, AbyssEntry.STATUS_PUBLISHED):
+        raise AbyssError('Уже решено: {}'.format(entry.get_status_display().lower()))
+    note = (note or '').strip()
+    _set_offer_status(offer, kind.model.STATUS_DRAFT, note=note)
+    entry.status = AbyssEntry.STATUS_HIDDEN
+    entry.moderator_note = note
+    entry.save(update_fields=['status', 'moderator_note', 'updated_at'])
+    _after_commit_notify_author(kind.key, offer, 'offer.abyss_hidden')
+    return entry
+
+
+# ---- состояние для страницы автора -----------------------------------------
+
+STATE_LABELS = {
+    AbyssEntry.STATUS_FALLBACK: ('', 'Если не возьмут в ежедневные, выложим в Бездну.'),
+    AbyssEntry.STATUS_INVITED: (
+        'Можно в Бездну',
+        'В ежедневные не взяли, но задание можно выложить в Бездну: там его решат все желающие.',
+    ),
+    AbyssEntry.STATUS_PENDING: ('Ждёт проверки', 'Посмотрим и выложим в Бездну.'),
+    AbyssEntry.STATUS_PUBLISHED: ('В Бездне', ''),
+    AbyssEntry.STATUS_HIDDEN: ('Убрано из Бездны', ''),
+}
+
+
+def author_states(kind_key: str, offer_ids) -> dict[int, dict]:
+    """Состояние в Бездне для строк «Мои …»: {offer_id: {status, label, hint}}."""
+    states = {}
+    for entry in AbyssEntry.objects.filter(kind=kind_key, offer_id__in=list(offer_ids)):
+        if entry.status not in STATE_LABELS:
+            continue
+        label, hint = STATE_LABELS[entry.status]
+        states[entry.offer_id] = {'status': entry.status, 'label': label, 'hint': hint}
+    return states
+
+
+def attach_states(kind_key: str, rows: list[dict]) -> list[dict]:
+    """Добавить ``abyss`` к сериализованным предложениям (на месте и вернуть)."""
+    # У Лесенок в списке есть и вышедшие слоты без предложения: id «slot-N».
+    ids = [row['id'] for row in rows if isinstance(row.get('id'), int)]
+    states = author_states(kind_key, ids)
+    for row in rows:
+        row['abyss'] = states.get(row['id']) if isinstance(row.get('id'), int) else None
+    return rows

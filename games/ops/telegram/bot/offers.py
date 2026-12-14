@@ -2,7 +2,8 @@
 
 The offer message carries "Принять" and "На доработку" (Censorly: "Не брать");
 kinds the Abyss takes (games.abyss.kinds) also get "В Бездну": not for the
-daily schedule, but published in the Abyss as is.
+daily schedule, but published in the Abyss as is (or offered to the author,
+when they had not agreed to it on sending).
 Accepting is one tap and uses the same service as /support: the puzzle goes
 to the end of the schedule, the author is notified. Sending back for revision
 needs a note for the author, so the button posts a prompt and the note is a
@@ -98,6 +99,8 @@ KIND_BY_LABEL = {
 
 ABYSS_BUTTON = '🕳 В Бездну'
 ABYSS_DONE = '🕳 В Бездне'
+# The author had not agreed to the Abyss: it is offered to them first.
+ABYSS_INVITED = '🕳 Предложили автору'
 
 
 def offer_keyboard(kind: str, offer_id: int) -> dict:
@@ -166,8 +169,8 @@ def handle_offer_callback(action: str, offer_id: int, callback_id, chat_id, mess
             from games.abyss.service import publish_offer
 
             # The callback does not say who tapped: published_by stays empty.
-            publish_offer(key, offer)
-            label = ABYSS_DONE
+            entry = publish_offer(key, offer)
+            label = ABYSS_DONE if entry.is_published else ABYSS_INVITED
         else:
             if kind.reject is None:
                 answer_callback_query(callback_id, 'Неизвестное действие')

@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="{% static 'css/support.css' %}?v={{ site_deploy_version|default:'0'|urlencode }}">
   <script src="{% static 'js/offer_draft_autosave.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
   <script src="{% static 'js/word_salad_grid_editor.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
+  <script src="{% static 'js/abyss_author.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
 {% endblock %}
 {% block content %}
 {% csrf_token %}
@@ -111,6 +112,7 @@
     <div class="support-action-row support-action-row--mt">
       <button type="button" class="new-btn" id="offer-edit-save">Сохранить</button>
       <button type="button" class="new-btn new-btn--ghost" id="offer-edit-send">Предложить опубликовать</button>
+      {% if abyss_enabled %}<button type="button" class="new-btn new-btn--ghost" id="offer-edit-abyss"><i class="ph ph-spiral" aria-hidden="true"></i> В Бездну</button>{% endif %}
       <a href="#" target="_blank" rel="noopener" class="new-btn new-btn--mini new-btn--ghost" id="offer-edit-preview">Решать Салатик</a>
       <button type="button" class="new-btn new-btn--ghost" data-offer-close>Закрыть</button>
     </div>
@@ -169,9 +171,17 @@
   }
   function upsert(offer) {
     var i = offers.findIndex(function (o) { return o.id === offer.id; });
+    // Сохранение черновика отвечает без состояния в Бездне: оставляем прежнее.
+    if (i >= 0 && !('abyss' in offer)) offer.abyss = offers[i].abyss;
     if (i >= 0) offers[i] = offer; else offers.unshift(offer);
     renderList();
   }
+  var abyss = window.InterovesAbyssAuthor({
+    enabled: {{ abyss_enabled|yesno:"true,false" }},
+    urlTpl: "{% url 'ui_abyss_author_action' 'salad' 0 'publish' %}",
+    postJson: postJson,
+    onOffer: upsert
+  });
   function renderList() {
     listEl.innerHTML = '';
     var visibleOffers = activeTab === 'accepted'
@@ -200,15 +210,17 @@
         '<div class="support-ladder-item__body">' +
           '<div class="support-ladder-item__title">' + escapeHtml(offerTitle(o)) +
             ' <span class="support-flag">' + escapeHtml(o.kind_label || '') + '</span>' +
-            ' <span class="support-flag">' + escapeHtml(o.status_label) + '</span></div>' +
+            ' <span class="support-flag">' + escapeHtml(abyss.flag(o)) + '</span></div>' +
           '<div class="support-ladder-item__meta">' + escapeHtml(date) +
             (o.admin_note ? ' — <em>' + escapeHtml(o.admin_note) + '</em>' : '') +
             '</div>' +
+          abyss.hintHtml(o) +
           '<div class="support-ladder-item__preview">' + escapeHtml(o.comment || o.idea_text || '') + '</div>' +
         '</div>' +
         '<div class="support-ladder-item__actions">' +
           (o.can_edit ? '<button type="button" class="new-btn new-btn--mini" data-edit="' + o.id + '">править</button>' : '') +
           (o.can_edit ? '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-send="' + o.id + '">Предложить опубликовать</button>' : '') +
+          abyss.actionsHtml(o) +
           convert +
           play +
         '</div>';
@@ -468,6 +480,8 @@
         if (el) el.disabled = !canEdit;
       });
     if (gridApi) gridApi.setDisabled(!canEdit || busy);
+    var abyssEditBtn = document.getElementById('offer-edit-abyss');
+    if (abyssEditBtn) abyssEditBtn.hidden = !abyss.canPublishDraft(offer);
     document.getElementById('offer-autosave-status').hidden = !canEdit;
     if (canEdit) autosave.open(offer.id, readEditorPayload());
     openModal();
@@ -485,20 +499,33 @@
       .finally(function () { setBusy(false); });
   }
 
+  var SEND_QUESTION = 'Предложить Салатик в ежедневные? После этого редактировать нельзя.';
+
+  // Идею в Бездну не выложить: её нельзя решить, галочка ей не нужна.
+  function confirmSend(id) {
+    var offer = offers.find(function (o) { return o.id === id; });
+    if (offer && offer.kind === 'idea') {
+      return Promise.resolve(window.confirm(SEND_QUESTION) ? {} : null);
+    }
+    return abyss.confirmSend(SEND_QUESTION);
+  }
+
   function sendOfferById(id) {
     if (!id || busy) return;
-    if (!window.confirm('Предложить опубликовать? После этого редактировать нельзя.')) return;
-    setBusy(true);
-    var pending = (editId === id && autosave) ? autosave.flush() : Promise.resolve();
-    pending.then(function () {
-      return postJson(endpoints.sendTpl.replace('{id}', String(id)), {});
-    }).then(function (data) {
-        autosave.discard(id);
-        upsert(data.offer);
-        if (editId === id) closeModal();
-      })
-      .catch(function (e) { alert(e.message || String(e)); })
-      .finally(function () { setBusy(false); });
+    confirmSend(id).then(function (body) {
+      if (!body || busy) return;
+      setBusy(true);
+      var pending = (editId === id && autosave) ? autosave.flush() : Promise.resolve();
+      pending.then(function () {
+        return postJson(endpoints.sendTpl.replace('{id}', String(id)), body);
+      }).then(function (data) {
+          autosave.discard(id);
+          upsert(data.offer);
+          if (editId === id) closeModal();
+        })
+        .catch(function (e) { alert(e.message || String(e)); })
+        .finally(function () { setBusy(false); });
+    });
   }
 
   function convertOfferById(id) {
@@ -514,6 +541,7 @@
   }
 
   listEl.addEventListener('click', function (e) {
+    if (abyss.handleClick(e)) return;
     var editBtn = e.target.closest('[data-edit]');
     if (editBtn) {
       var editOfferId = parseInt(editBtn.getAttribute('data-edit'), 10);
@@ -564,23 +592,44 @@
     }).finally(function () { setBusy(false); });
   });
 
+  function showEditError(e) {
+    var err = document.getElementById('offer-edit-error');
+    err.hidden = false;
+    err.textContent = e.message || String(e);
+  }
+
   document.getElementById('offer-edit-send').addEventListener('click', function () {
     if (!editId || busy) return;
-    if (!window.confirm('Предложить опубликовать? После этого редактировать нельзя.')) return;
     var sendingId = editId;
-    setBusy(true);
-    autosave.flush().then(function () {
-      return postJson(endpoints.sendTpl.replace('{id}', String(sendingId)), {});
-    }).then(function (data) {
-      autosave.discard(sendingId);
-      upsert(data.offer);
-      closeModal();
-    }).catch(function (e) {
-      var err = document.getElementById('offer-edit-error');
-      err.hidden = false;
-      err.textContent = e.message || String(e);
-    }).finally(function () { setBusy(false); });
+    confirmSend(sendingId).then(function (body) {
+      if (!body || busy || editId !== sendingId) return;
+      setBusy(true);
+      autosave.flush().then(function () {
+        return postJson(endpoints.sendTpl.replace('{id}', String(sendingId)), body);
+      }).then(function (data) {
+        autosave.discard(sendingId);
+        upsert(data.offer);
+        closeModal();
+      }).catch(showEditError).finally(function () { setBusy(false); });
+    });
   });
+
+  var abyssBtn = document.getElementById('offer-edit-abyss');
+  if (abyssBtn) {
+    abyssBtn.addEventListener('click', function () {
+      if (!editId || busy) return;
+      var publishingId = editId;
+      setBusy(true);
+      autosave.flush().then(function () {
+        setBusy(false);
+        return abyss.publish(publishingId);
+      }).then(function (offer) {
+        if (!offer) return;
+        autosave.discard(publishingId);
+        closeModal();
+      }).catch(showEditError).finally(function () { setBusy(false); });
+    });
+  }
 
   renderList();
   (function focusOfferFromHash() {

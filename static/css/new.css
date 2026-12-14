@@ -15485,3 +15485,12 @@ html.new-ui-dark {
   .abyss-row__type { grid-column: 1 / -1; }
   .abyss-hub__author { display: none; }
 }
+
+/* Бездна на страницах автора: окно отправки с галочкой и подсказки в списке. */
+.abyss-send { max-width: 32rem; }
+.abyss-send__title { margin: 0 2rem 0.9rem 0; font-size: 1.15rem; line-height: 1.35; }
+.abyss-send__check { display: flex; align-items: flex-start; gap: 0.55rem; margin: 0 0 1.1rem; line-height: 1.4; cursor: pointer; }
+.abyss-send__check input { flex: none; margin-top: 0.2rem; }
+.abyss-send__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.abyss-author-hint { display: flex; align-items: center; gap: 0.35rem; }
+.abyss-author-hint .ph { color: var(--accent); }

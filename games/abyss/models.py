@@ -10,13 +10,23 @@ class AbyssEntry(models.Model):
     ``kind`` — ключ типа из ``games.abyss.kinds`` (ladder, salad, …);
     ``offer_id`` — pk предложения этого типа. Одно предложение — одна запись:
     повторная публикация снятого задания возвращает ту же запись.
+
+    Пока запись ``invited``, ``pending`` или ``published``, предложение стоит
+    в статусе ``abyss`` (автор не правит). Снятое или скрытое задание
+    возвращается автору черновиком.
     """
 
+    # Автор отправил задание в ежедневные и согласен на Бездну, если не возьмут.
+    STATUS_FALLBACK = 'fallback'
+    # В ежедневные не взяли, согласия не было: Бездну предложили автору.
+    STATUS_INVITED = 'invited'
     STATUS_PENDING = 'pending'
     STATUS_PUBLISHED = 'published'
     STATUS_HIDDEN = 'hidden'
     STATUS_WITHDRAWN = 'withdrawn'
     STATUS_VARIANTS = (
+        (STATUS_FALLBACK, 'Согласие на Бездну'),
+        (STATUS_INVITED, 'Предложено автору'),
         (STATUS_PENDING, 'Ждёт проверки'),
         (STATUS_PUBLISHED, 'Опубликовано'),
         (STATUS_HIDDEN, 'Скрыто модератором'),

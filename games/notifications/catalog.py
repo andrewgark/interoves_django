@@ -334,14 +334,41 @@ _offer_rejected_render = _offer_render('{Noun} не взяли', with_note=True)
 
 
 def _offer_abyss_render(notification):
-    """В ежедневные не взяли, но выложили в Бездну: ссылка ведёт в каталог."""
+    """Задание вышло в Бездне: ссылка ведёт в каталог."""
     item = _offer_render('{Noun} опубликовали в Бездне', with_note=True)(notification)
     if item is None:
         return None
     if not item['body']:
-        item['body'] = 'В ежедневные не попало, но в Бездне его решат все желающие.'
+        item['body'] = 'Теперь его решат все желающие.'
     item['url'] = reverse('ui_abyss')
     return item
+
+
+def _offer_abyss_invite_render(notification):
+    """В ежедневные не взяли, согласия на Бездну не было: решает автор на своей странице."""
+    item = _offer_render('{Noun} можно выложить в Бездну', with_note=True)(notification)
+    if item is None:
+        return None
+    note = item['body']
+    item['body'] = 'В ежедневные не взяли, но в Бездне его решат все желающие. Выложить?'
+    if note:
+        item['body'] = '{} {}'.format(note, item['body'])[:200]
+    return item
+
+
+_offer_abyss_hidden_render = _offer_render('{Noun} убрали из Бездны', with_note=True)
+
+
+def _abyss_entry_is(status):
+    def check(notification) -> bool:
+        from games.abyss.models import AbyssEntry
+
+        return AbyssEntry.objects.filter(
+            kind=notification.payload.get('game'),
+            offer_id=notification.payload.get('offer_id'),
+            status=status,
+        ).exists()
+    return check
 
 OFFER_ACCEPTED = register(NotificationKind(
     key='offer.accepted',
@@ -378,7 +405,26 @@ OFFER_ABYSS = register(NotificationKind(
     group_key=lambda data: '{}:{}'.format(data['game'], data['offer_id']),
     render=_offer_abyss_render,
     render_telegram=_offer_telegram(_offer_abyss_render),
-    is_valid=_offer_status_is('abyss'),
+    is_valid=_abyss_entry_is('published'),
+))
+
+OFFER_ABYSS_INVITE = register(NotificationKind(
+    key='offer.abyss_invite',
+    group=GROUP_OFFERS,
+    group_key=lambda data: '{}:{}'.format(data['game'], data['offer_id']),
+    render=_offer_abyss_invite_render,
+    render_telegram=_offer_telegram(_offer_abyss_invite_render),
+    is_valid=_abyss_entry_is('invited'),
+))
+
+OFFER_ABYSS_HIDDEN = register(NotificationKind(
+    key='offer.abyss_hidden',
+    group=GROUP_OFFERS,
+    group_key=lambda data: '{}:{}'.format(data['game'], data['offer_id']),
+    render=_offer_abyss_hidden_render,
+    render_telegram=_offer_telegram(_offer_abyss_hidden_render),
+    is_valid=_abyss_entry_is('hidden'),
+    telegram_on_merge=True,
 ))
 
 

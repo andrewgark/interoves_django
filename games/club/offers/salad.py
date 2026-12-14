@@ -417,8 +417,8 @@ def update_offer_content(
     return offer
 
 
-@transaction.atomic
-def send_offer(offer: WordSaladOffer) -> WordSaladOffer:
+def prepare_for_publication(offer: WordSaladOffer) -> None:
+    """Проверить черновик и записать сетку в задание: перед отправкой в ежедневные или в Бездну."""
     if offer.status != WordSaladOffer.STATUS_DRAFT:
         raise WordSaladOfferError('Отправить можно только черновик')
     if offer.kind == WordSaladOffer.KIND_IDEA:
@@ -456,6 +456,11 @@ def send_offer(offer: WordSaladOffer) -> WordSaladOffer:
             enqueue_word_salad_recheck(
                 task=task, game=link.game, include_dictionary_scan=True,
             )
+
+
+@transaction.atomic
+def send_offer(offer: WordSaladOffer) -> WordSaladOffer:
+    prepare_for_publication(offer)
     offer.status = WordSaladOffer.STATUS_SENT
     offer.sent_at = timezone.now()
     offer.admin_note = ''

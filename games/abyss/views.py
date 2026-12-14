@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from django.http import Http404
+from django.contrib.auth.decorators import login_required
+from django.http import Http404, JsonResponse
 from django.shortcuts import render
+from django.views.decorators.http import require_POST
 
 from games.abyss.catalog import SORT_BEST, SORT_NEW, catalog
 from games.abyss.service import abyss_public, abyss_visible_to
@@ -51,3 +53,61 @@ def abyss_page(request):
         'page_title': 'Бездна',
         'show_sections_nav': True,
     })
+
+
+# ---- автор: кнопки на страницах «Мои Лесенки» / «Мои Салатики» -------------
+
+def _author_actions():
+    from games.abyss.service import accept_invitation, request_publication, withdraw
+
+    return {'publish': request_publication, 'accept': accept_invitation, 'withdraw': withdraw}
+
+
+def offer_row(kind_key: str, offer) -> dict:
+    """Строка предложения для страницы автора вместе с состоянием в Бездне."""
+    from games.abyss.kinds import get_kind
+    from games.abyss.service import attach_states
+
+    row = get_kind(kind_key).serialize(offer)
+    return attach_states(kind_key, [row])[0]
+
+
+def send_choice(request):
+    """Галочка «если не возьмут — в Бездну» из тела запроса отправки; None — её не было."""
+    from games.site.http.request_util import parse_json_object_body
+
+    if not abyss_visible_to(request.user) or not request.body:
+        return None
+    body = parse_json_object_body(request)
+    if not isinstance(body, dict) or 'abyss_fallback' not in body:
+        return None
+    return body.get('abyss_fallback') is True
+
+
+def apply_send_choice(request, kind_key: str, offer) -> None:
+    from games.abyss.service import set_fallback
+
+    choice = send_choice(request)
+    if choice is not None:
+        set_fallback(kind_key, offer, choice)
+
+
+@login_required
+@require_POST
+def author_action(request, kind, offer_id, action):
+    from games.abyss.kinds import get_kind
+    from games.abyss.service import AbyssError
+
+    abyss_kind = get_kind(kind)
+    handler = _author_actions().get(action)
+    if abyss_kind is None or handler is None or not abyss_visible_to(request.user):
+        raise Http404()
+    offer = abyss_kind.model.objects.filter(pk=offer_id, user=request.user).first()
+    if offer is None:
+        return JsonResponse({'ok': False, 'error': 'Не найдено'}, status=404)
+    try:
+        handler(kind, offer, request.user)
+    except AbyssError as exc:
+        return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
+    offer.refresh_from_db()
+    return JsonResponse({'ok': True, 'offer': offer_row(kind, offer)})
