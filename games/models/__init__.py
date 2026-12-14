@@ -2,6 +2,7 @@
 
 from allauth.socialaccount.models import SocialAccount
 
+from games.abyss.models import AbyssEntry  # noqa: F401
 from games.models.attempts import (  # noqa: F401
     CHAIN_TASK_TYPES,
     HINT_NUMBER_VALIDATOR,
@@ -256,6 +257,7 @@ __all__ = [
     'CorporateGameOrder',
     'AlphabettyOffer',
     'CensorlyOffer',
+    'AbyssEntry',
     'CrypticOffer',
     'LadderOffer',
     'RaddleClueLike',

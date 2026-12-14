@@ -1,0 +1,62 @@
+"""Запись каталога Бездны. App label — games, как у остальных моделей."""
+
+from django.conf import settings
+from django.db import models
+
+
+class AbyssEntry(models.Model):
+    """Предложение игрока, выложенное в Бездну.
+
+    ``kind`` — ключ типа из ``games.abyss.kinds`` (ladder, salad, …);
+    ``offer_id`` — pk предложения этого типа. Одно предложение — одна запись:
+    повторная публикация снятого задания возвращает ту же запись.
+    """
+
+    STATUS_PENDING = 'pending'
+    STATUS_PUBLISHED = 'published'
+    STATUS_HIDDEN = 'hidden'
+    STATUS_WITHDRAWN = 'withdrawn'
+    STATUS_VARIANTS = (
+        (STATUS_PENDING, 'Ждёт проверки'),
+        (STATUS_PUBLISHED, 'Опубликовано'),
+        (STATUS_HIDDEN, 'Скрыто модератором'),
+        (STATUS_WITHDRAWN, 'Снято автором'),
+    )
+
+    kind = models.CharField(max_length=16)
+    offer_id = models.PositiveIntegerField()
+    task_group = models.ForeignKey(
+        'games.TaskGroup', related_name='abyss_entries', on_delete=models.CASCADE,
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, related_name='abyss_entries', on_delete=models.CASCADE,
+    )
+    status = models.CharField(max_length=16, choices=STATUS_VARIANTS, default=STATUS_PENDING)
+    # Кто выложил: модератор из очереди предложений или автор сам.
+    published_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, related_name='published_abyss_entries',
+        blank=True, null=True, on_delete=models.SET_NULL,
+    )
+    moderator_note = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    published_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        app_label = 'games'
+        ordering = ['-published_at']
+        verbose_name = 'задание Бездны'
+        verbose_name_plural = 'задания Бездны'
+        constraints = [
+            models.UniqueConstraint(fields=('kind', 'offer_id'), name='uniq_abyss_entry_offer'),
+        ]
+        indexes = [
+            models.Index(fields=('status', 'published_at'), name='games_abyss_status_pub_idx'),
+        ]
+
+    def __str__(self):
+        return 'AbyssEntry #{} [{} {}] {}'.format(self.pk, self.kind, self.offer_id, self.status)
+
+    @property
+    def is_published(self) -> bool:
+        return self.status == self.STATUS_PUBLISHED

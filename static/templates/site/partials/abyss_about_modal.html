@@ -1,0 +1,53 @@
+{# «Что такое Бездна?»: открывается кнопками [data-abyss-about-open] на /abyss/ и на главной. #}
+<div id="abyss-about-modal" class="new-rules-modal" role="dialog" aria-labelledby="abyss-about-title" aria-modal="true" hidden>
+  <div class="new-rules-overlay" data-abyss-about-close></div>
+  <div class="new-rules-modal__box pal-card">
+    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-abyss-about-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <p class="pal-kicker">Бездна</p>
+    <h2 id="abyss-about-title" class="pal-title">что это такое</h2>
+    <p class="pal-lead">В ежедневные попадают задания, которые мы отобрали и отредактировали. В Бездне лежат задания игроков как есть, без редактуры.</p>
+    <div class="pal-rules">
+      <div class="pal-rule">
+        <div class="pal-rule-number">1</div>
+        <div class="pal-rule-text"><strong>Бывает гениально, бывает странно.</strong> Мы убираем только откровенный мусор, а качество не проверяем.</div>
+      </div>
+      <div class="pal-rule">
+        <div class="pal-rule-number">2</div>
+        <div class="pal-rule-text"><strong>Что хорошо, решают игроки.</strong> Ставьте лайк тому, что понравилось: лучшие задания поднимаются наверх.</div>
+      </div>
+      <div class="pal-rule">
+        <div class="pal-rule-number">3</div>
+        <div class="pal-rule-text"><strong>Решайте когда угодно.</strong> Здесь нет расписания: новые задания появляются, когда их выкладывают авторы.</div>
+      </div>
+      <div class="pal-rule">
+        <div class="pal-rule-number">4</div>
+        <div class="pal-rule-text"><strong>Можно стать автором.</strong> Соберите свою Лесенку или Салатик в конструкторе и предложите их.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var modal = document.getElementById('abyss-about-modal');
+  if (!modal) return;
+  function openAbout() {
+    modal.removeAttribute('hidden');
+    modal.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeAbout() {
+    modal.setAttribute('hidden', '');
+    modal.classList.remove('is-open');
+    document.body.style.overflow = '';
+  }
+  document.querySelectorAll('[data-abyss-about-open]').forEach(function (btn) {
+    btn.addEventListener('click', openAbout);
+  });
+  document.querySelectorAll('[data-abyss-about-close]').forEach(function (el) {
+    el.addEventListener('click', closeAbout);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && modal.classList.contains('is-open')) closeAbout();
+  });
+})();
+</script>

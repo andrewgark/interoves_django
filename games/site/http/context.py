@@ -205,6 +205,7 @@ def ui_section_games(request):
     """
     from django.utils.functional import SimpleLazyObject
 
+    from games.abyss.service import abyss_visible_to
     from games.sections.hub import daily_nav_items
     from games.sections.paths import is_root_section_game
     from games.site.views.pages.ui import get_section_games
@@ -248,6 +249,8 @@ def ui_section_games(request):
         'daily_nav_fresh': SimpleLazyObject(unfinished_daily_games),
         'user_timezone': tz,
         'nav_desyatochki_active': nav_desyatochki_active,
+        # Без запросов: флаг из настроек и is_staff.
+        'abyss_nav_visible': abyss_visible_to(getattr(request, 'user', None)),
     }
 
 

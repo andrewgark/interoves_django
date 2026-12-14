@@ -259,6 +259,7 @@ EN = {
     'Разделы': 'Sections',
     'новый выпуск ещё не решён': 'new game not solved yet',
     'Десяточки': 'Desyatochkas',
+    'Бездна': 'The Abyss',
     'Палиндромы': 'Palindromes',
     'Стены': 'Walls',
     'Замены': 'Replacements',

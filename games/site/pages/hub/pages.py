@@ -62,6 +62,8 @@ def hub(request):
         from games.community.hub import friends_today
 
         hub_friends_today = friends_today(request.user, hub_groups['daily_hub_cards'])
+    with timing_phase(request, 'hub_abyss'):
+        abyss_context = _hub_abyss_context(request)
     with timing_phase(request, 'hub_desyatochki'):
         desyatochki_games = project_games_list(request, NEW_UI_PROJECT)
         desyatochki_card = get_desyatochki_hub_context(desyatochki_games) if desyatochki_games else None
@@ -82,6 +84,7 @@ def hub(request):
             **hub_groups,
             'desyatochki_card': desyatochki_card,
             'hub_friends_today': hub_friends_today,
+            **abyss_context,
             'show_first_visit_onboarding': show_first_visit_onboarding,
             'onboarding_salad_url': onboarding_salad_url,
             **games_list_context,
@@ -107,6 +110,26 @@ def hub(request):
 
         set_hub_entry_cookie(response, hub_entry_cookie)
     return response
+
+
+def _hub_abyss_context(request):
+    """Карточка Бездны: пока раздел закрыт, её видят только staff (и пустой)."""
+    from games.abyss.catalog import hub_teaser
+    from games.abyss.models import AbyssEntry
+    from games.abyss.service import abyss_public, abyss_visible_to
+    from games.daily.fresh import request_actor
+
+    if not abyss_visible_to(request.user):
+        return {'show_abyss': False}
+    try:
+        teaser = hub_teaser(**request_actor(request))
+    except Exception:
+        logger.exception('Hub abyss teaser failed')
+        return {'show_abyss': False}
+    show = bool(teaser) or not abyss_public() or AbyssEntry.objects.filter(
+        status=AbyssEntry.STATUS_PUBLISHED,
+    ).exists()
+    return {'show_abyss': show, 'abyss_teaser': teaser}
 
 
 def _countdown_label(moment):

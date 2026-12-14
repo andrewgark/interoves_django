@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
 from games.models import (
+    AbyssEntry,
     AlphabettyDictSuggestion,
     BugReport,
     BugReportMessage,
@@ -611,3 +612,14 @@ class SocialQueuePostAdmin(admin.ModelAdmin):
         return text[:60] + ('…' if len(text) > 60 else '')
 
     caption_short.short_description = 'caption'
+
+
+@admin.register(AbyssEntry)
+class AbyssEntryAdmin(admin.ModelAdmin):
+    """Бездна: скрыть задание — статус «Скрыто модератором» и заметка."""
+
+    list_display = ('id', 'kind', 'offer_id', 'author', 'status', 'published_at')
+    list_filter = ('status', 'kind')
+    search_fields = ('author__username', 'author__profile__first_name', 'author__profile__last_name')
+    raw_id_fields = ('task_group', 'author', 'published_by')
+    readonly_fields = ('created_at', 'updated_at')

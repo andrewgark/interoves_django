@@ -1,0 +1,28 @@
+{% comment %}Бездна на главной, между ежедневными и командными. Context: abyss_teaser (games.abyss.catalog.hub_teaser).{% endcomment %}
+<section class="new-hub-section new-hub-section--wide abyss-hub" aria-labelledby="abyss-hub-heading">
+  <div class="new-hub-section__head">
+    <h2 id="abyss-hub-heading" class="new-hub-section__title">
+      <a class="new-hub-section__title-link" href="{% url 'ui_abyss' %}"><i class="ph ph-spiral new-section-icon new-hub-section__icon" aria-hidden="true"></i>Бездна</a>
+    </h2>
+    <button type="button" class="new-btn new-btn--ghost new-btn--mini new-hub-section__rules-cta" data-abyss-about-open>Что это?</button>
+  </div>
+  <p class="new-hub-section__desc">Задания от игроков без редактуры. Бывает гениально, бывает странно.</p>
+  {% if abyss_teaser %}
+  <ul class="abyss-hub__list">
+    {% for row in abyss_teaser %}
+    <li>
+      <a class="abyss-hub__row" href="{{ row.play_url }}">
+        <i class="ph ph-{{ row.ph_icon }} abyss-hub__icon" aria-hidden="true"></i>
+        <span class="abyss-hub__title">{% if row.title %}{{ row.title }}{% else %}{{ row.kind_label }}{% endif %}</span>
+        <span class="abyss-hub__author">{{ row.author }}</span>
+        <span class="abyss-hub__stat">{% if row.like_percent is not None %}<i class="ph ph-thumbs-up" aria-hidden="true"></i>{{ row.like_percent }}%{% elif not row.votes %}новое{% endif %}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <div class="new-hub-section__ctas">
+    <a class="new-btn new-hub-section__cta" href="{% url 'ui_abyss' %}">Нырнуть</a>
+  </div>
+</section>
+{% include "site/partials/abyss_about_modal.html" %}

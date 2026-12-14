@@ -1037,6 +1037,8 @@ TRIBUTE_INTENT_TTL_MINUTES = int(os.environ.get('TRIBUTE_INTENT_TTL_MINUTES') or
 # Payments and archive gating can be enabled independently.
 CLUB_PAYMENTS_ENABLED = _env_flag_default('CLUB_PAYMENTS_ENABLED', IS_PROD)
 CLUB_ARCHIVE_GATING_ENABLED = _env_flag_default('CLUB_ARCHIVE_GATING_ENABLED', False)
+# Бездна (games.abyss) открыта всем; выключено — раздел видят только staff.
+ABYSS_PUBLIC = _env_flag_default('ABYSS_PUBLIC', False)
 # RUB Club billing via YooKassa (separate from Tribute EUR). Default off.
 CLUB_YOOKASSA_ENABLED = _env_flag_default('CLUB_YOOKASSA_ENABLED', False)
 # Automatic monthly renewals. Keep false in production until YooKassa enables autopayments.

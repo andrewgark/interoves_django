@@ -1,6 +1,8 @@
 """Deciding on offered puzzles from the admin chat.
 
-The offer message carries "Принять" and "На доработку" (Censorly: "Не брать").
+The offer message carries "Принять" and "На доработку" (Censorly: "Не брать");
+kinds the Abyss takes (games.abyss.kinds) also get "В Бездну": not for the
+daily schedule, but published in the Abyss as is.
 Accepting is one tap and uses the same service as /support: the puzzle goes
 to the end of the schedule, the author is notified. Sending back for revision
 needs a note for the author, so the button posts a prompt and the note is a
@@ -94,16 +96,25 @@ KIND_BY_LABEL = {
 }
 
 
+ABYSS_BUTTON = '🕳 В Бездну'
+ABYSS_DONE = '🕳 В Бездне'
+
+
 def offer_keyboard(kind: str, offer_id: int) -> dict:
+    from games.abyss.kinds import get_kind as get_abyss_kind
+
     second = (
         {'text': '✖️ Не брать', 'callback_data': '{}:{}.reject:{}'.format(DOMAIN, kind, offer_id)}
         if kind == 'censorly'
         else {'text': '↩️ На доработку', 'callback_data': '{}:{}.revise:{}'.format(DOMAIN, kind, offer_id)}
     )
-    return {'inline_keyboard': [[
+    rows = [[
         {'text': '✅ Принять', 'callback_data': '{}:{}.accept:{}'.format(DOMAIN, kind, offer_id)},
         second,
-    ]]}
+    ]]
+    if get_abyss_kind(kind) is not None:
+        rows.append([{'text': ABYSS_BUTTON, 'callback_data': '{}:{}.abyss:{}'.format(DOMAIN, kind, offer_id)}])
+    return {'inline_keyboard': rows}
 
 
 def _load(kind: OfferKind, offer_id: int):
@@ -127,7 +138,7 @@ def handle_offer_callback(action: str, offer_id: int, callback_id, chat_id, mess
 
     key, _, verb = action.partition('.')
     kind = _kinds().get(key)
-    if kind is None or verb not in ('accept', 'revise', 'reject'):
+    if kind is None or verb not in ('accept', 'revise', 'reject', 'abyss'):
         answer_callback_query(callback_id, 'Неизвестное действие')
         return
     offer = _load(kind, offer_id)
@@ -151,6 +162,12 @@ def handle_offer_callback(action: str, offer_id: int, callback_id, chat_id, mess
         if verb == 'accept':
             offer = kind.accept(offer)
             label = '✅ {}{}'.format(kind.accepted_word, _accepted_number(offer))
+        elif verb == 'abyss':
+            from games.abyss.service import publish_offer
+
+            # The callback does not say who tapped: published_by stays empty.
+            publish_offer(key, offer)
+            label = ABYSS_DONE
         else:
             if kind.reject is None:
                 answer_callback_query(callback_id, 'Неизвестное действие')

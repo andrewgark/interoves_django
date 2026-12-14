@@ -1,0 +1,74 @@
+{% extends "site/base.html" %}
+{% block title %}Бездна{% endblock %}
+{% block content %}
+{% if abyss_preview %}
+<p class="abyss-preview-note"><i class="ph ph-eye-slash" aria-hidden="true"></i> Бездна пока скрыта: её видят только staff. Открыть всем — <code>ABYSS_PUBLIC</code>.</p>
+{% endif %}
+
+<header class="abyss-head">
+  <h1 class="new-heading new-heading--page abyss-head__title"><i class="ph ph-spiral" aria-hidden="true"></i> Бездна</h1>
+  <p class="abyss-head__lead">Задания от игроков без редактуры. Бывает гениально, бывает странно.</p>
+  <p class="abyss-head__actions">
+    <button type="button" class="new-btn new-btn--ghost new-btn--mini" data-abyss-about-open>Что это?</button>
+    <a class="new-link-dotted" href="#abyss-create">Придумать своё</a>
+  </p>
+</header>
+
+<nav class="abyss-filters" aria-label="Фильтры Бездны">
+  {% if chips|length > 1 %}
+  <ul class="abyss-chips">
+    <li><a class="abyss-chip{% if not kind %} is-active{% endif %}" href="{{ all_url }}"{% if not kind %} aria-current="true"{% endif %}>Все</a></li>
+    {% for chip in chips %}
+    <li><a class="abyss-chip{% if chip.selected %} is-active{% endif %}" href="{{ chip.url }}"{% if chip.selected %} aria-current="true"{% endif %}><i class="ph ph-{{ chip.ph_icon }}" aria-hidden="true"></i>{{ chip.label }} <span class="abyss-chip__count">{{ chip.count }}</span></a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <div class="abyss-filters__row">
+    <div class="new-segmented" role="group" aria-label="Порядок">
+      {% for item in sorts %}<a class="new-segmented__btn{% if item.active %} is-active{% endif %}" href="{{ item.url }}"{% if item.active %} aria-current="true"{% endif %}>{{ item.label }}</a>{% endfor %}
+    </div>
+    <a class="abyss-solved-toggle" href="{{ toggle_solved_url }}" role="switch" aria-checked="{% if show_solved %}false{% else %}true{% endif %}">
+      <i class="ph {% if show_solved %}ph-square{% else %}ph-check-square{% endif %}" aria-hidden="true"></i>Скрыть решённые{% if solved_hidden %} ({{ solved_hidden }}){% endif %}
+    </a>
+  </div>
+</nav>
+
+{% if rows %}
+<ol class="abyss-list">
+  {% for row in rows %}
+  <li class="abyss-row{% if row.is_solved %} is-solved{% endif %}">
+    <a class="abyss-row__link" href="{{ row.play_url }}">
+      <span class="abyss-row__type abyss-row__type--{{ row.kind }}"><i class="ph ph-{{ row.ph_icon }}" aria-hidden="true"></i>{{ row.kind_label }}</span>
+      <span class="abyss-row__main">
+        <span class="abyss-row__title">{% if row.title %}{{ row.title }}{% else %}{{ row.kind_label }} от {{ row.author|default:"игрока" }}{% endif %}</span>
+        <span class="abyss-row__meta">
+          {% if row.title and row.author %}<span>{{ row.author }}</span>{% endif %}
+          {% if row.published_at %}<time datetime="{{ row.published_at|date:'c' }}">{{ row.published_at|date:"j E" }}</time>{% endif %}
+        </span>
+      </span>
+      <span class="abyss-row__stats">
+        {% if row.like_percent is not None %}<span class="abyss-stat" data-tooltip="Лайков: {{ row.likes }}, дизлайков: {{ row.dislikes }}"><i class="ph ph-thumbs-up" aria-hidden="true"></i>{{ row.like_percent }}%</span>{% elif row.votes %}<span class="abyss-stat" data-tooltip="Лайков: {{ row.likes }}, дизлайков: {{ row.dislikes }}"><i class="ph ph-thumbs-up" aria-hidden="true"></i>{{ row.likes }}</span>{% else %}<span class="abyss-stat abyss-stat--new">новое</span>{% endif %}
+        {% if row.solves %}<span class="abyss-stat" data-tooltip="Решили"><i class="ph ph-users" aria-hidden="true"></i>{{ row.solves }}</span>{% endif %}
+        {% if row.is_solved %}<span class="abyss-stat abyss-stat--solved"><i class="ph ph-check-circle" aria-hidden="true"></i><span class="new-visually-hidden">Решено</span></span>{% elif row.is_started %}<span class="abyss-stat abyss-stat--started" data-tooltip="Начато"><i class="ph ph-circle-half" aria-hidden="true"></i><span class="new-visually-hidden">Начато</span></span>{% endif %}
+      </span>
+    </a>
+  </li>
+  {% endfor %}
+</ol>
+{% elif solved_hidden %}
+<p class="abyss-empty">Здесь вы решили всё. <a href="{{ toggle_solved_url }}">Показать решённые</a></p>
+{% else %}
+<p class="abyss-empty">В Бездне пока пусто. Станьте первым автором.</p>
+{% endif %}
+
+<section id="abyss-create" class="abyss-create pal-card new-card" aria-labelledby="abyss-create-title">
+  <h2 id="abyss-create-title" class="abyss-create__title">Придумать своё</h2>
+  <p class="abyss-create__lead">Соберите задание в конструкторе и предложите его. Если в ежедневные оно не попадёт, его можно выложить в Бездну.</p>
+  <p class="abyss-create__links">
+    <a class="new-btn new-btn--ghost" href="{% url 'ui_create_ladder' %}"><i class="ph ph-ladder" aria-hidden="true"></i> Лесенку</a>
+    <a class="new-btn new-btn--ghost" href="{% url 'ui_create_salad' %}"><i class="ph ph-bowl-food" aria-hidden="true"></i> Салатик</a>
+  </p>
+</section>
+
+{% include "site/partials/abyss_about_modal.html" %}
+{% endblock %}

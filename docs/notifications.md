@@ -115,7 +115,9 @@ Payload `{'kind': 'friend_request', ...}` старого формата worker �
 `catalog.notifies_author` на шагах `accept_offer` / `request_revision`
 (салатик, лесенка, алфавитка) и `accept_censorly_offer` /
 `reject_censorly_offer`. `offer.published` — в день выхода выпуска
-(`game_events._offers_published`).
+(`game_events._offers_published`). `offer.abyss` — из
+`games.abyss.service.publish_offer` (кнопка «В Бездну» в админ-чате), только
+когда Бездна открыта всем (`ABYSS_PUBLIC`): до запуска ссылка вела бы в 404.
 
 ## Предложение напоминаний
 

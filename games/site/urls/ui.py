@@ -1,6 +1,7 @@
 from django.urls import path, re_path
 from django.views.generic import RedirectView
 
+from games.abyss import views as abyss_views
 from games.sections.urls import section_root_urlpatterns
 from games.site.views.account.registration import register_to_game
 from games.site.views.account.team import (
@@ -13,7 +14,7 @@ from games.site.views.offers import cryptic as cryptic_offers
 from games.site.views.pages import ui
 
 # Project-scoped UI prefixes like /glowbyte/..., must not swallow built-in roots like /games/ or /section/.
-_PROJECT_ID_RE = r'(?P<project_id>(?!admin|accounts|old|games|section|sections|start|ladder|alphabetty|salad|word_salad|censorly|walls|replacements|palindromes|week_task|advent|cryptic|team|profile|friends|notifications|pay|subscription|answer|like-dislike|bug-report|play-mode|migrate-anon-attempts|anon-migrate-count|club-archive-offer-action|anon-merge-jobs|health|meta|inline-edit|explorer|support|yookassa|nowpayments|tribute|privacy-policy|terms-of-use|tickets|ticket-agreement|vpn|donate|order-game|corporate|logout|nutrimatic-ru|eurovision_booklet|offer_ladder|create_ladder|create_alphabetty|offer_alphabetty|create_salad|create_censorly|create_cryptic)[a-zA-Z0-9_-]+)'
+_PROJECT_ID_RE = r'(?P<project_id>(?!admin|accounts|old|games|section|sections|start|ladder|alphabetty|salad|word_salad|censorly|walls|replacements|palindromes|week_task|advent|cryptic|team|profile|friends|notifications|pay|subscription|answer|like-dislike|bug-report|play-mode|migrate-anon-attempts|anon-migrate-count|club-archive-offer-action|anon-merge-jobs|health|meta|inline-edit|explorer|support|yookassa|nowpayments|tribute|privacy-policy|terms-of-use|tickets|ticket-agreement|vpn|donate|order-game|corporate|logout|nutrimatic-ru|eurovision_booklet|offer_ladder|create_ladder|create_alphabetty|offer_alphabetty|create_salad|create_censorly|create_cryptic|abyss)[a-zA-Z0-9_-]+)'
 
 urlpatterns = [
     path('start/', ui.start, name='ui_start'),
@@ -116,6 +117,7 @@ urlpatterns = [
     path('create_salad/<int:offer_id>/', ui.offer_salad_detail, name='ui_create_salad_detail'),
     path('create_salad/<int:offer_id>/send/', ui.offer_salad_send, name='ui_create_salad_send'),
     path('create_salad/<int:offer_id>/reset/', ui.offer_salad_reset, name='ui_create_salad_reset'),
+    path('abyss/', abyss_views.abyss_page, name='ui_abyss'),
     path('create_cryptic/', cryptic_offers.offer_cryptic_page, name='ui_create_cryptic'),
     path('create_cryptic/create/', cryptic_offers.offer_cryptic_create, name='ui_create_cryptic_create'),
     path('create_cryptic/preview/', cryptic_offers.offer_cryptic_preview, name='ui_create_cryptic_preview'),

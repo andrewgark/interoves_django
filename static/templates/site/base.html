@@ -143,6 +143,11 @@
             <i class="ph ph-{{ item.ph_icon }} new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui item.caption %}</span>{% if item.id in daily_nav_fresh %}<span class="new-fresh-dot" aria-hidden="true"></span>{% endif %}
           </a>
           {% endfor %}
+          {% if abyss_nav_visible %}
+          <a class="new-nav__section" href="{% url 'ui_abyss' %}" aria-label="{% ui "Бездна" %}" {% if request.resolver_match.url_name == 'ui_abyss' %}aria-current="page"{% endif %}>
+            <i class="ph ph-spiral new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui "Бездна" %}</span>
+          </a>
+          {% endif %}
           <a class="new-nav__section" href="{{ ui_project_games_url|default:'/games/' }}" aria-label="{% ui "Десяточки" %}" {% if nav_desyatochki_active %}aria-current="page"{% endif %}>
             <i class="ph ph-puzzle-piece new-section-icon" aria-hidden="true"></i><span class="new-nav__section-label">{% ui "Десяточки" %}</span>
           </a>

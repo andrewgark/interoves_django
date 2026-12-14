@@ -332,6 +332,17 @@ _offer_accepted_render = _offer_render('{Noun} приняли', with_note=False)
 _offer_returned_render = _offer_render('{Noun} вернули на доработку', with_note=True)
 _offer_rejected_render = _offer_render('{Noun} не взяли', with_note=True)
 
+
+def _offer_abyss_render(notification):
+    """В ежедневные не взяли, но выложили в Бездну: ссылка ведёт в каталог."""
+    item = _offer_render('{Noun} опубликовали в Бездне', with_note=True)(notification)
+    if item is None:
+        return None
+    if not item['body']:
+        item['body'] = 'В ежедневные не попало, но в Бездне его решат все желающие.'
+    item['url'] = reverse('ui_abyss')
+    return item
+
 OFFER_ACCEPTED = register(NotificationKind(
     key='offer.accepted',
     group=GROUP_OFFERS,
@@ -358,6 +369,16 @@ OFFER_REJECTED = register(NotificationKind(
     render=_offer_rejected_render,
     render_telegram=_offer_telegram(_offer_rejected_render),
     is_valid=_offer_status_is('rejected'),
+))
+
+
+OFFER_ABYSS = register(NotificationKind(
+    key='offer.abyss',
+    group=GROUP_OFFERS,
+    group_key=lambda data: '{}:{}'.format(data['game'], data['offer_id']),
+    render=_offer_abyss_render,
+    render_telegram=_offer_telegram(_offer_abyss_render),
+    is_valid=_offer_status_is('abyss'),
 ))
 
 

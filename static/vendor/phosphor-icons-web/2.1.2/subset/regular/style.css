@@ -146,6 +146,9 @@
 .ph.ph-checks:before {
   content: "\e53a";
 }
+.ph.ph-circle-half:before {
+  content: "\e18c";
+}
 .ph.ph-circle-notch:before {
   content: "\eb44";
 }
@@ -398,6 +401,12 @@
 .ph.ph-sparkle:before {
   content: "\e6a2";
 }
+.ph.ph-spiral:before {
+  content: "\e9fa";
+}
+.ph.ph-square:before {
+  content: "\e45e";
+}
 .ph.ph-star:before {
   content: "\e46a";
 }
@@ -427,6 +436,9 @@
 }
 .ph.ph-text-t-slash:before {
   content: "\e488";
+}
+.ph.ph-thumbs-up:before {
+  content: "\e48e";
 }
 .ph.ph-ticket:before {
   content: "\e490";

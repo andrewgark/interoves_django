@@ -32,6 +32,8 @@
 </section>
 {% endif %}
 
+{% if show_abyss %}{% include "site/partials/hub_abyss.html" %}{% endif %}
+
 {% if show_next_game_vote_cta %}
 <p class="new-hub-next-game-vote">
   <a class="new-btn new-btn--yellow new-hub-next-game-vote__btn" href="{% url 'next_game_vote_autumn' %}">{% ui "Выбираем донатами, какую игру добавить следующей" %}</a>
