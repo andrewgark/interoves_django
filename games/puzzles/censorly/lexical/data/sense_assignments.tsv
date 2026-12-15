@@ -1117,7 +1117,7 @@ lemma	senses	note
 становление	sense:become	
 становщик	sense:become	
 стать	sense:become	
-статься	sense:become	
+статься	sense:review_happen	Audit split 2026-12-15 (ООН audit): может статься: happen, not становиться; was sense:become
 допрежь	sense:before_time	
 прежде	sense:before_time	
 прежний	sense:before_time	
@@ -2024,7 +2024,7 @@ lemma	senses	note
 относить	sense:carry|sense:relation	
 носить	sense:carry|sense:wear	
 носиться	sense:carry|sense:wear	
-носка	sense:carry|sense:wear	
+носка	sense:wear	Audit split 2026-12-15 (ООН audit): носка: wearing, not нести; was sense:carry|sense:wear
 падеж	sense:case_grammar	
 падежный	sense:case_grammar	
 застать	sense:catch	
@@ -10937,8 +10937,8 @@ lemma	senses	note
 вследствие	sense:review_consequence	
 последствие	sense:review_consequence	
 следовательно	sense:review_consequence	
-предусматриваться	sense:review_consideration	
-предусмотренный	sense:review_consideration	
+предусматриваться	sense:review_foresight	Audit split 2026-12-15 (ООН audit): предусмотреть: provide for, not рассматривать; was sense:review_consideration
+предусмотренный	sense:review_foresight	Audit split 2026-12-15 (ООН audit): предусмотреть: provide for, not рассматривать; was sense:review_consideration
 заговор	sense:review_conspiracy	заговор (conspiracy) and приговор (verdict) are not говорить.
 заговорный	sense:review_conspiracy	
 заговорщик	sense:review_conspiracy	
@@ -11530,7 +11530,7 @@ lemma	senses	note
 заложение	sense:review_laying|sense:review_pledge	
 заложить	sense:review_laying|sense:review_pledge	
 отложение	sense:review_deposit|sense:review_postpone	Audit split 2026-12-15 (complaint audit): отложения: deposits; was sense:review_laying|sense:review_postpone
-отложить	sense:review_laying|sense:review_postpone	
+отложить	sense:review_postpone|sense:review_set_aside	Audit split 2026-12-15 (ООН audit): отложить: postpone, set aside; сложить does not open it; was sense:review_laying|sense:review_postpone
 отложиться	sense:review_deposit|sense:review_postpone	Audit split 2026-12-15 (complaint audit): отложения: deposits; was sense:review_laying|sense:review_postpone
 глава	sense:review_leadership|sense:review_titles_headings	
 уровень	sense:review_level	Track F batch 2 (user decision 2026-11-09): these must not open their historical relatives. уровень (level) is not равный/уравнение/сравнение.
@@ -20715,3 +20715,20 @@ lemma	senses	note
 непредумышленный	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent
 незамысловатость	sense:review_intricate	Audit split 2026-12-15 (complaint audit): замысловатый: intricate
 незамысловатый	sense:review_intricate	Audit split 2026-12-15 (complaint audit): замысловатый: intricate
+вещий	sense:review_prophecy	Audit split 2026-12-15 (ООН audit): вещий: prophetic, not ведьма
+вещун	sense:review_prophecy	Audit split 2026-12-15 (ООН audit): вещий: prophetic, not ведьма
+вещунья	sense:review_prophecy	Audit split 2026-12-15 (ООН audit): вещий: prophetic, not ведьма
+нарушать	sense:review_violation	Audit split 2026-12-15 (ООН audit): нарушать: violate, not обрушиться
+нарушаться	sense:review_violation	Audit split 2026-12-15 (ООН audit): нарушать: violate, not обрушиться
+нарушение	sense:review_violation	Audit split 2026-12-15 (ООН audit): нарушать: violate, not обрушиться
+нарушитель	sense:review_violation	Audit split 2026-12-15 (ООН audit): нарушать: violate, not обрушиться
+нарушительница	sense:review_violation	Audit split 2026-12-15 (ООН audit): нарушать: violate, not обрушиться
+нарушить	sense:review_violation	Audit split 2026-12-15 (ООН audit): нарушать: violate, not обрушиться
+нарушиться	sense:review_violation	Audit split 2026-12-15 (ООН audit): нарушать: violate, not обрушиться
+ненарушимый	sense:review_violation	Audit split 2026-12-15 (ООН audit): нарушать: violate, not обрушиться
+непредусмотрительность	sense:review_foresight	Audit split 2026-12-15 (ООН audit): предусмотреть: provide for, not рассматривать
+непредусмотрительный	sense:review_foresight	Audit split 2026-12-15 (ООН audit): предусмотреть: provide for, not рассматривать
+предусматривать	sense:review_foresight	Audit split 2026-12-15 (ООН audit): предусмотреть: provide for, not рассматривать
+предусмотреть	sense:review_foresight	Audit split 2026-12-15 (ООН audit): предусмотреть: provide for, not рассматривать
+предусмотрительность	sense:review_foresight	Audit split 2026-12-15 (ООН audit): предусмотреть: provide for, not рассматривать
+предусмотрительный	sense:review_foresight	Audit split 2026-12-15 (ООН audit): предусмотреть: provide for, not рассматривать
