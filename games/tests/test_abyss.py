@@ -1414,3 +1414,65 @@ class NumberedGameTests(AbyssTestBase):
         solved = client.get('/abyss/censorly/b-1/').content.decode()
         self.assertNotIn(party_hash, solved)
         self.assertIn('data-statistics-url="/abyss/censorly/b-1/statistics/"', solved)
+
+
+@override_settings(ABYSS_PUBLIC=True)
+class CatalogPageTests(AbyssTestBase):
+    """Страница каталога: шапка как у разделов, «мало заданий», ответы решённых."""
+
+    def _page(self, query=''):
+        client = Client()
+        client.force_login(self.player)
+        return client.get('/abyss/' + query).content.decode()
+
+    def test_few_entries_hide_the_order_and_the_create_link_on_top(self):
+        from games.abyss import catalog as catalog_module
+
+        first = self._published(intro='Первая')
+        self._published(intro='Вторая')
+        self._complete(first, self.staff)
+        self._like(first, self.staff)
+        page = self._page()
+        self.assertNotIn('new-segmented', page)
+        self.assertNotIn('href="#abyss-create"', page)
+        # Новые сверху, хотя у первой лайк.
+        self.assertLess(page.index('Вторая'), page.index('Первая'))
+        self.assertIn('data-hide-solved-toggle', page)
+        self.assertIn('class="new-rules-trigger"', page)
+        self.assertNotIn('Что это?', page)
+        with patch.object(catalog_module, 'FEW_ROWS', 2):
+            page = self._page()
+            self.assertIn('new-segmented', page)
+            self.assertIn('href="#abyss-create"', page)
+            self.assertLess(page.index('Первая'), page.index('Вторая'))
+            self.assertIn('href="?sort=new"', page)
+
+    def test_create_links_go_in_the_main_page_order(self):
+        page = self._page()
+        labels = re.findall(r'<i class="ph ph-[a-z-]+" aria-hidden="true"></i> (Лесенку|Салатик|Цензурку|Криптик|Алфавитку)</a>', page)
+        self.assertEqual(labels, ['Лесенку', 'Салатик', 'Цензурку', 'Криптик', 'Алфавитку'])
+
+    def test_solved_rows_show_answers_with_a_toggle(self):
+        from games.club.offers.alphabetty import create_offer as create_ab, update_offer_content as update_ab
+        from games.tests.test_alphabetty import _ensure_alphabetty_game
+
+        game = _ensure_alphabetty_game()
+        word = create_ab(self.author)
+        update_ab(word, word='БЛЯМБУРГЕТОНИК')
+        moderate(request_publication('alphabetty', word, self.author).pk, approve=True)
+        ladder = self._published()
+        self._complete(ladder, self.player)
+        page = self._page()
+        self.assertNotIn('БЛЯМБУРГЕТОНИК', page)
+        self.assertNotIn('data-hide-answers-toggle', page)
+        self.assertEqual(page.count('data-fully-solved="1"'), 1)
+
+        word.refresh_from_db()
+        PlayerCompletedGame.objects.create(
+            user=self.player, game=game, task_group=word.task_group, game_kind='alphabetty',
+            game_instance_id=game_instance_id_for_task_group(game, word.task_group),
+            result=PlayerCompletedGame.RESULT_SOLVED,
+        )
+        page = self._page()
+        self.assertIn('<span class="new-task__answer">БЛЯМБУРГЕТОНИК</span>', page)
+        self.assertIn('data-hide-answers-toggle', page)

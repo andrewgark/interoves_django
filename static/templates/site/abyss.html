@@ -9,15 +9,22 @@
 {% if sunk %}
 <p class="abyss-preview-note"><i class="ph ph-arrow-down" aria-hidden="true"></i> Утонувшие: задания, которым поставили много дизлайков. Их нет в общем списке, но решить можно. <a href="{{ toggle_sunk_url }}">Ко всем заданиям</a></p>
 {% endif %}
+{# Шапка как у разделов: глаз скрывает решённые, «Т» — ответы, «?» открывает «что это такое». #}
 <header class="abyss-head">
-  <h1 class="new-heading new-heading--page abyss-head__title"><i class="ph ph-spiral" aria-hidden="true"></i> Бездна</h1>
-  <p class="abyss-head__lead">Задания от игроков без редактуры. Бывает гениально, бывает странно.</p>
-  <p class="abyss-head__actions">
-    <button type="button" class="new-btn new-btn--ghost new-btn--mini" data-abyss-about-open>Что это?</button>
-    <a class="new-link-dotted" href="#abyss-create">Придумать своё</a>
-  </p>
+  {% include "site/partials/page_heading.html" with heading="Бездна" tagline="Задания от игроков без редактуры. Бывает гениально, бывает странно." archive_answers_toggle=has_answers show_rules=True %}
+  {% if not few %}<p class="abyss-head__actions"><a class="new-link-dotted" href="#abyss-create">Придумать своё</a></p>{% endif %}
 </header>
+<script>
+  // «?» шапки открывает рассказ о Бездне (правил раздела здесь нет).
+  document.querySelectorAll('.abyss-head [data-rules-open]').forEach(function (btn) {
+    btn.removeAttribute('data-rules-open');
+    btn.setAttribute('data-abyss-about-open', '');
+    btn.setAttribute('aria-label', 'Что такое Бездна');
+    btn.setAttribute('data-tooltip', 'Что такое Бездна');
+  });
+</script>
 
+{% if chips|length > 1 or not few %}
 <nav class="abyss-filters" aria-label="Фильтры Бездны">
   {% if chips|length > 1 %}
   <ul class="abyss-chips">
@@ -27,15 +34,15 @@
     {% endfor %}
   </ul>
   {% endif %}
+  {% if not few %}
   <div class="abyss-filters__row">
     <div class="new-segmented" role="group" aria-label="Порядок">
       {% for item in sorts %}<a class="new-segmented__btn{% if item.active %} is-active{% endif %}" href="{{ item.url }}"{% if item.active %} aria-current="true"{% endif %}>{{ item.label }}</a>{% endfor %}
     </div>
-    <a class="abyss-solved-toggle" href="{{ toggle_solved_url }}" role="switch" aria-checked="{% if show_solved %}false{% else %}true{% endif %}">
-      <i class="ph {% if show_solved %}ph-square{% else %}ph-check-square{% endif %}" aria-hidden="true"></i>Скрыть решённые{% if solved_hidden %} ({{ solved_hidden }}){% endif %}
-    </a>
   </div>
+  {% endif %}
 </nav>
+{% endif %}
 
 {% if rows %}
 <ol class="abyss-list">
@@ -47,7 +54,7 @@
     <span class="abyss-depth__line" aria-hidden="true"></span>
   </li>
   {% endif %}{% endifchanged %}
-  <li class="abyss-row{% if row.is_solved %} is-solved{% endif %}{% if row.is_deep %} is-deep{% endif %}">
+  <li class="abyss-row{% if row.is_solved %} is-solved{% endif %}{% if row.is_deep %} is-deep{% endif %}"{% if row.is_solved %} data-fully-solved="1"{% endif %}>
     <a class="abyss-row__link" href="{{ row.play_url }}"{% if row.is_deep %} data-club-paywall-open="abyss"{% endif %}>
       <span class="abyss-row__type abyss-row__type--{{ row.kind }}"><i class="ph ph-{{ row.ph_icon }}" aria-hidden="true"></i>{{ row.kind_label }}</span>
       <span class="abyss-row__main">
@@ -57,6 +64,7 @@
           {% if row.author %}<span>{{ row.author }}</span>{% endif %}
           {% if row.published_at %}<time datetime="{{ row.published_at|date:'c' }}">{{ row.published_at|date:"j E" }}</time>{% endif %}
         </span>
+        {% if row.answers %}<span class="new-task__answers abyss-row__answers" data-task-answers>{% for answer in row.answers %}<span class="new-task__answer">{{ answer }}</span>{% endfor %}</span>{% endif %}
       </span>
       <span class="abyss-row__stats">
         {% if row.like_percent is not None %}<span class="abyss-stat" data-tooltip="Лайков: {{ row.likes }}, дизлайков: {{ row.dislikes }}"><i class="ph ph-thumbs-up" aria-hidden="true"></i>{{ row.like_percent }}%</span>{% elif row.votes %}<span class="abyss-stat" data-tooltip="Лайков: {{ row.likes }}, дизлайков: {{ row.dislikes }}"><i class="ph ph-thumbs-up" aria-hidden="true"></i>{{ row.likes }}</span>{% else %}<span class="abyss-stat abyss-stat--new">новое</span>{% endif %}
@@ -67,8 +75,7 @@
   </li>
   {% endfor %}
 </ol>
-{% elif solved_hidden %}
-<p class="abyss-empty">Здесь вы решили всё. <a href="{{ toggle_solved_url }}">Показать решённые</a></p>
+<p class="abyss-empty" data-abyss-all-solved hidden>Здесь вы решили всё. Решённые снова покажет кнопка с глазом вверху.</p>
 {% elif sunk %}
 <p class="abyss-empty">Утонувших нет.</p>
 {% else %}
@@ -82,17 +89,43 @@
   <h2 id="abyss-create-title" class="abyss-create__title">Придумать своё</h2>
   <p class="abyss-create__lead">Соберите задание в конструкторе: его можно предложить в ежедневные или сразу выложить в Бездну. Первые задания нового автора мы быстро посмотрим перед публикацией.</p>
   <p class="abyss-create__links">
-    <a class="new-btn new-btn--ghost" href="{% url 'ui_create_ladder' %}"><i class="ph ph-ladder" aria-hidden="true"></i> Лесенку</a>
-    <a class="new-btn new-btn--ghost" href="{% url 'ui_create_salad' %}"><i class="ph ph-bowl-food" aria-hidden="true"></i> Салатик</a>
-    <a class="new-btn new-btn--ghost" href="{% url 'ui_create_alphabetty' %}"><i class="ph ph-text-aa" aria-hidden="true"></i> Алфавитку</a>
-    <a class="new-btn new-btn--ghost" href="{% url 'ui_create_censorly' %}"><i class="ph ph-newspaper" aria-hidden="true"></i> Цензурку</a>
-    <a class="new-btn new-btn--ghost" href="{% url 'ui_create_cryptic' %}"><i class="ph ph-key" aria-hidden="true"></i> Криптик</a>
+    {% for link in create_links %}<a class="new-btn new-btn--ghost" href="{{ link.url }}"><i class="ph ph-{{ link.ph_icon }}" aria-hidden="true"></i> {{ link.label }}</a>
+    {% endfor %}
   </p>
 </section>
 
 {% include "site/partials/abyss_about_modal.html" %}
 {% if deep_count %}{% include "site/partials/club_paywall_modal.html" with paywall_source="abyss" paywall_title="Глубина Бездны — для клуба" paywall_lead=abyss_paywall_lead paywall_extra_benefit=abyss_paywall_benefit paywall_benefits_title="Что даёт клуб:" %}{% endif %}
 <script>
+(function () {
+  // «Скрывать решённые»: та же настройка, что в архивах разделов.
+  var HIDE_KEY = 'new_hide_solved';
+  function applyHideSolved() {
+    var hide = false;
+    try { hide = localStorage.getItem(HIDE_KEY) === '1'; } catch (e) {}
+    var rows = document.querySelectorAll('.abyss-row');
+    var hidden = 0;
+    rows.forEach(function (el) {
+      var off = hide && el.getAttribute('data-fully-solved') === '1';
+      el.classList.toggle('is-hidden', off);
+      if (off) hidden += 1;
+    });
+    var empty = document.querySelector('[data-abyss-all-solved]');
+    if (empty) empty.hidden = !(rows.length && hidden === rows.length);
+    var btn = document.querySelector('[data-hide-solved-toggle]');
+    if (btn) btn.innerHTML = hide ? '<i class="ph ph-eye-slash" aria-hidden="true"></i>' : '<i class="ph ph-eye" aria-hidden="true"></i>';
+  }
+  document.querySelectorAll('[data-hide-solved-toggle]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      try {
+        var cur = localStorage.getItem(HIDE_KEY) === '1';
+        (window.interovesSharedPrefs || localStorage).setItem(HIDE_KEY, cur ? '0' : '1');
+      } catch (e) {}
+      applyHideSolved();
+    });
+  });
+  applyHideSolved();
+})();
 (function () {
   var analytics = window.interovesAnalytics;
   if (!analytics || typeof analytics.trackYandexGoalOnce !== 'function') return;

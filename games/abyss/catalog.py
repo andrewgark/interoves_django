@@ -42,13 +42,15 @@ SORTS = (SORT_BEST, SORT_NEW)
 # Процент лайков показываем, когда голосов хватает, чтобы он что-то значил.
 MIN_VOTES_FOR_PERCENT = 3
 HUB_TEASER_SIZE = 3
+# Пока заданий меньше, порядок «Лучшие» и ссылка на конструктор вверху не нужны.
+FEW_ROWS = 10
 SINK_MIN_VOTES = 8
 SINK_BELOW = 0.3
 # Односторонние 95%: 8 дизлайков из 8 топят (граница 0.25), 1 лайк из 8 — нет (0.41).
 SINK_Z = 1.64
 # Долю решивших показываем, когда начавших хватает.
 MIN_STARTS_FOR_RATE = 5
-CACHE_KEY = 'abyss:catalog-rows:v3'
+CACHE_KEY = 'abyss:catalog-rows:v4'
 
 
 @dataclass
@@ -73,6 +75,7 @@ class AbyssRow:
     task_group_id: int = 0
     is_deep: bool = False  # в «глубине», а посетитель не в клубе
     number: int | None = None  # «Б-7»
+    answers: tuple[str, ...] = ()  # ответы решённого, как в архиве ежедневных
 
     @property
     def label(self) -> str:
@@ -366,14 +369,41 @@ def kind_chips(rows: list[AbyssRow], selected: str | None) -> list[dict]:
     ]
 
 
-def catalog(*, kind: str | None = None, sort: str = SORT_BEST, hide_solved: bool = False,
+def _with_answers(rows):
+    """Ответы решённых заданий тех игр, чей архив их показывает (Алфавитка, Цензурка, Криптик)."""
+    from games.daily.page.archive_answers import archive_answer_text, shows_archive_answers
+    from games.models import Task
+
+    ids = {
+        row.task_group_id for row in rows
+        if row.is_solved and row.task_group_id and shows_archive_answers(ABYSS_KINDS[row.kind].game_id)
+    }
+    if not ids:
+        return rows
+    answers: dict[int, list[str]] = {}
+    for task in Task.objects.filter(task_group_id__in=ids).only('id', 'task_group_id', 'answer').order_by('id'):
+        text = archive_answer_text(task)
+        if text:
+            answers.setdefault(task.task_group_id, []).append(text)
+    return [
+        dataclasses.replace(row, answers=tuple(answers[row.task_group_id])) if row.task_group_id in answers else row
+        for row in rows
+    ]
+
+
+def catalog(*, kind: str | None = None, sort: str | None = SORT_BEST, hide_solved: bool = False,
             sunk: bool = False, user=None, anon_key=None) -> dict:
-    """Строки каталога; ``sunk`` — только утонувшие вместо остальных."""
+    """Строки каталога; ``sunk`` — только утонувшие вместо остальных.
+
+    ``sort=None`` — порядок по умолчанию: «Новые», пока заданий мало, иначе «Лучшие».
+    """
     if kind not in ABYSS_KINDS:
         kind = None
-    if sort not in SORTS:
-        sort = SORT_BEST
     every_row = rows_for(user=user, anon_key=anon_key)
+    few = sum(1 for row in every_row if not row.is_sunk) < FEW_ROWS
+    default_sort = SORT_NEW if few else SORT_BEST
+    if sort not in SORTS:
+        sort = default_sort
     sunk_count = sum(1 for row in every_row if row.is_sunk)
     everything = [row for row in every_row if row.is_sunk == sunk]
     rows = sort_rows([row for row in everything if kind is None or row.kind == kind], sort)
@@ -385,8 +415,12 @@ def catalog(*, kind: str | None = None, sort: str = SORT_BEST, hide_solved: bool
     deep_count = sum(1 for row in rows if row.is_deep)
     if deep_count:
         rows = [row for row in rows if not row.is_deep] + [row for row in rows if row.is_deep]
+    rows = _with_answers(rows)
     return {
         'rows': rows,
+        'few': few,
+        'default_sort': default_sort,
+        'has_answers': any(row.answers for row in rows),
         'deep_count': deep_count,
         'free_days': free_days(),
         'chips': kind_chips(everything, kind),

@@ -19,16 +19,15 @@ logger = logging.getLogger('application')
 SORT_LABELS = ((SORT_BEST, 'Лучшие'), (SORT_NEW, 'Новые'))
 
 
-def _query(kind, sort, show_solved, sunk=False) -> str:
+def _query(kind, sort, sunk=False) -> str:
+    """``sort`` — только если не порядок по умолчанию."""
     params = {}
     if sunk:
         params['sunk'] = '1'
     if kind:
         params['kind'] = kind
-    if sort != SORT_BEST:
+    if sort:
         params['sort'] = sort
-    if show_solved:
-        params['solved'] = '1'
     return '?' + urlencode(params) if params else '?'
 
 
@@ -46,34 +45,61 @@ def _paywall_lead(days: int) -> str:
 def abyss_page(request):
     if not abyss_visible_to(request.user):
         raise Http404()
-    show_solved = request.GET.get('solved') == '1'
     sunk = request.GET.get('sunk') == '1'
+    # Решённые скрывает кнопка с глазом в браузере (общая настройка сайта), сервер отдаёт все.
     data = catalog(
         kind=(request.GET.get('kind') or '').strip() or None,
-        sort=(request.GET.get('sort') or '').strip() or SORT_BEST,
-        hide_solved=not show_solved,
+        sort=(request.GET.get('sort') or '').strip() or None,
         sunk=sunk,
         **request_actor(request),
     )
     kind, sort = data['kind'], data['sort']
+    sort_param = '' if sort == data['default_sort'] else sort
     for chip in data['chips']:
-        chip['url'] = _query(chip['key'], sort, show_solved, sunk)
+        chip['url'] = _query(chip['key'], sort_param, sunk)
     return render(request, 'site/abyss.html', {
         **data,
-        'all_url': _query(None, sort, show_solved, sunk),
+        'all_url': _query(None, sort_param, sunk),
         'sorts': [
-            {'key': key, 'label': label, 'url': _query(kind, key, show_solved, sunk), 'active': key == sort}
+            {
+                'key': key, 'label': label, 'active': key == sort,
+                'url': _query(kind, '' if key == data['default_sort'] else key, sunk),
+            }
             for key, label in SORT_LABELS
         ],
-        'show_solved': show_solved,
-        'toggle_solved_url': _query(kind, sort, not show_solved, sunk),
-        'toggle_sunk_url': _query(None, sort, show_solved, not sunk),
+        'create_links': _create_links(),
+        'toggle_sunk_url': _query(None, sort_param, not sunk),
         'abyss_preview': not abyss_public(),
         'abyss_paywall_lead': _paywall_lead(data['free_days']),
         'abyss_paywall_benefit': 'Вся Бездна, а не только свежие задания' if data['deep_count'] else '',
         'page_title': 'Бездна',
         'show_sections_nav': True,
     })
+
+
+# Конструкторы: в том же порядке, что игры на главной.
+_CREATE_LINKS = {
+    'ladder': ('ui_create_ladder', 'ladder', 'Лесенку'),
+    'salad': ('ui_create_salad', 'bowl-food', 'Салатик'),
+    'censorly': ('ui_create_censorly', 'newspaper', 'Цензурку'),
+    'cryptic': ('ui_create_cryptic', 'key', 'Криптик'),
+    'alphabetty': ('ui_create_alphabetty', 'text-aa', 'Алфавитку'),
+}
+
+
+def _create_links() -> list[dict]:
+    from django.urls import reverse
+
+    from games.abyss.kinds import ABYSS_KINDS
+    from games.sections.hub import HUB_DAILY_SECTION_IDS
+
+    by_game = {kind.game_id: key for key, kind in ABYSS_KINDS.items()}
+    order = [by_game[game_id] for game_id in HUB_DAILY_SECTION_IDS if game_id in by_game]
+    order += [key for key in ABYSS_KINDS if key not in order]
+    return [
+        {'url': reverse(_CREATE_LINKS[key][0]), 'ph_icon': _CREATE_LINKS[key][1], 'label': _CREATE_LINKS[key][2]}
+        for key in order if key in _CREATE_LINKS
+    ]
 
 
 # ---- автор: кнопки на страницах «Мои Лесенки» / «Мои Салатики» -------------
