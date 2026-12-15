@@ -992,6 +992,10 @@
       var taskHintPenalty = Number(root.getAttribute('data-task-hint-penalty'));
       if (!isFinite(taskHintPenalty) || taskHintPenalty < 0) taskHintPenalty = 0;
       var isPreview = !!root.closest('.support-preview-readonly');
+      // Found pills open «suggest another category» (salad_find_suggest.js).
+      var findSuggestTip = !isPreview && root.hasAttribute('data-find-suggest-url')
+        ? 'Предложить другую категорию для находки'
+        : '';
       var storageKey = isPreview ? previewStorageKey(root) : '';
       // Live play shows the server's finds only. Every extra is an attempt on
       // the server, so a copy in the browser could add nothing but finds that
@@ -1169,6 +1173,13 @@
         if (pathInput) pathInput.value = JSON.stringify(currentPath);
         if (resetBtn) resetBtn.disabled = currentPath.length === 0;
         if (resetWrap) resetWrap.classList.toggle('is-idle', currentPath.length === 0);
+        // salad_find_suggest.js shows its button for a non-empty selection.
+        if (typeof global.CustomEvent === 'function') {
+          root.dispatchEvent(new global.CustomEvent('wordsalad:selection', {
+            bubbles: true,
+            detail: { path: currentPath.slice(), word: selectedWord() }
+          }));
+        }
         window.requestAnimationFrame(renderGridOverlays);
       }
 
@@ -1411,6 +1422,7 @@
           var item = document.createElement('li');
           item.className = 'new-word-salad__pill new-word-salad__extra';
           item.textContent = word;
+          if (findSuggestTip) item.setAttribute('data-tooltip', findSuggestTip);
           extrasListEl.appendChild(item);
         });
         extrasListEl.classList.toggle(
@@ -1463,7 +1475,7 @@
           var item = document.createElement('li');
           item.className = className;
           item.textContent = word;
-          if (tooltip) item.title = tooltip;
+          if (findSuggestTip || tooltip) item.setAttribute('data-tooltip', findSuggestTip || tooltip);
           listEl.appendChild(item);
         });
       }

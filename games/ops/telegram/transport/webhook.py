@@ -7,6 +7,7 @@ from django.views.decorators.csrf import csrf_exempt
 from games.ops.telegram.bot.callbacks import handle_callback_query
 from games.ops.telegram.bot.commands import handle_admin_command
 from games.ops.telegram.bot.public import handle_public_command, parse_public_command
+from games.ops.telegram.bot.salad_finds import CALLBACK_PREFIX as SALAD_FIND_CALLBACK_PREFIX
 from games.ops.telegram.transport.api import send_message
 from games.ops.telegram.transport.config import is_admin_chat
 
@@ -90,6 +91,12 @@ def _dispatch_update(update: dict) -> None:
     if 'callback_query' in update:
         callback = update['callback_query']
         chat_id = ((callback.get('message') or {}).get('chat') or {}).get('id')
+        if str(callback.get('data') or '').startswith(SALAD_FIND_CALLBACK_PREFIX):
+            # Salad authors decide in their own bot chat: the handler checks who pressed.
+            from games.ops.telegram.bot.salad_finds import handle_callback_query as handle_salad_find
+
+            handle_salad_find(callback, is_admin=is_admin_chat(chat_id))
+            return
         if not is_admin_chat(chat_id):
             from games.ops.telegram.transport.api import answer_callback_query
 

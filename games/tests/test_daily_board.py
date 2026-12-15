@@ -171,7 +171,7 @@ class DailyBoardBuilderTests(TestCase):
         )
 
         self.assertIsInstance(result.pop('rendered_at_ms'), int)
-        self.assertEqual(result, {'prepared': 'salad', 'instant_verdict': False})
+        self.assertEqual(result, {'prepared': 'salad', 'instant_verdict': False, 'find_suggest': True})
         parse_task.assert_called_once_with('payload', 'answer')
         load_board.assert_called_once()
         resolve_state.assert_called_once()

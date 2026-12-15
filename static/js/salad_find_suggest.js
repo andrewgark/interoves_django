@@ -1,0 +1,232 @@
+/* Салатик: «Предложить как находку».
+ *
+ * Кнопка у выделенного слова и клик по плашкам находок (не по теме, редкие,
+ * почти ответ) открывают один попап: игрок выбирает категорию, предложение
+ * уходит админу (ежедневные) или автору салатика.
+ *
+ * Работает на всех салатиках страницы через делегирование: доска
+ * (new_word_salad.js) сообщает о выделении событием «wordsalad:selection»,
+ * а включает всё атрибут data-find-suggest-url на корне доски.
+ */
+(function (global) {
+  'use strict';
+
+  var MIN_LENGTH = 3;
+  var CATEGORIES = [
+    { key: 'extra', label: 'Находка не по теме' },
+    { key: 'near', label: 'Почти ответ' },
+    { key: 'rare', label: 'Редкая находка' },
+    { key: 'answer', label: 'Ответ' }
+  ];
+
+  function normalizeWord(value) {
+    return String(value || '').toUpperCase().replace(/Ё/g, 'Е').replace(/[^0-9A-ZА-ЯԱ-Ֆև]/g, '');
+  }
+
+  function optionsFor(current) {
+    return CATEGORIES.filter(function (item) { return item.key !== current; });
+  }
+
+  function pillCategory(pill) {
+    if (!pill) return '';
+    if (pill.classList.contains('new-word-salad__extra')) return 'extra';
+    if (pill.classList.contains('is-near')) return 'near';
+    if (pill.classList.contains('new-word-salad__rare')) return 'rare';
+    return '';
+  }
+
+  function enabledRoot(node) {
+    var root = node && node.closest ? node.closest('[data-word-salad-root]') : null;
+    if (!root || !root.getAttribute('data-find-suggest-url')) return null;
+    if (root.closest('.support-preview-readonly')) return null;
+    return root;
+  }
+
+  // Категория уже найденного слова: по плашкам на доске.
+  function foundCategory(root, word) {
+    var pills = root.querySelectorAll('.new-word-salad__extra, .new-word-salad__rare');
+    for (var i = 0; i < pills.length; i += 1) {
+      if (normalizeWord(pills[i].textContent) === word) return pillCategory(pills[i]);
+    }
+    return '';
+  }
+
+  function fieldValue(root, name) {
+    var input = root.querySelector('input[name="' + name + '"]');
+    if (input) return input.value || '';
+    var any = global.document.querySelector('input[name="' + name + '"]');
+    return any ? any.value || '' : '';
+  }
+
+  var modal = null;
+  var state = null;
+
+  function ensureModal() {
+    if (modal) return modal;
+    var doc = global.document;
+    modal = doc.createElement('div');
+    modal.className = 'new-rules-modal salad-find-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'salad-find-title');
+    modal.hidden = true;
+    modal.innerHTML =
+      '<div class="new-rules-overlay" data-salad-find-close></div>' +
+      '<div class="new-rules-modal__box pal-card salad-find-modal__box">' +
+        '<button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-salad-find-close>×</button>' +
+        '<h2 id="salad-find-title" class="salad-find-modal__title"></h2>' +
+        '<div class="salad-find-modal__options" data-salad-find-options></div>' +
+        '<p class="salad-find-modal__status" data-salad-find-status aria-live="polite"></p>' +
+      '</div>';
+    doc.body.appendChild(modal);
+    modal.addEventListener('click', function (event) {
+      if (event.target.closest('[data-salad-find-close]')) {
+        close();
+        return;
+      }
+      var option = event.target.closest('[data-salad-find-category]');
+      if (option && !option.disabled) send(option.getAttribute('data-salad-find-category'));
+    });
+    doc.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && modal && modal.classList.contains('is-open')) close();
+    });
+    return modal;
+  }
+
+  function open(root, request) {
+    var box = ensureModal();
+    state = { root: root, request: request, busy: false, done: false };
+    var title = box.querySelector('.salad-find-modal__title');
+    title.textContent = request.fromPill
+      ? 'Вы уверены, что хотите предложить другую категорию для слова ' + request.word + '?'
+      : 'Вы уверены, что хотите предложить слово ' + request.word + ' как находку?';
+    var options = box.querySelector('[data-salad-find-options]');
+    options.innerHTML = '';
+    optionsFor(request.current).forEach(function (item) {
+      var button = global.document.createElement('button');
+      button.type = 'button';
+      button.className = 'new-btn salad-find-modal__option is-' + item.key;
+      button.setAttribute('data-salad-find-category', item.key);
+      button.textContent = 'Предложить как ' + (item.key === 'extra' ? 'Находку не по теме' : item.label);
+      options.appendChild(button);
+    });
+    setStatus('', false);
+    box.hidden = false;
+    box.classList.add('is-open');
+    var first = options.querySelector('button');
+    if (first) first.focus();
+  }
+
+  function close() {
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    modal.hidden = true;
+    var root = state && state.root;
+    state = null;
+    var button = root && root.querySelector('[data-salad-find-suggest]');
+    if (button && !button.hidden) button.focus();
+  }
+
+  function setStatus(text, isError) {
+    var status = modal.querySelector('[data-salad-find-status]');
+    status.textContent = text || '';
+    status.classList.toggle('is-error', !!isError);
+  }
+
+  function setBusy(busy) {
+    modal.querySelectorAll('[data-salad-find-category]').forEach(function (button) {
+      button.disabled = !!busy;
+    });
+  }
+
+  function send(category) {
+    if (!state || state.busy || state.done) return;
+    var root = state.root;
+    var request = state.request;
+    var body = {
+      category: category,
+      gameplay_context: fieldValue(root, 'gameplay_context')
+    };
+    if (request.path) body.path = request.path; else body.word = request.word;
+    state.busy = true;
+    setBusy(true);
+    setStatus('Отправляем…', false);
+    var current = state;
+    global.fetch(root.getAttribute('data-find-suggest-url'), {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': fieldValue(root, 'csrfmiddlewaretoken')
+      },
+      body: JSON.stringify(body)
+    }).then(function (response) {
+      return response.json().catch(function () { return null; }).then(function (data) {
+        if (!response.ok || !data || !data.ok) {
+          throw new Error((data && data.error) || 'Не получилось отправить');
+        }
+        return data;
+      });
+    }).then(function (data) {
+      if (state !== current) return;
+      current.done = true;
+      setStatus((data.message || 'Отправлено') + '. Спасибо!', false);
+      global.setTimeout(function () { if (state === current) close(); }, 1400);
+    }).catch(function (error) {
+      if (state !== current) return;
+      current.busy = false;
+      setBusy(false);
+      setStatus(error && error.message ? error.message : 'Не получилось отправить', true);
+    });
+  }
+
+  function onSelection(event) {
+    var root = enabledRoot(event.target);
+    if (!root) return;
+    var button = root.querySelector('[data-salad-find-suggest]');
+    if (!button) return;
+    var detail = event.detail || {};
+    var word = normalizeWord(detail.word);
+    var path = Array.isArray(detail.path) ? detail.path : [];
+    var show = path.length > 0 && word.length >= MIN_LENGTH;
+    button.hidden = !show;
+    button._saladFind = show ? { word: word, path: path.slice() } : null;
+  }
+
+  function onClick(event) {
+    var target = event.target;
+    var suggestButton = target.closest ? target.closest('[data-salad-find-suggest]') : null;
+    if (suggestButton) {
+      var root = enabledRoot(suggestButton);
+      var selection = suggestButton._saladFind;
+      if (!root || !selection) return;
+      event.preventDefault();
+      open(root, {
+        word: selection.word,
+        path: selection.path,
+        current: foundCategory(root, selection.word),
+        fromPill: false
+      });
+      return;
+    }
+    var pill = target.closest ? target.closest('.new-word-salad__extra, .new-word-salad__rare') : null;
+    if (!pill || !pill.closest('[data-word-salad-extras-list], [data-word-salad-rares-list], [data-word-salad-nears-list]')) return;
+    var pillRoot = enabledRoot(pill);
+    var word = normalizeWord(pill.textContent);
+    if (!pillRoot || !word) return;
+    open(pillRoot, { word: word, path: null, current: pillCategory(pill), fromPill: true });
+  }
+
+  function init() {
+    global.document.addEventListener('wordsalad:selection', onSelection);
+    global.document.addEventListener('click', onClick);
+  }
+
+  if (global.document) {
+    init();
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { normalizeWord: normalizeWord, optionsFor: optionsFor, pillCategory: pillCategory };
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

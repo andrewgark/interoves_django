@@ -682,3 +682,84 @@ OFFER_PUBLISHED = register(NotificationKind(
     is_valid=_offer_status_is('accepted'),
     once=True,
 ))
+
+
+# ---- salad finds ----------------------------------------------------------
+
+
+def _salad_find(notification):
+    from games.models import SaladFindSuggestion
+
+    return (
+        SaladFindSuggestion.objects.select_related('task', 'offer')
+        .filter(pk=notification.payload.get('suggestion_id'))
+        .first()
+    )
+
+
+def _salad_find_pending(notification) -> bool:
+    suggestion = _salad_find(notification)
+    return suggestion is not None and suggestion.status == 'pending'
+
+
+def _salad_find_suggestion_render(notification):
+    from games.puzzles.salad.find_suggestions import CATEGORY_LABELS, salad_title, tally_text, vote_tally
+
+    suggestion = _salad_find(notification)
+    if suggestion is None:
+        return None
+    return {
+        'title': 'Игроки предлагают находку: {}'.format(salad_title(suggestion)),
+        'body': '«{}» (сейчас: {}). Предлагают: {}.'.format(
+            suggestion.word,
+            CATEGORY_LABELS[suggestion.current_category].lower(),
+            tally_text(vote_tally(suggestion)).lower() or '—',
+        ),
+        'url': reverse('ui_create_salad') + '#find-suggestions',
+    }
+
+
+def _salad_find_suggestion_telegram(notification):
+    from games.ops.telegram.bot.salad_finds import format_message, keyboard
+
+    suggestion = _salad_find(notification)
+    if suggestion is None:
+        return None
+    return {'text': format_message(suggestion, for_admin=False), 'reply_markup': keyboard(suggestion)}
+
+
+def _salad_find_decided(notification) -> bool:
+    suggestion = _salad_find(notification)
+    return suggestion is not None and suggestion.status in ('applied', 'rejected')
+
+
+def _salad_find_decided_render(notification):
+    from games.puzzles.salad.find_suggestions import decision_text, salad_title
+
+    suggestion = _salad_find(notification)
+    if suggestion is None or suggestion.status not in ('applied', 'rejected'):
+        return None
+    return {
+        'title': 'Ваше предложение по Салатику рассмотрели',
+        'body': '{}: {}.'.format(salad_title(suggestion), decision_text(suggestion)),
+        'url': suggestion.page_path or '/salad/',
+    }
+
+
+SALAD_FIND_SUGGESTION = register(NotificationKind(
+    key='salad.find_suggestion',
+    group=GROUP_OFFERS,
+    group_key=lambda data: str(data['suggestion_id']),
+    render=_salad_find_suggestion_render,
+    render_telegram=_salad_find_suggestion_telegram,
+    is_valid=_salad_find_pending,
+))
+
+SALAD_FIND_DECIDED = register(NotificationKind(
+    key='salad.find_decided',
+    group=GROUP_SUPPORT,
+    group_key=lambda data: str(data['suggestion_id']),
+    render=_salad_find_decided_render,
+    render_telegram=_game_telegram(_salad_find_decided_render, '🥗'),
+    is_valid=_salad_find_decided,
+))

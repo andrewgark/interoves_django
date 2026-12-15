@@ -15514,3 +15514,139 @@ html.new-ui-dark {
 .abyss-next[hidden] { display: none; }
 .abyss-next__title { max-width: 32rem; color: var(--muted); font-size: 0.85rem; overflow-wrap: break-word; }
 .abyss-sunk-link { margin: -0.75rem 0 1.5rem; color: var(--muted); font-size: 0.85rem; }
+
+/* Салатик: «Предложить как находку» (salad_find_suggest.js) */
+.new-word-salad__suggest-btn {
+  appearance: none;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, var(--muted));
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1rem;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.new-word-salad__suggest-btn[hidden] {
+  display: none;
+}
+
+.new-word-salad__suggest-btn:hover,
+.new-word-salad__suggest-btn:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent-hover);
+  outline: none;
+}
+
+.new-word-salad__suggest-btn:focus-visible {
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.new-word-salad[data-find-suggest-url] .new-word-salad__pills .new-word-salad__rare,
+.new-word-salad[data-find-suggest-url] .new-word-salad__pills .new-word-salad__extra {
+  cursor: pointer;
+}
+
+.salad-find-modal__box {
+  width: min(26rem, calc(100vw - 2rem));
+}
+
+.salad-find-modal__title {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.salad-find-modal__options {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.salad-find-modal__option.new-btn {
+  width: 100%;
+  justify-content: center;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.salad-find-modal__option.is-extra {
+  background: color-mix(in srgb, var(--muted) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--muted) 28%, var(--border));
+}
+
+.salad-find-modal__option.is-near {
+  background: color-mix(in srgb, var(--near) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--near) 40%, var(--border));
+  color: var(--near-hover);
+}
+
+.salad-find-modal__option.is-rare {
+  background: color-mix(in srgb, var(--warning) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--warning) 48%, var(--border));
+  color: var(--warning-hover);
+}
+
+.salad-find-modal__option.is-answer {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  color: var(--accent-hover);
+}
+
+.salad-find-modal__option:hover:not(:disabled),
+.salad-find-modal__option:focus-visible {
+  filter: brightness(0.97);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+  outline: none;
+}
+
+.salad-find-modal__status {
+  min-height: 1.3em;
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.salad-find-modal__status.is-error {
+  color: var(--danger, #c0392b);
+}
+
+/* «Мои Салатики»: предложения игроков */
+.salad-find-review__item {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.salad-find-review__item:first-of-type {
+  border-top: 0;
+}
+
+.salad-find-review__word {
+  font-family: var(--new-font-mono);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.salad-find-review__meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.salad-find-review__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.salad-find-review__actions .salad-find-modal__option.new-btn {
+  width: auto;
+}

@@ -1,0 +1,10 @@
+{% load static %}
+{# «Мои Салатики»: игроки предлагают другие категории слов в салатиках автора. #}
+{{ find_suggestions|json_script:"salad-find-suggestions-bootstrap" }}
+<section class="pal-card new-card new-stack-gap salad-find-review" id="find-suggestions" aria-labelledby="find-suggestions-title"{% if not find_suggestions %} hidden{% endif %}
+  data-decide-url-tpl="{% url 'ui_salad_find_decide' 0 %}">
+  <h2 id="find-suggestions-title" class="support-page-title">Предложения игроков</h2>
+  <p class="new-login-hint">Игроки предлагают поменять категорию слова в ваших салатиках. Решение сразу меняет салатик и перепроверяет всех, кто его решал.</p>
+  <div data-find-suggestions-list></div>
+</section>
+<script src="{% static 'js/salad_find_review.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>

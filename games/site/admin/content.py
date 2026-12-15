@@ -25,6 +25,8 @@ from games.models import (
     OrderGameReview,
     PendingAlphabettyDictSuggestion,
     PendingBugReport,
+    SaladDictWord,
+    SaladFindSuggestion,
 )
 from games.ops.social.models import SocialQueuePost
 
@@ -623,3 +625,22 @@ class AbyssEntryAdmin(admin.ModelAdmin):
     search_fields = ('author__username', 'author__profile__first_name', 'author__profile__last_name')
     raw_id_fields = ('task_group', 'author', 'published_by')
     readonly_fields = ('created_at', 'updated_at')
+
+
+@admin.register(SaladDictWord)
+class SaladDictWordAdmin(admin.ModelAdmin):
+    """Слова, добавленные в словарь находок Салатика решениями по предложениям игроков."""
+
+    list_display = ['word', 'source', 'added_by', 'created_at']
+    list_filter = ['source']
+    search_fields = ['word']
+    raw_id_fields = ['added_by', 'suggestion']
+
+
+@admin.register(SaladFindSuggestion)
+class SaladFindSuggestionAdmin(admin.ModelAdmin):
+    list_display = ['word', 'task', 'current_category', 'recipient', 'status', 'decided_category', 'created_at']
+    list_filter = ['status', 'recipient', 'current_category']
+    search_fields = ['word']
+    raw_id_fields = ['task', 'offer', 'decided_by']
+    readonly_fields = ['created_at', 'updated_at', 'decided_at', 'admin_message_id']

@@ -27,6 +27,7 @@ from games.club.offers.salad import (
 from games.daily.page.section import WORD_SALAD_GAME_ID
 from games.identity import has_profile
 from games.models import WordSaladOffer
+from games.puzzles.salad.find_suggestions import pending_for_author
 from games.sections.paths import section_hub_path
 from games.site.http.request_util import parse_json_object_body
 from games.site.views.offers.reset import offer_reset_actors
@@ -81,12 +82,14 @@ def offer_salad_page(request):
         return redirect('new_create_salad')
 
     offers = list_user_offers(request.user) if ready else []
-    return render(request, 'site/create_salad.html', _profile_context(
+    context = _profile_context(
         profile,
         ready=ready,
         missing=missing,
         offers_json=[o.to_dict() for o in offers],
-    ))
+    )
+    context['find_suggestions'] = pending_for_author(request.user) if ready else []
+    return render(request, 'site/create_salad.html', context)
 
 
 @login_required

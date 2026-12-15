@@ -584,9 +584,24 @@ def extra_found_word(written, puzzle_words, *, rare_words=(), user=None, anon_ke
     blocked.update(normalize_word(item) for item in (rare_words or []))
     if word in blocked:
         return ''
-    if word in load_extra_noun_set():
+    if in_extra_dictionary(word):
         return word
     return ''
+
+
+def added_dictionary_word(word):
+    """True when the word was added to the salad dictionary by a decision (SaladDictWord)."""
+    if not word:
+        return False
+    from games.puzzles.salad.models import SaladDictWord
+
+    return SaladDictWord.objects.filter(word=word).exists()
+
+
+def in_extra_dictionary(word):
+    """An off-theme noun: the dictionary file, then the words added on top of it."""
+    word = normalize_word(word)
+    return bool(word) and (word in load_extra_noun_set() or added_dictionary_word(word))
 
 
 def extra_found_word_from_attempt(task, attempt, *, user=None, anon_key=None):

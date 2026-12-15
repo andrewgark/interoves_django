@@ -1,0 +1,293 @@
+"""«Предложить как находку»: голоса игроков, решения админа и автора, Telegram."""
+
+import json
+from unittest.mock import patch
+
+from django.contrib.auth.models import User
+from django.test import TestCase
+from django.urls import reverse
+
+from games.club.offers.salad import create_offer, update_offer_content
+from games.console.games.salad import create_word_salad
+from games.models import (
+    CheckerType,
+    Game,
+    HTMLPage,
+    Profile,
+    Project,
+    SaladDictWord,
+    SaladFindSuggestion,
+    SaladFindVote,
+    Task,
+    WordSaladOffer,
+    WordSaladRecheckJob,
+)
+from games.notifications.models import Notification
+from games.puzzles.salad.find_suggestions import (
+    FindSuggestionError,
+    category_of,
+    decide,
+    propose,
+    resolve_target,
+)
+from games.puzzles.salad.rules import extra_found_word, parse_task_puzzle
+from games.site.session.gameplay_context import issue_gameplay_context
+
+S = SaladFindSuggestion
+# A snake through the grid: BCDE / FGHI (reversed row) / JKLM / NOPQ.
+GRID = ['B', 'C', 'D', 'E', 'I', 'H', 'G', 'F', 'J', 'K', 'L', 'M', 'Q', 'P', 'O', 'N']
+GRID_TEXT = 'B C D E\nI H G F\nJ K L M\nQ P O N'
+WORDS = ['BCDEFGHIJKLMNOPQ']
+# E(3) → F(7) → G(6): a path of neighbours.
+EFG_PATH = [3, 7, 6]
+
+
+def _reference_rows():
+    Project.objects.get_or_create(pk='main', defaults={})
+    Project.objects.get_or_create(pk='sections', defaults={})
+    CheckerType.objects.get_or_create(pk='word_salad')
+    for name in ('Правила Десяточки', 'Правила турнирного режима', 'Правила тренировочного режима'):
+        HTMLPage.objects.get_or_create(name=name, defaults={'html': ''})
+
+
+def _user(username, *, telegram_user_id=None):
+    user = User.objects.create_user(username, password='x')
+    Profile.objects.create(
+        user=user, first_name='Анна', last_name='Автор',
+        telegram_handle=username.replace('-', '_')[:32],
+        telegram_verified=telegram_user_id is not None,
+        telegram_user_id=telegram_user_id,
+    )
+    return user
+
+
+def _set_lists(task, words=WORDS, rare=(), near=()):
+    data = {'grid': GRID, 'words': list(words)}
+    if rare:
+        data['rare_words'] = list(rare)
+    if near:
+        data['near_words'] = list(near)
+    Task.objects.filter(pk=task.pk).update(checker_data=json.dumps(data), answer='')
+    task.refresh_from_db()
+    return task
+
+
+class DailySaladSuggestionTests(TestCase):
+    def setUp(self):
+        _reference_rows()
+        with patch('games.realtime.track_compat.track_task_change'):
+            detail = create_word_salad()
+        self.task = _set_lists(Task.objects.get(pk=detail['task_id']), rare=['FGH'])
+        self.game = Game.objects.get(pk='salad')
+        self.player = _user('find-player')
+        self.other = _user('find-other')
+        self.admin = User.objects.create_user('find-admin', is_staff=True)
+
+    def _propose(self, **kwargs):
+        kwargs.setdefault('user', self.player)
+        with patch('games.ops.telegram.bot.salad_finds.send_admin_suggestion') as send:
+            with self.captureOnCommitCallbacks(execute=True):
+                result = propose(self.task, **kwargs)
+        return result, send
+
+    def test_daily_salad_goes_to_the_admin(self):
+        self.assertEqual(resolve_target(self.task).recipient, S.RECIPIENT_ADMIN)
+        result, send = self._propose(category=S.CATEGORY_RARE, path=EFG_PATH)
+        self.assertEqual(result['word'], 'EFG')
+        self.assertEqual(result['recipient'], S.RECIPIENT_ADMIN)
+        suggestion = SaladFindSuggestion.objects.get()
+        self.assertEqual(suggestion.current_category, S.CATEGORY_WRONG)
+        send.assert_called_once_with(suggestion.pk)
+
+    def test_votes_fold_into_one_suggestion_and_message(self):
+        self._propose(category=S.CATEGORY_RARE, path=EFG_PATH)
+        _result, send = self._propose(category=S.CATEGORY_NEAR, word='efg', user=self.other)
+        send.assert_not_called()
+        # The same player changing their mind keeps one vote.
+        self._propose(category=S.CATEGORY_ANSWER, path=EFG_PATH)
+        suggestion = SaladFindSuggestion.objects.get()
+        self.assertEqual(
+            sorted(SaladFindVote.objects.filter(suggestion=suggestion).values_list('category', flat=True)),
+            [S.CATEGORY_ANSWER, S.CATEGORY_NEAR],
+        )
+
+    def test_answers_same_category_and_broken_paths_are_refused(self):
+        with self.assertRaisesMessage(FindSuggestionError, 'уже ответ'):
+            propose(self.task, category=S.CATEGORY_RARE, word=WORDS[0], user=self.player)
+        with self.assertRaisesMessage(FindSuggestionError, 'уже редкая находка'):
+            propose(self.task, category=S.CATEGORY_RARE, word='FGH', user=self.player)
+        with self.assertRaisesMessage(FindSuggestionError, 'Некорректная дорожка'):
+            propose(self.task, category=S.CATEGORY_RARE, path=[0, 2, 3], user=self.player)
+        with self.assertRaisesMessage(FindSuggestionError, 'нет на сетке'):
+            propose(self.task, category=S.CATEGORY_RARE, word='BQ', user=self.player)
+        with self.assertRaisesMessage(FindSuggestionError, 'не короче'):
+            propose(self.task, category=S.CATEGORY_RARE, path=[0, 1], user=self.player)
+
+    def test_admin_decision_edits_the_salad_rechecks_and_tells_the_voter(self):
+        self._propose(category=S.CATEGORY_NEAR, path=EFG_PATH)
+        suggestion = SaladFindSuggestion.objects.get()
+        with self.captureOnCommitCallbacks(execute=True):
+            decide(suggestion.pk, S.CATEGORY_NEAR, by_user=self.admin, admin=True)
+        self.task.refresh_from_db()
+        _grid, words, rare, near = parse_task_puzzle(self.task.checker_data, self.task.answer)
+        self.assertEqual((words, rare, near), (WORDS, ['FGH'], ['EFG']))
+        self.assertTrue(WordSaladRecheckJob.objects.filter(task=self.task, game=self.game).exists())
+        suggestion.refresh_from_db()
+        self.assertEqual((suggestion.status, suggestion.decided_category), (S.STATUS_APPLIED, S.CATEGORY_NEAR))
+        notice = Notification.objects.get(user=self.player, kind='salad.find_decided')
+        self.assertEqual(notice.payload['suggestion_id'], suggestion.pk)
+        with self.assertRaisesMessage(FindSuggestionError, 'Уже решено'):
+            decide(suggestion.pk, S.CATEGORY_RARE, admin=True)
+
+    def test_moving_a_rare_word_off_theme_adds_it_to_the_dictionary(self):
+        self._propose(category=S.CATEGORY_EXTRA, word='FGH')
+        suggestion = SaladFindSuggestion.objects.get()
+        self.assertEqual(suggestion.current_category, S.CATEGORY_RARE)
+        decide(suggestion.pk, S.CATEGORY_EXTRA, by_user=self.admin, admin=True)
+        self.task.refresh_from_db()
+        _grid, _words, rare, _near = parse_task_puzzle(self.task.checker_data, self.task.answer)
+        self.assertEqual(rare, [])
+        added = SaladDictWord.objects.get(word='FGH')
+        self.assertEqual(added.source, SaladDictWord.SOURCE_ADMIN)
+        self.assertEqual(extra_found_word('fgh', WORDS), 'FGH')
+        self.assertEqual(category_of('FGH', WORDS, [], []), S.CATEGORY_EXTRA)
+
+    def test_new_answer_is_appended(self):
+        self._propose(category=S.CATEGORY_ANSWER, path=EFG_PATH)
+        decide(SaladFindSuggestion.objects.get().pk, S.CATEGORY_ANSWER, by_user=self.admin, admin=True)
+        self.task.refresh_from_db()
+        self.assertEqual(parse_task_puzzle(self.task.checker_data, '')[1], WORDS + ['EFG'])
+
+    def test_reject_changes_nothing(self):
+        self._propose(category=S.CATEGORY_ANSWER, path=EFG_PATH)
+        before = self.task.checker_data
+        decide(SaladFindSuggestion.objects.get().pk, 'reject', admin=True)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.checker_data, before)
+        self.assertEqual(SaladFindSuggestion.objects.get().status, S.STATUS_REJECTED)
+
+    def test_a_player_cannot_decide_a_daily_salad(self):
+        self._propose(category=S.CATEGORY_RARE, path=EFG_PATH)
+        with self.assertRaisesMessage(FindSuggestionError, 'только автор'):
+            decide(SaladFindSuggestion.objects.get().pk, S.CATEGORY_RARE, by_user=self.player)
+
+    def test_endpoint_needs_the_page_token(self):
+        url = reverse('ui_salad_find_suggest', args=[self.task.pk])
+        self.client.force_login(self.player)
+        body = {'category': 'rare', 'path': EFG_PATH}
+        response = self.client.post(url, json.dumps(body), content_type='application/json')
+        self.assertEqual(response.status_code, 409)
+        body['gameplay_context'] = issue_gameplay_context(task=self.task, game=self.game, user=self.player)
+        with patch('games.ops.telegram.bot.salad_finds.send_admin_suggestion'):
+            response = self.client.post(
+                url, json.dumps(body), content_type='application/json',
+                HTTP_REFERER='http://testserver/salad/7/',
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()['word'], 'EFG')
+        self.assertEqual(SaladFindSuggestion.objects.get().page_path, '/salad/7/')
+
+
+class AuthorSaladSuggestionTests(TestCase):
+    def setUp(self):
+        _reference_rows()
+        self.author = _user('find-author', telegram_user_id=7001)
+        self.player = _user('find-player2', telegram_user_id=7002)
+        self.offer = create_offer(self.author, kind=WordSaladOffer.KIND_FULL)
+        update_offer_content(
+            self.offer, theme='Буквы', grid_text=GRID_TEXT, words_text=WORDS[0], rare_words_text='FGH',
+        )
+        self.task = Task.objects.get(task_group=self.offer.task_group)
+        _set_lists(self.task, rare=['FGH'])
+
+    def _propose(self, user=None, **kwargs):
+        with self.captureOnCommitCallbacks(execute=True):
+            return propose(self.task, user=user or self.player, **kwargs)
+
+    def test_goes_to_the_author_on_the_site_and_in_telegram(self):
+        result = self._propose(category=S.CATEGORY_NEAR, path=EFG_PATH)
+        self.assertEqual(result['recipient'], S.RECIPIENT_AUTHOR)
+        notice = Notification.objects.get(user=self.author, kind='salad.find_suggestion')
+        from games.notifications.kinds import get_kind
+
+        message = get_kind('salad.find_suggestion').render_telegram(notice)
+        callbacks = [b['callback_data'] for row in message['reply_markup']['inline_keyboard'] for b in row]
+        suggestion = SaladFindSuggestion.objects.get()
+        self.assertIn('saladfind:near:{}'.format(suggestion.pk), callbacks)
+        self.assertIn('saladfind:reject:{}'.format(suggestion.pk), callbacks)
+        # The author's page lists it.
+        self.client.force_login(self.author)
+        page = self.client.get(reverse('ui_create_salad'))
+        self.assertEqual([row['word'] for row in page.context['find_suggestions']], ['EFG'])
+
+    def test_author_cannot_suggest_for_their_own_salad(self):
+        with self.assertRaisesMessage(FindSuggestionError, 'Это ваш салатик'):
+            propose(self.task, category=S.CATEGORY_NEAR, path=EFG_PATH, user=self.author)
+
+    def test_author_decides_on_the_site_and_the_offer_follows(self):
+        self._propose(category=S.CATEGORY_NEAR, path=EFG_PATH)
+        suggestion = SaladFindSuggestion.objects.get()
+        url = reverse('ui_salad_find_decide', args=[suggestion.pk])
+        self.client.force_login(self.player)
+        response = self.client.post(url, json.dumps({'decision': 'near'}), content_type='application/json')
+        self.assertEqual(response.status_code, 400)
+        self.client.force_login(self.author)
+        response = self.client.post(url, json.dumps({'decision': 'near'}), content_type='application/json')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.offer.refresh_from_db()
+        self.assertEqual(self.offer.near_words_text, 'EFG')
+        self.task.refresh_from_db()
+        self.assertEqual(parse_task_puzzle(self.task.checker_data, '')[3], ['EFG'])
+
+    def _callback(self, action, suggestion, telegram_user_id, chat_id=None):
+        from games.ops.telegram.transport.webhook import _dispatch_update
+
+        update = {'callback_query': {
+            'id': 'cb',
+            'data': 'saladfind:{}:{}'.format(action, suggestion.pk),
+            'from': {'id': telegram_user_id},
+            'message': {'message_id': 5, 'chat': {'id': chat_id or telegram_user_id, 'type': 'private'}},
+        }}
+        with patch('games.ops.telegram.transport.api.answer_callback_query') as answer, \
+                patch('games.ops.telegram.transport.api.edit_message_reply_markup') as edit:
+            _dispatch_update(update)
+        return answer, edit
+
+    def test_telegram_buttons_work_for_the_author_only(self):
+        self._propose(category=S.CATEGORY_ANSWER, path=EFG_PATH)
+        suggestion = SaladFindSuggestion.objects.get()
+
+        answer, _edit = self._callback('rare', suggestion, 7002)
+        self.assertIn('только автор', answer.call_args.args[1])
+        suggestion.refresh_from_db()
+        self.assertEqual(suggestion.status, S.STATUS_PENDING)
+
+        # «Ответ» asks first.
+        _answer, edit = self._callback('answer', suggestion, 7001)
+        confirm = edit.call_args.kwargs['reply_markup']['inline_keyboard'][0][0]['callback_data']
+        self.assertEqual(confirm, 'saladfind:answerok:{}'.format(suggestion.pk))
+        suggestion.refresh_from_db()
+        self.assertEqual(suggestion.status, S.STATUS_PENDING)
+
+        self._callback('answerok', suggestion, 7001)
+        suggestion.refresh_from_db()
+        self.assertEqual((suggestion.status, suggestion.decided_category), (S.STATUS_APPLIED, S.CATEGORY_ANSWER))
+        self.assertEqual(suggestion.decided_by, self.author)
+        self.task.refresh_from_db()
+        self.assertEqual(parse_task_puzzle(self.task.checker_data, '')[1], WORDS + ['EFG'])
+
+        answer, _edit = self._callback('rare', suggestion, 7001)
+        self.assertEqual(answer.call_args.args[1], 'Уже решено')
+
+    def test_other_private_callbacks_stay_admin_only(self):
+        from games.ops.telegram.transport.webhook import _dispatch_update
+
+        update = {'callback_query': {
+            'id': 'cb', 'data': 'bug:fixed:1', 'from': {'id': 7001},
+            'message': {'message_id': 5, 'chat': {'id': 7001, 'type': 'private'}},
+        }}
+        with patch('games.ops.telegram.transport.api.answer_callback_query') as answer, \
+                patch('games.ops.telegram.transport.webhook.handle_callback_query') as handle:
+            _dispatch_update(update)
+        handle.assert_not_called()
+        self.assertEqual(answer.call_args.args[1], 'Admin only')

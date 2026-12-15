@@ -147,6 +147,9 @@ def prepare_word_salad_board_data(
     # A page shows its own verdict only while its board is fresh: Safari can
     # reopen a day-old copy from its cache without asking the server.
     ui['rendered_at_ms'] = int(time.time() * 1000)
+    # «Предложить как находку»: не автору — он правит свой салатик сам.
+    from games.puzzles.salad.find_suggestions import is_author
+    ui['find_suggest'] = not is_author(task, user)
     return ui
 
 

@@ -130,3 +130,138 @@ class WordSaladOffer(models.Model):
         if self.kind != self.KIND_FULL or not self.share_hash:
             return ''
         return '/salad/{}/'.format(self.share_hash)
+
+
+class SaladFindSuggestion(models.Model):
+    """Игрок предлагает другую категорию для слова в салатике.
+
+    Одна строка на слово задания, пока предложение ждёт решения; голоса
+    игроков — в ``SaladFindVote``. Решает админ (ежедневные и задания без
+    автора) или автор салатика (Бездна, кастомные).
+    """
+
+    CATEGORY_WRONG = 'wrong'
+    CATEGORY_EXTRA = 'extra'
+    CATEGORY_RARE = 'rare'
+    CATEGORY_NEAR = 'near'
+    CATEGORY_ANSWER = 'answer'
+    CATEGORY_VARIANTS = (
+        (CATEGORY_WRONG, 'Не принимается'),
+        (CATEGORY_EXTRA, 'Находка не по теме'),
+        (CATEGORY_RARE, 'Редкая находка'),
+        (CATEGORY_NEAR, 'Почти ответ'),
+        (CATEGORY_ANSWER, 'Ответ'),
+    )
+
+    STATUS_PENDING = 'pending'
+    STATUS_APPLIED = 'applied'
+    STATUS_REJECTED = 'rejected'
+    STATUS_VARIANTS = (
+        (STATUS_PENDING, 'Ждёт решения'),
+        (STATUS_APPLIED, 'Принято'),
+        (STATUS_REJECTED, 'Отклонено'),
+    )
+
+    RECIPIENT_ADMIN = 'admin'
+    RECIPIENT_AUTHOR = 'author'
+    RECIPIENT_VARIANTS = (
+        (RECIPIENT_ADMIN, 'Админ'),
+        (RECIPIENT_AUTHOR, 'Автор'),
+    )
+
+    id = models.AutoField(primary_key=True)
+    task = models.ForeignKey('games.Task', related_name='salad_find_suggestions', on_delete=models.CASCADE)
+    offer = models.ForeignKey(
+        WordSaladOffer,
+        related_name='find_suggestions',
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+    )
+    word = models.CharField(max_length=64)
+    current_category = models.CharField(max_length=16, choices=CATEGORY_VARIANTS)
+    recipient = models.CharField(max_length=16, choices=RECIPIENT_VARIANTS, db_index=True)
+    status = models.CharField(max_length=16, choices=STATUS_VARIANTS, default=STATUS_PENDING, db_index=True)
+    decided_category = models.CharField(max_length=16, choices=CATEGORY_VARIANTS, blank=True, default='')
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        related_name='decided_salad_find_suggestions',
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+    )
+    decided_at = models.DateTimeField(blank=True, null=True)
+    page_path = models.CharField(max_length=300, blank=True, default='')
+    admin_message_id = models.BigIntegerField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        app_label = 'games'
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['task', 'word', 'status'], name='games_sfs_task_word_status')]
+        verbose_name = 'предложение находки в салатике'
+        verbose_name_plural = 'предложения находок в салатиках'
+
+    def __str__(self):
+        return 'SaladFindSuggestion #{} [{}] {} → task {}'.format(self.pk, self.status, self.word, self.task_id)
+
+
+class SaladFindVote(models.Model):
+    """Голос одного игрока: какую категорию он предлагает слову."""
+
+    id = models.AutoField(primary_key=True)
+    suggestion = models.ForeignKey(SaladFindSuggestion, related_name='votes', on_delete=models.CASCADE)
+    category = models.CharField(max_length=16, choices=SaladFindSuggestion.CATEGORY_VARIANTS)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        related_name='salad_find_votes',
+        blank=True,
+        null=True,
+        on_delete=models.CASCADE,
+    )
+    anon_key = models.CharField(max_length=64, blank=True, null=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        app_label = 'games'
+        ordering = ['created_at', 'id']
+
+
+class SaladDictWord(models.Model):
+    """Слово, добавленное в словарь находок не по теме поверх файла словаря."""
+
+    SOURCE_ADMIN = 'admin'
+    SOURCE_AUTHOR = 'author'
+    SOURCE_VARIANTS = (
+        (SOURCE_ADMIN, 'Админ'),
+        (SOURCE_AUTHOR, 'Автор салатика'),
+    )
+
+    id = models.AutoField(primary_key=True)
+    word = models.CharField(max_length=64, unique=True)
+    source = models.CharField(max_length=16, choices=SOURCE_VARIANTS, default=SOURCE_ADMIN)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        related_name='salad_dict_words',
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+    )
+    suggestion = models.ForeignKey(
+        SaladFindSuggestion,
+        related_name='dict_words',
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        app_label = 'games'
+        ordering = ['-created_at']
+        verbose_name = 'слово словаря Салатиков'
+        verbose_name_plural = 'слова словаря Салатиков'
+
+    def __str__(self):
+        return self.word

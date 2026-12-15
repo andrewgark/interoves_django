@@ -177,6 +177,7 @@ from games.site.views.offers.censorly import (  # noqa: E402
     offer_censorly_page,
     offer_censorly_suggest,
 )
+from games.site.views.daily.salad_finds import salad_find_decide, salad_find_suggest  # noqa: E402,F401
 from games.site.views.daily.timing import daily_solve_timing  # noqa: E402
 from games.daily.ladder.tutorial.views import ladder_tutorial  # noqa: E402
 

@@ -141,7 +141,12 @@ from games.puzzles.censorly.models import CensorlyOffer  # noqa: F401
 from games.puzzles.cryptic.models import CrypticOffer  # noqa: F401
 from games.puzzles.raddle.models import LadderOffer, RaddleClueLike, RaddleUiState  # noqa: F401
 from games.puzzles.replacements.models import GridPuzzleDraft, ReplacementsUiState  # noqa: F401
-from games.puzzles.salad.models import WordSaladOffer  # noqa: F401
+from games.puzzles.salad.models import (  # noqa: F401
+    SaladDictWord,
+    SaladFindSuggestion,
+    SaladFindVote,
+    WordSaladOffer,
+)
 
 __all__ = [
     'SocialAccount',
@@ -265,5 +270,8 @@ __all__ = [
     'ReplacementsUiState',
     'GridPuzzleDraft',
     'WordSaladOffer',
+    'SaladFindSuggestion',
+    'SaladFindVote',
+    'SaladDictWord',
     'OfflinePlayRule',
 ]
