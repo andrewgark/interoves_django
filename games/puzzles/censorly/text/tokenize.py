@@ -504,6 +504,17 @@ _PRONOUN_MODIFIERS = frozenset({
 })
 
 
+_AFTER_PERIOD = frozenset(',;:)]»"”.')
+
+
+def _is_period(surface: str) -> bool:
+    """«.» alone or glued with closing punctuation («.,», «.)», «.).»); not «...»."""
+    return (
+        surface[:1] == '.' and surface[1:2] != '.'
+        and all(char in _AFTER_PERIOD for char in surface[1:])
+    )
+
+
 def _next_nonspace(tokens: list[dict[str, Any]], index: int) -> int:
     while index < len(tokens) and tokens[index].get('kind') == 'space':
         index += 1
@@ -1054,12 +1065,17 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
         word = normalize_surface(surface)
         previous = _previous_nonspace(tokens, index)
         after_word = _next_nonspace(tokens, index + 1)
-        has_period = (
-            after_word < len(tokens)
-            and tokens[after_word].get('kind') == 'punct'
-            and tokens[after_word].get('surface') == '.'
+        # A period glues with the punctuation after it into one token: «н. э.,»,
+        # «XX в.)». Such a period still ends an abbreviation, but the clause
+        # ends with it, so rules that read the next word see none.
+        period = (
+            tokens[after_word].get('surface') or ''
+            if after_word < len(tokens) and tokens[after_word].get('kind') == 'punct' else ''
         )
-        after_period = _next_nonspace(tokens, after_word + 1) if has_period else len(tokens)
+        has_period = _is_period(period)
+        after_period = (
+            _next_nonspace(tokens, after_word + 1) if period == '.' else len(tokens)
+        )
 
         # «то есть» is the conjunction "that is": open like «т. е.», not the
         # verb быть that «бывает» would open (complaint 387, Сметана).
@@ -1270,7 +1286,7 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
                 if (
                     e_dot < len(tokens)
                     and tokens[e_dot].get('kind') == 'punct'
-                    and tokens[e_dot].get('surface') == '.'
+                    and _is_period(tokens[e_dot].get('surface') or '')
                 ):
                     _set_context(tok, N_ERA)
                     _set_context(tokens[e_index], E_ERA)

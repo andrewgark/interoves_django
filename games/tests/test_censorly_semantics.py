@@ -2166,6 +2166,20 @@ class SemanticsTests(SimpleTestCase):
         self.assertEqual(refreshed['body_tokens'][0]['kind'], 'content')
         self.assertEqual(refreshed['body_tokens'][0]['lemma'], PO_SOFTWARE.marker)
 
+    def test_abbreviation_period_glued_with_closing_punctuation(self):
+        # Complaint 483 (Сапфо): «до н. э., Лесбос» and «н. э.)» glue the
+        # period with the comma or bracket into one punct token.
+        from games.puzzles.censorly.lexical.context import E_ERA, N_ERA, YEAR_ABBR
+        from games.puzzles.censorly.text.tokenize import tokenize_text
+
+        tokens = tokenize_text(
+            'Около 630 года до н. э., Лесбос (572 год до н. э.). В 1990 г., потом. До н. э...'
+        )
+        lemmas = [t['lemma'] for t in tokens if t.get('kind') == 'content' and t['surface'] in {'н', 'э', 'г'}]
+        self.assertEqual(lemmas[:5], [N_ERA.marker, E_ERA.marker, N_ERA.marker, E_ERA.marker, YEAR_ABBR.marker])
+        # An ellipsis is no abbreviation period.
+        self.assertNotIn(E_ERA.marker, lemmas[5:])
+
     def test_n_in_n_era_context_uses_our_lemma_only_there(self):
         from games.puzzles.censorly.lexical.match import ANALYZER, MATCHER, build_article_analysis
         from games.puzzles.censorly.text.tokenize import tokenize_text
