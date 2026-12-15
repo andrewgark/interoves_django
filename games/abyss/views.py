@@ -237,10 +237,11 @@ def _route_hash(abyss_kind, offer) -> str:
     return offer.share_hash
 
 
-# Запросы номерной страницы: таймер у всех, ходы у Алфавитки и Цензурки — свои.
+# Запросы номерной страницы: таймер, таблица и статистика у всех (games.abyss.results),
+# ходы у Алфавитки и Цензурки — свои.
 _ACTIONS = {
     'alphabetty': ('guess', 'state', 'prefix', 'hint', 'suggest'),
-    'censorly': ('guess', 'state', 'hint', 'statistics'),
+    'censorly': ('guess', 'state', 'hint'),
 }
 
 
@@ -257,10 +258,6 @@ def _dispatch(request, abyss_kind, route_hash, action):
         from games.site.views.daily import alphabetty as views
 
         return getattr(views, 'alphabetty_{}'.format(action))(request, route_hash)
-    if action == 'statistics':
-        from games.site.pages.play.page import daily_statistics
-
-        return daily_statistics(request, 'censorly', route_hash)
     from games.site.views.daily import censorly as views
 
     return getattr(views, 'censorly_{}'.format(action))(request, share_hash=route_hash)
@@ -274,6 +271,11 @@ def numbered_action(request, kind, segment, action):
     if not _is_open(entry, offer) or _is_deep(request, entry, offer):
         raise Http404()
     mark_via_number(request, entry)
+    if action in ('results', 'statistics'):
+        from games.abyss import results
+
+        handler = results.results_page if action == 'results' else results.statistics
+        return handler(request, abyss_kind, entry)
     return _dispatch(request, abyss_kind, _route_hash(abyss_kind, offer), action)
 
 

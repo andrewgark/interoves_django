@@ -513,8 +513,14 @@ def _render_play(request, *, game, task, load_meta):
         else (link.number if link else play_number)
     )
     stats_url = daily_statistics_url(CENSORLY_GAME_ID, stats_number, enabled=stats_enabled)
-    if stats_url and abyss_entry is not None and route_path == abyss_entry.path:
-        stats_url = f'{route_path}statistics/'
+    # «Цензурка №Б-7»: таблица и статистика по номеру (games.abyss.results).
+    abyss_results_url = ''
+    if abyss_entry is not None:
+        from games.abyss.results import results_url, statistics_url
+
+        abyss_results_url = results_url(abyss_entry)
+        if stats_url:
+            stats_url = statistics_url(abyss_entry)
     random_access = has_club_access(request.user)
     abyss_play = None
     if is_random:
@@ -550,8 +556,10 @@ def _render_play(request, *, game, task, load_meta):
         'section_results_url': section_results_path(CENSORLY_GAME_ID),
         'task_results_url': f'{play_path}results/',
         'can_see_results': not is_random and game.has_access('see_results', team=team),
-        'daily_results_url': f'{play_path}results/',
-        'daily_results_allowed': not is_random and game.has_access('see_results', team=team),
+        'daily_results_url': abyss_results_url or f'{play_path}results/',
+        'daily_results_allowed': (
+            (not is_random or bool(abyss_results_url)) and game.has_access('see_results', team=team)
+        ),
         'daily_results_label': 'Таблица результатов',
         'official_completed': official_completed,
         'replay_active': replay_slot is not None,

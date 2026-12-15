@@ -283,6 +283,12 @@ def alphabetty_play_page(request, number):
         ),
         allow_unpublished=may_open_unpublished_number(request.user),
     )
+    if abyss_entry is not None:
+        # «Алфавитка №Б-7»: таблица (play_path и есть номерной адрес) и статистика своих.
+        from games.abyss.results import statistics_url as abyss_statistics_url
+        daily_lifecycle_context['daily_statistics_url'] = abyss_statistics_url(abyss_entry)
+    # A draft has no table; the schedule's editions and the Abyss's numbered ones do.
+    results_allowed = (offer is None or abyss_entry is not None) and game.has_access('see_results', team=team)
     # Share links are public; only the author goes back to their own list.
     is_own_offer = (
         offer is not None and request.user.is_authenticated
@@ -319,7 +325,7 @@ def alphabetty_play_page(request, number):
         'task_results_url': f'{play_path}results/',
         'can_see_results': offer is None and game.has_access('see_results', team=team),
         'daily_results_url': f'{play_path}results/',
-        'daily_results_allowed': offer is None and game.has_access('see_results', team=team),
+        'daily_results_allowed': results_allowed,
         'daily_results_label': 'Таблица результатов',
         'official_completed': official_completed,
         'replay_active': replay_slot is not None,

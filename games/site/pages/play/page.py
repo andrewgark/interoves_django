@@ -114,6 +114,19 @@ def daily_statistics(request, game_id, number):
     else:
         if placement is None:
             raise Http404()
+    published_at = None
+    if not segment_is_share_hash:
+        from games.daily.page.section import publish_at_for
+        published_at = publish_at_for(game, placement.number)
+    return statistics_response(request, game, placement.task_group, published_at=published_at)
+
+
+def statistics_response(request, game, task_group, *, published_at=None):
+    """Statistics of ``task_group`` for a player who solved it, else 403.
+
+    ``published_at`` counts only players who started after it; None counts
+    everyone (share hashes, random editions, Бездна).
+    """
     actor = {}
     anon_key = None
     if request.user.is_authenticated:
@@ -124,18 +137,12 @@ def daily_statistics(request, game_id, number):
             return JsonResponse({'error': 'not_completed'}, status=403)
         actor = {'anon_key': str(anon_key), 'team__isnull': True, 'user__isnull': True}
     if not PlayerCompletedGame.objects.filter(
-        game=game, task_group=placement.task_group,
+        game=game, task_group=task_group,
         result=PlayerCompletedGame.RESULT_SOLVED, **actor,
     ).exists():
         return JsonResponse({'error': 'not_completed'}, status=403)
     from games.daily.timing.statistics import build_daily_statistics
-    published_at = None
-    if not segment_is_share_hash:
-        from games.daily.page.section import publish_at_for
-        published_at = publish_at_for(game, placement.number)
-    payload = build_daily_statistics(
-        game, placement.task_group, published_at=published_at,
-    )
+    payload = build_daily_statistics(game, task_group, published_at=published_at)
     from games.daily.timing import (
         TIMING_VERSION_ACTIVE,
         canonical_elapsed_seconds,
@@ -143,7 +150,7 @@ def daily_statistics(request, game_id, number):
     )
     timing_row = lookup_timing(
         game=game,
-        task_group=placement.task_group,
+        task_group=task_group,
         user=request.user if request.user.is_authenticated else None,
         anon_key=anon_key,
     )
@@ -154,7 +161,7 @@ def daily_statistics(request, game_id, number):
             if request.user.is_authenticated
             else {'anon_key': str(anon_key), 'user__isnull': True, 'team__isnull': True}
         )
-        legacy_attempts = list(Attempt.manager.in_task_group(placement.task_group).filter(
+        legacy_attempts = list(Attempt.manager.in_task_group(task_group).filter(
             game=game,
             skip=False,
             replay_slot__isnull=True,
@@ -162,7 +169,7 @@ def daily_statistics(request, game_id, number):
         ).only('time'))
     personal_time_seconds = canonical_elapsed_seconds(
         game=game,
-        task_group=placement.task_group,
+        task_group=task_group,
         user=request.user if request.user.is_authenticated else None,
         anon_key=anon_key,
         attempts=legacy_attempts,
@@ -189,21 +196,21 @@ def daily_statistics(request, game_id, number):
     if any(actor_key not in values for values in ranked_maps):
         # Either outside the public cohort or newer than a cached generation.
         in_cohort = personal_in_cohort(
-            game, placement.task_group, actor_key=actor_key, published_at=published_at,
+            game, task_group, actor_key=actor_key, published_at=published_at,
         )
     personal_attempts = None
     personal_perfect = False
     if with_attempts and actor_key not in (ranking.get('attempts') or {}):
         personal_attempts = personal_attempt_count(
-            game, placement.task_group, actor_key=actor_key,
+            game, task_group, actor_key=actor_key,
         )
         if in_cohort and payload.get('kind') == 'censorly':
             personal_perfect = personal_censorly_perfect(
-                game, placement.task_group, actor_key=actor_key, attempts=personal_attempts,
+                game, task_group, actor_key=actor_key, attempts=personal_attempts,
             )
         elif in_cohort and payload.get('kind') in ('cryptic', 'advent'):
             personal_perfect = personal_cryptic_perfect(
-                game, placement.task_group, actor_key=actor_key, attempts=personal_attempts,
+                game, task_group, actor_key=actor_key, attempts=personal_attempts,
             )
     payload = {
         **personal_statistics(
@@ -225,7 +232,7 @@ def daily_statistics(request, game_id, number):
     ):
         payload['_stale'] = True
     notice = _public_exclusion_notice(
-        request, game, placement.task_group, surface='statistics',
+        request, game, task_group, surface='statistics',
     )
     if notice:
         payload = {**payload, 'exclusion_notice': notice}
@@ -669,8 +676,12 @@ def task_group_page(
         and not request.user.is_authenticated
     )
 
-    if ladder_tutorial_task is not None or placement_is_deferred or abyss_entry is not None:
+    if ladder_tutorial_task is not None or placement_is_deferred:
         ladder_results_url = None
+    elif abyss_entry is not None:
+        # «Лесенка №Б-7» has its own table and statistics (games.abyss.results).
+        from games.abyss.results import results_url as abyss_results_url
+        ladder_results_url = abyss_results_url(abyss_entry)
     elif ladder_offer is not None:
         ladder_results_url = ladder_word_results_path(ladder_offer.share_hash)
     elif game.id == LADDER_GAME_ID:
@@ -695,6 +706,9 @@ def task_group_page(
         # Daily games take it from the registry.
         fallback_pager_label='заданиями недели' if game.id == WEEK_TASK_GAME_ID else 'кругами',
     )
+    if abyss_entry is not None and is_daily_single_task:
+        from games.abyss.results import statistics_url as abyss_statistics_url
+        daily_lifecycle_context['daily_statistics_url'] = abyss_statistics_url(abyss_entry)
     daily_results_allowed = bool(
         ladder_results_url
         and game.has_access('see_results', mode='general', team=team)
@@ -947,6 +961,7 @@ def task_group_page(
 
 __all__ = [
     'daily_statistics',
+    'statistics_response',
     'task_group_page',
 ]
 

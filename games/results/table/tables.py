@@ -19,23 +19,39 @@ class ResultsTaskGroupHeader:
         return self._n_tasks
 
 
-def load_results_placements_and_tasks(game, task_group_number=None):
-    links_query = game.task_group_links.select_related('task_group')
-    if task_group_number is not None:
-        # Scope the relation before prefetching. Filtering placements below is
-        # too late: for daily games it would load every release's tasks and
-        # their potentially large payloads to render one release's results.
-        links_query = links_query.filter(number=str(task_group_number))
+def _results_task_queryset(game):
     task_queryset = Task.objects.visible().filter(~Q(task_type='text_with_forms'))
     if daily_game_has_heavy_payload(game.id):
         # Censorly stores its full article and puzzle payload in Task.tags.
         # Results only need the compact scoring fields, so avoid transferring
         # and decoding that large JSON blob on every cold results request.
         task_queryset = task_queryset.defer('tags')
+    return task_queryset
+
+
+def load_results_placements_and_tasks(game, task_group_number=None, placement=None):
+    """Placements, their tasks and table headers of a results table.
+
+    ``placement`` is a task outside the game's schedule (an Abyss puzzle):
+    any object with ``number``, ``name`` and ``task_group``. The table is
+    then that task group alone.
+    """
+    if placement is not None:
+        tasks = sorted(
+            _results_task_queryset(game).filter(task_group_id=placement.task_group.pk),
+            key=lambda task: task.key_sort(),
+        )
+        return _results_tables([placement], {placement.number: tasks})
+    links_query = game.task_group_links.select_related('task_group')
+    if task_group_number is not None:
+        # Scope the relation before prefetching. Filtering placements below is
+        # too late: for daily games it would load every release's tasks and
+        # their potentially large payloads to render one release's results.
+        links_query = links_query.filter(number=str(task_group_number))
     links = list(links_query.prefetch_related(
         Prefetch(
             'task_group__tasks',
-            queryset=task_queryset,
+            queryset=_results_task_queryset(game),
             to_attr='result_tasks',
         )
     ))
@@ -69,6 +85,10 @@ def load_results_placements_and_tasks(game, task_group_number=None):
             getattr(placement.task_group, 'result_tasks', []) or [],
             key=lambda task: task.key_sort(),
         )
+    return _results_tables(placements, task_group_to_tasks)
+
+
+def _results_tables(placements, task_group_to_tasks):
     tasks_flat = [
         task for placement in placements
         for task in task_group_to_tasks[placement.number]

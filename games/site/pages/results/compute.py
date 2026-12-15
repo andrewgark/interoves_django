@@ -39,9 +39,11 @@ from games.site.pages import NEW_UI_SECTIONS_PROJECT
 
 logger = logging.getLogger('games.views.new_ui')
 
-def _load_results_placements_and_tasks(game, task_group_number=None):
+def _load_results_placements_and_tasks(game, task_group_number=None, placement=None):
     """Compatibility wrapper for results consumers outside this module."""
-    return load_results_placements_and_tasks(game, task_group_number=task_group_number)
+    return load_results_placements_and_tasks(
+        game, task_group_number=task_group_number, placement=placement,
+    )
 
 
 def _results_table_headers_context(game, task_group_number=None):
@@ -115,15 +117,25 @@ def _attach_results_club_badges(data):
     return attach_results_club_badges(data)
 
 
-def _new_results_compute_uncached(game, mode, task_group_number=None, alphabetty_sort='attempts', actor_types=None):
+def _new_results_compute_uncached(game, mode, task_group_number=None, alphabetty_sort='attempts', actor_types=None,
+                                  placement=None):
+    """Results table of ``game``; ``placement`` — one task outside its schedule (Бездна).
+
+    Such a task has no publication time, so every player who solved it counts.
+    """
     variant = getattr(game, 'id', '')
+    if placement is not None:
+        mode = 'general'
+        task_group_number = placement.number
     team_to_list_attempts_info = {}
     team_to_score = {}
     team_to_max_best_time = {}
     team_task_to_attempts_info = {}
 
     placements, task_group_to_tasks, tasks_flat, task_ids, task_group_headers = (
-        _load_results_placements_and_tasks(game, task_group_number=task_group_number)
+        _load_results_placements_and_tasks(
+            game, task_group_number=task_group_number, placement=placement,
+        )
     )
     scoped_placement = next(
         (
@@ -138,7 +150,7 @@ def _new_results_compute_uncached(game, mode, task_group_number=None, alphabetty
     # tournament windows, unsupported adapters, and stale/incomplete rows.
     projected_rows = None
     projection_fallback_durations = {}
-    if mode == 'general' and task_group_number is not None:
+    if mode == 'general' and task_group_number is not None and placement is None:
         projection_link = scoped_placement
         if projection_link is not None:
             from games.daily.projection import load_task_result_projection_rows
@@ -229,8 +241,9 @@ def _new_results_compute_uncached(game, mode, task_group_number=None, alphabetty
     published_at = None
     if mode == 'general' and task_group_number is not None:
         if scoped_group:
-            from games.daily.page.section import publish_at_for
-            published_at = publish_at_for(game, scoped_group.number)
+            if placement is None:
+                from games.daily.page.section import publish_at_for
+                published_at = publish_at_for(game, scoped_group.number)
             for actor in team_to_score:
                 relevant = [
                     team_task_to_attempts_info.get((actor, task))
@@ -372,7 +385,8 @@ def _release_source_revision(game, task_group_number):
     ).values_list('source_revision', flat=True).first()
 
 
-def _new_results_compute(game, mode, task_group_number=None, alphabetty_sort='attempts', actor_types=None):
+def _new_results_compute(game, mode, task_group_number=None, alphabetty_sort='attempts', actor_types=None,
+                         placement=None):
     """Reuse the full result calculation while progressive pages are loading.
 
     A single release keys its cache by the release's projection source
@@ -381,12 +395,14 @@ def _new_results_compute(game, mode, task_group_number=None, alphabetty_sort='at
     it. Salad has no task projection read path and paid a 1-1.6 s live
     calculation every 10 s otherwise.
     """
+    if placement is not None:
+        mode, task_group_number = 'general', placement.number
     actor_key = 'all' if actor_types is None else ','.join(sorted(actor_types))
     cache_key = 'new_results:v2:{}:{}:{}:{}:{}'.format(
         game.id, mode, task_group_number or '-', alphabetty_sort, actor_key,
     )
     timeout = 10
-    if mode == 'general' and task_group_number is not None:
+    if mode == 'general' and task_group_number is not None and placement is None:
         revision = _release_source_revision(game, task_group_number)
         if revision is not None:
             cache_key = '{}:r{}:v{}'.format(cache_key, revision, results_visibility_generation())
@@ -396,7 +412,7 @@ def _new_results_compute(game, mode, task_group_number=None, alphabetty_sort='at
         return cached
     data = _new_results_compute_uncached(
         game, mode, task_group_number=task_group_number,
-        alphabetty_sort=alphabetty_sort, actor_types=actor_types,
+        alphabetty_sort=alphabetty_sort, actor_types=actor_types, placement=placement,
     )
     cache.set(cache_key, data, timeout)
     return data

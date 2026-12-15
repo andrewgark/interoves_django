@@ -722,10 +722,11 @@ def get_available_referents(game, team):
 
 
 @register.simple_tag
-def simple_daily_share(game, task, ai, tg_number, share_host):
+def simple_daily_share(game, task, ai, tg_number, share_host, share_path=''):
     """«Ваш результат» для адвента и криптиков, строки как у Алфавитки.
 
     🔑 Криптик №14, 🔄 попытки, 💡 подсказки (только взятые), ⏱️ время, 🔗 ссылка.
+    ``share_path`` — номерной адрес задания из Бездны (tg_number «b-7»): «Криптик №Б-7».
     """
     from games.daily.catalog.simple_daily import is_simple_daily_game
     from games.puzzles.alphabetty.play import format_hints_label, ru_attempt_word
@@ -734,8 +735,11 @@ def simple_daily_share(game, task, ai, tg_number, share_host):
     game_id = getattr(game, 'id', None)
     if not is_simple_daily_game(game_id) or ai is None or not ai.is_solved():
         return None
-    if not tg_number or not str(tg_number).isdigit():
+    abyss_number = re.match(r'^b-([1-9][0-9]*)$', str(tg_number or '')) if share_path else None
+    if abyss_number is None and (not tg_number or not str(tg_number).isdigit()):
         return None
+    shown_number = 'Б-{}'.format(abyss_number.group(1)) if abyss_number else tg_number
+    link_path = share_path.rstrip('/') if abyss_number else '/{}/{}'.format(game_id, tg_number)
     from games.daily.timing import elapsed_label_for_complete_attempts
     from games.sections.hub import SECTION_HUB_META
 
@@ -774,20 +778,25 @@ def simple_daily_share(game, task, ai, tg_number, share_host):
         lines.append('⏱️ {}'.format(elapsed))
     share = {
         'emoji': meta.get('icon') or '',
-        'title': '{} {}{}'.format(edition_game_title(game), '#' if english else '№', tg_number),
+        'title': '{} {}{}'.format(edition_game_title(game), '#' if english else '№', shown_number),
         'lines': lines,
-        'link': '{}/{}/{}'.format(share_host or 'interoves.com', game_id, tg_number),
+        'link': '{}{}'.format(share_host or 'interoves.com', link_path),
         'card_json': _simple_daily_share_card_json(
-            game, task, attempts, tg_number, share_host,
+            game, task, attempts, shown_number, share_host,
             attempt_count=attempt_count, hints=taken, hint_total=hint_total, gave_up=gave_up(ai),
+            play_path=link_path.lstrip('/'), scheduled=abyss_number is None,
         ),
     }
     return share
 
 
 def _simple_daily_share_card_json(game, task, attempts, tg_number, share_host, *,
-                                  attempt_count, hints, hint_total, gave_up=False):
-    """Картинка «Ваш результат»: у криптика загадка и пустые клетки, у адвента попытки."""
+                                  attempt_count, hints, hint_total, gave_up=False,
+                                  play_path=None, scheduled=True):
+    """Картинка «Ваш результат»: у криптика загадка и пустые клетки, у адвента попытки.
+
+    ``scheduled`` False — задание вне расписания (Бездна): без даты выпуска.
+    """
     from games.daily.catalog.cryptic import task_enumeration
     from games.daily.page.share.card import (
         build_advent_share_payload,
@@ -803,7 +812,7 @@ def _simple_daily_share_card_json(game, task, attempts, tg_number, share_host, *
         tags = getattr(task, 'tags', None) or {}
         common = {
             'number': tg_number,
-            'date_value': publish_date_for(game, int(tg_number)),
+            'date_value': publish_date_for(game, int(tg_number)) if scheduled else None,
             'elapsed_seconds': elapsed_seconds_for(
                 game=game, task=task, user=getattr(first, 'user', None),
                 anon_key=getattr(first, 'anon_key', None), attempts=attempts,
@@ -811,7 +820,7 @@ def _simple_daily_share_card_json(game, task, attempts, tg_number, share_host, *
             'attempts': attempt_count,
             'author': str(tags.get('author') or ''),
             'brand_host': share_host or 'interoves.com',
-            'play_path': '{}/{}'.format(game.id, tg_number),
+            'play_path': play_path or '{}/{}'.format(game.id, tg_number),
         }
         if game.id == 'cryptic':
             payload = build_cryptic_share_payload(

@@ -152,6 +152,9 @@ def new_ui_task_card_context(
     from games.results.share import share_host_from_request
 
     abyss_entry = numbered_entry_for_task_group(task_group.pk) if slot is None else None
+    if abyss_entry is not None and is_daily_single_task:
+        from games.abyss.results import statistics_url as abyss_statistics_url
+        statistics_url = abyss_statistics_url(abyss_entry)
     return {
         'game': game,
         'task_group': task_group,

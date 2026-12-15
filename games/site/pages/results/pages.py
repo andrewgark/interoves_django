@@ -351,8 +351,13 @@ def section_results_page(request, game_id):
     })
 
 
-def _render_task_group_results_page(request, game, number, back_url, placement=None):
-    """Shared renderer for a results table scoped to one task group."""
+def _render_task_group_results_page(request, game, number, back_url, placement=None, *,
+                                    detached=False, title=None):
+    """Shared renderer for a results table scoped to one task group.
+
+    ``detached`` — ``placement`` is outside the game's schedule (Бездна): the
+    table is built from it, not looked up by ``number``; ``title`` names the page.
+    """
     team = request.user.profile.team_on if has_profile(request.user) else None
     play_mode, _ = _get_play_mode(request, game.project_id)
     play_mode = effective_play_mode(play_mode, game, user=request.user)
@@ -368,9 +373,12 @@ def _render_task_group_results_page(request, game, number, back_url, placement=N
         game, mode='general', task_group_number=number,
         alphabetty_sort=alphabetty_sort,
         actor_types=_results_actor_filter_types(request),
+        placement=placement if detached else None,
     )
     if results_variant == 'salad_words':
-        data = _word_salad_release_breakdown(data, game, number)
+        data = _word_salad_release_breakdown(
+            data, game, number, placement=placement if detached else None,
+        )
     data = _set_current_result_header_answers(
         data, me_personal or me_anon_participant or team, game=game,
     )
@@ -378,7 +386,9 @@ def _render_task_group_results_page(request, game, number, back_url, placement=N
         placement = GameTaskGroup.objects.filter(
             game=game, number=str(number),
         ).select_related('task_group').first()
-    results_title = task_group_page_title(game, placement) if placement else '{} №{}'.format(game.name, number)
+    results_title = title or (
+        task_group_page_title(game, placement) if placement else '{} №{}'.format(game.name, number)
+    )
     data = _paginate_results_rows(request, data, per_page=50)
     if request.GET.get('partial') == '1':
         return _render_results_rows_partial(
@@ -447,8 +457,8 @@ def _set_current_result_header_answers(data, actor, game=None):
     return set_current_result_header_answers(data, actor, game=game)
 
 
-def _word_salad_release_breakdown(data, game, number):
-    return word_salad_release_breakdown(data, game, number)
+def _word_salad_release_breakdown(data, game, number, placement=None):
+    return word_salad_release_breakdown(data, game, number, placement=placement)
 
 
 def section_task_results_page(request, game_id, number):
@@ -601,17 +611,30 @@ def ladder_word_results_page(request, task_group_number):
     if not task:
         raise Http404()
 
-    progressive_page_size = 50
-    play_mode, _ = _get_play_mode(request, game.project_id)
-    play_mode = effective_play_mode(play_mode, game, user=request.user)
-    me_personal, me_anon_participant = _results_me_participants(request, play_mode)
-
     if ladder_offer is not None:
         ladder_title = placement.name or 'Лесенка'
         back_url = section_play_path(LADDER_GAME_ID, ladder_offer.share_hash)
     else:
         ladder_title = task_group_page_title(game, placement)
         back_url = _play_url_for_task_group(game, placement.number)
+    from games.daily.page.section import publish_at_for
+
+    return render_ladder_word_results(
+        request, game, placement, task, title=ladder_title, back_url=back_url,
+        published_at=(
+            publish_at_for(game, placement.number)
+            if scheduled_number_is_public(game, placement.number) else None
+        ),
+    )
+
+
+def render_ladder_word_results(request, game, placement, task, *, title, back_url, published_at):
+    """Per-word table of one Ladder; ``published_at`` None counts every solver."""
+    team = request.user.profile.team_on if has_profile(request.user) else None
+    progressive_page_size = 50
+    play_mode, _ = _get_play_mode(request, game.project_id)
+    play_mode = effective_play_mode(play_mode, game, user=request.user)
+    me_personal, me_anon_participant = _results_me_participants(request, play_mode)
 
     def build_word_results_data():
         data = build_ladder_word_results_context(
@@ -621,14 +644,10 @@ def ladder_word_results_page(request, task_group_number):
         data = _set_current_result_header_answers(
             data, me_personal or me_anon_participant or team, game=game,
         )
-        from games.daily.page.section import publish_at_for
         from games.results.standings.leaderboard import apply_release_policy
         return apply_release_policy(
             data, game=game, task_group=placement.task_group,
-            published_at=(
-                publish_at_for(game, placement.number)
-                if scheduled_number_is_public(game, placement.number) else None
-            ),
+            published_at=published_at,
             result_times=data.get('team_to_max_best_time', {}),
         )
 
@@ -674,7 +693,7 @@ def ladder_word_results_page(request, task_group_number):
         **data,
         'play_mode': play_mode,
         'play_mode_project_id': game.project_id,
-        'page_title': ladder_title,
+        'page_title': title,
         'results_actor_filter_urls': _results_actor_filter_urls(request),
         'results_exclusion_notice': _public_exclusion_notice(
             request, game, getattr(placement, 'task_group', None), surface='results',
@@ -702,5 +721,6 @@ __all__ = [
     'game_task_results_page',
     '_ladder_raddle_task_for_placement',
     'ladder_word_results_page',
+    'render_ladder_word_results',
 ]
 

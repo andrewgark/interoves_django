@@ -126,11 +126,15 @@ def set_current_result_header_answers(data, actor, game=None):
     return data
 
 
-def word_salad_release_breakdown(data, game, number):
-    """Expand Word Salad state into one result cell per word."""
-    placement = GameTaskGroup.objects.filter(game=game, number=str(number)).select_related(
-        'task_group',
-    ).first()
+def word_salad_release_breakdown(data, game, number, placement=None):
+    """Expand Word Salad state into one result cell per word.
+
+    ``placement`` — a salad outside the schedule (Бездна), found by ``number`` otherwise.
+    """
+    if placement is None:
+        placement = GameTaskGroup.objects.filter(game=game, number=str(number)).select_related(
+            'task_group',
+        ).first()
     if not placement:
         return data
     tasks = list(placement.task_group.tasks.visible().filter(task_type='word_salad'))

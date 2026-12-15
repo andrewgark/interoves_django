@@ -30,7 +30,7 @@
   {% if task.answer_comment %}
     <div class="new-taskcard__answer-comment new-login-hint new-author-html">{{ task.answer_comment|author_html }}</div>
   {% endif %}
-  {% simple_daily_share game task ai tg_number share_host as daily_share %}
+  {% simple_daily_share game task ai tg_number share_host share_path as daily_share %}
   {% if daily_share and daily_statistics_url %}
     {# Как у Алфавитки: «Ваш результат» и «Оцените игру», под ними статистика. #}
     <div class="new-daily-results-layout">
