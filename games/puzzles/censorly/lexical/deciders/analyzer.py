@@ -127,8 +127,14 @@ class WordAnalyzer:
 
     def target(
         self, surface: str, *, article_lemma: str = '', include_pronouns: bool = True,
+        attested: frozenset[str] = frozenset(),
     ) -> Word:
-        """An article token, read in its sentence when ``article_lemma`` says so."""
+        """An article token, read in its sentence when ``article_lemma`` says so.
+
+        Without a reviewed reading the tokenizer's lemma drops unlikely
+        competitors, unless the article spells them elsewhere (``attested``;
+        ``READINGS.likely_lemmas``).
+        """
         folded = fold(surface)
         reads = READINGS.for_target(surface)
         root_reads = READINGS.for_guess(surface)
@@ -152,6 +158,13 @@ class WordAnalyzer:
                 if allowed is not None:
                     reads = tuple(item for item in reads if fold(item.lemma) in allowed)
                     contextual = True
+                else:
+                    likely = READINGS.likely_lemmas(surface, article_lemma, attested)
+                    if likely is not None:
+                        reads = tuple(item for item in reads if fold(item.lemma) in likely)
+                        root_reads = tuple(
+                            item for item in root_reads if fold(item.lemma) in likely
+                        )
             if contextual:
                 root_reads = reads
         if fixed:

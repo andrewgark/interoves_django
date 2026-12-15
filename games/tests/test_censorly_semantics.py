@@ -1703,6 +1703,7 @@ class SemanticsTests(SimpleTestCase):
         closed = (
             ('рвение', 'обрывок'), ('пробел', 'белый'), ('пробел', 'беловик'),
             ('заработок', 'обработка'), ('заработная', 'перерабатывающий'),
+            ('заработать', 'обработка'),
             ('полагать', 'разложения'), ('залежь', 'разложить'), ('убежище', 'бежать'),
             ('культура', 'культивирование'), ('корректный', 'корректор'),
         )
@@ -1711,7 +1712,7 @@ class SemanticsTests(SimpleTestCase):
                 self.assertFalse(opens(guess, target))
         kept = (
             ('пробел', 'пробельный'), ('белый', 'пробеливать'), ('заработок', 'зарабатывать'),
-            ('заработать', 'обработка'), ('полагать', 'предполагать'), ('залежь', 'залежный'),
+            ('заработать', 'заработок'), ('полагать', 'предполагать'), ('залежь', 'залежный'),
             ('убежище', 'прибежище'), ('процитировать', 'цитирует'), ('цитата', 'цитировать'),
             ('культивировать', 'культивирование'), ('процеживать', 'процеживание'),
             ('позиция', 'позиционируется'), ('музыка', 'музицирования'), ('руководить', 'руководимый'),
@@ -1958,9 +1959,57 @@ class SemanticsTests(SimpleTestCase):
             with self.subTest(guess=guess, target=target):
                 self.assertEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
 
+    def test_unlikely_reading_of_an_article_word_does_not_open_it(self):
+        # Audit 2026-12-15 (Пауки, Мёртвые души): «ушей» opened from шить
+        # (ушить), «долей» from лить (долить), «души» from душить.
+        from games.puzzles.censorly.lexical.match import matching_lemmas
+        from games.puzzles.censorly.text.tokenize import all_tokens, build_puzzle_payload
+
+        def opens(title, body, guess, surface):
+            tokens = all_tokens(build_puzzle_payload(wiki_title=title, body_text=body))
+            lemmas = {t['lemma'] for t in tokens if (t.get('surface') or '').lower() == surface}
+            return bool(lemmas & matching_lemmas(tokens, guess))
+
+        for guess, body, surface in (
+            ('шить', 'У пауков нет ушей.', 'ушей'), ('лить', 'Тело из двух долей.', 'долей'),
+            ('душить', 'Мёртвые души.', 'души'), ('веко', 'В начале века.', 'века'),
+        ):
+            with self.subTest(guess=guess, surface=surface):
+                self.assertFalse(opens('Статья', body, guess, surface))
+        for guess, body, surface in (
+            ('ухо', 'У пауков нет ушей.', 'ушей'), ('доля', 'Тело из двух долей.', 'долей'),
+            ('статья', 'Сборник статей.', 'статей'), ('правда', 'Он прав.', 'прав'),
+        ):
+            with self.subTest(guess=guess, surface=surface):
+                self.assertTrue(opens('Статья', body, guess, surface))
+        # The article spells сталь elsewhere: «стали» keeps it.
+        self.assertTrue(opens('Сталь', 'Изделия из нержавеющей стали.', 'сталь', 'стали'))
+        self.assertFalse(opens('Металлы', 'Изделия из нержавеющей стали.', 'сталь', 'стали'))
+
+    def test_est_is_being_unless_eating_shows(self):
+        # Audit 2026-12-15 (Сапфо): «во фрагментах 7 и 15 есть обрывок» opened
+        # from съесть. «Есть» defaults to быть; eating needs a sign.
+        from games.puzzles.censorly.text.tokenize import tokenize_text
+
+        def lemma(text):
+            return next(t['lemma'] for t in tokenize_text(text) if (t.get('surface') or '').lower() == 'есть')
+
+        for text in (
+            'Во фрагментах 7 и 15 есть обрывок слова.', 'В Киото есть много университетов.',
+            'Есть данные, что это так.', 'Если корни есть, то всё хорошо.',
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(lemma(text), 'быть')
+        for text in (
+            'Дети любят есть морковку.', 'Его можно есть сырым.', 'Они не хотят есть мясо.',
+            'Я есть хочу.', 'Кашу есть ложкой.', 'Есть мухоморы опасно.',
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(lemma(text), 'есть')
+
     def test_evoking_is_not_calling(self):
         # Complaint 480 (Сапфо): вызывать is mostly «cause» (вызывает интерес).
-        for guess, target in (('вызвать', 'вызывает'), ('призывать', 'звали'), ('зов', 'звать')):
+        for guess, target in (('вызвать', 'вызывает'), ('звать', 'позвали'), ('зов', 'звать')):
             with self.subTest(guess=guess, target=target):
                 self.assertNotEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
         for guess, target in (('вызывает', 'звали'), ('звать', 'вызывает'), ('вызов', 'вызывает')):

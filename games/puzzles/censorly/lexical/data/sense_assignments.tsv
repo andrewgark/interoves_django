@@ -2840,14 +2840,14 @@ lemma	senses	note
 перепроизвести	sense:produce	
 поваживать	sense:conduct	
 повести	sense:conduct	
-повестись	sense:conduct	
+повестись	sense:review_fall_for	Audit split 2026-12-15 (complaint audit): повестись на что-то; was sense:conduct
 повзводно	sense:squad	Sense audit 2026-11-25, single lemmas
-повод	sense:conduct	
+повод	sense:review_leash|sense:review_pretext	Audit split 2026-12-15 (complaint audit): повод, поводок: leash; was sense:conduct
 поводить	sense:conduct	
 поводиться	sense:conduct	
-поводковый	sense:conduct	
-поводок	sense:conduct	
-поводочный	sense:conduct	
+поводковый	sense:review_leash	Audit split 2026-12-15 (complaint audit): повод, поводок: leash; was sense:conduct
+поводок	sense:review_leash	Audit split 2026-12-15 (complaint audit): повод, поводок: leash; was sense:conduct
+поводочный	sense:review_leash	Audit split 2026-12-15 (complaint audit): повод, поводок: leash; was sense:conduct
 подведение	sense:bring_under	
 подведенный	sense:bring_under	
 подвести	sense:bring_under	
@@ -3764,7 +3764,7 @@ lemma	senses	note
 подразделение	sense:department	
 раздел	sense:department	
 разделение	sense:department|sense:divide	
-отделение	sense:department|sense:divide	
+отделение	sense:department|sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:department|sense:divide
 задаток	sense:deposit	
 задаточный	sense:deposit	
 задатчик	sense:deposit	
@@ -4125,63 +4125,63 @@ lemma	senses	note
 извращение	sense:distortion	
 извращенность	sense:distortion	
 извращенный	sense:distortion	
-безраздельность	sense:divide	
-безраздельный	sense:divide	
-выдел	sense:divide	
-выделение	sense:divide	
-выделительный	sense:divide	
-выделить	sense:divide	
-выделиться	sense:divide	
-выделять	sense:divide	
-выделяться	sense:divide	
+безраздельность	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:divide
+безраздельный	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:divide
+выдел	sense:review_single_out	Audit split 2026-12-15 (complaint audit): выделять: single out, secrete; was sense:divide
+выделение	sense:review_single_out	Audit split 2026-12-15 (complaint audit): выделять: single out, secrete; was sense:divide
+выделительный	sense:review_single_out	Audit split 2026-12-15 (complaint audit): выделять: single out, secrete; was sense:divide
+выделить	sense:review_single_out	Audit split 2026-12-15 (complaint audit): выделять: single out, secrete; was sense:divide
+выделиться	sense:review_single_out	Audit split 2026-12-15 (complaint audit): выделять: single out, secrete; was sense:divide
+выделять	sense:review_single_out	Audit split 2026-12-15 (complaint audit): выделять: single out, secrete; was sense:divide
+выделяться	sense:review_single_out	Audit split 2026-12-15 (complaint audit): выделять: single out, secrete; was sense:divide
 дележ	sense:divide	
 дележка	sense:divide	
 деление	sense:divide	
-делимое	sense:divide	
-делимость	sense:divide	
-делимый	sense:divide	
-делитель	sense:divide	
-делительный	sense:divide	
+делимое	sense:review_arithmetic	Audit split 2026-12-15 (complaint audit): делитель: arithmetic; was sense:divide
+делимость	sense:review_arithmetic	Audit split 2026-12-15 (complaint audit): делитель: arithmetic; was sense:divide
+делимый	sense:review_arithmetic	Audit split 2026-12-15 (complaint audit): делитель: arithmetic; was sense:divide
+делитель	sense:review_arithmetic	Audit split 2026-12-15 (complaint audit): делитель: arithmetic; was sense:divide
+делительный	sense:review_arithmetic	Audit split 2026-12-15 (complaint audit): делитель: arithmetic; was sense:divide
 делить	sense:divide	
 делиться	sense:divide	
 деляна	sense:divide	
 делянка	sense:divide	
 доделить	sense:divide	
-надел	sense:divide	
-наделение	sense:divide	
-наделить	sense:divide	
-надельный	sense:divide	
-наделять	sense:divide	
-наделяться	sense:divide	
+надел	sense:review_endow	Audit split 2026-12-15 (complaint audit): наделить: endow; was sense:divide
+наделение	sense:review_endow	Audit split 2026-12-15 (complaint audit): наделить: endow; was sense:divide
+наделить	sense:review_endow	Audit split 2026-12-15 (complaint audit): наделить: endow; was sense:divide
+надельный	sense:review_endow	Audit split 2026-12-15 (complaint audit): наделить: endow; was sense:divide
+наделять	sense:review_endow	Audit split 2026-12-15 (complaint audit): наделить: endow; was sense:divide
+наделяться	sense:review_endow	Audit split 2026-12-15 (complaint audit): наделить: endow; was sense:divide
 неразделимый	sense:divide	
-обделить	sense:divide	
-обделять	sense:divide	
-обделяться	sense:divide	
-оделить	sense:divide	
-оделять	sense:divide	
-оделяться	sense:divide	
-отделимость	sense:divide	
-отделимый	sense:divide	
-отделитель	sense:divide	
-отделительный	sense:divide	
-отделить	sense:divide	
-отделиться	sense:divide	
-отдельность	sense:divide	
-отдельный	sense:divide	
+обделить	sense:review_endow	Audit split 2026-12-15 (complaint audit): наделить: endow; was sense:divide
+обделять	sense:review_endow	Audit split 2026-12-15 (complaint audit): наделить: endow; was sense:divide
+обделяться	sense:review_endow	Audit split 2026-12-15 (complaint audit): наделить: endow; was sense:divide
+оделить	sense:review_endow	Audit split 2026-12-15 (complaint audit): наделить: endow; was sense:divide
+оделять	sense:review_endow	Audit split 2026-12-15 (complaint audit): наделить: endow; was sense:divide
+оделяться	sense:review_endow	Audit split 2026-12-15 (complaint audit): наделить: endow; was sense:divide
+отделимость	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:divide
+отделимый	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:divide
+отделитель	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:divide
+отделительный	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:divide
+отделить	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:divide
+отделиться	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:divide
+отдельность	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:divide
+отдельный	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:divide
 отдельщик	sense:divide	
-отделять	sense:divide	
-отделяться	sense:divide	
+отделять	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:divide
+отделяться	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:divide
 передел	sense:divide	
 переделить	sense:divide	
 переделиться	sense:divide	
 передельный	sense:divide	
 переделять	sense:divide	
 переделяться	sense:divide	
-перераспределение	sense:divide	
-перераспределить	sense:divide	
-перераспределиться	sense:divide	
-перераспределять	sense:divide	
-перераспределяться	sense:divide	
+перераспределение	sense:review_distribute	Audit split 2026-12-15 (complaint audit): распределение: distribution; was sense:divide
+перераспределить	sense:review_distribute	Audit split 2026-12-15 (complaint audit): распределение: distribution; was sense:divide
+перераспределиться	sense:review_distribute	Audit split 2026-12-15 (complaint audit): распределение: distribution; was sense:divide
+перераспределять	sense:review_distribute	Audit split 2026-12-15 (complaint audit): распределение: distribution; was sense:divide
+перераспределяться	sense:review_distribute	Audit split 2026-12-15 (complaint audit): распределение: distribution; was sense:divide
 поделить	sense:divide	
 поделиться	sense:divide	
 подразделить	sense:divide	
@@ -4192,20 +4192,20 @@ lemma	senses	note
 разделительный	sense:divide	
 разделить	sense:divide	
 разделиться	sense:divide	
-раздельность	sense:divide	
-раздельный	sense:divide	
+раздельность	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:divide
+раздельный	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate; was sense:divide
 разделять	sense:divide	
 разделяться	sense:divide	
-распределение	sense:divide	
-распределитель	sense:divide	
-распределительный	sense:divide	
-распределить	sense:divide	
-распределиться	sense:divide	
-распределять	sense:divide	
-распределяться	sense:divide	
-уделить	sense:divide	
-уделять	sense:divide	
-распределенный	sense:divide	
+распределение	sense:review_distribute	Audit split 2026-12-15 (complaint audit): распределение: distribution; was sense:divide
+распределитель	sense:review_distribute	Audit split 2026-12-15 (complaint audit): распределение: distribution; was sense:divide
+распределительный	sense:review_distribute	Audit split 2026-12-15 (complaint audit): распределение: distribution; was sense:divide
+распределить	sense:review_distribute	Audit split 2026-12-15 (complaint audit): распределение: distribution; was sense:divide
+распределиться	sense:review_distribute	Audit split 2026-12-15 (complaint audit): распределение: distribution; was sense:divide
+распределять	sense:review_distribute	Audit split 2026-12-15 (complaint audit): распределение: distribution; was sense:divide
+распределяться	sense:review_distribute	Audit split 2026-12-15 (complaint audit): распределение: distribution; was sense:divide
+уделить	sense:review_devote	Audit split 2026-12-15 (complaint audit): уделять внимание: devote; was sense:divide
+уделять	sense:review_devote	Audit split 2026-12-15 (complaint audit): уделять внимание: devote; was sense:divide
+распределенный	sense:review_distribute	Audit split 2026-12-15 (complaint audit): распределение: distribution; was sense:divide
 неразделенный	sense:divide	
 богослужебный	sense:divine_service	Religious service is a narrow lexicalized subfamily. Keep only the exact богослуж- pair here: священнослужитель and церковнослужитель have different full compound structures and must not be merged by this sense.
 богослужение	sense:divine_service	
@@ -7303,7 +7303,7 @@ lemma	senses	note
 отсталый	sense:lag	
 отстать	sense:lag	
 прилежать	sense:lag_adjacency|sense:review_lying	
-разложение	sense:lag_decomposition|sense:review_laying	
+разложение	sense:lag_decomposition	Audit split 2026-12-15 (complaint audit): разложение: decomposition; was sense:lag_decomposition|sense:review_laying
 разложить	sense:lag_decomposition|sense:review_laying	Разложить/разложение cover both decomposition and placing things out.
 вложение	sense:lag_investment_or_insertion|sense:review_laying	
 вложить	sense:lag_investment_or_insertion|sense:review_laying	
@@ -7693,9 +7693,9 @@ lemma	senses	note
 отживший	sense:live	
 отжитый	sense:live	
 отжить	sense:live	
-переживание	sense:live	
-переживать	sense:live	
-переживаться	sense:live	
+переживание	sense:review_experience	Audit split 2026-12-15 (complaint audit): переживать: worry, experience; was sense:live
+переживать	sense:review_experience	Audit split 2026-12-15 (complaint audit): переживать: worry, experience; was sense:live
+переживаться	sense:review_experience	Audit split 2026-12-15 (complaint audit): переживать: worry, experience; was sense:live
 пережитой	sense:live	
 пережиток	sense:live	
 пережиточный	sense:live	
@@ -7708,7 +7708,7 @@ lemma	senses	note
 поджить	sense:live	
 поживать	sense:live	
 пожизненный	sense:live	
-пожилой	sense:live	
+пожилой	sense:review_elderly	Audit split 2026-12-15 (complaint audit): пожилой: elderly, not жизнь; was sense:live
 пожить	sense:live	
 пообжиться	sense:live	
 приживаемость	sense:live	
@@ -9843,9 +9843,9 @@ lemma	senses	note
 сливной	sense:pour	
 заливное	sense:pour	
 сливать	sense:pour|sense:review_merge	
-сливаться	sense:pour|sense:review_merge	
+сливаться	sense:review_merge	Audit split 2026-12-15 (complaint audit): сливаться is merging (сегменты сливаются), not pouring; was sense:pour|sense:review_merge
 слить	sense:pour|sense:review_merge	Слить воду / слить компании; отлив is both ebb tide and pouring off.
-слиться	sense:pour|sense:review_merge	
+слиться	sense:review_merge	Audit split 2026-12-15 (complaint audit): сливаться is merging (сегменты сливаются), not pouring; was sense:pour|sense:review_merge
 отлив	sense:pour|sense:review_tide	
 могутный	sense:power	
 могучесть	sense:power	
@@ -10849,8 +10849,8 @@ lemma	senses	note
 кадетский	sense:review_cadet	
 кадетство	sense:review_cadet	
 клич	sense:review_call_cry	
-призываться	sense:review_calling	
-отзывчивый	sense:review_calling	
+призываться	sense:review_conscription	Audit split 2026-12-15 (complaint audit): призыв в армию; was sense:review_calling
+отзывчивый	sense:review_response	Audit split 2026-12-15 (complaint audit): отзыв, отклик: not calling; was sense:review_calling
 позывной	sense:review_calling	
 вызывной	sense:review_calling	
 звание	sense:review_title	rank, not calling: звание opened призывать (2026-12-11)
@@ -11520,7 +11520,7 @@ lemma	senses	note
 внеземной	sense:review_land	
 околоземный	sense:review_land	
 выложить	sense:review_lay_out	
-прилагаться	sense:review_laying	
+прилагаться	sense:review_apply	Audit split 2026-12-15 (complaint audit): прилагать усилия: apply; was sense:review_laying
 сложение	sense:review_laying|sense:lag_sum	
 сложить	sense:review_laying|sense:lag_sum	
 сложиться	sense:review_laying|sense:lag_sum	
@@ -11529,9 +11529,9 @@ lemma	senses	note
 наложить	sense:review_laying|sense:review_overlay	
 заложение	sense:review_laying|sense:review_pledge	
 заложить	sense:review_laying|sense:review_pledge	
-отложение	sense:review_laying|sense:review_postpone	
+отложение	sense:review_deposit|sense:review_postpone	Audit split 2026-12-15 (complaint audit): отложения: deposits; was sense:review_laying|sense:review_postpone
 отложить	sense:review_laying|sense:review_postpone	
-отложиться	sense:review_laying|sense:review_postpone	
+отложиться	sense:review_deposit|sense:review_postpone	Audit split 2026-12-15 (complaint audit): отложения: deposits; was sense:review_laying|sense:review_postpone
 глава	sense:review_leadership|sense:review_titles_headings	
 уровень	sense:review_level	Track F batch 2 (user decision 2026-11-09): these must not open their historical relatives. уровень (level) is not равный/уравнение/сравнение.
 поднимание	sense:review_lifting	
@@ -15864,23 +15864,23 @@ lemma	senses	note
 бессмысленный	sense:thought	
 бессмыслие	sense:thought	
 бессмыслица	sense:thought	
-вымысел	sense:thought	
-вымыслить	sense:thought	
-вымышленный	sense:thought	
-вымышлять	sense:thought	
-вымышляться	sense:thought	
-домысел	sense:thought	
-замысел	sense:thought	
-замыслить	sense:thought	
+вымысел	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
+вымыслить	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
+вымышленный	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
+вымышлять	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
+вымышляться	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
+домысел	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
+замысел	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent; was sense:thought
+замыслить	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent; was sense:thought
 замыслиться	sense:thought	
-замысловатость	sense:thought	
-замысловатый	sense:thought	
-замышлять	sense:thought	
-измыслить	sense:thought	
-измышление	sense:thought	
-измышленный	sense:thought	
-измышлять	sense:thought	
-измышляться	sense:thought	
+замысловатость	sense:review_intricate	Audit split 2026-12-15 (complaint audit): замысловатый: intricate; was sense:thought
+замысловатый	sense:review_intricate	Audit split 2026-12-15 (complaint audit): замысловатый: intricate; was sense:thought
+замышлять	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent; was sense:thought
+измыслить	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
+измышление	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
+измышленный	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
+измышлять	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
+измышляться	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
 мысленный	sense:thought	
 мыслете	sense:thought	
 мыслимый	sense:thought	
@@ -15917,12 +15917,12 @@ lemma	senses	note
 помышлять	sense:thought	
 поразмыслить	sense:thought	
 поразмышлять	sense:thought	
-предумышленность	sense:thought	
-предумышленный	sense:thought	
-примыслить	sense:thought	
-примышление	sense:thought	
-примышлять	sense:thought	
-примышляться	sense:thought	
+предумышленность	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent; was sense:thought
+предумышленный	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent; was sense:thought
+примыслить	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
+примышление	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
+примышлять	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
+примышляться	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction; was sense:thought
 промысл	sense:thought	
 промыслить	sense:trade_craft	Sense audit 2026-11-25: split from sense:thought
 промысловик	sense:trade_craft	Sense audit 2026-11-25: split from sense:thought
@@ -15938,15 +15938,15 @@ lemma	senses	note
 смышленость	sense:thought	
 смышленый	sense:thought	
 смышлять	sense:thought	
-соумышленник	sense:thought	
-соумышленница	sense:thought	
-соумышленный	sense:thought	
-умысел	sense:thought	
-умыслить	sense:thought	
-умышленность	sense:thought	
-умышленный	sense:thought	
-умышлять	sense:thought	
-умышляться	sense:thought	
+соумышленник	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent; was sense:thought
+соумышленница	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent; was sense:thought
+соумышленный	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent; was sense:thought
+умысел	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent; was sense:thought
+умыслить	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent; was sense:thought
+умышленность	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent; was sense:thought
+умышленный	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent; was sense:thought
+умышлять	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent; was sense:thought
+умышляться	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent; was sense:thought
 мыслиться	sense:thought	
 немыслимо	sense:thought	
 переосмысливаться	sense:thought	
@@ -17738,22 +17738,22 @@ lemma	senses	note
 безработный	sense:work	
 врабатываться	sense:work	
 вработаться	sense:work	
-вырабатывание	sense:work	
-вырабатывать	sense:work	
-вырабатываться	sense:work	
-выработать	sense:work	
-выработаться	sense:work	
-выработка	sense:work	
-выработок	sense:work	
+вырабатывание	sense:review_produce	Audit split 2026-12-15 (complaint audit): выработка: production; was sense:work
+вырабатывать	sense:review_produce	Audit split 2026-12-15 (complaint audit): выработка: production; was sense:work
+вырабатываться	sense:review_produce	Audit split 2026-12-15 (complaint audit): выработка: production; was sense:work
+выработать	sense:review_produce	Audit split 2026-12-15 (complaint audit): выработка: production; was sense:work
+выработаться	sense:review_produce	Audit split 2026-12-15 (complaint audit): выработка: production; was sense:work
+выработка	sense:review_produce	Audit split 2026-12-15 (complaint audit): выработка: production; was sense:work
+выработок	sense:review_produce	Audit split 2026-12-15 (complaint audit): выработка: production; was sense:work
 дорабатывать	sense:work	
 дорабатываться	sense:work	
 доработать	sense:work	
 доработаться	sense:work	
 доработка	sense:work	
-зарабатывать	sense:earn|sense:work	Jev audit of «Сахар», «Сапфо» (2026-12-13): earning (заработок, заработная плата, подработка) is not processing: заработок opened «обработка», «перерабатывающий». The verbs keep work too («мотор заработал»).
+зарабатывать	sense:earn	Audit split 2026-12-15 (complaint audit): заработать: earn; was sense:earn|sense:work
 зарабатываться	sense:work	
 заработанный	sense:earn	
-заработать	sense:earn|sense:work	
+заработать	sense:earn	Audit split 2026-12-15 (complaint audit): заработать: earn; was sense:earn|sense:work
 заработаться	sense:work	
 заработный	sense:earn	
 заработок	sense:earn	
@@ -17763,16 +17763,16 @@ lemma	senses	note
 наработаться	sense:work	
 недовыработать	sense:work	
 недовыработка	sense:work	
-обрабатываемость	sense:work	
-обрабатывание	sense:work	
-обрабатывать	sense:work	
-обрабатываться	sense:work	
-обработанный	sense:work	
-обработать	sense:work	
-обработаться	sense:work	
-обработка	sense:work	
-обработочный	sense:work	
-обработчик	sense:work	
+обрабатываемость	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
+обрабатывание	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
+обрабатывать	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
+обрабатываться	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
+обработанный	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
+обработать	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
+обработаться	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
+обработка	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
+обработочный	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
+обработчик	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
 отрабатывать	sense:work	
 отрабатываться	sense:work	
 отработанный	sense:work	
@@ -17780,21 +17780,21 @@ lemma	senses	note
 отработаться	sense:work	
 отработка	sense:work	
 отработочный	sense:work	
-перерабатывать	sense:work	
-перерабатываться	sense:work	
-переработать	sense:work	
+перерабатывать	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
+перерабатываться	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
+переработать	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
 переработаться	sense:work	
-переработка	sense:work	
-переработочный	sense:work	
+переработка	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
+переработочный	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing; was sense:work
 подзаработать	sense:earn	
-подрабатывать	sense:earn|sense:work	
-подработать	sense:earn|sense:work	
+подрабатывать	sense:earn	Audit split 2026-12-15 (complaint audit): заработать: earn; was sense:earn|sense:work
+подработать	sense:earn	Audit split 2026-12-15 (complaint audit): заработать: earn; was sense:earn|sense:work
 подработка	sense:earn	
-прирабатывать	sense:work	
+прирабатывать	sense:earn	Audit split 2026-12-15 (complaint audit): заработать: earn; was sense:work
 прирабатываться	sense:work	
-приработать	sense:work	
+приработать	sense:earn	Audit split 2026-12-15 (complaint audit): заработать: earn; was sense:work
 приработаться	sense:work	
-приработка	sense:work	
+приработка	sense:earn	Audit split 2026-12-15 (complaint audit): заработать: earn; was sense:work
 приработок	sense:earn	
 прорабатывать	sense:work	
 проработать	sense:work	
@@ -17814,17 +17814,17 @@ lemma	senses	note
 работящий	sense:work	
 рабочая	sense:work	
 рабочий	sense:work	
-разрабатывать	sense:work	
-разрабатываться	sense:work	
-разработанность	sense:work	
-разработать	sense:work	
-разработаться	sense:work	
-разработка	sense:work	
-срабатывать	sense:work	
+разрабатывать	sense:review_develop	Audit split 2026-12-15 (complaint audit): разработка: development; was sense:work
+разрабатываться	sense:review_develop	Audit split 2026-12-15 (complaint audit): разработка: development; was sense:work
+разработанность	sense:review_develop	Audit split 2026-12-15 (complaint audit): разработка: development; was sense:work
+разработать	sense:review_develop	Audit split 2026-12-15 (complaint audit): разработка: development; was sense:work
+разработаться	sense:review_develop	Audit split 2026-12-15 (complaint audit): разработка: development; was sense:work
+разработка	sense:review_develop	Audit split 2026-12-15 (complaint audit): разработка: development; was sense:work
+срабатывать	sense:review_trigger	Audit split 2026-12-15 (complaint audit): сработать: trigger, work out; was sense:work
 срабатываться	sense:work	
-сработанность	sense:work	
-сработанный	sense:work	
-сработать	sense:work	
+сработанность	sense:review_trigger	Audit split 2026-12-15 (complaint audit): сработать: trigger, work out; was sense:work
+сработанный	sense:review_trigger	Audit split 2026-12-15 (complaint audit): сработать: trigger, work out; was sense:work
+сработать	sense:review_trigger	Audit split 2026-12-15 (complaint audit): сработать: trigger, work out; was sense:work
 сработаться	sense:work	
 прораб	sense:work	
 мировая	sense:worldly	
@@ -20602,3 +20602,116 @@ lemma	senses	note
 вызываться	sense:review_evoking	Complaint 480 (2026-12-15): вызывать is mostly «cause» (вызывает интерес), not calling; звать does not open it.
 вызывающий	sense:review_evoking	Complaint 480 (2026-12-15): вызывать is mostly «cause» (вызывает интерес), not calling; звать does not open it.
 вызванный	sense:review_evoking	Complaint 480 (2026-12-15): вызывать is mostly «cause» (вызывает интерес), not calling; звать does not open it.
+отзыв	sense:review_response|sense:review_recall	Audit split 2026-12-15 (complaint audit): отзыв, отклик: not calling
+отзываться	sense:review_response	Audit split 2026-12-15 (complaint audit): отзыв, отклик: not calling
+отозваться	sense:review_response	Audit split 2026-12-15 (complaint audit): отзыв, отклик: not calling
+отзывчивость	sense:review_response	Audit split 2026-12-15 (complaint audit): отзыв, отклик: not calling
+неотзывчивый	sense:review_response	Audit split 2026-12-15 (complaint audit): отзыв, отклик: not calling
+неотзывчивость	sense:review_response	Audit split 2026-12-15 (complaint audit): отзыв, отклик: not calling
+отзывать	sense:review_recall	Audit split 2026-12-15 (complaint audit): отозвать посла: recall
+отозвать	sense:review_recall	Audit split 2026-12-15 (complaint audit): отозвать посла: recall
+отзывной	sense:review_recall	Audit split 2026-12-15 (complaint audit): отозвать посла: recall
+отзовистский	sense:review_recall	Audit split 2026-12-15 (complaint audit): отозвать посла: recall
+призыв	sense:review_appeal|sense:review_conscription	Audit split 2026-12-15 (complaint audit): призывать к миру: appeal
+призывать	sense:review_appeal|sense:review_conscription	Audit split 2026-12-15 (complaint audit): призывать к миру: appeal
+призвать	sense:review_appeal|sense:review_conscription	Audit split 2026-12-15 (complaint audit): призывать к миру: appeal
+воззвание	sense:review_appeal	Audit split 2026-12-15 (complaint audit): призывать к миру: appeal
+воззвать	sense:review_appeal	Audit split 2026-12-15 (complaint audit): призывать к миру: appeal
+взывать	sense:review_appeal	Audit split 2026-12-15 (complaint audit): призывать к миру: appeal
+взывание	sense:review_appeal	Audit split 2026-12-15 (complaint audit): призывать к миру: appeal
+призывный	sense:review_appeal	Audit split 2026-12-15 (complaint audit): призывать к миру: appeal
+призваться	sense:review_conscription	Audit split 2026-12-15 (complaint audit): призыв в армию
+призванный	sense:review_conscription	Audit split 2026-12-15 (complaint audit): призыв в армию
+непризванный	sense:review_conscription	Audit split 2026-12-15 (complaint audit): призыв в армию
+призывник	sense:review_conscription	Audit split 2026-12-15 (complaint audit): призыв в армию
+призывной	sense:review_conscription	Audit split 2026-12-15 (complaint audit): призыв в армию
+непризывной	sense:review_conscription	Audit split 2026-12-15 (complaint audit): призыв в армию
+допризывник	sense:review_conscription	Audit split 2026-12-15 (complaint audit): призыв в армию
+допризывный	sense:review_conscription	Audit split 2026-12-15 (complaint audit): призыв в армию
+призвание	sense:review_vocation	Audit split 2026-12-15 (complaint audit): призвание: vocation
+пожилое	sense:review_elderly	Audit split 2026-12-15 (complaint audit): пожилой: elderly, not жизнь
+отдельно	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate
+раздельно	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate
+нераздельный	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate
+нераздельность	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate
+неотделимость	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate
+неотделимый	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate
+неотделительный	sense:review_separate	Audit split 2026-12-15 (complaint audit): отдельный: separate
+нераспределенный	sense:review_distribute	Audit split 2026-12-15 (complaint audit): распределение: distribution
+уделяться	sense:review_devote	Audit split 2026-12-15 (complaint audit): уделять внимание: devote
+неделимость	sense:review_arithmetic	Audit split 2026-12-15 (complaint audit): делитель: arithmetic
+неделимый	sense:review_arithmetic	Audit split 2026-12-15 (complaint audit): делитель: arithmetic
+прилагать	sense:review_apply	Audit split 2026-12-15 (complaint audit): прилагать усилия: apply
+сложенный	sense:review_compose	Audit split 2026-12-15 (complaint audit): сложиться: form, add up
+подавать	sense:review_serve	Audit split 2026-12-15 (complaint audit): подавать: serve, submit
+подаваться	sense:review_serve	Audit split 2026-12-15 (complaint audit): подавать: serve, submit
+подать	sense:review_serve	Audit split 2026-12-15 (complaint audit): подавать: serve, submit
+податься	sense:review_serve	Audit split 2026-12-15 (complaint audit): подавать: serve, submit
+подача	sense:review_serve	Audit split 2026-12-15 (complaint audit): подавать: serve, submit
+подачка	sense:review_serve	Audit split 2026-12-15 (complaint audit): подавать: serve, submit
+податель	sense:review_serve	Audit split 2026-12-15 (complaint audit): подавать: serve, submit
+подательница	sense:review_serve	Audit split 2026-12-15 (complaint audit): подавать: serve, submit
+подавальщик	sense:review_serve	Audit split 2026-12-15 (complaint audit): подавать: serve, submit
+подавальщица	sense:review_serve	Audit split 2026-12-15 (complaint audit): подавать: serve, submit
+податчик	sense:review_serve	Audit split 2026-12-15 (complaint audit): подавать: serve, submit
+неподача	sense:review_serve	Audit split 2026-12-15 (complaint audit): подавать: serve, submit
+сдаться	sense:review_surrender	Audit split 2026-12-15 (complaint audit): сдаться: surrender
+сдаваться	sense:review_surrender	Audit split 2026-12-15 (complaint audit): сдаться: surrender
+придание	sense:review_impart	Audit split 2026-12-15 (complaint audit): придать форму: impart
+придать	sense:review_impart	Audit split 2026-12-15 (complaint audit): придать форму: impart
+придавать	sense:review_impart	Audit split 2026-12-15 (complaint audit): придать форму: impart
+придаваться	sense:review_impart	Audit split 2026-12-15 (complaint audit): придать форму: impart
+приданое	sense:review_dowry	Audit split 2026-12-15 (complaint audit): приданое: dowry
+приданница	sense:review_dowry	Audit split 2026-12-15 (complaint audit): приданое: dowry
+бесприданница	sense:review_dowry	Audit split 2026-12-15 (complaint audit): приданое: dowry
+податливый	sense:review_pliable	Audit split 2026-12-15 (complaint audit): податливый: pliable
+податливость	sense:review_pliable	Audit split 2026-12-15 (complaint audit): податливый: pliable
+неподатливый	sense:review_pliable	Audit split 2026-12-15 (complaint audit): податливый: pliable
+неподатливость	sense:review_pliable	Audit split 2026-12-15 (complaint audit): податливый: pliable
+перерабатывающий	sense:review_process	Audit split 2026-12-15 (complaint audit): обработка: processing
+разработчик	sense:review_develop	Audit split 2026-12-15 (complaint audit): разработка: development
+неразработанность	sense:review_develop	Audit split 2026-12-15 (complaint audit): разработка: development
+несработанность	sense:review_trigger	Audit split 2026-12-15 (complaint audit): сработать: trigger, work out
+наездник	sense:review_rider	Audit split 2026-12-15 (complaint audit): наездник: rider (and the wasp)
+наездница	sense:review_rider	Audit split 2026-12-15 (complaint audit): наездник: rider (and the wasp)
+наездничать	sense:review_rider	Audit split 2026-12-15 (complaint audit): наездник: rider (and the wasp)
+наезднический	sense:review_rider	Audit split 2026-12-15 (complaint audit): наездник: rider (and the wasp)
+наездничество	sense:review_rider	Audit split 2026-12-15 (complaint audit): наездник: rider (and the wasp)
+прибирать	sense:review_cleaning	Audit split 2026-12-15 (complaint audit): убрать: tidy, remove
+прибираться	sense:review_cleaning	Audit split 2026-12-15 (complaint audit): убрать: tidy, remove
+прибрать	sense:review_cleaning	Audit split 2026-12-15 (complaint audit): убрать: tidy, remove
+прибраться	sense:review_cleaning	Audit split 2026-12-15 (complaint audit): убрать: tidy, remove
+приборка	sense:review_cleaning	Audit split 2026-12-15 (complaint audit): убрать: tidy, remove
+прибранный	sense:review_cleaning	Audit split 2026-12-15 (complaint audit): убрать: tidy, remove
+приубрать	sense:review_cleaning	Audit split 2026-12-15 (complaint audit): убрать: tidy, remove
+приубраться	sense:review_cleaning	Audit split 2026-12-15 (complaint audit): убрать: tidy, remove
+набирать	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+набрать	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+набор	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+наборный	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+наборщик	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+наборщица	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+наборщицкий	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+набираться	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+набраться	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+набирание	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+ненаборный	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+недобор	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+недобирать	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+недобрать	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+понабрать	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+понабраться	sense:review_gathering	Audit split 2026-12-15 (complaint audit): набирать: gather, typeset
+браться	sense:review_undertake	Audit split 2026-12-15 (complaint audit): браться за дело: undertake
+ископаемое	sense:review_fossil	Audit split 2026-12-15 (complaint audit): ископаемое: fossil
+ископаемый	sense:review_fossil	Audit split 2026-12-15 (complaint audit): ископаемое: fossil
+спаривание	sense:review_mating	Audit split 2026-12-15 (complaint audit): спаривание: mating
+спаривать	sense:review_mating	Audit split 2026-12-15 (complaint audit): спаривание: mating
+спариваться	sense:review_mating	Audit split 2026-12-15 (complaint audit): спаривание: mating
+спарить	sense:review_mating	Audit split 2026-12-15 (complaint audit): спаривание: mating
+спариться	sense:review_mating	Audit split 2026-12-15 (complaint audit): спаривание: mating
+невымышленный	sense:review_fiction	Audit split 2026-12-15 (complaint audit): вымысел: fiction
+неумышленность	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent
+неумышленный	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent
+непредумышленный	sense:review_intent	Audit split 2026-12-15 (complaint audit): замысел, умысел: intent
+незамысловатость	sense:review_intricate	Audit split 2026-12-15 (complaint audit): замысловатый: intricate
+незамысловатый	sense:review_intricate	Audit split 2026-12-15 (complaint audit): замысловатый: intricate

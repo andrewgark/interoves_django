@@ -26,6 +26,7 @@ from games.puzzles.censorly.lexical.deciders.layers import (
     ROOT,
 )
 from games.puzzles.censorly.lexical.deciders.matcher import MATCHER
+from games.puzzles.censorly.lexical.deciders.readings import READINGS
 
 _INDEXED_LAYERS = (EXACT, ALIAS, PROPER, LEXEME, ROOT, GRAMMAR)
 _PACKED_POSTING = 64
@@ -44,6 +45,19 @@ def _pack_postings(posting_map) -> None:
             posting_map[key] = array('I', posting)
 
 
+def attested_lemmas(entries) -> frozenset[str]:
+    """Lemmas an article spells unambiguously: the title «Сталь», «сталью».
+
+    They keep an unlikely reading of an ambiguous word («стали» → сталь).
+    """
+    found = set()
+    for surface, lemma in entries:
+        only = READINGS.unambiguous_lemma(surface)
+        if only and only == fold(lemma):
+            found.add(only)
+    return frozenset(found)
+
+
 class ArticleIndex:
     """Inverted postings for distinct (surface, lemma) entries of one article."""
 
@@ -51,8 +65,12 @@ class ArticleIndex:
         self.entries = entries
         self.surfaces = tuple(surface for surface, _lemma in entries)
         self.lemmas = tuple(lemma for _surface, lemma in entries)
+        attested = attested_lemmas(entries)
         self.words = tuple(
-            ANALYZER.target(surface, article_lemma=lemma, include_pronouns=include_pronouns)
+            ANALYZER.target(
+                surface, article_lemma=lemma, include_pronouns=include_pronouns,
+                attested=attested,
+            )
             for surface, lemma in entries
         )
         self.postings = {layer: defaultdict(list) for layer in _INDEXED_LAYERS}

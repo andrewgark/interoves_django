@@ -28,6 +28,9 @@ _LETTER_NAMES = frozenset({'е', 'ш'})
 # citation form is the function word, so filtering its readings would drop the
 # chosen noun («мирным путём»: the preposition путём hides путь).
 _SUBSTITUTE_MODES = ('substitute', 'closed_substitute')
+# pymorphy score under which a competing reading of an article word is noise.
+UNLIKELY_READING = 0.1
+_ADVERBIAL_POS = frozenset({'ADVB', 'PRED', 'COMP', 'PRCL', 'CONJ', 'INTJ'})
 _CLOSED_MODES = ('closed', 'closed_substitute')
 _COMBINING_SUFFIXES = (('ико', 'ический'), ('ско', 'ский'), ('цко', 'цкий'))
 # Any other first half in «-о»: the base it was cut from, in this order.
@@ -208,6 +211,46 @@ class ReadingSelector:
         if self.has_homonym(self.spelling(article_lemma)):
             return frozenset({fold(article_lemma)})
         return None
+
+    def likely_lemmas(
+        self, surface: str, article_lemma: str, attested: frozenset[str] = frozenset(),
+    ) -> frozenset[str] | None:
+        """The tokenizer's lemma and the readings likely enough to compete.
+
+        A reading pymorphy scores below ``UNLIKELY_READING`` does not open an
+        article word read otherwise: «ушей» is not ушить, «века» not веко,
+        «нашей» not нашить. It stays when the article spells that lemma
+        unambiguously elsewhere (``attested``): in an article on steel the
+        title «Сталь» keeps сталь for «стали», which the tokenizer reads as
+        стать. ``None`` when nothing is dropped.
+        """
+        chosen = fold(article_lemma)
+        best: dict[str, float] = {}
+        chosen_pos = set()
+        for item in self.all(surface):
+            lemma = fold(item.lemma)
+            # A short adjective is a predicate the context-blind tokenizer
+            # misses («он прав» is not право): it always stays.
+            score = 1.0 if item.pos == 'ADJS' else item.score
+            best[lemma] = max(best.get(lemma, 0.0), score)
+            if lemma == chosen:
+                chosen_pos.add(item.pos)
+        if chosen not in best:
+            return None
+        # An adverb or predicative keeps its adjective (примерно → примерный):
+        # the adverb rule and the comparatives depend on it.
+        if chosen_pos & _ADVERBIAL_POS:
+            return None
+        kept = frozenset(
+            lemma for lemma, score in best.items()
+            if lemma == chosen or score >= UNLIKELY_READING or lemma in attested
+        )
+        return kept if len(kept) < len(best) else None
+
+    def unambiguous_lemma(self, surface: str) -> str:
+        """The one lemma every reading of ``surface`` shares, else ''."""
+        lemmas = {fold(item.lemma) for item in self.all(surface)}
+        return next(iter(lemmas)) if len(lemmas) == 1 else ''
 
     def closed_in_article(self, surface: str, article_lemma: str) -> bool:
         """Whether the sentence hides a token whose spelling is a function word."""

@@ -769,6 +769,74 @@ _POSSESSOR_PRONOUNS = frozenset({
 })
 
 
+_EATING_GOVERNORS = frozenset({'должен', 'должна', 'должно', 'должны', 'готов', 'готова', 'готовы', 'рад', 'рады'})
+
+
+def _est_parses(token: dict[str, Any]) -> tuple:
+    from games.puzzles.core.norm_matcher import MORPH_ANALYZER
+
+    surface = normalize_surface(token.get('surface') or '')
+    return tuple(
+        parse for parse in MORPH_ANALYZER.parse(surface)
+        if parse.methods_stack
+        and type(parse.methods_stack[0][0]).__name__ == 'DictionaryAnalyzer'
+    )
+
+
+def _eats_est(tokens: list[dict[str, Any]], index: int) -> bool:
+    """Whether «есть» is the verb of eating; without a sign it is «быть».
+
+    Encyclopedic text says «есть» mostly for “there is” («В Киото есть много
+    университетов», «во фрагментах 7 и 15 есть обрывок»). Eating shows as an
+    object that is only accusative («есть морковку») or a governor on the
+    left («можно есть», «стали есть», «не хотят есть», «должен есть»).
+    """
+    nominal = {'NOUN', 'NPRO', 'ADJF', 'PRTF'}
+
+    def only_accusative(token):
+        cases = [p for p in _est_parses(token) if p.tag.POS in nominal]
+        return bool(cases) and any('accs' in p.tag.grammemes for p in cases) and not any(
+            'nomn' in p.tag.grammemes for p in cases
+        )
+
+    following = _next_nonspace(tokens, index + 1)
+    if following < len(tokens) and tokens[following].get('kind') == 'content':
+        right = tokens[following]
+        # «есть морковку»; «я есть хочу».
+        if only_accusative(right) or any(
+            p.tag.POS in {'INFN', 'VERB', 'PRED'} for p in _est_parses(right)
+        ):
+            return True
+    previous = _previous_nonspace(tokens, index)
+    if previous >= 0 and normalize_surface(tokens[previous].get('surface') or '') == 'не':
+        previous = _previous_nonspace(tokens, previous)
+    if previous >= 0 and tokens[previous].get('kind') not in ('content', 'stop', 'punct'):
+        return False
+    left = tokens[previous] if previous >= 0 else {'kind': 'punct', 'surface': '.'}
+    if left.get('kind') == 'punct':
+        # «Есть мухоморы опасно»: the infinitive is the subject of a neuter
+        # short adjective later in the clause.
+        if left.get('surface') not in {'.', '!', '?', '…', ':', ';'}:
+            return False
+        cursor = index
+        for _ in range(4):
+            cursor = _next_nonspace(tokens, cursor + 1)
+            if cursor >= len(tokens) or tokens[cursor].get('kind') == 'punct':
+                return False
+            if any(
+                p.tag.POS == 'ADJS' and 'neut' in p.tag.grammemes
+                for p in _est_parses(tokens[cursor])
+            ):
+                return True
+        return False
+    if normalize_surface(left.get('surface') or '') in _EATING_GOVERNORS:
+        return True
+    # «Кашу есть ложкой»: an object before the verb.
+    return only_accusative(left) or any(
+        p.tag.POS in {'INFN', 'VERB', 'PRED'} for p in _est_parses(left)
+    )
+
+
 def _is_existential_est(tokens: list[dict[str, Any]], index: int) -> bool:
     """Select «быть» for copular/existential «есть», not the verb «есть» food."""
     previous = _previous_nonspace(tokens, index)
@@ -1083,7 +1151,7 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
             _make_function_word(tok)
             continue
 
-        if word == 'есть' and _is_existential_est(tokens, index):
+        if word == 'есть' and (_is_existential_est(tokens, index) or not _eats_est(tokens, index)):
             tok['lemma'] = 'быть'
             tok['context_reading'] = 'verb:быть'
             tok['initially_open'] = False
