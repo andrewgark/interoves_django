@@ -1948,11 +1948,22 @@ class SemanticsTests(SimpleTestCase):
         closed = [
             ('взойти', 'выйти'), ('зайти', 'выйти'), ('выйти', 'пойти'), ('ход', 'выйти'),
             ('уйти', 'прийти'), ('пройти', 'войти'), ('приходится', 'расход'),
+            # Complaint 481 (Сапфо): «Суда сходятся в том» converges, not walks.
+            ('шла', 'сходятся'), ('ходить', 'сходиться'), ('сходить', 'сходятся'),
         ]
         for guess, target in opened:
             with self.subTest(guess=guess, target=target):
                 self.assertNotEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
         for guess, target in closed:
+            with self.subTest(guess=guess, target=target):
+                self.assertEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
+
+    def test_evoking_is_not_calling(self):
+        # Complaint 480 (Сапфо): вызывать is mostly «cause» (вызывает интерес).
+        for guess, target in (('вызвать', 'вызывает'), ('призывать', 'звали'), ('зов', 'звать')):
+            with self.subTest(guess=guess, target=target):
+                self.assertNotEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
+        for guess, target in (('вызывает', 'звали'), ('звать', 'вызывает'), ('вызов', 'вызывает')):
             with self.subTest(guess=guess, target=target):
                 self.assertEqual(explain_pair(guess, target)['runtime_reason'], 'CLOSED')
 
