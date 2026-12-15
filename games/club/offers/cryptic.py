@@ -156,11 +156,17 @@ def _clean(value, limit) -> str:
 
 @transaction.atomic
 def update_offer_content(offer: CrypticOffer, *, clue='', answer='', enumeration='', markup='',
-                         formula='', comment='') -> CrypticOffer:
-    """Черновик сохраняется как есть (автосохранение); проверка — при отправке."""
+                         formula='', comment='', allow_non_draft=False) -> CrypticOffer:
+    """Черновик сохраняется как есть (автосохранение); проверка — при отправке.
+
+    ``allow_non_draft`` — правка автором в Бездне: сохраняется только криптик,
+    готовый к отправке, и задание собирается заново (новый ответ перепроверяет
+    уже отправленные).
+    """
     offer = CrypticOffer.objects.select_for_update().get(pk=offer.pk)
-    if not offer.can_author_edit():
+    if not allow_non_draft and not offer.can_author_edit():
         raise CrypticOfferError('Криптик уже у редакторов: редактировать нельзя')
+    puzzle_before = _puzzle_fields(offer)
     offer.clue = _clean(clue, CLUE_MAX)
     # Shown to players after solving, like the editors' answers: in capitals.
     offer.answer = ' '.join(_clean(answer, ANSWER_MAX).upper().split())
@@ -168,8 +174,17 @@ def update_offer_content(offer: CrypticOffer, *, clue='', answer='', enumeration
     offer.markup = _clean(markup, EXPLAIN_MAX)
     offer.formula = _clean(formula, EXPLAIN_MAX)
     offer.comment = _clean(comment, COMMENT_MAX)
+    if offer.status != CrypticOffer.STATUS_DRAFT:
+        check_offer(offer)
     offer.save(update_fields=['clue', 'answer', 'enumeration', 'markup', 'formula', 'comment', 'updated_at'])
+    # The comment is for editors only: the task is rebuilt when what players see changes.
+    if offer.status == CrypticOffer.STATUS_ABYSS and _puzzle_fields(offer) != puzzle_before:
+        build_abyss_task(offer)
     return offer
+
+
+def _puzzle_fields(offer: CrypticOffer) -> tuple:
+    return (offer.clue, offer.answer, offer.enumeration, offer.markup, offer.formula)
 
 
 def check_offer(offer: CrypticOffer) -> None:

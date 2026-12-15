@@ -500,40 +500,46 @@ def update_word_salad(
         except (TypeError, ValueError):
             near_words_text = ''
     checker_data = _validated_checker_data(grid_text, words_text, rare_words_text, near_words_text)
-    previous_signature = task_data_signature(task.checker_data, task.answer)
+    answers_changed = task_data_signature(task.checker_data, task.answer) != task_data_signature(checker_data)
+    before = {field: getattr(task, field) for field in ('theme', 'text', 'text_is_important')}
+    before_tags = dict(task.tags or {})
     task.theme = (theme or '').strip()[:500]
-    task.checker_data = checker_data
-    task.answer = ''
-    # The expensive actor reconciliation is represented by the durable
-    # WordSaladRecheckJob below; do not also run the generic on-commit rebuild
-    # inline in the support request.
-    update_fields = ['theme', 'checker_data', 'answer']
+    if answers_changed:
+        # Same puzzle: keep the stored payload with its dictionary snapshot.
+        task.checker_data = checker_data
+        task.answer = ''
     if intro is not None:
         task.text = intro.strip()
         task.text_is_important = bool(task.text and intro_is_important)
-        update_fields += ['text', 'text_is_important']
     if author is not None:
         _apply_author_tag(task, author)
     if words_unordered is not None:
         apply_words_unordered_tag(task, words_unordered)
-    if author is not None or words_unordered is not None:
+    update_fields = [field for field, value in before.items() if getattr(task, field) != value]
+    if answers_changed:
+        update_fields += ['checker_data', 'answer']
+    if dict(task.tags or {}) != before_tags:
         update_fields.append('tags')
-    task.save(update_fields=update_fields, skip_semantics_reconciliation=True)
+    # Every Task.save() rotates attempt_revision and so fences a running
+    # recheck: an unchanged salad is not saved at all.
+    if update_fields:
+        # The expensive actor reconciliation is represented by the durable
+        # WordSaladRecheckJob below; do not also run the generic on-commit rebuild
+        # inline in the support request.
+        task.save(update_fields=update_fields, skip_semantics_reconciliation=True)
     # Task.save() schedules a live update on commit. The durable recheck job
     # below rebuilds actor projections after the new payload is committed.
     recheck_job = None
     queue_receipt = None
-    if previous_signature != task_data_signature(checker_data):
-        from games.ops.workers.jobs.salad import (
-            enqueue_word_salad_recheck,
-            serialize_enqueue_result,
-        )
-        enqueue_result = enqueue_word_salad_recheck(
-            task=task, game=link.game, return_receipt=True,
-            # The snapshot also excludes answers and side words, so refresh it
-            # when any puzzle payload changes, not only when the grid changes.
-            include_dictionary_scan=True,
-        )
+    from games.ops.workers.jobs.salad import enqueue_recheck_after_edit, serialize_enqueue_result
+
+    enqueue_result = enqueue_recheck_after_edit(
+        task=task, game=link.game, return_receipt=True, answers_changed=answers_changed,
+        # The snapshot also excludes answers and side words, so refresh it
+        # when any puzzle payload changes, not only when the grid changes.
+        include_dictionary_scan=True,
+    )
+    if enqueue_result is not None:
         recheck_job = enqueue_result.job
         queue_receipt = serialize_enqueue_result(enqueue_result)
     number = effective_schedule_number(link) or 0

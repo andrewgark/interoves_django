@@ -251,6 +251,28 @@ def enqueue_word_salad_recheck(
     return _return_enqueue_result(result, return_receipt=return_receipt)
 
 
+def enqueue_recheck_after_edit(
+    *, task, game, answers_changed, include_dictionary_scan=False, return_receipt=False,
+):
+    """Перепроверить игроков после правки задания-цепочки; None — не нужно.
+
+    Нужно, если изменились ответы. И ещё если перепроверка уже идёт: правка
+    сменила attempt_revision, и воркер бросит её недоделанной. Звать после
+    последнего ``Task.save()`` правки.
+    """
+    if not answers_changed:
+        answers_changed = WordSaladRecheckJob.objects.filter(
+            task=task, game=game,
+            status__in=(WordSaladRecheckJob.STATUS_PENDING, WordSaladRecheckJob.STATUS_RUNNING),
+        ).exclude(task_revision=task.attempt_revision).exists()
+    if not answers_changed:
+        return None
+    return enqueue_word_salad_recheck(
+        task=task, game=game, include_dictionary_scan=include_dictionary_scan,
+        return_receipt=return_receipt,
+    )
+
+
 def _close_jobs_without_open_items(job_ids, now):
     for job_id in job_ids:
         still_open = WordSaladRecheckItem.objects.filter(

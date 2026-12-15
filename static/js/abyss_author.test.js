@@ -65,6 +65,51 @@ var published = inAbyss('published', 'В Бездне');
 assert.ok(on.actionsHtml(published).indexOf('Убрать из Бездны') !== -1);
 assert.ok(on.hintHtml(published).indexOf('href="/abyss/"') !== -1);
 
+// Задание в Бездне с editable правится без автосохранения; без editable — нет.
+var editableLive = inAbyss('published', 'В Бездне');
+editableLive.abyss.editable = true;
+assert.strictEqual(on.liveEdit(editableLive), true);
+assert.strictEqual(on.editable(editableLive), true);
+assert.deepStrictEqual(on.editorMode(editableLive), { canEdit: true, live: true, autosave: false, published: false });
+editableLive.abyss.was_published = true;
+assert.strictEqual(on.editorMode(editableLive).published, true);
+assert.strictEqual(on.liveEdit(published), false);
+assert.strictEqual(on.editable(published), false);
+assert.deepStrictEqual(on.editorMode(draft), { canEdit: true, live: false, autosave: true, published: false });
+// Снятое из Бездны — уже черновик: правится как черновик, а не «вживую».
+assert.strictEqual(on.liveEdit({ id: 9, status: 'draft', can_edit: true, abyss: { status: 'withdrawn', editable: false } }), false);
+// До запуска Бездны (не staff) — как раньше.
+assert.strictEqual(off.editable(editableLive), false);
+
+// Форма задания в Бездне: без правок не отправляется, закрыть с правками — переспросив.
+assert.strictEqual(on.liveGuard(draft, function () { return {}; }), null);
+var form = { theme: 'Буквы' };
+var guardCalls = [];
+var guarded = global.window.InterovesAbyssAuthor({
+  enabled: true, urlTpl: '/abyss/my/salad/0/publish/',
+  postJson: function (url, body) {
+    guardCalls.push([url, body]);
+    return Promise.resolve({ ok: true, offer: { id: 9, status: 'abyss' } });
+  },
+  onOffer: function (offer) { guardCalls.push(offer); }
+}).liveGuard(editableLive, function () { return { theme: form.theme }; });
+var guardChecks = guarded.save('/create_salad/9/').then(function (offer) {
+  assert.strictEqual(offer, null);
+  assert.strictEqual(guardCalls.length, 0);
+  assert.strictEqual(guarded.mayClose(), true);
+  form.theme = 'Новые буквы';
+  assert.strictEqual(guarded.dirty(), true);
+  global.window.confirm = function () { return false; };
+  assert.strictEqual(guarded.mayClose(), false);
+  return guarded.save('/create_salad/9/');
+}).then(function (offer) {
+  assert.strictEqual(offer.id, 9);
+  assert.deepStrictEqual(guardCalls[0], ['/create_salad/9/', { theme: 'Новые буквы' }]);
+  // Сохранённое — уже не правка.
+  assert.strictEqual(guarded.dirty(), false);
+  assert.strictEqual(guarded.mayClose(), true);
+});
+
 // Согласие показываем, только пока задание ждёт решения по ежедневным.
 var fallback = { id: 10, status: 'sent', status_label: 'Отправлена', abyss: { status: 'fallback', label: '', hint: 'Если не возьмут' } };
 assert.strictEqual(on.flag(fallback), 'Отправлена');
@@ -77,8 +122,10 @@ var nasty = inAbyss('invited', 'x', '<b>');
 assert.ok(on.hintHtml(nasty).indexOf('&lt;b&gt;') !== -1);
 
 // Без Бездны отправка — обычный confirm, тело пустое.
-global.window.confirm = function () { return true; };
-off.confirmSend('?').then(function (body) {
+guardChecks.then(function () {
+  global.window.confirm = function () { return true; };
+  return off.confirmSend('?');
+}).then(function (body) {
   assert.deepStrictEqual(body, {});
   global.window.confirm = function () { return false; };
   return off.confirmSend('?');

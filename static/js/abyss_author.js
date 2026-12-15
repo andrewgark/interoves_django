@@ -8,8 +8,13 @@
  *   opts.postJson — (url, body) → Promise с ответом { ok, offer };
  *   opts.onOffer  — (offer) → обновить строку списка.
  *
- * Строке предложения сервер добавляет offer.abyss = { status, label, hint }
+ * Строке предложения сервер добавляет offer.abyss = { status, label, hint, editable }
  * (games.abyss.service.attach_states) или null.
+ *
+ * Задание в Бездне с editable автор правит, как админ: без автосохранения,
+ * кнопкой «Сохранить», и сервер принимает только готовое задание
+ * (games.abyss.editing). Редактор спрашивает режим у editorMode(o), а
+ * сохраняет и закрывается через liveGuard(o, readPayload).
  */
 (function () {
   'use strict';
@@ -20,10 +25,37 @@
   }
 
   var CONFIRM = {
-    publish: 'Выложить задание в Бездну? Его увидят все, а править его можно будет, только сняв из Бездны.',
+    publish: 'Выложить задание в Бездну? Его увидят все.',
     accept: 'Выложить задание в Бездну? Его увидят все.',
     withdraw: 'Убрать задание из Бездны? Оно вернётся в черновики.'
   };
+
+  var LIVE_NOTE = 'Задание уже в Бездне: правки сразу увидят игроки. ' +
+    'Если поменяются ответы, посылки всех игроков перепроверятся.';
+
+  var LIVE_DISCARD = 'Закрыть без сохранения? Правки задания в Бездне пропадут.';
+
+  // Подсказка над ошибкой редактора: одна на страницу, создаётся по первому требованию.
+  function liveNoteElement() {
+    if (typeof document === 'undefined') return null;
+    var el = document.getElementById('offer-edit-live');
+    if (el) return el;
+    var anchor = document.getElementById('offer-edit-error');
+    if (!anchor) return null;
+    el = document.createElement('p');
+    el.id = 'offer-edit-live';
+    el.className = 'support-hint abyss-live-note';
+    el.innerHTML = '<i class="ph ph-spiral" aria-hidden="true"></i> <span></span>';
+    el.querySelector('span').textContent = LIVE_NOTE;
+    anchor.parentNode.insertBefore(el, anchor);
+    return el;
+  }
+
+  function setHidden(id, hidden) {
+    if (typeof document === 'undefined') return;
+    var el = document.getElementById(id);
+    if (el) el.hidden = hidden;
+  }
 
   var sendModal = null;
 
@@ -102,6 +134,11 @@
     function state(o) {
       return enabled && o && o.abyss ? o.abyss : null;
     }
+    // Задание в Бездне, которое автор может править.
+    function liveEdit(o) {
+      var a = state(o);
+      return !!(a && a.editable && o.status === 'abyss');
+    }
     function canPublishDraft(o) {
       if (typeof opts.canPublish === 'function') {
         return enabled && !!o && typeof o.id === 'number' && !!opts.canPublish(o);
@@ -171,6 +208,54 @@
         return '';
       },
       canPublishDraft: canPublishDraft,
+      liveEdit: liveEdit,
+      // Показывать ли «Править»: черновик или задание в Бездне.
+      editable: function (o) {
+        return !!(o && o.can_edit) || liveEdit(o);
+      },
+      // Режим редактора для o. У задания в Бездне нет автосохранения и отправки
+      // в ежедневные, зато есть подсказка, что правки увидят игроки. Кнопки
+      // и статус автосохранения — общие id редакторов «Мои …».
+      editorMode: function (o) {
+        var live = liveEdit(o);
+        var draft = !!(o && o.can_edit);
+        setHidden('offer-edit-send', live);
+        setHidden('offer-autosave-status', !draft);
+        var note = live ? liveNoteElement() : (typeof document === 'undefined' ? null : document.getElementById('offer-edit-live'));
+        if (note) note.hidden = !live;
+        // published: задание уже выходило и его решали (у Салатика тогда не меняется сетка).
+        return {
+          canEdit: draft || live, live: live, autosave: draft,
+          published: live && !!state(o).was_published
+        };
+      },
+      // Правки задания в Бездне живут только в форме, без автосохранения.
+      // liveGuard(o, readPayload) запоминает форму при открытии (null — не Бездна):
+      //   dirty() — форма изменилась;
+      //   save(url) — сохранить; без изменений ничего не отправляет, → Promise;
+      //   mayClose() — можно закрыть, при несохранённых правках переспрашивает.
+      liveGuard: function (o, readPayload) {
+        if (!liveEdit(o)) return null;
+        var snapshot = JSON.stringify(readPayload());
+        function dirty() {
+          return JSON.stringify(readPayload()) !== snapshot;
+        }
+        return {
+          dirty: dirty,
+          save: function (url) {
+            if (!dirty()) return Promise.resolve(null);
+            var payload = readPayload();
+            return opts.postJson(url, payload).then(function (data) {
+              snapshot = JSON.stringify(payload);
+              opts.onOffer(data.offer);
+              return data.offer;
+            });
+          },
+          mayClose: function () {
+            return !dirty() || window.confirm(LIVE_DISCARD);
+          }
+        };
+      },
       handleClick: function (e) {
         var btn = e.target.closest('[data-abyss-action]');
         if (!btn) return false;

@@ -8,8 +8,9 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
+from games.abyss.editing import live_edit_allowed
 from games.abyss.service import abyss_visible_to, attach_states
-from games.abyss.views import apply_send_choice, offer_row
+from games.abyss.views import apply_send_choice, edited_offer_row, offer_row
 from games.club.link import offer_profile_error
 from games.club.offers.ladder import (
     LadderOfferError,
@@ -122,6 +123,7 @@ def offer_ladder_detail(request, offer_id):
         mixed_script = json_boolean_field(body, 'mixed_script')
     except ValueError as exc:
         return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
+    live = live_edit_allowed('ladder', offer)
     try:
         offer = update_offer_content(
             offer,
@@ -133,11 +135,12 @@ def offer_ladder_detail(request, offer_id):
             author=str(body.get('author') or profile_display_name(request.user.profile)),
             comment=str(body.get('comment') or ''),
             mixed_script=mixed_script,
+            allow_non_draft=live,
             reset_actor_user=request.user,
         )
     except LadderOfferError as exc:
         return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
-    return JsonResponse({'ok': True, 'offer': serialize_offer(offer).to_dict()})
+    return JsonResponse({'ok': True, 'offer': edited_offer_row('ladder', offer, live=live)})
 
 
 @login_required

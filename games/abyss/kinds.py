@@ -17,6 +17,11 @@
 
 У черновика Криптика нет задания: его собирает ``build_abyss_task`` модуля
 предложений при каждой публикации (``builds_task``).
+
+Задание, которое уже в Бездне, автор правит сам, как админ в консоли
+(``live_edit``, см. ``games.abyss.editing``). Алфавитку так не поправить: её
+слово и есть задание, другое слово — другое задание. Цензурку тоже нет: её
+задание — партия по статье, общая для всех, кто эту статью предложил.
 """
 
 from __future__ import annotations
@@ -57,6 +62,8 @@ class AbyssKind:
     prefetch: tuple[str, ...] = ()
     # Задание создаётся при публикации (build_abyss_task модуля предложений).
     builds_task: bool = False
+    # Автор правит задание и в Бездне (update_offer_content с allow_non_draft).
+    live_edit: bool = False
 
     @property
     def model(self):
@@ -108,6 +115,7 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             task_type='raddle',
             author_page='ui_create_ladder',
             prefetch=('task_group__tasks',),
+            live_edit=True,
         ),
         AbyssKind(
             key='salad',
@@ -122,6 +130,7 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             error_name='WordSaladOfferError',
             task_type='word_salad',
             author_page='ui_create_salad',
+            live_edit=True,
         ),
         AbyssKind(
             key='alphabetty',
@@ -157,6 +166,8 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             publishable_statuses=('sent', 'rejected'),
             return_status='rejected',
             related=('party',),
+            # Статья — общая партия, её могут предложить и другие: автор её не правит.
+            live_edit=False,
         ),
         AbyssKind(
             key='cryptic',
@@ -172,6 +183,7 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             task_type='cryptic',
             author_page='ui_create_cryptic',
             builds_task=True,
+            live_edit=True,
         ),
     )
 }

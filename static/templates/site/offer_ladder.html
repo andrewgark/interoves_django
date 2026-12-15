@@ -101,6 +101,8 @@
   var listEl = document.getElementById('offer-list');
   var modal = document.getElementById('offer-edit-modal');
   var editId = null;
+  // Правится лесенка в Бездне: форма помнит себя при открытии (abyss.liveGuard), иначе null.
+  var liveGuard = null;
   var busy = false;
   var autosave = null;
   var endpoints = {
@@ -176,7 +178,7 @@
           '<div class="support-ladder-item__preview">' + escapeHtml(o.words_preview || '') + '</div>' +
         '</div>' +
         '<div class="support-ladder-item__actions">' +
-          (o.can_edit ? '<button type="button" class="new-btn new-btn--mini" data-edit="' + o.id + '">Править</button>' : '') +
+          (abyss.editable(o) ? '<button type="button" class="new-btn new-btn--mini" data-edit="' + o.id + '">Править</button>' : '') +
           (o.can_edit ? '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-send="' + o.id + '">Предложить опубликовать</button>' : '') +
           abyss.actionsHtml(o) +
           '<a class="new-btn new-btn--mini new-btn--ghost" href="' + escapeHtml(o.play_url) + '" target="_blank" rel="noopener">Решать Лесенку</a>' +
@@ -192,16 +194,22 @@
   }
   function closeModal() {
     if (autosave) autosave.close();
+    liveGuard = null;
     modal.classList.remove('is-open');
     modal.hidden = true;
     document.body.style.overflow = '';
     editId = null;
   }
+  // Крестик, «Закрыть», фон и Escape: правки задания в Бездне не теряются молча.
+  function requestClose() {
+    if (liveGuard && !liveGuard.mayClose()) return;
+    closeModal();
+  }
   modal.querySelectorAll('[data-offer-close]').forEach(function (el) {
-    el.addEventListener('click', closeModal);
+    el.addEventListener('click', requestClose);
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+    if (e.key === 'Escape' && modal.classList.contains('is-open')) requestClose();
   });
 
   function normalizeWordState(words, hints, emojis) {
@@ -475,18 +483,22 @@
     document.getElementById('offer-edit-mixed-script').checked = !!offer.mixed_script;
     renderWordRows(offer.words || [], offer.hints || [], offer.emojis || []);
     document.getElementById('offer-edit-preview').href = offer.play_url || '#';
-    var canEdit = !!offer.can_edit;
+    var mode = abyss.editorMode(offer);
+    var canEdit = mode.canEdit;
     ['offer-edit-title', 'offer-edit-intro', 'offer-edit-author', 'offer-edit-comment', 'offer-edit-mixed-script', 'offer-add-word', 'offer-edit-save', 'offer-edit-send', 'offer-edit-abyss']
       .forEach(function (id) {
         var el = document.getElementById(id);
-        if (!el) return;
-        if (el.tagName === 'BUTTON') el.disabled = !canEdit;
-        else el.disabled = !canEdit;
+        if (el) el.disabled = !canEdit;
       });
+    // Строки слов только что отрисованы: без права правки они тоже только для чтения.
+    if (!canEdit) {
+      document.querySelectorAll('#offer-edit-words input, #offer-edit-words textarea, #offer-edit-words button')
+        .forEach(function (el) { el.disabled = true; });
+    }
     var abyssEditBtn = document.getElementById('offer-edit-abyss');
     if (abyssEditBtn) abyssEditBtn.hidden = !abyss.canPublishDraft(offer);
-    document.getElementById('offer-autosave-status').hidden = !canEdit;
-    if (canEdit) autosave.open(offer.id, readEditorPayload());
+    if (mode.autosave) autosave.open(offer.id, readEditorPayload());
+    liveGuard = abyss.liveGuard(offer, readEditorPayload);
     openModal();
   }
 
@@ -539,7 +551,10 @@
     if (!editId || busy) return;
     var err = document.getElementById('offer-edit-error');
     busy = true;
-    autosave.flush().then(function () {
+    var saving = liveGuard
+      ? liveGuard.save(endpoints.detailTpl.replace('{id}', String(editId)))
+      : autosave.flush();
+    saving.then(function () {
       err.hidden = true;
       closeModal();
     }).catch(function (e) {

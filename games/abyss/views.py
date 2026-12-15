@@ -121,6 +121,20 @@ def offer_row(kind_key: str, offer) -> dict:
     return attach_states(kind_key, [row])[0]
 
 
+def edited_offer_row(kind_key: str, offer, *, live: bool) -> dict:
+    """Ответ на сохранение со страницы автора; ``live`` — правили задание в Бездне.
+
+    Тогда строка идёт с состоянием в Бездне, а каталог и модератор узнают о правке (live_edited).
+    """
+    from games.abyss.editing import live_edited
+    from games.abyss.kinds import get_kind
+
+    if not live:
+        return get_kind(kind_key).serialize(offer)
+    live_edited(kind_key, offer)
+    return offer_row(kind_key, offer)
+
+
 def send_choice(request):
     """Галочка «если не возьмут — в Бездну» из тела запроса отправки; None — её не было."""
     from games.site.http.request_util import parse_json_object_body

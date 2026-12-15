@@ -8,8 +8,9 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
+from games.abyss.editing import live_edit_allowed
 from games.abyss.service import abyss_visible_to, attach_states
-from games.abyss.views import apply_send_choice, offer_row
+from games.abyss.views import apply_send_choice, edited_offer_row, offer_row
 from games.club.link import offer_profile_error
 from games.club.offers.cryptic import (
     CrypticOfferError,
@@ -108,11 +109,14 @@ def offer_cryptic_detail(request, offer_id):
     body = parse_json_object_body(request)
     if body is None:
         return _error('Некорректный JSON')
+    live = live_edit_allowed('cryptic', offer)
     try:
-        offer = update_offer_content(offer, **{key: str(body.get(key) or '') for key in _FIELDS})
+        offer = update_offer_content(
+            offer, **{key: str(body.get(key) or '') for key in _FIELDS}, allow_non_draft=live,
+        )
     except CrypticOfferError as exc:
         return _error(exc)
-    return JsonResponse({'ok': True, 'offer': serialize_offer(offer).to_dict()})
+    return JsonResponse({'ok': True, 'offer': edited_offer_row('cryptic', offer, live=live)})
 
 
 @login_required

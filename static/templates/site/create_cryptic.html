@@ -118,6 +118,8 @@
   var modal = document.getElementById('offer-edit-modal');
   var helpModal = document.getElementById('offer-help-modal');
   var editId = null;
+  // Правится криптик в Бездне: форма помнит себя при открытии (abyss.liveGuard), иначе null.
+  var liveGuard = null;
   var busy = false;
   var autosave = null;
   var FIELDS = ['clue', 'answer', 'enumeration', 'markup', 'formula', 'comment'];
@@ -189,7 +191,7 @@
           '<div class="support-ladder-item__preview">' + escapeHtml(clue) + '</div>' +
         '</div>' +
         '<div class="support-ladder-item__actions">' +
-          (o.can_edit ? '<button type="button" class="new-btn new-btn--mini" data-edit="' + o.id + '">править</button>' : '') +
+          (abyss.editable(o) ? '<button type="button" class="new-btn new-btn--mini" data-edit="' + o.id + '">править</button>' : '') +
           (o.can_edit ? '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-send="' + o.id + '">Предложить опубликовать</button>' : '') +
           abyss.actionsHtml(o) +
           '<a class="new-btn new-btn--mini new-btn--ghost" href="' + escapeHtml(o.play_url) + '" target="_blank" rel="noopener">Решать Криптик</a>' +
@@ -211,10 +213,16 @@
   }
   function closeModal() {
     if (autosave) autosave.close();
+    liveGuard = null;
     closeLayer(modal);
     editId = null;
   }
-  modal.querySelectorAll('[data-offer-close]').forEach(function (b) { b.addEventListener('click', closeModal); });
+  // Крестик, «Закрыть», фон и Escape: правки задания в Бездне не теряются молча.
+  function requestClose() {
+    if (liveGuard && !liveGuard.mayClose()) return;
+    closeModal();
+  }
+  modal.querySelectorAll('[data-offer-close]').forEach(function (b) { b.addEventListener('click', requestClose); });
   helpModal.querySelectorAll('[data-help-close]').forEach(function (b) {
     b.addEventListener('click', function () { closeLayer(helpModal); });
   });
@@ -224,7 +232,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (helpModal.classList.contains('is-open')) closeLayer(helpModal);
-    else if (modal.classList.contains('is-open')) closeModal();
+    else if (modal.classList.contains('is-open')) requestClose();
   });
 
   function readEditorPayload() {
@@ -306,7 +314,8 @@
     el('offer-edit-sub').hidden = !sub.length;
     FIELDS.forEach(function (key) { fieldEl(key).value = offer[key] || ''; });
     el('offer-edit-preview').href = offer.play_url || '#';
-    var canEdit = !!offer.can_edit;
+    var mode = abyss.editorMode(offer);
+    var canEdit = mode.canEdit;
     FIELDS.forEach(function (key) { fieldEl(key).disabled = !canEdit; });
     el('offer-edit-save').disabled = !canEdit;
     el('offer-edit-send').disabled = !canEdit;
@@ -315,8 +324,8 @@
       abyssEditBtn.disabled = !canEdit;
       abyssEditBtn.hidden = !abyss.canPublishDraft(offer);
     }
-    el('offer-autosave-status').hidden = !canEdit;
-    if (canEdit) autosave.open(offer.id, readEditorPayload());
+    if (mode.autosave) autosave.open(offer.id, readEditorPayload());
+    liveGuard = abyss.liveGuard(offer, readEditorPayload);
     openLayer(modal);
     refreshPreview(true);
   }
@@ -385,7 +394,10 @@
   el('offer-edit-save').addEventListener('click', function () {
     if (!editId || busy) return;
     busy = true;
-    autosave.flush().then(function () { closeModal(); })
+    var saving = liveGuard
+      ? liveGuard.save(endpoints.detailTpl.replace('{id}', String(editId)))
+      : autosave.flush();
+    saving.then(function () { closeModal(); })
       .catch(showError)
       .finally(function () { busy = false; });
   });

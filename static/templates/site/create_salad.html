@@ -77,6 +77,7 @@
       <div class="support-ladders-field support-ladders-field--spaced">
         <span>Сетка 4×4</span>
         <div id="offer-edit-grid"></div>
+        <p class="support-hint" id="offer-edit-grid-locked" hidden>Салатик уже выходил, и в его сетке ищут слова: её не поменять. Тему и списки слов править можно.</p>
       </div>
       <label class="support-ladders-field support-ladders-field--spaced">
         <span>Слова — по одному на строку</span>
@@ -129,6 +130,8 @@
   var gridApi = null;
   var gridEditable = false;
   var editId = null;
+  // Правится задание в Бездне: форма помнит себя при открытии (abyss.liveGuard), иначе null.
+  var liveGuard = null;
   var editKind = 'full';
   var busy = false;
   var activeTab = 'all';
@@ -218,7 +221,7 @@
           '<div class="support-ladder-item__preview">' + escapeHtml(o.comment || o.idea_text || '') + '</div>' +
         '</div>' +
         '<div class="support-ladder-item__actions">' +
-          (o.can_edit ? '<button type="button" class="new-btn new-btn--mini" data-edit="' + o.id + '">править</button>' : '') +
+          (abyss.editable(o) ? '<button type="button" class="new-btn new-btn--mini" data-edit="' + o.id + '">править</button>' : '') +
           (o.can_edit ? '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-send="' + o.id + '">Предложить опубликовать</button>' : '') +
           abyss.actionsHtml(o) +
           convert +
@@ -234,6 +237,7 @@
   }
   function closeModal() {
     if (autosave) autosave.close();
+    liveGuard = null;
     if (gridApi) {
       gridApi.destroy();
       gridApi = null;
@@ -244,11 +248,16 @@
     document.body.style.overflow = '';
     editId = null;
   }
+  // Крестик, «Закрыть», фон и Escape: правки задания в Бездне не теряются молча.
+  function requestClose() {
+    if (liveGuard && !liveGuard.mayClose()) return;
+    closeModal();
+  }
   modal.querySelectorAll('[data-offer-close]').forEach(function (el) {
-    el.addEventListener('click', closeModal);
+    el.addEventListener('click', requestClose);
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+    if (e.key === 'Escape' && modal.classList.contains('is-open')) requestClose();
   });
 
   // «Почти ответ» candidates: forms of the answers that the grid lets a player trace.
@@ -472,18 +481,20 @@
       });
       updateValidation();
     }
-    var canEdit = !!offer.can_edit;
-    gridEditable = canEdit;
+    var mode = abyss.editorMode(offer);
+    var canEdit = mode.canEdit;
+    gridEditable = canEdit && !mode.published;
+    document.getElementById('offer-edit-grid-locked').hidden = !(canEdit && mode.published);
     ['offer-edit-theme', 'offer-edit-idea', 'offer-edit-suggested', 'offer-edit-words', 'offer-edit-rare-words', 'offer-edit-near-words', 'offer-edit-comment', 'offer-edit-save', 'offer-edit-send']
       .forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.disabled = !canEdit;
       });
-    if (gridApi) gridApi.setDisabled(!canEdit || busy);
+    if (gridApi) gridApi.setDisabled(!gridEditable || busy);
     var abyssEditBtn = document.getElementById('offer-edit-abyss');
     if (abyssEditBtn) abyssEditBtn.hidden = !abyss.canPublishDraft(offer);
-    document.getElementById('offer-autosave-status').hidden = !canEdit;
-    if (canEdit) autosave.open(offer.id, readEditorPayload());
+    if (mode.autosave) autosave.open(offer.id, readEditorPayload());
+    liveGuard = abyss.liveGuard(offer, readEditorPayload);
     openModal();
   }
 
@@ -583,7 +594,10 @@
     if (!editId || busy) return;
     var err = document.getElementById('offer-edit-error');
     setBusy(true);
-    autosave.flush().then(function () {
+    var saving = liveGuard
+      ? liveGuard.save(endpoints.detailTpl.replace('{id}', String(editId)))
+      : autosave.flush();
+    saving.then(function () {
       err.hidden = true;
       closeModal();
     }).catch(function (e) {

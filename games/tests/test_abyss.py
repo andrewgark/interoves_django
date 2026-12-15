@@ -1591,3 +1591,310 @@ class CatalogPageTests(AbyssTestBase):
         self.assertNotIn('Столицы наоборот', salads)
         self.assertIn('Таких заданий в Бездне пока нет. <a class="new-link-dotted" href="/create_salad/">Придумать Салатик</a>', salads)
         self.assertIn('Столицы наоборот', self._page('?kind=ladder'))
+
+
+@override_settings(ABYSS_PUBLIC=True)
+class LiveEditTests(AbyssTestBase):
+    """Автор правит задание, которое уже в Бездне, как админ в консоли."""
+
+    def setUp(self):
+        self.client.force_login(self.author)
+
+    def _post(self, url, body):
+        return self.client.post(url, data=json.dumps(body), content_type='application/json')
+
+    def _ladder_body(self, **overrides):
+        body = {
+            'words': ['КОТ', 'РОТ', 'РОД'], 'hints': ['подсказка', 'подсказка'],
+            'intro': 'Описание перед лесенкой', 'title': 'Столицы наоборот',
+            'author': 'Анна Автор', 'comment': '', 'mixed_script': False,
+        }
+        return {**body, **overrides}
+
+    def _jobs(self, task):
+        from games.models import WordSaladRecheckJob
+
+        return WordSaladRecheckJob.objects.filter(task=task)
+
+    def test_ladder_in_the_abyss_is_edited_and_players_are_rechecked(self):
+        offer = self._published()
+        task = Task.objects.get(task_group=offer.task_group, number='1')
+        page = self.client.get('/create_ladder/')
+        row = {r['id']: r for r in page.context['offers_json']}[offer.pk]
+        self.assertFalse(row['can_edit'])
+        self.assertTrue(row['abyss']['editable'])
+
+        with patch('games.club.offers.ladder.reset_all_raddle_progress') as reset_all:
+            hints_only = self._post(
+                '/create_ladder/{}/'.format(offer.pk),
+                self._ladder_body(hints=['новая подсказка', 'подсказка'], title='Новое название'),
+            )
+            self.assertEqual(hints_only.status_code, 200, hints_only.content)
+            # Подсказки ответов не меняют: перепроверять нечего, прогресс не стирается.
+            self.assertFalse(self._jobs(task).exists())
+            response = self._post(
+                '/create_ladder/{}/'.format(offer.pk), self._ladder_body(words=['КОТ', 'РОТ', 'РОГ']),
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        reset_all.assert_not_called()
+        self.assertEqual(response.json()['offer']['abyss']['status'], 'published')
+        task.refresh_from_db()
+        self.assertEqual(task.answer, 'КОТ\nРОТ\nРОГ')
+        job = self._jobs(task).get(status='pending')
+        self.assertEqual((job.game_id, job.task_revision), ('ladder', task.attempt_revision))
+        self.assertEqual(LadderOffer.objects.get(pk=offer.pk).status, 'abyss')
+
+    def test_title_edit_reaches_the_catalog(self):
+        offer = self._published()
+        self.assertEqual(catalog()['rows'][0].title, 'Столицы наоборот')
+        self._post('/create_ladder/{}/'.format(offer.pk), self._ladder_body(title='Новое название'))
+        self.assertEqual(catalog()['rows'][0].title, 'Новое название')
+
+    def test_an_invalid_ladder_is_refused_and_the_old_one_stays(self):
+        offer = self._published()
+        response = self._post('/create_ladder/{}/'.format(offer.pk), self._ladder_body(words=['КОТ']))
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Task.objects.get(task_group=offer.task_group, number='1').answer, 'КОТ\nРОТ\nРОД')
+
+    def test_sent_and_hidden_offers_are_not_live(self):
+        sent = self._sent(title='Отправлена')
+        response = self._post('/create_ladder/{}/'.format(sent.pk), self._ladder_body())
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('нельзя', response.json()['error'])
+        # Чужое задание в Бездне не правится.
+        offer = self._published()
+        other = Client()
+        other.force_login(self.player)
+        self.assertEqual(other.post(
+            '/create_ladder/{}/'.format(offer.pk), data=json.dumps(self._ladder_body()),
+            content_type='application/json',
+        ).status_code, 404)
+
+    def _published_salad(self):
+        from games.club.offers.salad import create_offer as create_salad, update_offer_content as update_salad
+        from games.console.games.salad import ensure_word_salad_game
+        from games.models import WordSaladOffer
+        from games.tests.test_offer_salad import VALID_GRID
+
+        ensure_word_salad_game()
+        salad = create_salad(self.author, kind=WordSaladOffer.KIND_FULL)
+        update_salad(salad, theme='Буквы', grid_text=VALID_GRID, words_text='BCDE\nFGHI\nJKLM\nNOPQ')
+        salad = WordSaladOffer.objects.get(pk=salad.pk)
+        request_publication('salad', salad, self.author)
+        entry = AbyssEntry.objects.get(kind='salad', offer_id=salad.pk)
+        moderate(entry.pk, approve=True)
+        return WordSaladOffer.objects.get(pk=salad.pk)
+
+    def _salad_body(self, **overrides):
+        from games.tests.test_offer_salad import VALID_GRID
+
+        body = {
+            'theme': 'Буквы', 'grid_text': VALID_GRID, 'words_text': 'BCDE\nFGHI\nJKLM\nNOPQ',
+            'rare_words_text': '', 'near_words_text': '', 'comment': '',
+        }
+        return {**body, **overrides}
+
+    def test_salad_answers_and_rare_finds_recheck_everyone(self):
+        from games.models import WordSaladRecheckItem
+
+        salad = self._published_salad()
+        task = Task.objects.get(task_group=salad.task_group, number='1')
+        url = '/create_salad/{}/'.format(salad.pk)
+
+        theme_only = self._post(url, self._salad_body(theme='Новые буквы'))
+        self.assertEqual(theme_only.status_code, 200, theme_only.content)
+        self.assertFalse(self._jobs(task).exists())
+        task.refresh_from_db()
+        self.assertEqual(task.theme, 'Новые буквы')
+
+        response = self._post(url, self._salad_body(theme='Новые буквы', rare_words_text='CDE'))
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(response.json()['offer']['abyss']['editable'])
+        task.refresh_from_db()
+        job = self._jobs(task).get(status='pending')
+        self.assertEqual((job.game_id, job.task_revision), ('salad', task.attempt_revision))
+        # Словарь находок тоже обновится.
+        self.assertTrue(WordSaladRecheckItem.objects.filter(job=job, actor_key='__dictionary_scan__').exists())
+
+    def test_an_unfinished_salad_does_not_replace_the_live_one(self):
+        salad = self._published_salad()
+        task = Task.objects.get(task_group=salad.task_group, number='1')
+        before = task.checker_data
+        response = self._post('/create_salad/{}/'.format(salad.pk), self._salad_body(grid_text='A B'))
+        self.assertEqual(response.status_code, 400)
+        task.refresh_from_db()
+        self.assertEqual(task.checker_data, before)
+        response = self._post('/create_salad/{}/'.format(salad.pk), self._salad_body(theme=''))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('тему', response.json()['error'])
+
+    def test_the_grid_of_a_salad_that_came_out_stays(self):
+        salad = self._published_salad()
+        task = Task.objects.get(task_group=salad.task_group, number='1')
+        before = task.checker_data
+        page = self.client.get('/create_salad/')
+        self.assertTrue({r['id']: r for r in page.context['offers_json']}[salad.pk]['abyss']['was_published'])
+        response = self._post('/create_salad/{}/'.format(salad.pk), self._salad_body(
+            grid_text='A C D E\nI H G F\nJ K L M\nQ P O N', words_text='ACDE\nFGHI\nJKLM\nNOPQ',
+        ))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('её не поменять', response.json()['error'])
+        task.refresh_from_db()
+        self.assertEqual(task.checker_data, before)
+        # Списки слов при той же сетке править можно.
+        self.assertEqual(self._post(
+            '/create_salad/{}/'.format(salad.pk), self._salad_body(rare_words_text='CDE'),
+        ).status_code, 200)
+
+    def test_the_grid_can_change_while_the_salad_waits_for_review(self):
+        from games.club.offers.salad import create_offer as create_salad, update_offer_content as update_salad
+        from games.console.games.salad import ensure_word_salad_game
+        from games.models import WordSaladOffer
+        from games.tests.test_offer_salad import VALID_GRID
+
+        ensure_word_salad_game()
+        salad = create_salad(self.author, kind=WordSaladOffer.KIND_FULL)
+        update_salad(salad, theme='Буквы', grid_text=VALID_GRID, words_text='BCDE\nFGHI\nJKLM\nNOPQ')
+        request_publication('salad', WordSaladOffer.objects.get(pk=salad.pk), self.author)
+        self.assertEqual(AbyssEntry.objects.get(kind='salad', offer_id=salad.pk).status, AbyssEntry.STATUS_PENDING)
+        response = self._post('/create_salad/{}/'.format(salad.pk), self._salad_body(
+            grid_text='A C D E\nI H G F\nJ K L M\nQ P O N', words_text='ACDE\nFGHI\nJKLM\nNOPQ',
+        ))
+        self.assertEqual(response.status_code, 200, response.content)
+
+    def test_a_theme_edit_restarts_a_recheck_it_would_cut_short(self):
+        """Правка темы меняет attempt_revision: идущая перепроверка без этого бросилась бы."""
+        salad = self._published_salad()
+        task = Task.objects.get(task_group=salad.task_group, number='1')
+        url = '/create_salad/{}/'.format(salad.pk)
+        self._post(url, self._salad_body(rare_words_text='CDE'))
+        first = self._jobs(task).get()
+        self._post(url, self._salad_body(rare_words_text='CDE', theme='Другая'))
+        task.refresh_from_db()
+        first.refresh_from_db()
+        self.assertEqual(first.status, 'superseded')
+        self.assertEqual(self._jobs(task).get(status='pending').task_revision, task.attempt_revision)
+
+    def test_cryptic_in_the_abyss_is_edited_with_the_full_check(self):
+        from games.models import CrypticOffer
+        from games.sections.placement_share import allocate_share_hash
+        from games.tests.test_advent import _cryptic_game
+        from games.tests.test_cryptic_offers import FIELDS
+
+        _cryptic_game(start='2020-12-04T00:00:00+03:00')
+        values = {key: FIELDS[key] for key in ('clue', 'answer', 'enumeration', 'markup', 'formula')}
+        offer = CrypticOffer.objects.create(user=self.author, share_hash=allocate_share_hash(), **values)
+        moderate(request_publication('cryptic', offer, self.author).pk, approve=True)
+        url = '/create_cryptic/{}/'.format(offer.pk)
+
+        refused = self._post(url, {**values, 'markup': ''})
+        self.assertEqual(refused.status_code, 400)
+        self.assertIn('разбор', refused.json()['error'])
+        self.assertEqual(CrypticOffer.objects.get(pk=offer.pk).markup, FIELDS['markup'])
+
+        response = self._post(url, {**values, 'comment': 'поправила'})
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()['offer']['status'], 'abyss')
+        self.assertEqual(CrypticOffer.objects.get(pk=offer.pk).comment, 'поправила')
+
+    def test_alphabetty_in_the_abyss_is_not_edited(self):
+        from games.abyss.editing import live_edit_allowed
+        from games.club.offers.alphabetty import create_offer as create_ab, update_offer_content as update_ab
+        from games.models import AlphabettyOffer
+        from games.tests.test_alphabetty import _ensure_alphabetty_game
+
+        _ensure_alphabetty_game()
+        offer = create_ab(self.author)
+        update_ab(offer, word='БЛЯМБУРГЕТОНИК')
+        offer = AlphabettyOffer.objects.get(pk=offer.pk)
+        request_publication('alphabetty', offer, self.author)
+        offer.refresh_from_db()
+        self.assertFalse(live_edit_allowed('alphabetty', offer))
+        response = self._post('/create_alphabetty/{}/'.format(offer.pk), {'word': 'КОТОФЕЙ'})
+        self.assertEqual(response.status_code, 400)
+
+    @patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True)
+    def test_editing_a_puzzle_under_review_sends_the_moderator_a_fresh_card(self, send_admin):
+        offer = self._draft()
+        request_publication('ladder', offer, self.author)
+        self.assertEqual(self._entry(offer).status, AbyssEntry.STATUS_PENDING)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self._post(
+                '/create_ladder/{}/'.format(offer.pk), self._ladder_body(words=['КОТ', 'РОТ', 'РОГ']),
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        text = send_admin.call_args.args[0]
+        self.assertIn('Автор поправил', text)
+        self.assertIn('РОГ', text)
+        # Одобренное автор тоже не меняет незаметно: в чат уходит, каким оно стало.
+        send_admin.reset_mock()
+        moderate(self._entry(offer).pk, approve=True)
+        with self.captureOnCommitCallbacks(execute=True):
+            self._post('/create_ladder/{}/'.format(offer.pk), self._ladder_body(words=['КОТ', 'РОТ', 'РОД']))
+        text = send_admin.call_args.args[0]
+        self.assertIn('Автор поправил: Лесенка №Б-1 в Бездне', text)
+        self.assertIn('РОД', text)
+        self.assertIn('hide', json.dumps(send_admin.call_args.kwargs['reply_markup']))
+
+    @patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True)
+    def test_editing_an_invitation_is_reported_without_buttons(self, send_admin):
+        offer = self._sent()
+        publish_offer('ladder', offer)
+        self.assertEqual(self._entry(offer).status, AbyssEntry.STATUS_INVITED)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self._post(
+                '/create_ladder/{}/'.format(offer.pk), self._ladder_body(words=['КОТ', 'РОТ', 'РОГ']),
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertIn('в приглашении в Бездну', send_admin.call_args.args[0])
+        # Приглашение решает автор: модератору тут скрывать нечего.
+        self.assertIsNone(send_admin.call_args.kwargs['reply_markup'])
+
+    def test_saving_without_changes_keeps_the_task_revision(self):
+        """Ревизия ключует офлайн-пакеты игроков и отсекает перепроверку: без правок её не трогаем."""
+        from games.models import CrypticOffer
+        from games.sections.placement_share import allocate_share_hash
+        from games.tests.test_advent import _cryptic_game
+        from games.tests.test_cryptic_offers import FIELDS
+
+        ladder = self._published()
+        ladder_task = Task.objects.get(task_group=ladder.task_group, number='1')
+        salad = self._published_salad()
+        salad_task = Task.objects.get(task_group=salad.task_group, number='1')
+        _cryptic_game(start='2020-12-04T00:00:00+03:00')
+        values = {key: FIELDS[key] for key in ('clue', 'answer', 'enumeration', 'markup', 'formula')}
+        # The page stores the answer in capitals, as players see it after solving.
+        values['answer'] = values['answer'].upper()
+        cryptic = CrypticOffer.objects.create(user=self.author, share_hash=allocate_share_hash(), **values)
+        # Две вышли: автор проверенный, криптик выходит сразу.
+        self.assertEqual(request_publication('cryptic', cryptic, self.author).status, AbyssEntry.STATUS_PUBLISHED)
+        cryptic_task = Task.objects.get(task_group=CrypticOffer.objects.get(pk=cryptic.pk).task_group_id)
+        revisions = [t.attempt_revision for t in (ladder_task, salad_task, cryptic_task)]
+
+        self.assertEqual(self._post('/create_ladder/{}/'.format(ladder.pk), self._ladder_body()).status_code, 200)
+        self.assertEqual(self._post(
+            '/create_salad/{}/'.format(salad.pk), {**self._salad_body(), 'words_unordered': False},
+        ).status_code, 200)
+        # Комментарий редакторам игрокам не виден: задание не пересобирается.
+        self.assertEqual(self._post(
+            '/create_cryptic/{}/'.format(cryptic.pk), {**values, 'comment': 'новый'},
+        ).status_code, 200)
+        for task, revision in zip((ladder_task, salad_task, cryptic_task), revisions):
+            task.refresh_from_db()
+            self.assertEqual(task.attempt_revision, revision, task.task_type)
+
+    def test_censorly_in_the_abyss_is_not_edited(self):
+        from games.abyss.editing import live_edit_allowed
+        from games.club.offers.censorly import create_offer as create_cz
+        from games.models import CensorlyOffer, RandomCensorlyGame
+        from games.tests.test_censorly import _make_puzzle_task
+
+        _game, _task, share_hash, _puzzle = _make_puzzle_task(title='Москва')
+        offer = create_cz(self.author, RandomCensorlyGame.objects.get(share_hash=share_hash))
+        moderate(request_publication('censorly', offer, self.author).pk, approve=True)
+        offer = CensorlyOffer.objects.get(pk=offer.pk)
+        self.assertEqual(offer.status, CensorlyOffer.STATUS_ABYSS)
+        self.assertFalse(live_edit_allowed('censorly', offer))
+        page = self.client.get('/create_censorly/')
+        row = {r['id']: r for r in page.context['offers_json']}[offer.pk]
+        self.assertFalse(row['abyss']['editable'])

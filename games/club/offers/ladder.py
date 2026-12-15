@@ -142,16 +142,24 @@ def _apply_content_to_task(
             tags[TITLE_TAG] = title.strip()
         else:
             tags.pop(TITLE_TAG, None)
-    task.task_type = 'raddle'
-    task.checker = checker
-    task.checker_data = json.dumps(payload, ensure_ascii=False)
-    task.answer = '\n'.join(payload['words'])
-    task.text = _normalize_intro(intro)
-    task.tags = tags
-    task.points = 1
-    task.max_attempts = None
-    task.is_removed = False
-    task.save()
+    fields = {
+        'task_type': 'raddle',
+        'checker_id': checker.pk,
+        'checker_data': json.dumps(payload, ensure_ascii=False),
+        'answer': '\n'.join(payload['words']),
+        'text': _normalize_intro(intro),
+        'tags': tags,
+        'points': 1,
+        'max_attempts': None,
+        'is_removed': False,
+    }
+    changed = [name for name, value in fields.items() if getattr(task, name) != value]
+    for name in changed:
+        setattr(task, name, fields[name])
+    # Every save rotates attempt_revision, which keys players' offline packs and
+    # fences a running recheck: «Сохранить» without changes must not touch the task.
+    if changed or task.pk is None:
+        task.save()
     ensure_raddle_assist_hints(task)
 
 
@@ -305,12 +313,21 @@ def update_offer_content(
     allow_non_draft: bool = False,
     reset_actor_user: Optional[User] = None,
 ) -> LadderOffer:
+    """``allow_non_draft`` — правка админом в консоли или автором в Бездне.
+
+    У задания, которое уже решают игроки (вышло в ежедневных или лежит в Бездне),
+    прогресс не стирается: если поменялись слова, посылки всех перепроверяются в
+    фоне. Остальным (черновик, превью у редакторов) любая правка сбрасывает
+    прогресс: он хранит номера разгаданных слов.
+    """
     if not allow_non_draft and not offer.can_author_edit():
         raise LadderOfferError('После отправки редактировать нельзя')
     task = _task_for_offer(offer)
     if task is None:
         raise LadderOfferError('Задание лесенки не найдено')
     old_checker_data = task.checker_data or ''
+    # What a player's word is checked against: the words and whether mixed scripts count.
+    old_check = (task.answer or '', bool(offer.mixed_script))
     _apply_content_to_task(
         task,
         words=words,
@@ -321,16 +338,24 @@ def update_offer_content(
         mixed_script=mixed_script,
         title=title,
     )
+    if offer.status != LadderOffer.STATUS_DRAFT:
+        # Unlike an autosaved draft, a puzzle players see must stay complete.
+        _check_ready(task)
     offer.intro = _normalize_intro(intro)
     offer.author = (author or '').strip()
     offer.comment = (comment or '').strip()
     offer.mixed_script = bool(mixed_script)
     offer.save(update_fields=['intro', 'author', 'comment', 'mixed_script', 'updated_at'])
     puzzle_changed = old_checker_data != (task.checker_data or '')
-    if (
-        puzzle_changed
-        and not offer_is_production_published(offer)
-    ):
+    if offer.status == LadderOffer.STATUS_ABYSS or offer_is_production_published(offer):
+        from games.ops.workers.jobs.salad import enqueue_recheck_after_edit
+
+        # Attempts store (word index, word): replaying them against the new words is exact.
+        enqueue_recheck_after_edit(
+            task=task, game=get_ladder_game(),
+            answers_changed=old_check != (task.answer or '', bool(offer.mixed_script)),
+        )
+    elif puzzle_changed:
         # Raddle progress stores solved word indices and UI drafts for the current
         # puzzle. Any content edit, including one with the same word count, makes
         # those values stale for every preview actor.
@@ -348,7 +373,11 @@ def prepare_for_publication(offer: LadderOffer) -> None:
     """Проверить черновик перед публикацией: в ежедневные или в Бездну."""
     if offer.status != LadderOffer.STATUS_DRAFT:
         raise LadderOfferError('Отправить можно только черновик')
-    task = _task_for_offer(offer)
+    _check_ready(_task_for_offer(offer))
+
+
+def _check_ready(task: Optional[Task]) -> None:
+    """Лесенка готова для игроков: не меньше двух настоящих слов, без ошибок."""
     payload = _parse_task_payload(task)
     if (payload.get('word_count') or 0) < 2:
         raise LadderOfferError('Добавьте слова лесенки')

@@ -843,11 +843,24 @@ def notify_new_word_salad_offer(offer_id: int) -> bool:
     return send_admin_message(format_word_salad_offer_message(offer), reply_markup=_offer_keyboard('salad', offer))
 
 
-def format_abyss_entry_message(entry, offer, kind) -> str:
-    """An author put a draft into the Abyss: to check (new author) or for the record."""
+def format_abyss_entry_message(entry, offer, kind, *, edited=False) -> str:
+    """An author put a draft into the Abyss: to check (new author) or for the record.
+
+    ``edited`` — the author changed the puzzle in the Abyss: the card shows it
+    as it is now. While it waits for a decision the earlier card is out of date.
+    """
     from games.abyss.models import AbyssEntry
 
-    if entry.status == AbyssEntry.STATUS_PENDING:
+    waiting = entry.status in (AbyssEntry.STATUS_PENDING, AbyssEntry.STATUS_HELD)
+    if edited and waiting:
+        title = '🕳 <b>Автор поправил: {} ждёт решения</b>. Карточка выше устарела, вот новая'.format(kind.label)
+    elif edited and entry.status == AbyssEntry.STATUS_INVITED:
+        title = '✏️ <b>Автор поправил: {} в приглашении в Бездну</b>'.format(kind.label)
+    elif edited:
+        from games.abyss.public import title as public_title
+
+        title = '✏️ <b>Автор поправил: {} в Бездне</b>'.format(public_title(entry))
+    elif entry.status == AbyssEntry.STATUS_PENDING:
         title = '🕳 <b>{} в Бездну на проверку</b>'.format(kind.label)
     elif entry.status == AbyssEntry.STATUS_HELD:
         from games.abyss.service import complaint_reporters
@@ -867,7 +880,7 @@ def format_abyss_entry_message(entry, offer, kind) -> str:
     )
 
 
-def notify_abyss_entry(entry_id: int) -> bool:
+def notify_abyss_entry(entry_id: int, *, edited: bool = False) -> bool:
     from games.abyss.kinds import get_kind
     from games.abyss.models import AbyssEntry
     from games.ops.telegram.bot.abyss import entry_keyboard
@@ -879,8 +892,12 @@ def notify_abyss_entry(entry_id: int) -> bool:
     offer = kind.model.objects.select_related('user', 'user__profile').filter(pk=entry.offer_id).first()
     if offer is None:
         return False
+    from games.abyss.service import HIDEABLE_STATUSES
+
+    # An invitation is the author's to accept: there is nothing to hide yet.
+    keyboard = entry_keyboard(entry) if entry.status in HIDEABLE_STATUSES else None
     return send_admin_message(
-        format_abyss_entry_message(entry, offer, kind), reply_markup=entry_keyboard(entry),
+        format_abyss_entry_message(entry, offer, kind, edited=edited), reply_markup=keyboard,
     )
 
 

@@ -45,6 +45,7 @@ from games.puzzles.salad.rules import (
     parse_task_data,
     parse_words,
     serialize_task_data,
+    task_data_signature,
     validate_puzzle,
     words_keep_order,
 )
@@ -55,6 +56,11 @@ _RESERVED_SALAD_SEGMENTS = frozenset({
 _SHARE_HASH_RE = re.compile(r'^[a-f0-9]{16,32}$')
 _PLACEHOLDER_GRID = ['A', 'B', 'C', 'D', 'H', 'G', 'F', 'E', 'I', 'J', 'K', 'L', 'P', 'O', 'N', 'M']
 _PLACEHOLDER_WORDS = ['ABCDEFGHIJKLMNOP']
+# A new grid makes every player's finds meaningless: their paths spell other words.
+GRID_LOCKED_ERROR = (
+    'Салатик уже выходил, и в его сетке ищут слова: её не поменять. '
+    'Тему, слова, редкие слова и «почти ответы» править можно.'
+)
 AUTHOR_TAG = 'author'
 
 
@@ -177,6 +183,45 @@ def _try_apply_draft_puzzle(
     task.checker_data = checker_data
     task.answer = ''
     task.save(update_fields=['theme', 'checker_data', 'answer'])
+
+
+def _checked_checker_data(offer: WordSaladOffer) -> str:
+    """checker_data готового Салатика из полей предложения; ошибка — с текстом для автора."""
+    try:
+        grid, words = validate_puzzle(
+            offer.grid_text, offer.words_text, offer.rare_words_text, offer.near_words_text,
+        )
+    except ValueError as exc:
+        if not (offer.grid_text or '').strip() and not (offer.words_text or '').strip():
+            raise WordSaladOfferError('Замените заглушку на настоящий салатик') from exc
+        raise WordSaladOfferError(str(exc)) from exc
+    if _is_placeholder(grid, words):
+        raise WordSaladOfferError('Замените заглушку на настоящий салатик')
+    if not (offer.theme or '').strip():
+        raise WordSaladOfferError('Укажите тему')
+    return serialize_task_data(grid, words, offer.rare_words_text, offer.near_words_text)
+
+
+def _apply_ready_puzzle(task: Task, offer: WordSaladOffer, *, keep_grid: bool = False) -> bool:
+    """Не черновик: в задание попадает только готовый Салатик, неполный — ошибка.
+
+    True — изменились сетка или списки слов. Иначе checker_data не трогаем: в нём
+    снимок словаря, который пишет перепроверка. ``keep_grid`` — другая сетка — ошибка.
+    """
+    checker_data = _checked_checker_data(offer)
+    if keep_grid and parse_task_data(checker_data, '')[0] != parse_task_data(task.checker_data, task.answer)[0]:
+        raise WordSaladOfferError(GRID_LOCKED_ERROR)
+    previous_theme = task.theme
+    _apply_theme(task, offer.theme)
+    fields = ['theme'] if task.theme != previous_theme else []
+    changed = task_data_signature(checker_data) != task_data_signature(task.checker_data, task.answer)
+    if changed:
+        task.checker_data = checker_data
+        task.answer = ''
+        fields += ['checker_data', 'answer']
+    if fields:
+        task.save(update_fields=fields)
+    return changed
 
 
 @dataclass
@@ -366,10 +411,17 @@ def update_offer_content(
     comment: str = '',
     author: str | None = None,
     allow_non_draft: bool = False,
+    keep_grid: bool = False,
 ) -> WordSaladOffer:
     """``near_words_text=None`` keeps the offer's stored near-answers.
 
     ``words_unordered=None`` keeps the stored «Слова не по алфавиту» flag.
+
+    ``allow_non_draft`` — правка админом в консоли или автором в Бездне. Тогда
+    сохраняется только готовый Салатик, и если поменялись ответы, редкие слова или
+    почти ответы, посылки всех игроков перепроверяются в фоне.
+
+    ``keep_grid`` — сетку не менять (вышедший в Бездне Салатик правит автор).
     """
     if not allow_non_draft and not offer.can_author_edit():
         raise WordSaladOfferError('После отправки редактировать нельзя')
@@ -393,19 +445,26 @@ def update_offer_content(
     if near_words_text is not None:
         offer.near_words_text = near_words_text
     task = _ensure_full_task(offer)
-    _try_apply_draft_puzzle(
-        task,
-        theme=offer.theme,
-        grid_text=offer.grid_text,
-        words_text=offer.words_text,
-        rare_words_text=offer.rare_words_text,
-        near_words_text=offer.near_words_text,
-    )
+    is_draft = offer.status == WordSaladOffer.STATUS_DRAFT
+    answers_changed = False
+    if is_draft:
+        _try_apply_draft_puzzle(
+            task,
+            theme=offer.theme,
+            grid_text=offer.grid_text,
+            words_text=offer.words_text,
+            rare_words_text=offer.rare_words_text,
+            near_words_text=offer.near_words_text,
+        )
+    else:
+        answers_changed = _apply_ready_puzzle(task, offer, keep_grid=keep_grid)
+    tags_before = dict(task.tags or {})
     if author is not None:
         apply_author_tag(task, offer.author)
     if words_unordered is not None:
         apply_words_unordered_tag(task, words_unordered)
-    if author is not None or words_unordered is not None:
+    # A save rotates attempt_revision (the recheck fence): only when the tags changed.
+    if dict(task.tags or {}) != tags_before:
         task.save(update_fields=['tags'])
     full_fields = [
         'theme', 'grid_text', 'words_text', 'rare_words_text', 'near_words_text',
@@ -414,6 +473,14 @@ def update_offer_content(
     if author is not None:
         full_fields.append('author')
     offer.save(update_fields=full_fields)
+    if not is_draft:
+        from games.ops.workers.jobs.salad import enqueue_recheck_after_edit
+
+        # После всех Task.save: каждое меняет attempt_revision, по которой перепроверка отсекает старое.
+        enqueue_recheck_after_edit(
+            task=task, game=get_word_salad_game(), answers_changed=answers_changed,
+            include_dictionary_scan=True,
+        )
     return offer
 
 
@@ -427,24 +494,10 @@ def prepare_for_publication(offer: WordSaladOffer) -> None:
         if not (offer.idea_text or '').strip():
             raise WordSaladOfferError('Опишите идею')
     else:
-        try:
-            grid, words = validate_puzzle(
-                offer.grid_text, offer.words_text, offer.rare_words_text,
-                offer.near_words_text,
-            )
-        except ValueError as exc:
-            if not (offer.grid_text or '').strip() and not (offer.words_text or '').strip():
-                raise WordSaladOfferError('Замените заглушку на настоящий салатик') from exc
-            raise WordSaladOfferError(str(exc)) from exc
-        if _is_placeholder(grid, words):
-            raise WordSaladOfferError('Замените заглушку на настоящий салатик')
-        if not (offer.theme or '').strip():
-            raise WordSaladOfferError('Укажите тему')
+        checker_data = _checked_checker_data(offer)
         task = _ensure_full_task(offer)
-        task.theme = (offer.theme or '').strip()[:500]
-        task.checker_data = serialize_task_data(
-            grid, words, offer.rare_words_text, offer.near_words_text,
-        )
+        _apply_theme(task, offer.theme)
+        task.checker_data = checker_data
         task.answer = ''
         task.save(update_fields=['theme', 'checker_data', 'answer'])
         from games.ops.workers.jobs.salad import enqueue_word_salad_recheck

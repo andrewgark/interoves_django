@@ -219,16 +219,21 @@ def _after_commit_notify_author(kind_key, offer, notification_kind) -> None:
     transaction.on_commit(send)
 
 
-def _after_commit_notify_admin(entry_id) -> None:
+def _after_commit_notify_admin(entry_id, *, edited=False) -> None:
     def send():
         from games.ops.telegram.bot.notify import notify_abyss_entry
 
         try:
-            notify_abyss_entry(entry_id)
+            notify_abyss_entry(entry_id, edited=edited)
         except Exception:
             logger.exception('Failed to notify admin about abyss entry %s', entry_id)
 
     transaction.on_commit(send)
+
+
+def notify_admin_about_edit(entry_id) -> None:
+    """Автор поправил задание в Бездне: карточка с ним, каким оно стало, в админ-чат."""
+    _after_commit_notify_admin(entry_id, edited=True)
 
 
 @transaction.atomic
@@ -584,9 +589,14 @@ def published_hint(row) -> str:
 
 
 def author_states(kind_key: str, offer_ids) -> dict[int, dict]:
-    """Состояние в Бездне для строк «Мои …»: {offer_id: {status, label, hint}}."""
-    from games.abyss.catalog import shared_rows
+    """Состояние в Бездне для строк «Мои …»: {offer_id: {status, label, hint, editable}}.
 
+    ``editable`` — автор может править задание, пока оно в Бездне (games.abyss.editing).
+    """
+    from games.abyss.catalog import shared_rows
+    from games.abyss.editing import live_status_editable
+
+    kind = get_kind(kind_key)
     states = {}
     rows = None
     for entry in AbyssEntry.objects.filter(kind=kind_key, offer_id__in=list(offer_ids)):
@@ -599,6 +609,7 @@ def author_states(kind_key: str, offer_ids) -> dict[int, dict]:
             hint = published_hint(rows.get(entry.pk))
         states[entry.offer_id] = {
             'status': entry.status, 'label': label, 'hint': hint, 'was_published': entry.published_at is not None,
+            'editable': live_status_editable(kind, entry.status),
         }
     return states
 
