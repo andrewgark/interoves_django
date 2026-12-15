@@ -39,7 +39,7 @@ TRUE_CASES = (
     ('БЕЛКА', 'белки', 'lexeme'),
     ('прибыть', 'прибыли', 'lexeme'),
     ('прибыль', 'прибыли', 'lexeme'),
-    ('ходить', 'выходить', 'root'),
+    ('выходить', 'выход', 'root'),
     ('ходить', 'приходить', 'root'),
     ('писать', 'написать', 'root'),
     ('мыть', 'мыться', 'root'),
@@ -1943,12 +1943,14 @@ class SemanticsTests(SimpleTestCase):
             ('выйти', 'выход'), ('войти', 'выйти'), ('уйти', 'уходить'),
             ('прийти', 'приходить'), ('дойти', 'доходить'), ('зайти', 'заход'),
             ('взойти', 'восход'), ('идти', 'ходить'), ('пойти', 'ходить'),
-            ('ходить', 'выходить'), ('идти', 'выйти'), ('ходить', 'доходить'),
+            ('ходить', 'доходить'),
             ('прийтись', 'приходится'), ('разойтись', 'расхождение'),
         ]
         closed = [
             ('взойти', 'выйти'), ('зайти', 'выйти'), ('выйти', 'пойти'), ('ход', 'выйти'),
             ('уйти', 'прийти'), ('пройти', 'войти'), ('приходится', 'расход'),
+            # Audit 2026-12-15: entry and exit no longer ride on идти.
+            ('ходить', 'выходить'), ('идти', 'выйти'), ('идти', 'выход'), ('вход', 'идет'),
             # Complaint 481 (Сапфо): «Суда сходятся в том» converges, not walks.
             ('шла', 'сходятся'), ('ходить', 'сходиться'), ('сходить', 'сходятся'),
         ]
@@ -2901,7 +2903,8 @@ class LexicalGameplayTests(TestCase):
         squirrel = apply_guess(game=game, task=task, word='белка', user=user)
         self.assertIn(fold('белки'), self._open_texts(squirrel))
         walk = apply_guess(game=game, task=task, word='ходить', user=user)
-        self.assertIn(fold('выходить'), self._open_texts(walk))
+        # Entry and exit are their own senses (audit 2026-12-15).
+        self.assertNotIn(fold('выходить'), self._open_texts(walk))
         triple = apply_guess(game=game, task=task, word='третий', user=user)
         self.assertIn(fold('три'), self._open_texts(triple))
         steam = apply_guess(game=game, task=task, word='пара', user=user)
@@ -3076,7 +3079,7 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('вместе', 'sense:together'), ('место', 'sense:location'),
             ('источник', 'sense:source_origin'), ('течение', 'sense:flow'),
             ('выключатель', 'sense:switching'), ('заключаться', 'sense:conclusion'),
-            ('использование', 'sense:review_utility'), ('полезный', 'sense:review_utility'),
+            ('использование', 'sense:review_use'), ('полезный', 'sense:review_utility'),
             ('вредность', 'sense:review_harm'), ('повреждение', 'sense:review_physical_damage'),
         ):
             self.assertTrue(_has_sense_structure(lemma, sense))
@@ -3088,7 +3091,6 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
             ('включать', 'выключить'),
             ('исключать', 'исключение'),
             ('использование', 'использовать'),
-            ('использование', 'полезный'),
             ('полезный', 'полезность'),
             ('вредность', 'вредный'),
             ('повреждение', 'повредить'),
@@ -3118,14 +3120,15 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
         ):
             with self.subTest(guess=guess, target=target_lemma):
                 self.assertNotIn(target_lemma, matching_lemmas(tokens, guess))
-        self.assertIn('использоваться', matching_lemmas(tokens, 'польза'))
+        # Audit 2026-12-15: using is not usefulness.
+        self.assertNotIn('использоваться', matching_lemmas(tokens, 'польза'))
 
         for left, right in (
             ('основа', 'основать'),
             ('основной', 'основный'),
             ('заниматься', 'занятие'),
             ('снять', 'снимать'),
-            ('польза', 'использоваться'),
+            ('пользоваться', 'использоваться'),
             ('рука', 'ручка'),
             ('выручка', 'недовыручка'),
             ('выручить', 'выручать'),
