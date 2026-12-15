@@ -198,9 +198,16 @@ def analytics_bootstrap(request):
 
 
 def _abyss_latest_iso() -> str:
+    """Последняя публикация в Бездне для точки в меню; пусто — точки нет.
+
+    Точка того же синего цвета, что «не решено», и выключается тем же флагом.
+    """
     from datetime import timezone as dt_timezone
 
     from games.abyss.catalog import latest_published_at
+
+    if not settings.DAILY_FRESH_DOTS_ENABLED:
+        return ''
 
     latest = latest_published_at()
     return latest.astimezone(dt_timezone.utc).strftime('%Y-%m-%dT%H:%M:%S') if latest is not None else ''

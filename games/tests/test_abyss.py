@@ -853,6 +853,7 @@ class SolveMilestoneTests(AbyssTestBase):
 
 
 class NavDotTests(AbyssTestBase):
+    @override_settings(DAILY_FRESH_DOTS_ENABLED=True)
     def test_nav_item_carries_the_latest_publication(self):
         staff = Client()
         staff.force_login(self.staff)
@@ -862,6 +863,13 @@ class NavDotTests(AbyssTestBase):
         self.assertContains(staff.get('/abyss/'), 'data-abyss-latest="{}"'.format(
             latest.strftime('%Y-%m-%dT%H:%M:%S'),
         ))
+
+    @override_settings(DAILY_FRESH_DOTS_ENABLED=False)
+    def test_no_dot_while_blue_dots_are_off(self):
+        staff = Client()
+        staff.force_login(self.staff)
+        self._published()
+        self.assertContains(staff.get('/abyss/'), 'data-abyss-latest=""')
 
 
 class AlphabettyTests(AbyssTestBase):
