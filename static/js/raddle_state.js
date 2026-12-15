@@ -384,6 +384,15 @@
         owner = null;
         return true;
       },
+      /**
+       * A confirmed advance moved the pair one step along the ladder. The hold
+       * was armed for the old pair's place under the nav; carried over, it kept
+       * the pin while the new pair sat on screen right below it, so the same
+       * two steps were visible twice. The geometry decides afresh.
+       */
+      noteAdvance: function () {
+        panHold = false;
+      },
       /** Tap on empty space: keyboard goes away, the current pair does not. */
       end: function () {
         intent.clear();

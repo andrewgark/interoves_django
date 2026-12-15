@@ -1781,6 +1781,8 @@
       window.location.reload();
       return true;
     }
+    // До перерисовки: init пересобирает пин и не должен держать его старым hold'ом.
+    if (advanceFocus) raddleSession.noteAdvance();
     if (!applyRaddleTaskHtmlOrReload(data, taskId, 'attempt')) return false;
     if (!advanceFocus) return true;
     focusRaddleNext(taskId, solvedIdx, refRole);

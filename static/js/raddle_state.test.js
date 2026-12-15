@@ -348,6 +348,17 @@ function testPanHoldIsDroppedWhenTheRealFieldTakesOver() {
   assert.strictEqual(session.pinKeepsPan(), false);
 }
 
+function testAdvanceReleasesThePanHoldButKeepsTheSession() {
+  // Сдвиг пары после верного ответа: пара вышла из-под шапки, держать пин
+  // нельзя — иначе её видно дважды (пин и сама пара под ним).
+  var clock = fakeClock();
+  var session = makeSession(clock);
+  session.begin('7', 3, 'pin');
+  session.noteAdvance();
+  assert.strictEqual(session.pinKeepsPan(), false);
+  assert.strictEqual(session.ownsPin(), true, 'ввод продолжается в пине, если пара ещё под шапкой');
+}
+
 function testSessionRemembersTheDirectionOfTravel() {
   var clock = fakeClock();
   var session = makeSession(clock);
@@ -594,6 +605,7 @@ testTypingInThePinArmsThePanHold();
 testScrollReleasesThePanHoldButKeepsTheSession();
 testProgrammaticPinFocusDoesNotRearmThePanHold();
 testPanHoldIsDroppedWhenTheRealFieldTakesOver();
+testAdvanceReleasesThePanHoldButKeepsTheSession();
 testSessionRemembersTheDirectionOfTravel();
 testKeyboardCloseDropsThePanHold();
 testPageScrollEndsARealFieldSession();
