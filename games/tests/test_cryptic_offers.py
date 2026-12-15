@@ -58,6 +58,12 @@ class CrypticOfferFlowTests(TestCase):
         self.assertContains(page, 'Как записывать разбор')
         self.assertContains(self.client.get('/cryptic/'), '/create_cryptic/')
 
+    def test_hub_rules_button_has_a_modal(self):
+        hub = self.client.get('/cryptic/')
+        self.assertContains(hub, 'data-rules-open')
+        self.assertContains(hub, 'id="rules-modal" data-storage-key="section_rules_seen_cryptic"')
+        self.assertContains(hub, 'как решать')
+
     def test_draft_link_checks_answers_without_attempts(self):
         offer = self._draft()
         anon = Client()
