@@ -69,6 +69,11 @@ class AbyssEntry(models.Model):
     # и не переиспользуется. Адрес /abyss/<kind>/b-<number>/ — публичная ссылка
     # Бездны; хэш предложения знает только автор.
     number = models.PositiveIntegerField(blank=True, null=True)
+    # Сложность по шкале ежедневных той же игры (games.abyss.difficulty):
+    # результат расчёта, когда считали и надо ли пересчитать (кто-то начал или решил).
+    difficulty = models.JSONField(default=dict, blank=True)
+    difficulty_at = models.DateTimeField(blank=True, null=True)
+    difficulty_dirty = models.BooleanField(default=True)
 
     class Meta:
         app_label = 'games'

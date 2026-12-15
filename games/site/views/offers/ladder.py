@@ -129,6 +129,7 @@ def offer_ladder_detail(request, offer_id):
             hints=hints,
             emojis=emojis,
             intro=str(body.get('intro') or ''),
+            title=str(body.get('title') or '') if 'title' in body else None,
             author=str(body.get('author') or profile_display_name(request.user.profile)),
             comment=str(body.get('comment') or ''),
             mixed_script=mixed_script,

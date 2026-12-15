@@ -113,6 +113,7 @@ def background_worker(request):
                 results = run_minute_difficulty_refresh(
                     worker='background:minute:{}'.format(message_id or 'unknown'),
                 )
+                abyss_refreshed = _run_abyss_difficulty_refresh(message_id)
         except Exception:
             logger.exception(
                 'background worker failed type=%s run_id=%s message_id=%s',
@@ -125,7 +126,10 @@ def background_worker(request):
             len(results), (time.perf_counter() - started) * 1000,
         )
         renewal = _run_club_subscription_renewal(message_id)
-        response = {'status': 'ok', 'refreshed': len(results), 'club_renewals': renewal}
+        response = {
+            'status': 'ok', 'refreshed': len(results), 'abyss_refreshed': abyss_refreshed,
+            'club_renewals': renewal,
+        }
         if _queue_censorly_audit(message['scheduled_for']):
             response['censorly_audit'] = 'queued'
         return JsonResponse(response, status=200)
@@ -186,6 +190,17 @@ def _queue_censorly_audit(now):
     except Exception:
         logger.exception('background worker failed job=censorly_article_audit_queue')
         return False
+
+
+def _run_abyss_difficulty_refresh(message_id):
+    """Сложность заданий Бездны: в той же минуте и под тем же замком, что и ежедневные."""
+    from games.abyss.difficulty import refresh_due
+
+    try:
+        return refresh_due()
+    except Exception:
+        logger.exception('background worker failed job=abyss_difficulty message_id=%s', message_id)
+        return 'failed'
 
 
 def _run_club_subscription_renewal(message_id):

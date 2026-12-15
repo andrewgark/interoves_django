@@ -306,6 +306,29 @@ class LadderOfferFlowTests(TestCase):
         )
         self.assertEqual(resp.status_code, 400)
 
+    def test_form_saves_title_and_old_tabs_keep_it(self):
+        offer = create_offer(self.user)
+        c = Client()
+        c.force_login(self.user)
+        body = {
+            'words': ['КОТ', 'РОТ'], 'hints': ['x'], 'intro': 'Описание',
+            'author': 'A', 'comment': '', 'mixed_script': False,
+        }
+
+        def post(**extra):
+            resp = c.post(
+                '/create_ladder/{}/'.format(offer.pk),
+                data=json.dumps(dict(body, **extra)), content_type='application/json',
+            )
+            self.assertEqual(resp.status_code, 200)
+            task = Task.objects.get(task_group=offer.task_group, number='1')
+            return resp.json()['offer']['title'], (task.tags or {}).get('title')
+
+        self.assertEqual(post(title=' Кошачья '), ('Кошачья', 'Кошачья'))
+        # Вкладка, открытая до появления поля, название не стирает.
+        self.assertEqual(post(), ('Кошачья', 'Кошачья'))
+        self.assertEqual(post(title=''), ('', None))
+
     def test_send_rejects_default_placeholders(self):
         offer = create_offer(self.user)
         with self.assertRaisesMessage(Exception, 'Замените слова-заглушки на настоящую лесенку'):
@@ -441,6 +464,22 @@ class LadderOfferFlowTests(TestCase):
         self.assertTrue(
             GameTaskGroup.objects.filter(game=self.game, task_group=offer.task_group).exists()
         )
+
+    def test_support_save_keeps_title_through_accept(self):
+        offer = create_offer(self.user)
+        update_offer_content(offer, words=['ЛЕС', 'БЕС'], hints=['л→б'], author='A')
+        send_offer(offer)
+        c = Client()
+        c.force_login(self.staff)
+        resp = c.post(
+            reverse('support:ladders_offer_save', kwargs={'offer_id': offer.pk}),
+            data=json.dumps({'words': ['ЛЕС', 'БЕС'], 'hints': ['л→б'], 'author': 'A', 'title': 'Лесная'}),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 200, resp.content)
+        accept_offer(LadderOffer.objects.get(pk=offer.pk))
+        task = Task.objects.get(task_group=offer.task_group, number='1')
+        self.assertEqual(task.tags.get('title'), 'Лесная')
 
     def test_other_user_cannot_access_offer_api(self):
         offer = create_offer(self.user)

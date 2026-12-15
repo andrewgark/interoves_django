@@ -55,17 +55,18 @@
     <a class="abyss-row__link" href="{{ row.play_url }}"{% if row.is_deep %} data-club-paywall-open="abyss"{% endif %}>
       <span class="abyss-row__type abyss-row__type--{{ row.kind }}"><i class="ph ph-{{ row.ph_icon }}" aria-hidden="true"></i>{{ row.kind_label }}</span>
       <span class="abyss-row__main">
-        <span class="abyss-row__title">{% if row.title %}{{ row.title }}{% else %}{{ row.kind_label }} №{{ row.label }}{% endif %}</span>
+        <span class="abyss-row__title">{{ row.title|default:row.kind_label }}</span>
         <span class="abyss-row__meta">
-          {% if row.title %}<span>№{{ row.label }}</span>{% endif %}
+          {% if row.label %}<span>№{{ row.label }}</span>{% endif %}
           {% if row.author %}<span>{{ row.author }}</span>{% endif %}
           {% if row.published_at %}<time datetime="{{ row.published_at|date:'c' }}">{{ row.published_at|date:"j E" }}</time>{% endif %}
         </span>
         {% if row.answers %}<span class="new-task__answers abyss-row__answers" data-task-answers>{% for answer in row.answers %}<span class="new-task__answer">{{ answer }}</span>{% endfor %}</span>{% endif %}
       </span>
       <span class="abyss-row__stats">
+        {% if row.difficulty %}{% include "site/partials/difficulty_badge.html" with difficulty=row.difficulty %}{% endif %}
         {% if row.like_percent is not None %}<span class="abyss-stat" data-tooltip="Лайков: {{ row.likes }}, дизлайков: {{ row.dislikes }}"><i class="ph ph-thumbs-up" aria-hidden="true"></i>{{ row.like_percent }}%</span>{% elif row.votes %}<span class="abyss-stat" data-tooltip="Лайков: {{ row.likes }}, дизлайков: {{ row.dislikes }}"><i class="ph ph-thumbs-up" aria-hidden="true"></i>{{ row.likes }}</span>{% else %}<span class="abyss-stat abyss-stat--new">новое</span>{% endif %}
-        {% if row.solve_percent is not None %}<span class="abyss-stat" data-tooltip="Решили {{ row.solves }} из {{ row.starts }} начавших"><i class="ph ph-users" aria-hidden="true"></i>{{ row.solve_percent }}%</span>{% elif row.solves %}<span class="abyss-stat" data-tooltip="Решили"><i class="ph ph-users" aria-hidden="true"></i>{{ row.solves }}</span>{% endif %}
+        {% if row.solve_starts %}<span class="abyss-stat" data-tooltip="Решили {{ row.solves }} из {{ row.solve_starts }} начавших{% if row.solve_percent is not None %} ({{ row.solve_percent }}%){% endif %}"><i class="ph ph-users" aria-hidden="true"></i>{{ row.solves }} из {{ row.solve_starts }}</span>{% endif %}
         {% if row.is_deep %}<span class="abyss-stat abyss-stat--deep club-lock-badge" data-tooltip="Задания старше {{ free_days }} {{ free_days|ru_plural:'дня,дней,дней' }} открыты в клубе"><i class="ph ph-lock-key" aria-hidden="true"></i><span class="new-visually-hidden">Для клуба</span></span>{% elif row.is_solved %}<span class="abyss-stat abyss-stat--solved"><i class="ph ph-check-circle" aria-hidden="true"></i><span class="new-visually-hidden">Решено</span></span>{% elif row.is_started %}<span class="abyss-stat abyss-stat--started" data-tooltip="Начато"><i class="ph ph-circle-half" aria-hidden="true"></i><span class="new-visually-hidden">Начато</span></span>{% endif %}
       </span>
     </a>

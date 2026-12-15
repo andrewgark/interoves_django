@@ -19,6 +19,7 @@ from games.club.offers.profiles import (
 )
 from games.console.games.ladder import (
     AUTHOR_TAG,
+    TITLE_TAG,
     LadderSupportError,
     _normalize_intro,
     _parse_task_payload,
@@ -41,7 +42,7 @@ from games.models import (
     TaskGroup,
 )
 from games.notifications.catalog import notifies_author
-from games.puzzles.raddle.engine import ensure_raddle_assist_hints
+from games.puzzles.raddle.engine import ensure_raddle_assist_hints, parse_raddle_data
 
 # Зарезервированные сегменты /ladder/<seg>/ — не генерировать как share_hash.
 _RESERVED_LADDER_SEGMENTS = frozenset({
@@ -93,6 +94,18 @@ def _task_for_offer(offer: LadderOffer) -> Optional[Task]:
     return Task.objects.filter(task_group_id=offer.task_group_id, number='1').first()
 
 
+def offer_title(offer: LadderOffer) -> str:
+    """Название, как в шапке лесенки: своё (tags.title) или «От ПЕРВОЕ до ПОСЛЕДНЕЕ»."""
+    task = _task_for_offer(offer) if offer.task_group_id else None
+    if task is None:
+        return ''
+    custom = str((task.tags or {}).get(TITLE_TAG) or '').strip()
+    if custom:
+        return custom
+    words = (parse_raddle_data(task) or {}).get('words') or []
+    return 'От {} до {}'.format(words[0], words[-1]) if words else ''
+
+
 def _offers_queryset_base():
     from django.db.models import Prefetch
     return LadderOffer.objects.select_related(
@@ -111,6 +124,7 @@ def _apply_content_to_task(
     intro: str,
     author: str,
     mixed_script: bool,
+    title: str | None = None,
 ) -> None:
     errors = validate_ladder_content(words, hints, emojis=emojis, mixed_script=mixed_script)
     if errors:
@@ -122,6 +136,12 @@ def _apply_content_to_task(
         tags[AUTHOR_TAG] = author.strip()
     else:
         tags.pop(AUTHOR_TAG, None)
+    # None — поле не прислали (старая вкладка): название не трогаем.
+    if title is not None:
+        if title.strip():
+            tags[TITLE_TAG] = title.strip()
+        else:
+            tags.pop(TITLE_TAG, None)
     task.task_type = 'raddle'
     task.checker = checker
     task.checker_data = json.dumps(payload, ensure_ascii=False)
@@ -144,6 +164,7 @@ class OfferRow:
     play_url: str
     results_url: str
     author: str
+    title: str
     intro: str
     comment: str
     admin_note: str
@@ -197,6 +218,7 @@ def serialize_offer(offer: LadderOffer) -> OfferRow:
         play_url=offer.play_url(),
         results_url=offer.results_url(),
         author=payload.get('author') or offer.author or '',
+        title=payload.get('title') or '',
         intro=payload.get('intro') if payload.get('intro') is not None else (offer.intro or ''),
         comment=offer.comment or '',
         admin_note=offer.admin_note or '',
@@ -279,6 +301,7 @@ def update_offer_content(
     author: str = '',
     comment: str = '',
     mixed_script: bool = False,
+    title: str | None = None,
     allow_non_draft: bool = False,
     reset_actor_user: Optional[User] = None,
 ) -> LadderOffer:
@@ -296,6 +319,7 @@ def update_offer_content(
         intro=intro,
         author=author,
         mixed_script=mixed_script,
+        title=title,
     )
     offer.intro = _normalize_intro(intro)
     offer.author = (author or '').strip()

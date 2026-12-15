@@ -47,8 +47,6 @@ HIDEABLE_STATUSES = (AbyssEntry.STATUS_PENDING, AbyssEntry.STATUS_PUBLISHED, Aby
 COMPLAINTS_TO_HOLD = 3
 # Автор без проверки: столько его заданий уже вышло (в Бездне или в ежедневных).
 TRUSTED_AFTER = 2
-# Сколько заданий одного автора может одновременно ждать проверки.
-MAX_PENDING_PER_AUTHOR = 2
 # Предложения всех типов: принятое в ежедневные тоже делает автора проверенным.
 OFFER_MODELS = ('LadderOffer', 'WordSaladOffer', 'AlphabettyOffer', 'CrypticOffer', 'CensorlyOffer')
 
@@ -299,9 +297,9 @@ def request_publication(kind_key: str, offer, user) -> AbyssEntry:
     _check_playable(kind, offer)
     _check_weekly_limit(kind, user)
     trusted = author_is_trusted(user)
-    if not trusted:
-        waiting = AbyssEntry.objects.filter(author=user, status=AbyssEntry.STATUS_PENDING).count()
-        if waiting >= MAX_PENDING_PER_AUTHOR:
+    if not trusted and kind.max_pending:
+        waiting = AbyssEntry.objects.filter(author=user, kind=kind.key, status=AbyssEntry.STATUS_PENDING).count()
+        if waiting >= kind.max_pending:
             raise AbyssError('Дождитесь, пока мы посмотрим ваши задания, которые уже ждут проверки')
     entry = _lock_entry(kind, offer)
     status = AbyssEntry.STATUS_PUBLISHED if trusted else AbyssEntry.STATUS_PENDING

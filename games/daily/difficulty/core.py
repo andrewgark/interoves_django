@@ -1063,6 +1063,64 @@ def calculate_game_difficulty(placement, *, now=None, metrics=None, actor_rows=N
     return result
 
 
+def calculate_unscheduled_difficulty(game, task_group, *, now=None, exclude_actors=()):
+    """Rate a task group that is not a daily edition against that game's dailies.
+
+    Used for player puzzles (Бездна): the same observation, the dailies' norm
+    and star cutoffs, and every returning player's own daily history. Nothing
+    is persisted: no ``DailyGameDifficulty`` row and no actor results, so these
+    puzzles never become part of the dailies' baseline. ``exclude_actors``
+    drops keys such as ``'user:7'`` (the author testing their own puzzle).
+    """
+    if game.pk not in SUPPORTED_GAME_IDS:
+        return None
+    now = now or timezone.now()
+    # Duck-typed placement: pk None matches no edition in the players' histories.
+    placement = _UnscheduledPlacement(pk=None, game=game, game_id=game.pk, task_group=task_group)
+    actor_rows = observe_actor_results(placement, now=now)
+    if actor_rows is None:
+        return None
+    skipped = set(exclude_actors)
+    actor_rows = [row for row in actor_rows if row['actor'] not in skipped]
+    metrics = aggregate_actor_results(game.pk, actor_rows)
+    norm = historical_norm(placement, metrics, now=now)
+    classic = classic_difficulty_ratios(metrics, norm)
+    histories = _actor_histories(
+        placement,
+        {row['actor'] for row in actor_rows},
+        published_at=now,
+        debut_pk=debut_placement_pk(game.pk),
+    )
+    paired = paired_difficulty_ratios(actor_rows, histories)
+    ratios, blend_weights = blend_difficulty_ratios(classic, paired)
+    rating = rate_difficulty_metrics(game.pk, metrics, norm, ratios=ratios)
+    return {
+        'game_id': game.pk,
+        'n': metrics['n'],
+        'metrics': metrics,
+        'typical': norm,
+        'ratios_classic': classic,
+        'ratios_paired': paired['ratios'],
+        'paired_n': paired['n'],
+        'blend_weights': blend_weights,
+        **rating,
+        'in_progress_n': sum(not row['completed'] and not row['abandoned'] for row in actor_rows),
+    }
+
+
+@dataclass(frozen=True)
+class _UnscheduledPlacement:
+    pk: None
+    game: object
+    game_id: str
+    task_group: object
+
+
+def public_difficulty_context(payload):
+    """Public badge for a stored rating payload (``calculate_*`` result)."""
+    return _public_context(payload)
+
+
 def _snapshot_write_defaults(placement, result, *, now, published_at=None, changed_at=None, interval=None):
     published_at = published_at if published_at is not None else published_at_for_placement(placement)
     interval = interval or difficulty_refresh_interval(published_at, now, changed_at=changed_at)

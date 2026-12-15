@@ -48,9 +48,9 @@ SINK_MIN_VOTES = 8
 SINK_BELOW = 0.3
 # Односторонние 95%: 8 дизлайков из 8 топят (граница 0.25), 1 лайк из 8 — нет (0.41).
 SINK_Z = 1.64
-# Долю решивших показываем, когда начавших хватает.
+# Долю решивших (в подсказке) показываем, когда начавших хватает.
 MIN_STARTS_FOR_RATE = 5
-CACHE_KEY = 'abyss:catalog-rows:v4'
+CACHE_KEY = 'abyss:catalog-rows:v5'
 
 
 @dataclass
@@ -76,10 +76,18 @@ class AbyssRow:
     is_deep: bool = False  # в «глубине», а посетитель не в клубе
     number: int | None = None  # «Б-7»
     answers: tuple[str, ...] = ()  # ответы решённого, как в архиве ежедневных
+    difficulty_payload: dict = dataclasses.field(default_factory=dict)  # games.abyss.difficulty
 
     @property
     def label(self) -> str:
         return 'Б-{}'.format(self.number) if self.number else ''
+
+    @property
+    def difficulty(self) -> dict | None:
+        """Значок сложности, как у ежедневных; строится при показе (язык страницы)."""
+        from games.abyss.difficulty import public_context
+
+        return public_context(self.difficulty_payload)
 
     @property
     def votes(self) -> int:
@@ -90,6 +98,11 @@ class AbyssRow:
         if self.votes < MIN_VOTES_FOR_PERCENT:
             return None
         return round(100 * self.likes / self.votes)
+
+    @property
+    def solve_starts(self) -> int:
+        """Начавшие для «решили N из M»: у старых записей решение бывает без начала."""
+        return max(self.starts, self.solves)
 
     @property
     def solve_percent(self) -> int | None:
@@ -160,7 +173,12 @@ def _offers_by_entry(entries) -> dict[int, object]:
     offers = {}
     for key, ids in ids_by_kind.items():
         kind = get_kind(key)
-        for offer in kind.model.objects.filter(pk__in=ids).select_related('user', 'user__profile', *kind.related):
+        queryset = (
+            kind.model.objects.filter(pk__in=ids)
+            .select_related('user', 'user__profile', *kind.related)
+            .prefetch_related(*kind.prefetch)
+        )
+        for offer in queryset:
             offers[(key, offer.pk)] = offer
     return {entry.pk: offers.get((entry.kind, entry.offer_id)) for entry in entries}
 
@@ -269,8 +287,17 @@ def _build_shared_rows() -> list[AbyssRow]:
             starts=starts.get(entry.task_group_id, 0),
             score=best_score(likes, dislikes),
             task_group_id=entry.task_group_id,
+            difficulty_payload=_badge_payload(entry.difficulty),
         ))
     return rows
+
+
+def _badge_payload(payload) -> dict:
+    """Из расчёта сложности — только то, что нужно значку: кеш каталога не раздувается."""
+    payload = payload or {}
+    if not payload.get('is_visible'):
+        return {}
+    return {key: payload.get(key) for key in ('is_visible', 'stars', 'is_preliminary', 'n')}
 
 
 def shared_rows() -> list[AbyssRow]:

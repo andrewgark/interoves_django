@@ -49,23 +49,24 @@ class AbyssTestBase(TestCase):
         cls.player = _profile(User.objects.create_user('player', password='x'), 'Пётр', 'Игрок')
         cls.staff = _profile(User.objects.create_user('staff', password='x', is_staff=True), 'S', 'T')
 
-    def _draft(self, *, intro='Столицы наоборот', user=None):
+    def _draft(self, *, title='Столицы наоборот', user=None):
         offer = create_offer(user or self.author)
         update_offer_content(
             offer, words=['КОТ', 'РОТ', 'РОД'], hints=['подсказка', 'подсказка'],
-            intro=intro, author='Анна Автор', comment='', mixed_script=False,
+            intro='Описание перед лесенкой', title=title,
+            author='Анна Автор', comment='', mixed_script=False,
         )
         return LadderOffer.objects.get(pk=offer.pk)
 
-    def _sent(self, *, intro='Столицы наоборот', fallback=False):
-        offer = send_offer(self._draft(intro=intro))
+    def _sent(self, *, title='Столицы наоборот', fallback=False):
+        offer = send_offer(self._draft(title=title))
         if fallback:
             set_fallback('ladder', offer, True)
         return offer
 
-    def _published(self, intro='Столицы наоборот'):
+    def _published(self, title='Столицы наоборот'):
         """Отправлено с согласием на Бездну, модератор выложил."""
-        offer = self._sent(intro=intro, fallback=True)
+        offer = self._sent(title=title, fallback=True)
         publish_offer('ladder', offer)
         return LadderOffer.objects.get(pk=offer.pk)
 
@@ -147,12 +148,12 @@ class ModeratorPublishTests(AbyssTestBase):
     def test_author_hears_only_once_the_abyss_is_public(self):
         with self.captureOnCommitCallbacks(execute=True):
             self._published()
-            publish_offer('ladder', self._sent(intro='Без согласия'))
+            publish_offer('ladder', self._sent(title='Без согласия'))
         self.assertFalse(Notification.objects.filter(user=self.author).exists())
 
         with override_settings(ABYSS_PUBLIC=True), self.captureOnCommitCallbacks(execute=True):
-            self._published(intro='Вторая')
-            publish_offer('ladder', self._sent(intro='Третья'))
+            self._published(title='Вторая')
+            publish_offer('ladder', self._sent(title='Третья'))
         kinds = sorted(Notification.objects.filter(user=self.author).values_list('kind', flat=True))
         self.assertEqual(kinds, ['offer.abyss', 'offer.abyss_invite'])
 
@@ -175,6 +176,11 @@ class AuthorPublishTests(AbyssTestBase):
         moderate(entry.pk, approve=True)
         self.assertEqual(self._entry(offer).status, AbyssEntry.STATUS_PUBLISHED)
 
+    def test_pending_cap_is_only_for_light_kinds(self, send_admin):
+        for n in range(3):
+            entry = request_publication('ladder', self._draft(title='Ждёт {}'.format(n)), self.author)
+            self.assertEqual(entry.status, AbyssEntry.STATUS_PENDING)
+
     def test_hidden_entry_goes_back_with_the_note(self, send_admin):
         offer = self._draft()
         entry = request_publication('ladder', offer, self.author)
@@ -189,21 +195,21 @@ class AuthorPublishTests(AbyssTestBase):
             moderate(entry.pk, approve=True)
 
     def test_trusted_author_is_out_at_once(self, send_admin):
-        self._published(intro='Первая')
+        self._published(title='Первая')
         self.assertFalse(author_is_trusted(self.author))
-        self._published(intro='Вторая')
+        self._published(title='Вторая')
         self.assertTrue(author_is_trusted(self.author))
 
         with self.captureOnCommitCallbacks(execute=True):
-            entry = request_publication('ladder', self._draft(intro='Третья'), self.author)
+            entry = request_publication('ladder', self._draft(title='Третья'), self.author)
 
         self.assertEqual(entry.status, AbyssEntry.STATUS_PUBLISHED)
         self.assertIn('вышла сразу', send_admin.call_args.args[0])
         self.assertEqual(entry_keyboard(entry)['inline_keyboard'][0][0]['text'], '✖️ Скрыть')
 
     def test_one_hidden_entry_takes_trust_away(self, send_admin):
-        first = self._published(intro='Первая')
-        self._published(intro='Вторая')
+        first = self._published(title='Первая')
+        self._published(title='Вторая')
         moderate(self._entry(first).pk, approve=False)
         self.assertFalse(author_is_trusted(self.author))
 
@@ -217,8 +223,8 @@ class AuthorPublishTests(AbyssTestBase):
         self.assertFalse(author_is_trusted(self.author))
 
     def test_daily_acceptance_counts_towards_trust(self, send_admin):
-        for intro in ('Первая', 'Вторая'):
-            LadderOffer.objects.filter(pk=self._sent(intro=intro).pk).update(status=LadderOffer.STATUS_ACCEPTED)
+        for title in ('Первая', 'Вторая'):
+            LadderOffer.objects.filter(pk=self._sent(title=title).pk).update(status=LadderOffer.STATUS_ACCEPTED)
         self.assertTrue(author_is_trusted(self.author))
 
     def test_limits_and_checks(self, send_admin):
@@ -227,20 +233,16 @@ class AuthorPublishTests(AbyssTestBase):
         placeholder = create_offer(self.author)
         with self.assertRaises(AbyssError):
             request_publication('ladder', placeholder, self.author)
-        request_publication('ladder', self._draft(intro='1'), self.author)
-        request_publication('ladder', self._draft(intro='2'), self.author)
-        with self.assertRaisesMessage(AbyssError, 'Дождитесь'):
-            request_publication('ladder', self._draft(intro='3'), self.author)
 
     def test_only_a_draft_can_be_put_in(self, send_admin):
-        sent = self._sent(intro='Ждёт решения')
+        sent = self._sent(title='Ждёт решения')
         with self.assertRaisesMessage(AbyssError, 'только черновик'):
             request_publication('ladder', sent, self.author)
         LadderOffer.objects.filter(pk=sent.pk).update(status=LadderOffer.STATUS_ACCEPTED)
         with self.assertRaisesMessage(AbyssError, 'только черновик'):
             request_publication('ladder', LadderOffer.objects.get(pk=sent.pk), self.author)
 
-        published = self._published(intro='Уже в Бездне')
+        published = self._published(title='Уже в Бездне')
         published_at = self._entry(published).published_at
         with self.assertRaisesMessage(AbyssError, 'только черновик'):
             request_publication('ladder', published, self.author)
@@ -275,7 +277,7 @@ class TelegramTests(AbyssTestBase):
         answer.assert_called_with('cb', '🕳 В Бездне')
         self.assertEqual(edit_markup.call_args.kwargs['reply_markup']['inline_keyboard'][0][0]['text'], '🕳 В Бездне')
 
-        handle_offer_callback('ladder.abyss', self._sent(intro='Без согласия').pk, 'cb', 1, 3)
+        handle_offer_callback('ladder.abyss', self._sent(title='Без согласия').pk, 'cb', 1, 3)
         answer.assert_called_with('cb', '🕳 Предложили автору')
 
     @patch(API + '.edit_message_reply_markup')
@@ -360,7 +362,7 @@ class AuthorPageTests(AbyssTestBase):
         offer = self._draft()
         response = self._send(offer, {'abyss_fallback': True})
         self.assertEqual(response.json()['offer']['abyss']['status'], 'fallback')
-        self._send(self._draft(intro='Вторая'), {})
+        self._send(self._draft(title='Вторая'), {})
 
         page = self.client.get('/create_ladder/')
         self.assertTrue(page.context['abyss_enabled'])
@@ -399,8 +401,8 @@ class CatalogTests(AbyssTestBase):
         self.assertGreater(wilson_lower_bound(3, 0), wilson_lower_bound(3, 3))
 
     def test_rows_sort_filter_and_progress(self):
-        liked = self._published(intro='Любимая')
-        fresh = self._published(intro='Свежая')
+        liked = self._published(title='Любимая')
+        fresh = self._published(title='Свежая')
         voters = [
             _profile(User.objects.create_user('voter{}'.format(n), password='x'), 'V', str(n))
             for n in range(2)
@@ -446,7 +448,7 @@ class CatalogTests(AbyssTestBase):
         self.assertTrue(offer.task_group.authors.filter(user=self.author).exists())
 
     def test_the_hub_does_not_offer_authors_their_own_puzzles(self):
-        self._published(intro='Своя')
+        self._published(title='Своя')
         self.assertEqual(hub_teaser(user=self.author), [])
         self.assertEqual([row.title for row in hub_teaser(user=self.player)], ['Своя'])
 
@@ -468,7 +470,7 @@ class CatalogTests(AbyssTestBase):
     def test_next_prefers_the_same_kind_and_skips_solved_and_own(self):
         from games.abyss.catalog import next_entry
 
-        current, solved, other = (self._published(intro=t) for t in ('Эта', 'Решённая', 'Другая'))
+        current, solved, other = (self._published(title=t) for t in ('Эта', 'Решённая', 'Другая'))
         self._complete(solved, self.player)
         following = next_entry(self._entry(current).pk, user=self.player)
         self.assertEqual(following.title, 'Другая')
@@ -477,8 +479,8 @@ class CatalogTests(AbyssTestBase):
         self.assertIsNone(next_entry(self._entry(current).pk, user=self.author))
 
     def test_new_puzzles_rank_above_clearly_bad_ones(self):
-        bad = self._published(intro='Неудачная')
-        self._published(intro='Новая')
+        bad = self._published(title='Неудачная')
+        self._published(title='Новая')
         for n in range(6):
             user = User.objects.create_user('bad{}'.format(n), password='x')
             self._like(bad, user, value=1 if n == 0 else -1)
@@ -498,17 +500,29 @@ class CatalogTests(AbyssTestBase):
 
     def test_only_published_entries_are_listed(self):
         offer = self._published()
-        publish_offer('ladder', self._sent(intro='Приглашение'))
+        publish_offer('ladder', self._sent(title='Приглашение'))
         AbyssEntry.objects.filter(offer_id=offer.pk).update(status=AbyssEntry.STATUS_HIDDEN)
         self.assertEqual(catalog()['rows'], [])
 
     def test_hub_teaser_keeps_the_newest_and_skips_solved(self):
-        offers = [self._published(intro='№{}'.format(n)) for n in range(4)]
+        offers = [self._published(title='№{}'.format(n)) for n in range(4)]
         self._complete(offers[3], self.player)
         titles = [row.title for row in hub_teaser(user=self.player)]
         self.assertEqual(len(titles), 3)
         self.assertNotIn('№3', titles)
         self.assertIn('№2', titles)
+
+
+class LadderTitleTests(AbyssTestBase):
+    def test_untitled_ladder_is_named_by_its_first_and_last_words(self):
+        self._published(title='')
+        self.assertEqual(catalog()['rows'][0].title, 'От КОТ до РОД')
+
+    def test_description_is_not_the_title(self):
+        self._published(title='Столицы наоборот')
+        self.assertEqual(catalog()['rows'][0].title, 'Столицы наоборот')
+        self._published(title='')
+        self.assertNotIn('Описание перед лесенкой', [row.title for row in catalog()['rows']])
 
 
 class VisibilityTests(AbyssTestBase):
@@ -557,8 +571,8 @@ class PlayPageTests(AbyssTestBase):
         return client.get('/ladder/{}/'.format(offer.share_hash))
 
     def test_plaque_and_next_for_staff_while_hidden(self):
-        offer = self._published(intro='Эта')
-        self._published(intro='Следующая')
+        offer = self._published(title='Эта')
+        self._published(title='Следующая')
         page = self._page(offer, self.staff)
         self.assertContains(page, 'data-abyss-plaque')
         self.assertContains(page, 'Из Бездны')
@@ -577,13 +591,13 @@ class PlayPageTests(AbyssTestBase):
         self.assertEqual(page.context['back_url'], '/create_ladder/')
         self.assertContains(page, 'Вся Бездна')  # своё не предлагаем, больше нечего
 
-        self.assertNotContains(self._page(self._draft(intro='Черновик'), self.player), 'data-abyss-plaque')
+        self.assertNotContains(self._page(self._draft(title='Черновик'), self.player), 'data-abyss-plaque')
 
 
 class PublishCommandTests(AbyssTestBase):
     def test_dry_run_then_apply(self):
         consented = self._sent(fallback=True)
-        asked = self._sent(intro='Без согласия')
+        asked = self._sent(title='Без согласия')
         out = StringIO()
         call_command('abyss_publish', 'ladder', str(consented.pk), str(asked.pk), stdout=out)
         self.assertEqual(AbyssEntry.objects.filter(status=AbyssEntry.STATUS_PUBLISHED).count(), 0)
@@ -600,7 +614,7 @@ class PublishCommandTests(AbyssTestBase):
 class NotifyAuthorsCommandTests(AbyssTestBase):
     def test_launch_notifications_once(self):
         self._published()
-        publish_offer('ladder', self._sent(intro='Без согласия'))
+        publish_offer('ladder', self._sent(title='Без согласия'))
         out = StringIO()
         call_command('abyss_notify_authors', stdout=out)
         self.assertFalse(Notification.objects.exists())
@@ -695,8 +709,8 @@ class SinkAndRateTests(AbyssTestBase):
             yield user
 
     def test_heavily_disliked_puzzle_sinks(self):
-        offer = self._published(intro='Тонет')
-        self._published(intro='Держится')
+        offer = self._published(title='Тонет')
+        self._published(title='Держится')
         for user in self._voters(8, -1):
             self._like(offer, user, value=-1)
             self._complete(offer, user)
@@ -732,6 +746,80 @@ class SinkAndRateTests(AbyssTestBase):
         self._complete(offer, self.player)
         row = catalog()['rows'][0]
         self.assertEqual((row.solves, row.starts, row.solve_percent), (1, 5, 20))
+
+    @override_settings(ABYSS_PUBLIC=True)
+    def test_solves_read_n_of_m_at_any_count(self):
+        from games.models import PlayerStartedGame
+
+        offer = self._published()
+        instance = game_instance_id_for_task_group(self.game, offer.task_group)
+        PlayerStartedGame.objects.create(
+            anon_key='a', game=self.game, task_group=offer.task_group,
+            game_kind='ladder', game_instance_id=instance,
+        )
+        self._complete(offer, self.player)
+        row = catalog()['rows'][0]
+        self.assertEqual((row.solves, row.solve_starts, row.solve_percent), (1, 1, None))
+        html = self.client.get('/abyss/').content.decode()
+        self.assertIn('1 из 1', html)
+
+
+class DifficultyTests(AbyssTestBase):
+    """Сложность по шкале ежедневных, видна после пяти решивших (автор не в счёт)."""
+
+    def _solve(self, offer, *, anon_key=None, user=None, when=None):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from games.models import Attempt
+
+        task = Task.objects.get(task_group=offer.task_group, number='1')
+        when = when or timezone.now() - timedelta(hours=2)
+        for status, offset in (('Partial', 0), ('Ok', 90)):
+            attempt = Attempt.manager.create(
+                anon_key=anon_key, user=user, task=task, game=self.game,
+                task_revision=task.attempt_revision, text='x', status=status, points=0,
+            )
+            Attempt.manager.filter(pk=attempt.pk).update(time=when + timedelta(seconds=offset))
+
+    @override_settings(ABYSS_PUBLIC=True, ABYSS_CATALOG_CACHE_SECONDS=0)
+    def test_badge_appears_after_five_solvers_against_the_dailies(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from games.abyss.difficulty import mark_dirty, refresh_due
+        from games.models import DailyDifficultyActorResult
+
+        offer = self._published()
+        self._solve(offer, user=self.author)
+        for n in range(4):
+            self._solve(offer, anon_key='solver{}'.format(n))
+        self.assertEqual(refresh_due(), 1)
+        entry = self._entry(offer)
+        self.assertEqual(entry.difficulty['metrics']['completed_n'], 4)
+        self.assertFalse(entry.difficulty['is_visible'])
+        self.assertIsNone(catalog()['rows'][0].difficulty)
+
+        self._solve(offer, anon_key='solver4')
+        mark_dirty(offer.task_group_id)
+        self.assertEqual(refresh_due(now=timezone.now() + timedelta(minutes=2)), 1)
+        entry = self._entry(offer)
+        self.assertTrue(entry.difficulty['is_visible'])
+        self.assertFalse(entry.difficulty_dirty)
+        badge = catalog()['rows'][0].difficulty
+        self.assertIn(badge['stars'], range(1, 6))
+        self.assertIn('new-difficulty', self.client.get('/abyss/').content.decode())
+        # Задания Бездны не попадают в базу ежедневных.
+        self.assertFalse(DailyDifficultyActorResult.objects.exists())
+
+    def test_clean_entry_is_not_recalculated(self):
+        from games.abyss.difficulty import refresh_due
+
+        self._published()
+        self.assertEqual(refresh_due(), 1)
+        self.assertEqual(refresh_due(), 0)
 
 
 class SolveMilestoneTests(AbyssTestBase):
@@ -810,9 +898,17 @@ class AlphabettyTests(AbyssTestBase):
         staff = Client()
         staff.force_login(self.staff)
         page = staff.get('/abyss/').content.decode()
-        self.assertIn('Алфавитка №Б-1', page)
+        self.assertIn('<span class="abyss-row__title">Алфавитка</span>', page)
+        self.assertIn('<span>№Б-1</span>', page)
         self.assertIn('Анна Автор', page)
         self.assertNotIn('БЛЯМБУРГЕТОНИК', page)
+
+    @patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True)
+    def test_new_author_has_at_most_two_alphabetty_waiting(self, send_admin):
+        for word in ('БЛЯМБУРГЕТОНИК', 'КОТОФЕЙ'):
+            request_publication('alphabetty', self._word_draft(word=word), self.author)
+        with self.assertRaisesMessage(AbyssError, 'Дождитесь'):
+            request_publication('alphabetty', self._word_draft(word='СОБАКЕНЦИЯ'), self.author)
 
     def test_a_placeholder_word_is_refused(self):
         from games.club.offers.alphabetty import create_offer as create_ab
@@ -1142,11 +1238,11 @@ class DepthTests(AbyssTestBase):
 
         from django.utils import timezone
 
-        old = self._published(intro='Старая')
+        old = self._published(title='Старая')
         AbyssEntry.objects.filter(kind='ladder', offer_id=old.pk).update(
             published_at=timezone.now() - timedelta(days=40),
         )
-        new = self._published(intro='Свежая')
+        new = self._published(title='Свежая')
         return old, new
 
     def test_free_at_launch(self):
@@ -1200,8 +1296,8 @@ class NumberedPageTests(AbyssTestBase):
         return client
 
     def test_numbers_go_per_kind_from_one_and_stay(self):
-        first = self._published(intro='Первая')
-        second = self._published(intro='Вторая')
+        first = self._published(title='Первая')
+        second = self._published(title='Вторая')
         self.assertEqual((self._entry(first).number, self._entry(second).number), (1, 2))
         withdraw('ladder', first, self.author)
         first.refresh_from_db()
@@ -1428,8 +1524,8 @@ class CatalogPageTests(AbyssTestBase):
     def test_few_entries_hide_the_order_and_the_create_link_on_top(self):
         from games.abyss import catalog as catalog_module
 
-        first = self._published(intro='Первая')
-        self._published(intro='Вторая')
+        first = self._published(title='Первая')
+        self._published(title='Вторая')
         self._complete(first, self.staff)
         self._like(first, self.staff)
         page = self._page()

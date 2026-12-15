@@ -749,6 +749,9 @@ def task_group_page(
     if draft_offer is None and isinstance(placement, GameTaskGroup):
         from games.daily.difficulty.core import get_game_difficulty
         difficulty = get_game_difficulty(placement)
+    elif abyss_entry is not None:
+        from games.abyss.difficulty import public_context as abyss_difficulty
+        difficulty = abyss_difficulty(abyss_entry.difficulty)
 
     from games.site.views.daily.timing import daily_timing_page_context
 

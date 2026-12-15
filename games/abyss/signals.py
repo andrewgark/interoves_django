@@ -1,4 +1,4 @@
-"""Бездна слушает жалобы и решения: придержать задание, поздравить автора."""
+"""Бездна слушает жалобы и решения: придержать задание, поздравить автора, пересчитать сложность."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from django.dispatch import receiver
 
 # Telegram's receivers connect first: a bug report's message goes out before «пока не в списках».
 import games.ops.telegram.signals  # noqa: F401
-from games.models import BugReport, PlayerCompletedGame
+from games.models import BugReport, PlayerCompletedGame, PlayerStartedGame
 
 logger = logging.getLogger('application')
 
@@ -34,8 +34,28 @@ def abyss_complaint(sender, instance, created, **kwargs):
     transaction.on_commit(run)
 
 
+def _mark_difficulty_dirty(task_group_id) -> None:
+    def run():
+        from games.abyss.difficulty import mark_dirty
+
+        try:
+            mark_dirty(task_group_id)
+        except Exception:
+            logger.exception('event=abyss_difficulty_mark_failed task_group=%s', task_group_id)
+
+    transaction.on_commit(run)
+
+
+@receiver(post_save, sender=PlayerStartedGame, dispatch_uid='abyss-start')
+def abyss_start(sender, instance, created, **kwargs):
+    if created:
+        _mark_difficulty_dirty(instance.task_group_id)
+
+
 @receiver(post_save, sender=PlayerCompletedGame, dispatch_uid='abyss-solve')
 def abyss_solve(sender, instance, created, **kwargs):
+    if created:
+        _mark_difficulty_dirty(instance.task_group_id)
     if not created or instance.result == PlayerCompletedGame.RESULT_FAILED:
         return
     task_group_id, user_id = instance.task_group_id, instance.user_id

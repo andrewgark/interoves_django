@@ -3,10 +3,12 @@
 Новый тип подключается одной записью в ``ABYSS_KINDS``: каталогу, главной и
 модерации больше ничего знать о нём не нужно. Название в каталоге не должно
 выдавать ответ: у Цензурки это название статьи, у Алфавитки — само слово,
-поэтому их ``title`` пустой.
+поэтому их ``title`` пустой. У Лесенки название то же, что в её шапке:
+своё или «От НАРУТО до НАРУТО».
 
 Алфавитку и Цензурку собрать легко (одно слово, одна статья), поэтому у них
-недельный лимит на автора (``weekly_limit``): иначе Бездну быстро завалило бы.
+недельный лимит на автора (``weekly_limit``) и не больше двух заданий на
+проверке у нового автора (``max_pending``): иначе Бездну быстро завалило бы.
 
 У Цензурки нет черновика: предложение сразу отправлено. Автор выкладывает
 отправленное или «не выбранное» (``publishable_statuses``), снятое и скрытое
@@ -45,11 +47,14 @@ class AbyssKind:
     author_page: str    # url name страницы «Мои …»
     # Сколько заданий этого типа автор может выложить сам за 7 дней (None — без лимита).
     weekly_limit: int | None = None
+    # Сколько его заданий этого типа может одновременно ждать проверки (None — сколько угодно).
+    max_pending: int | None = None
     # Из каких статусов автор выкладывает предложение сам и куда оно возвращается.
     publishable_statuses: tuple[str, ...] = ('draft',)
     return_status: str = 'draft'
-    # select_related для каталога: что нужно title и play_url.
+    # select_related и prefetch_related для каталога: что нужно title и play_url.
     related: tuple[str, ...] = ()
+    prefetch: tuple[str, ...] = ()
     # Задание создаётся при публикации (build_abyss_task модуля предложений).
     builds_task: bool = False
 
@@ -96,12 +101,13 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             ph_icon='ladder',
             game_id='ladder',
             model_path='games.puzzles.raddle.models.LadderOffer',
-            title=lambda offer: _clip(offer.intro),
+            title=lambda offer: _clip(import_string('games.club.offers.ladder.offer_title')(offer)),
             play_url=_ladder_url,
             offers_module='games.club.offers.ladder',
             error_name='LadderOfferError',
             task_type='raddle',
             author_page='ui_create_ladder',
+            prefetch=('task_group__tasks',),
         ),
         AbyssKind(
             key='salad',
@@ -131,6 +137,7 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             task_type='alphabetty',
             author_page='new_create_alphabetty',
             weekly_limit=3,
+            max_pending=2,
         ),
         AbyssKind(
             key='censorly',
@@ -146,6 +153,7 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             task_type='censorly',
             author_page='ui_create_censorly',
             weekly_limit=3,
+            max_pending=2,
             publishable_statuses=('sent', 'rejected'),
             return_status='rejected',
             related=('party',),

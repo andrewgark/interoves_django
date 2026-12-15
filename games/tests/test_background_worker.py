@@ -133,13 +133,15 @@ class BackgroundWorkerTests(SimpleTestCase):
                 ), patch(
                     'games.ops.workers.handlers.background.run_minute_difficulty_refresh',
                     return_value=[{'game_id': 'salad'}, {'game_id': 'censorly'}],
-                ) as refresh:
+                ) as refresh, patch('games.abyss.difficulty.refresh_due', return_value=1) as abyss:
                     response = self._post(_body(type=message_type, scheduled_for=scheduled))
                 self.assertEqual(response.status_code, 200)
-                # YooKassa renewals ride on the same tick; recurring is off in tests.
+                # YooKassa renewals and the Abyss difficulty ride on the same tick; recurring is off in tests.
                 self.assertEqual(response.json(), {
-                    'status': 'ok', 'refreshed': 2, 'club_renewals': {'status': 'disabled'},
+                    'status': 'ok', 'refreshed': 2, 'abyss_refreshed': 1,
+                    'club_renewals': {'status': 'disabled'},
                 })
+                abyss.assert_called_once_with()
                 refresh.assert_called_once_with(worker='background:minute:message-1')
                 self.assertEqual(lock.calls, [('daily_difficulty_refresh', 600)])
 

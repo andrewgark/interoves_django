@@ -52,6 +52,10 @@
     </p>
     <p class="support-hint" id="offer-edit-sub"></p>
     <label class="support-ladders-field">
+      <span>Название (необязательно)</span>
+      <input type="text" id="offer-edit-title" autocomplete="off" maxlength="120" placeholder="От первого слова до последнего">
+    </label>
+    <label class="support-ladders-field">
       <span>Текст перед Лесенкой</span>
       <textarea id="offer-edit-intro" rows="2"></textarea>
     </label>
@@ -357,6 +361,7 @@
       words: cur.words,
       hints: cur.hints,
       emojis: cur.emojis,
+      title: document.getElementById('offer-edit-title').value,
       intro: document.getElementById('offer-edit-intro').value,
       author: document.getElementById('offer-edit-author').value,
       comment: document.getElementById('offer-edit-comment').value,
@@ -365,6 +370,7 @@
   }
 
   function restoreEditorPayload(payload) {
+    document.getElementById('offer-edit-title').value = payload.title || '';
     document.getElementById('offer-edit-intro').value = payload.intro || '';
     document.getElementById('offer-edit-author').value = payload.author || '';
     document.getElementById('offer-edit-comment').value = payload.comment || '';
@@ -462,6 +468,7 @@
     var subEl = document.getElementById('offer-edit-sub');
     subEl.textContent = subParts.join(', ');
     subEl.hidden = !subParts.length;
+    document.getElementById('offer-edit-title').value = offer.title || '';
     document.getElementById('offer-edit-intro').value = offer.intro || '';
     document.getElementById('offer-edit-author').value = offer.author || '';
     document.getElementById('offer-edit-comment').value = offer.comment || '';
@@ -469,7 +476,7 @@
     renderWordRows(offer.words || [], offer.hints || [], offer.emojis || []);
     document.getElementById('offer-edit-preview').href = offer.play_url || '#';
     var canEdit = !!offer.can_edit;
-    ['offer-edit-intro', 'offer-edit-author', 'offer-edit-comment', 'offer-edit-mixed-script', 'offer-add-word', 'offer-edit-save', 'offer-edit-send', 'offer-edit-abyss']
+    ['offer-edit-title', 'offer-edit-intro', 'offer-edit-author', 'offer-edit-comment', 'offer-edit-mixed-script', 'offer-add-word', 'offer-edit-save', 'offer-edit-send', 'offer-edit-abyss']
       .forEach(function (id) {
         var el = document.getElementById(id);
         if (!el) return;

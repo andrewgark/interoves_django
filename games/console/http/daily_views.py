@@ -574,9 +574,8 @@ def _ladder_update(link_id, body):
 
 def _ladder_offer_kwargs(body):
     content = _ladder_content(body, require_words=True)
-    # An offer has neither field: both are set on the edition once it is scheduled.
+    # «Важное замечание» ставится выпуску, когда его уже поставили в расписание.
     content.pop('intro_is_important')
-    content.pop('title')
     return {**content, 'comment': _text(body, 'comment')}
 
 
