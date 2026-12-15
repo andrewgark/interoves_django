@@ -55,6 +55,7 @@ def abyss_page(request):
     )
     kind, sort = data['kind'], data['sort']
     sort_param = '' if sort == data['default_sort'] else sort
+    create_links = _create_links()
     for chip in data['chips']:
         chip['url'] = _query(chip['key'], sort_param, sunk)
     return render(request, 'site/abyss.html', {
@@ -67,7 +68,9 @@ def abyss_page(request):
             }
             for key, label in SORT_LABELS
         ],
-        'create_links': _create_links(),
+        'create_links': create_links,
+        # Выбранный тип пуст: вместо списка — ссылка на его конструктор.
+        'kind_create': next((link for link in create_links if link['key'] == kind), None),
         'toggle_sunk_url': _query(None, sort_param, not sunk),
         'abyss_preview': not abyss_public(),
         'abyss_paywall_lead': _paywall_lead(data['free_days']),
@@ -90,15 +93,14 @@ _CREATE_LINKS = {
 def _create_links() -> list[dict]:
     from django.urls import reverse
 
-    from games.abyss.kinds import ABYSS_KINDS
-    from games.sections.hub import HUB_DAILY_SECTION_IDS
+    from games.abyss.kinds import keys_in_hub_order
 
-    by_game = {kind.game_id: key for key, kind in ABYSS_KINDS.items()}
-    order = [by_game[game_id] for game_id in HUB_DAILY_SECTION_IDS if game_id in by_game]
-    order += [key for key in ABYSS_KINDS if key not in order]
     return [
-        {'url': reverse(_CREATE_LINKS[key][0]), 'ph_icon': _CREATE_LINKS[key][1], 'label': _CREATE_LINKS[key][2]}
-        for key in order if key in _CREATE_LINKS
+        {
+            'key': key, 'url': reverse(_CREATE_LINKS[key][0]),
+            'ph_icon': _CREATE_LINKS[key][1], 'label': _CREATE_LINKS[key][2],
+        }
+        for key in keys_in_hub_order() if key in _CREATE_LINKS
     ]
 
 

@@ -1476,3 +1476,14 @@ class CatalogPageTests(AbyssTestBase):
         page = self._page()
         self.assertIn('<span class="new-task__answer">БЛЯМБУРГЕТОНИК</span>', page)
         self.assertIn('data-hide-answers-toggle', page)
+
+    def test_kind_filter_lists_every_kind_in_the_main_page_order(self):
+        self._published()
+        page = self._page()
+        chips = re.findall(r'</i>(Лесенки|Салатики|Цензурки|Криптики|Алфавитки) <span class="abyss-chip__count">(\d+)</span>', page)
+        self.assertEqual(chips, [('Лесенки', '1'), ('Салатики', '0'), ('Цензурки', '0'), ('Криптики', '0'), ('Алфавитки', '0')])
+        self.assertIn('Все <span class="abyss-chip__count">1</span>', page)
+        salads = self._page('?kind=salad')
+        self.assertNotIn('Столицы наоборот', salads)
+        self.assertIn('Таких заданий в Бездне пока нет. <a class="new-link-dotted" href="/create_salad/">Придумать Салатик</a>', salads)
+        self.assertIn('Столицы наоборот', self._page('?kind=ladder'))

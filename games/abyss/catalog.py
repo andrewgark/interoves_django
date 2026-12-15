@@ -359,13 +359,18 @@ def sort_rows(rows: list[AbyssRow], sort: str) -> list[AbyssRow]:
 
 
 def kind_chips(rows: list[AbyssRow], selected: str | None) -> list[dict]:
-    """Чипы типов со счётчиками; тип без опубликованных заданий не показываем."""
+    """Чипы всех типов со счётчиками, в порядке игр на главной (пустой тип — с нулём)."""
+    from games.abyss.kinds import keys_in_hub_order
+
     counts: dict[str, int] = {}
     for row in rows:
         counts[row.kind] = counts.get(row.kind, 0) + 1
     return [
-        {'key': key, 'label': kind.plural, 'ph_icon': kind.ph_icon, 'count': counts[key], 'selected': key == selected}
-        for key, kind in ABYSS_KINDS.items() if counts.get(key)
+        {
+            'key': key, 'label': ABYSS_KINDS[key].plural, 'ph_icon': ABYSS_KINDS[key].ph_icon,
+            'count': counts.get(key, 0), 'selected': key == selected,
+        }
+        for key in keys_in_hub_order()
     ]
 
 
@@ -424,6 +429,7 @@ def catalog(*, kind: str | None = None, sort: str | None = SORT_BEST, hide_solve
         'deep_count': deep_count,
         'free_days': free_days(),
         'chips': kind_chips(everything, kind),
+        'total': len(everything),
         'kind': kind,
         'sort': sort,
         'hide_solved': hide_solved,

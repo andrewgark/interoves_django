@@ -15444,6 +15444,7 @@ html.new-ui-dark {
   color: var(--text);
 }
 .abyss-chip__count { color: var(--muted); font-weight: 500; }
+.abyss-chip.is-empty:not(.is-active) { opacity: 0.6; }
 .abyss-filters__row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.1rem; }
 .abyss-row.is-hidden { display: none; }
 /* Ответы решённого: те же «таблетки», что в архиве по месяцам; кнопка «Т» их прячет. */

@@ -182,3 +182,12 @@ def author_name(offer) -> str:
 
     profile = getattr(offer.user, 'profile', None)
     return profile_display_name(profile) if profile is not None else ''
+
+
+def keys_in_hub_order() -> list[str]:
+    """Типы Бездны в порядке игр на главной; тип не с главной — в конце."""
+    from games.sections.hub import HUB_DAILY_SECTION_IDS
+
+    by_game = {kind.game_id: key for key, kind in ABYSS_KINDS.items()}
+    order = [by_game[game_id] for game_id in HUB_DAILY_SECTION_IDS if game_id in by_game]
+    return order + [key for key in ABYSS_KINDS if key not in order]

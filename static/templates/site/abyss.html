@@ -24,16 +24,14 @@
   });
 </script>
 
-{% if chips|length > 1 or not few %}
 <nav class="abyss-filters" aria-label="Фильтры Бездны">
-  {% if chips|length > 1 %}
+  {# Виды игр в порядке главной: все вместе или только один. #}
   <ul class="abyss-chips">
-    <li><a class="abyss-chip{% if not kind %} is-active{% endif %}" href="{{ all_url }}"{% if not kind %} aria-current="true"{% endif %}>Все</a></li>
+    <li><a class="abyss-chip{% if not kind %} is-active{% endif %}" href="{{ all_url }}"{% if not kind %} aria-current="true"{% endif %}>Все <span class="abyss-chip__count">{{ total }}</span></a></li>
     {% for chip in chips %}
-    <li><a class="abyss-chip{% if chip.selected %} is-active{% endif %}" href="{{ chip.url }}"{% if chip.selected %} aria-current="true"{% endif %}><i class="ph ph-{{ chip.ph_icon }}" aria-hidden="true"></i>{{ chip.label }} <span class="abyss-chip__count">{{ chip.count }}</span></a></li>
+    <li><a class="abyss-chip{% if chip.selected %} is-active{% endif %}{% if not chip.count %} is-empty{% endif %}" href="{{ chip.url }}"{% if chip.selected %} aria-current="true"{% endif %}><i class="ph ph-{{ chip.ph_icon }}" aria-hidden="true"></i>{{ chip.label }} <span class="abyss-chip__count">{{ chip.count }}</span></a></li>
     {% endfor %}
   </ul>
-  {% endif %}
   {% if not few %}
   <div class="abyss-filters__row">
     <div class="new-segmented" role="group" aria-label="Порядок">
@@ -42,7 +40,6 @@
   </div>
   {% endif %}
 </nav>
-{% endif %}
 
 {% if rows %}
 <ol class="abyss-list">
@@ -78,6 +75,8 @@
 <p class="abyss-empty" data-abyss-all-solved hidden>Здесь вы решили всё. Решённые снова покажет кнопка с глазом вверху.</p>
 {% elif sunk %}
 <p class="abyss-empty">Утонувших нет.</p>
+{% elif kind_create %}
+<p class="abyss-empty">Таких заданий в Бездне пока нет. <a class="new-link-dotted" href="{{ kind_create.url }}">Придумать {{ kind_create.label }}</a></p>
 {% else %}
 <p class="abyss-empty">В Бездне пока пусто. Станьте первым автором.</p>
 {% endif %}
