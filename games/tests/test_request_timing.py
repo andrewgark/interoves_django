@@ -84,8 +84,13 @@ class RequestTimingMiddlewareTests(TestCase):
             '/censorly/results/',
             '/games/walls/results/',
             '/daily-statistics/salad/7/',
+            '/abyss/ladder/b-7/results/',
+            '/abyss/ladder/b-7/statistics/',
+            '/abyss/alphabetty/b-7/guess/',
+            '/abyss/censorly/b-7/timing/',
         ):
             self.assertTrue(_watch_path(path), path)
+        self.assertFalse(_watch_path('/abyss/censorly/b-7/state/'))
         self.assertFalse(_watch_path('/raddle_offline_pack/abc/'))
         self.assertFalse(_watch_path('/salad/7/results/extra/'))
 

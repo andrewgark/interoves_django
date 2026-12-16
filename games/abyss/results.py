@@ -33,10 +33,11 @@ def results_allowed(request, game) -> bool:
 
 
 def placement(entry):
-    """Задание как выпуск для таблицы результатов: номер «b-7», без места в расписании."""
+    """Задание как выпуск для таблицы результатов: номер «b-7» (в столбце «Б-7»), без места в расписании."""
     return SimpleNamespace(
         pk=None,
         number=segment(entry),
+        results_label=entry.label,
         name=title(entry),
         task_group=entry.task_group,
         task_group_id=entry.task_group_id,

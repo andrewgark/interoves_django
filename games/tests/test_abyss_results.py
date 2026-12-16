@@ -20,7 +20,7 @@ class AbyssResultsTests(AbyssTestBase):
         client.force_login(user)
         return client
 
-    def _assert_results_and_statistics(self, kind, share_hash, client, *, title):
+    def _assert_results_and_statistics(self, kind, share_hash, client, *, title, answer):
         base = '/abyss/{}/b-1/'.format(kind)
         page = client.get(base).content.decode()
         self.assertIn('data-statistics-url="{}statistics/"'.format(base), page)
@@ -38,11 +38,19 @@ class AbyssResultsTests(AbyssTestBase):
         self.assertIn('Пётр', html)
         self.assertIn('href="{}"'.format(base), html)
         self.assertNotIn(share_hash, html)
+        # Столбец называется номером, как его видят игроки: «Б-1», не адресом.
+        self.assertIsNone(re.search(r'>\s*b-1\s*<', html))
 
         # Кто не решил, статистику не видит; таблицу видят все, как у ежедневных.
         stranger = self._client(self.staff)
         self.assertEqual(stranger.get(base + 'statistics/').status_code, 403)
-        self.assertEqual(stranger.get(base + 'results/').status_code, 200)
+        unsolved = stranger.get(base + 'results/')
+        self.assertEqual(unsolved.status_code, 200)
+        # Слова в шапке таблицы — только тому, кто их отгадал.
+        table = unsolved.content.decode().split('<table', 1)[-1]
+        self.assertIn('Пётр', table)
+        self.assertNotIn(answer, table)
+        self.assertIsNone(re.search(r'>\s*b-1\s*<', table))
 
     def test_ladder(self):
         offer = self._published()
@@ -55,7 +63,9 @@ class AbyssResultsTests(AbyssTestBase):
             HTTP_X_INTEROVES_PLAY_MODE='personal',
         )
         self.assertEqual(answer.status_code, 200, answer.content[:300])
-        self._assert_results_and_statistics('ladder', offer.share_hash, client, title='Лесенка №Б-1')
+        # Карточка, которая приходит в ответ, уже со статистикой.
+        self.assertIn('data-statistics-url="/abyss/ladder/b-1/statistics/"', json.dumps(answer.json(), ensure_ascii=False).replace('\\"', '"'))
+        self._assert_results_and_statistics('ladder', offer.share_hash, client, title='Лесенка №Б-1', answer='РОТ')
         # Автор по своему хэшу ведёт игроков на номерную таблицу.
         by_hash = self._client(self.author).get('/ladder/{}/'.format(offer.share_hash)).content.decode()
         self.assertIn('href="/abyss/ladder/b-1/results/"', by_hash)
@@ -89,7 +99,8 @@ class AbyssResultsTests(AbyssTestBase):
                 'path': json.dumps(path), 'correct_only': '1',
             }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
             self.assertEqual(answer.status_code, 200, answer.content[:200])
-        self._assert_results_and_statistics('salad', salad.share_hash, client, title='Салатик №Б-1')
+        self.assertIn('data-statistics-url="/abyss/salad/b-1/statistics/"', json.dumps(answer.json(), ensure_ascii=False).replace('\\"', '"'))
+        self._assert_results_and_statistics('salad', salad.share_hash, client, title='Салатик №Б-1', answer='BCDE')
 
     def test_cryptic(self):
         from games.models import CrypticOffer
@@ -114,7 +125,7 @@ class AbyssResultsTests(AbyssTestBase):
         self.assertIn('Криптик №Б-1', card)
         self.assertIn('/abyss/cryptic/b-1', card)
         self.assertIn('data-statistics-url="/abyss/cryptic/b-1/statistics/"', card)
-        self._assert_results_and_statistics('cryptic', cryptic.share_hash, client, title='Криптик №Б-1')
+        self._assert_results_and_statistics('cryptic', cryptic.share_hash, client, title='Криптик №Б-1', answer='клоп')
 
     def test_alphabetty(self):
         from games.club.offers.alphabetty import create_offer as create_ab, update_offer_content as update_ab
@@ -132,7 +143,7 @@ class AbyssResultsTests(AbyssTestBase):
             )
             self.assertEqual(answer.status_code, 200, answer.content[:200])
         self.assertTrue(answer.json()['won'])
-        self._assert_results_and_statistics('alphabetty', offer.share_hash, client, title='Алфавитка №Б-1')
+        self._assert_results_and_statistics('alphabetty', offer.share_hash, client, title='Алфавитка №Б-1', answer='БЛЯМБУРГЕТОНИК')
 
     def test_censorly(self):
         from games.club.offers.censorly import create_offer as create_cz
@@ -151,7 +162,7 @@ class AbyssResultsTests(AbyssTestBase):
             HTTP_X_INTEROVES_GAMEPLAY_CONTEXT=token,
         )
         self.assertEqual(won.json()['status'], 'won')
-        self._assert_results_and_statistics('censorly', party_hash, client, title='Цензурка №Б-1')
+        self._assert_results_and_statistics('censorly', party_hash, client, title='Цензурка №Б-1', answer='Москва')
 
     def test_the_author_is_not_in_the_table(self):
         offer = self._published()

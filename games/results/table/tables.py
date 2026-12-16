@@ -8,12 +8,15 @@ from games.models import GameTaskGroup, Task
 
 
 class ResultsTaskGroupHeader:
-    __slots__ = ('number', 'name', '_n_tasks')
+    """``number`` keys the task lists; ``label`` is what a column header shows."""
 
-    def __init__(self, number, name, n_tasks):
+    __slots__ = ('number', 'name', '_n_tasks', 'label')
+
+    def __init__(self, number, name, n_tasks, label=None):
         self.number = number
         self.name = name
         self._n_tasks = n_tasks
+        self.label = label or number
 
     def get_n_tasks_for_results(self):
         return self._n_tasks
@@ -33,8 +36,9 @@ def load_results_placements_and_tasks(game, task_group_number=None, placement=No
     """Placements, their tasks and table headers of a results table.
 
     ``placement`` is a task outside the game's schedule (an Abyss puzzle):
-    any object with ``number``, ``name`` and ``task_group``. The table is
-    then that task group alone.
+    any object with ``number``, ``name`` and ``task_group`` (and optionally
+    ``results_label`` for its column header). The table is then that task
+    group alone.
     """
     if placement is not None:
         tasks = sorted(
@@ -99,6 +103,7 @@ def _results_tables(placements, task_group_to_tasks):
             placement.number,
             placement.name,
             len(task_group_to_tasks[placement.number]),
+            label=getattr(placement, 'results_label', None),
         )
         for placement in placements
     ]

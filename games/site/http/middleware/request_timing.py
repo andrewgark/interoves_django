@@ -37,6 +37,8 @@ _RADDLE_OFFLINE_PACK = re.compile(r'^/raddle_offline_pack/\d+/?$')
 # with no phases yet; watching them at least splits SQL from Python time.
 _RESULTS_PAGE = re.compile(r'^/(?:[a-zA-Z0-9_-]+/){1,3}results/?$')
 _DAILY_STATISTICS = re.compile(r'^/daily-statistics/[^/]+/[^/]+/?$')
+# The same requests of an Abyss puzzle opened by its number (/abyss/ladder/b-7/…).
+_ABYSS_NUMBERED = re.compile(r'^/abyss/[a-z]+/b-\d+/(?:guess|timing|statistics)/?$')
 
 
 def _watch_path(path: str) -> bool:
@@ -54,6 +56,7 @@ def _watch_path(path: str) -> bool:
         or _RADDLE_OFFLINE_PACK.match(path)
         or _RESULTS_PAGE.match(path)
         or _DAILY_STATISTICS.match(path)
+        or _ABYSS_NUMBERED.match(path)
     )
 
 
