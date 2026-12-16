@@ -20,21 +20,24 @@ def live_status_editable(kind, entry_status: str) -> bool:
     return kind is not None and kind.live_edit and entry_status in LIVE_STATUSES
 
 
-def live_entry(kind_key: str, offer) -> AbyssEntry | None:
-    """Запись в Бездне, если автор может править предложение, хотя оно уже не черновик.
+def was_published(kind_key: str, offer) -> bool:
+    """Задание выходило в Бездне, и его решали игроки, даже если его потом сняли.
 
-    ``entry.published_at`` — задание уже выходило и его решали: у Салатика тогда
-    не меняется сетка (``update_offer_content(keep_grid=True)``).
+    Снятое становится черновиком, но игроки остаются: по ссылке оно решается, а
+    выложенное снова — то же задание с их посылками. Поэтому правка такого
+    черновика перепроверяет игроков, а не стирает их прогресс, и у Салатика не
+    меняется сетка (``update_offer_content(played=True)``).
     """
-    kind = get_kind(kind_key)
-    if kind is None or not kind.live_edit or getattr(offer, 'status', None) != OFFER_STATUS_ABYSS:
-        return None
-    entry = AbyssEntry.objects.filter(kind=kind_key, offer_id=offer.pk).first()
-    return entry if entry is not None and live_status_editable(kind, entry.status) else None
+    return AbyssEntry.objects.filter(kind=kind_key, offer_id=offer.pk, published_at__isnull=False).exists()
 
 
 def live_edit_allowed(kind_key: str, offer) -> bool:
-    return live_entry(kind_key, offer) is not None
+    """Автор может править это предложение, хотя оно уже не черновик."""
+    kind = get_kind(kind_key)
+    if kind is None or not kind.live_edit or getattr(offer, 'status', None) != OFFER_STATUS_ABYSS:
+        return False
+    status = AbyssEntry.objects.filter(kind=kind_key, offer_id=offer.pk).values_list('status', flat=True).first()
+    return status is not None and live_status_editable(kind, status)
 
 
 def live_edited(kind_key: str, offer) -> None:

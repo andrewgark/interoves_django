@@ -491,7 +491,10 @@ class CatalogTests(AbyssTestBase):
         from games.abyss.views import offer_row
 
         offer = self._published()
-        self.assertEqual(offer_row('ladder', offer)['abyss']['hint'], 'Пока никто не решил.')
+        state = offer_row('ladder', offer)['abyss']
+        self.assertEqual(state['hint'], 'Пока никто не решил.')
+        # Ссылки строки автора: само задание по номеру и его таблица.
+        self.assertEqual((state['path'], state['results_url']), ('/abyss/ladder/b-1/', '/abyss/ladder/b-1/results/'))
         voters = [User.objects.create_user('fan{}'.format(n), password='x') for n in range(3)]
         for user in voters:
             self._like(offer, user)
@@ -849,7 +852,8 @@ class SolveMilestoneTests(AbyssTestBase):
         self.assertEqual([p['solves'] for p in payloads], [1])
         item = _offer_abyss_solves_render(Notification.objects.get(kind='offer.abyss_solves'))
         self.assertEqual(item['title'], 'Вашу лесенку в Бездне решили впервые')
-        self.assertEqual(item['url'], '/abyss/ladder/b-1/')
+        # Автор смотрит, кто решил: ссылка на таблицу результатов задания.
+        self.assertEqual(item['url'], '/abyss/ladder/b-1/results/')
 
 
 class NavDotTests(AbyssTestBase):
@@ -1670,7 +1674,8 @@ class LiveEditTests(AbyssTestBase):
             content_type='application/json',
         ).status_code, 404)
 
-    def _published_salad(self):
+    def _published_salad(self, *, drained=True):
+        """``drained`` — воркер уже прошёл перепроверку, которую ставит публикация."""
         from games.club.offers.salad import create_offer as create_salad, update_offer_content as update_salad
         from games.console.games.salad import ensure_word_salad_game
         from games.models import WordSaladOffer
@@ -1683,7 +1688,10 @@ class LiveEditTests(AbyssTestBase):
         request_publication('salad', salad, self.author)
         entry = AbyssEntry.objects.get(kind='salad', offer_id=salad.pk)
         moderate(entry.pk, approve=True)
-        return WordSaladOffer.objects.get(pk=salad.pk)
+        salad = WordSaladOffer.objects.get(pk=salad.pk)
+        if drained:
+            self._jobs(Task.objects.get(task_group=salad.task_group, number='1')).delete()
+        return salad
 
     def _salad_body(self, **overrides):
         from games.tests.test_offer_salad import VALID_GRID
@@ -1761,6 +1769,51 @@ class LiveEditTests(AbyssTestBase):
             grid_text='A C D E\nI H G F\nJ K L M\nQ P O N', words_text='ACDE\nFGHI\nJKLM\nNOPQ',
         ))
         self.assertEqual(response.status_code, 200, response.content)
+
+    def test_a_withdrawn_salad_keeps_its_players(self):
+        """Снятый Салатик — черновик, но его решали: сетка та же, игроков перепроверяют."""
+        salad = self._published_salad()
+        task = Task.objects.get(task_group=salad.task_group, number='1')
+        withdraw('salad', salad, self.author)
+        salad.refresh_from_db()
+        self.assertEqual(salad.status, 'draft')
+        url = '/create_salad/{}/'.format(salad.pk)
+        before = task.checker_data
+
+        moved = self._post(url, self._salad_body(
+            grid_text='A C D E\nI H G F\nJ K L M\nQ P O N', words_text='ACDE\nFGHI\nJKLM\nNOPQ',
+        ))
+        self.assertEqual(moved.status_code, 400)
+        self.assertIn('её не поменять', moved.json()['error'])
+        # Недописанный черновик сохраняется в предложении, игроки решают прежний Салатик.
+        unfinished = self._post(url, self._salad_body(words_text='BCDE\nFGHI\nJKLM\nNO'))
+        self.assertEqual(unfinished.status_code, 200, unfinished.content)
+        task.refresh_from_db()
+        self.assertEqual(task.checker_data, before)
+        self.assertFalse(self._jobs(task).exists())
+
+        self.assertEqual(self._post(url, self._salad_body(rare_words_text='CDE')).status_code, 200)
+        task.refresh_from_db()
+        self.assertEqual(self._jobs(task).get(status='pending').task_revision, task.attempt_revision)
+
+    def test_publishing_a_salad_rechecks_its_players(self):
+        """В Бездне у Салатика нет места в расписании, а игроков после снятия и правок перепроверить нужно."""
+        salad = self._published_salad(drained=False)
+        task = Task.objects.get(task_group=salad.task_group, number='1')
+        self.assertTrue(self._jobs(task).filter(game_id='salad').exists())
+
+    def test_a_withdrawn_ladder_is_rechecked_not_reset(self):
+        offer = self._published()
+        task = Task.objects.get(task_group=offer.task_group, number='1')
+        withdraw('ladder', offer, self.author)
+        with patch('games.club.offers.ladder.reset_all_raddle_progress') as reset_all:
+            response = self._post(
+                '/create_ladder/{}/'.format(offer.pk), self._ladder_body(words=['КОТ', 'РОТ', 'РОГ']),
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        reset_all.assert_not_called()
+        task.refresh_from_db()
+        self.assertEqual(self._jobs(task).get(status='pending').task_revision, task.attempt_revision)
 
     def test_a_theme_edit_restarts_a_recheck_it_would_cut_short(self):
         """Правка темы меняет attempt_revision: идущая перепроверка без этого бросилась бы."""

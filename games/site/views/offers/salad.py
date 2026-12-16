@@ -8,7 +8,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
-from games.abyss.editing import live_entry
+from games.abyss.editing import live_edit_allowed, was_published
 from games.abyss.service import abyss_visible_to, attach_states
 from games.abyss.views import apply_send_choice, edited_offer_row, offer_row
 from games.club.link import offer_profile_error
@@ -120,8 +120,7 @@ def offer_salad_detail(request, offer_id):
     body = parse_json_object_body(request)
     if body is None:
         return JsonResponse({'ok': False, 'error': 'Некорректный JSON'}, status=400)
-    entry = live_entry('salad', offer)
-    live = entry is not None
+    live = live_edit_allowed('salad', offer)
     try:
         offer = update_offer_content(
             offer,
@@ -140,7 +139,7 @@ def offer_salad_detail(request, offer_id):
             ),
             comment=str(body.get('comment') or ''),
             allow_non_draft=live,
-            keep_grid=live and entry.published_at is not None,
+            played=was_published('salad', offer),
         )
     except WordSaladOfferError as exc:
         return JsonResponse({'ok': False, 'error': str(exc)}, status=400)

@@ -64,6 +64,14 @@ assert.ok(on.actionsHtml(inAbyss('pending', 'Ждёт проверки')).indexO
 var published = inAbyss('published', 'В Бездне');
 assert.ok(on.actionsHtml(published).indexOf('Убрать из Бездны') !== -1);
 assert.ok(on.hintHtml(published).indexOf('href="/abyss/"') !== -1);
+// С номером — ссылки на само задание и его таблицу результатов.
+var numbered = inAbyss('published', 'В Бездне', 'Решили: 3.');
+numbered.abyss.path = '/abyss/ladder/b-7/';
+numbered.abyss.results_url = '/abyss/ladder/b-7/results/';
+var numberedHint = on.hintHtml(numbered);
+assert.ok(numberedHint.indexOf('href="/abyss/ladder/b-7/">Задание в Бездне</a>') !== -1);
+assert.ok(numberedHint.indexOf('href="/abyss/ladder/b-7/results/">таблица результатов</a>') !== -1);
+assert.strictEqual(numberedHint.indexOf('href="/abyss/"'), -1);
 
 // Задание в Бездне с editable правится без автосохранения; без editable — нет.
 var editableLive = inAbyss('published', 'В Бездне');
@@ -76,8 +84,11 @@ assert.strictEqual(on.editorMode(editableLive).published, true);
 assert.strictEqual(on.liveEdit(published), false);
 assert.strictEqual(on.editable(published), false);
 assert.deepStrictEqual(on.editorMode(draft), { canEdit: true, live: false, autosave: true, published: false });
-// Снятое из Бездны — уже черновик: правится как черновик, а не «вживую».
-assert.strictEqual(on.liveEdit({ id: 9, status: 'draft', can_edit: true, abyss: { status: 'withdrawn', editable: false } }), false);
+// Снятое из Бездны — уже черновик: правится как черновик, а не «вживую»,
+// но его решали, и это помнится (у Салатика не меняется сетка).
+var withdrawnDraft = { id: 9, status: 'draft', can_edit: true, abyss: { status: 'withdrawn', editable: false, was_published: true } };
+assert.strictEqual(on.liveEdit(withdrawnDraft), false);
+assert.deepStrictEqual(on.editorMode(withdrawnDraft), { canEdit: true, live: false, autosave: true, published: true });
 // До запуска Бездны (не staff) — как раньше.
 assert.strictEqual(off.editable(editableLive), false);
 

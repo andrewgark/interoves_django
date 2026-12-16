@@ -312,12 +312,14 @@ def update_offer_content(
     title: str | None = None,
     allow_non_draft: bool = False,
     reset_actor_user: Optional[User] = None,
+    played: bool = False,
 ) -> LadderOffer:
     """``allow_non_draft`` — правка админом в консоли или автором в Бездне.
 
-    У задания, которое уже решают игроки (вышло в ежедневных или лежит в Бездне),
-    прогресс не стирается: если поменялись слова, посылки всех перепроверяются в
-    фоне. Остальным (черновик, превью у редакторов) любая правка сбрасывает
+    У задания, которое уже решают игроки (вышло в ежедневных, лежит в Бездне или
+    выходило там и снято — ``played``), прогресс не стирается: если поменялись
+    слова, посылки всех перепроверяются в фоне, а сохраняется только готовая
+    лесенка. Остальным (черновик, превью у редакторов) любая правка сбрасывает
     прогресс: он хранит номера разгаданных слов.
     """
     if not allow_non_draft and not offer.can_author_edit():
@@ -338,7 +340,10 @@ def update_offer_content(
         mixed_script=mixed_script,
         title=title,
     )
-    if offer.status != LadderOffer.STATUS_DRAFT:
+    has_players = (
+        played or offer.status == LadderOffer.STATUS_ABYSS or offer_is_production_published(offer)
+    )
+    if has_players or offer.status != LadderOffer.STATUS_DRAFT:
         # Unlike an autosaved draft, a puzzle players see must stay complete.
         _check_ready(task)
     offer.intro = _normalize_intro(intro)
@@ -347,7 +352,7 @@ def update_offer_content(
     offer.mixed_script = bool(mixed_script)
     offer.save(update_fields=['intro', 'author', 'comment', 'mixed_script', 'updated_at'])
     puzzle_changed = old_checker_data != (task.checker_data or '')
-    if offer.status == LadderOffer.STATUS_ABYSS or offer_is_production_published(offer):
+    if has_players:
         from games.ops.workers.jobs.salad import enqueue_recheck_after_edit
 
         # Attempts store (word index, word): replaying them against the new words is exact.

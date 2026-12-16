@@ -58,8 +58,8 @@ _PLACEHOLDER_GRID = ['A', 'B', 'C', 'D', 'H', 'G', 'F', 'E', 'I', 'J', 'K', 'L',
 _PLACEHOLDER_WORDS = ['ABCDEFGHIJKLMNOP']
 # A new grid makes every player's finds meaningless: their paths spell other words.
 GRID_LOCKED_ERROR = (
-    'Салатик уже выходил, и в его сетке ищут слова: её не поменять. '
-    'Тему, слова, редкие слова и «почти ответы» править можно.'
+    'Салатик выходил в Бездне, и в его сетке искали слова: её не поменять. '
+    'Тему, слова, редкие слова и «почти ответы» править можно, а новую сетку — выложить новым Салатиком.'
 )
 AUTHOR_TAG = 'author'
 
@@ -76,6 +76,10 @@ def apply_author_tag(task: Task, author: str) -> None:
 
 class WordSaladOfferError(Exception):
     """Ошибка операции с предложением салатика."""
+
+
+class GridLockedError(WordSaladOfferError):
+    """Сетку Салатика, который уже решали игроки, не поменять."""
 
 
 def _new_share_hash() -> str:
@@ -185,6 +189,13 @@ def _try_apply_draft_puzzle(
     task.save(update_fields=['theme', 'checker_data', 'answer'])
 
 
+def _salad_game():
+    """Game, в котором записаны посылки всех Салатиков; None — нет игры (нет и игроков)."""
+    from games.models import Game
+
+    return Game.objects.filter(pk=WORD_SALAD_GAME_ID).first()
+
+
 def _checked_checker_data(offer: WordSaladOffer) -> str:
     """checker_data готового Салатика из полей предложения; ошибка — с текстом для автора."""
     try:
@@ -203,14 +214,14 @@ def _checked_checker_data(offer: WordSaladOffer) -> str:
 
 
 def _apply_ready_puzzle(task: Task, offer: WordSaladOffer, *, keep_grid: bool = False) -> bool:
-    """Не черновик: в задание попадает только готовый Салатик, неполный — ошибка.
+    """В задание попадает только готовый Салатик, неполный — ошибка.
 
     True — изменились сетка или списки слов. Иначе checker_data не трогаем: в нём
-    снимок словаря, который пишет перепроверка. ``keep_grid`` — другая сетка — ошибка.
+    снимок словаря, который пишет перепроверка. ``keep_grid`` — другая сетка — GridLockedError.
     """
     checker_data = _checked_checker_data(offer)
     if keep_grid and parse_task_data(checker_data, '')[0] != parse_task_data(task.checker_data, task.answer)[0]:
-        raise WordSaladOfferError(GRID_LOCKED_ERROR)
+        raise GridLockedError(GRID_LOCKED_ERROR)
     previous_theme = task.theme
     _apply_theme(task, offer.theme)
     fields = ['theme'] if task.theme != previous_theme else []
@@ -411,7 +422,7 @@ def update_offer_content(
     comment: str = '',
     author: str | None = None,
     allow_non_draft: bool = False,
-    keep_grid: bool = False,
+    played: bool = False,
 ) -> WordSaladOffer:
     """``near_words_text=None`` keeps the offer's stored near-answers.
 
@@ -421,7 +432,10 @@ def update_offer_content(
     сохраняется только готовый Салатик, и если поменялись ответы, редкие слова или
     почти ответы, посылки всех игроков перепроверяются в фоне.
 
-    ``keep_grid`` — сетку не менять (вышедший в Бездне Салатик правит автор).
+    ``played`` — Салатик выходил в Бездне и его решали (автор правит его в Бездне
+    или снятым черновиком): сетку не поменять, и даже у черновика в задание идёт
+    только готовый Салатик, а новые ответы перепроверяют игроков. Неготовый
+    черновик остаётся в предложении, игроки решают последний готовый.
     """
     if not allow_non_draft and not offer.can_author_edit():
         raise WordSaladOfferError('После отправки редактировать нельзя')
@@ -446,8 +460,10 @@ def update_offer_content(
         offer.near_words_text = near_words_text
     task = _ensure_full_task(offer)
     is_draft = offer.status == WordSaladOffer.STATUS_DRAFT
+    # Someone besides the author plays this task: it only changes into a ready puzzle.
+    has_players = played or not is_draft
     answers_changed = False
-    if is_draft:
+    if not has_players:
         _try_apply_draft_puzzle(
             task,
             theme=offer.theme,
@@ -456,8 +472,15 @@ def update_offer_content(
             rare_words_text=offer.rare_words_text,
             near_words_text=offer.near_words_text,
         )
+    elif is_draft:
+        try:
+            answers_changed = _apply_ready_puzzle(task, offer, keep_grid=True)
+        except GridLockedError:
+            raise
+        except WordSaladOfferError:
+            pass  # An unfinished draft stays on the offer; players keep the last ready puzzle.
     else:
-        answers_changed = _apply_ready_puzzle(task, offer, keep_grid=keep_grid)
+        answers_changed = _apply_ready_puzzle(task, offer, keep_grid=played)
     tags_before = dict(task.tags or {})
     if author is not None:
         apply_author_tag(task, offer.author)
@@ -473,13 +496,13 @@ def update_offer_content(
     if author is not None:
         full_fields.append('author')
     offer.save(update_fields=full_fields)
-    if not is_draft:
+    game = _salad_game() if has_players else None
+    if game is not None:
         from games.ops.workers.jobs.salad import enqueue_recheck_after_edit
 
         # После всех Task.save: каждое меняет attempt_revision, по которой перепроверка отсекает старое.
         enqueue_recheck_after_edit(
-            task=task, game=get_word_salad_game(), answers_changed=answers_changed,
-            include_dictionary_scan=True,
+            task=task, game=game, answers_changed=answers_changed, include_dictionary_scan=True,
         )
     return offer
 
@@ -501,14 +524,12 @@ def prepare_for_publication(offer: WordSaladOffer) -> None:
         task.answer = ''
         task.save(update_fields=['theme', 'checker_data', 'answer'])
         from games.ops.workers.jobs.salad import enqueue_word_salad_recheck
-        link = (
-            task.task_group.game_links.filter(game_id=WORD_SALAD_GAME_ID).first()
-            if task.task_group is not None else None
-        )
-        if link is not None:
-            enqueue_word_salad_recheck(
-                task=task, game=link.game, include_dictionary_scan=True,
-            )
+
+        # Attempts by hash, in the Abyss or in the schedule are all the salad
+        # game's: a puzzle taken back and published again rechecks its players.
+        game = _salad_game()
+        if game is not None:
+            enqueue_word_salad_recheck(task=task, game=game, include_dictionary_scan=True)
 
 
 @transaction.atomic

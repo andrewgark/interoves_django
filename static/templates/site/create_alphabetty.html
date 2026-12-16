@@ -126,7 +126,12 @@
     enabled: {{ abyss_enabled|yesno:"true,false" }},
     urlTpl: "{% url 'ui_abyss_author_action' 'alphabetty' 0 'publish' %}",
     postJson: postJson,
-    onOffer: upsert
+    onOffer: upsert,
+    // Слово — само задание: в Бездне его не поменять (games/abyss/kinds.py).
+    confirm: {
+      publish: 'Выложить Алфавитку в Бездну? Её увидят все, а слово поменять можно будет, только убрав её из Бездны.',
+      accept: 'Выложить Алфавитку в Бездну? Её увидят все, а слово поменять можно будет, только убрав её из Бездны.'
+    }
   });
   function renderList() {
     listEl.innerHTML = '';

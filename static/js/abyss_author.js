@@ -8,7 +8,7 @@
  *   opts.postJson — (url, body) → Promise с ответом { ok, offer };
  *   opts.onOffer  — (offer) → обновить строку списка.
  *
- * Строке предложения сервер добавляет offer.abyss = { status, label, hint, editable }
+ * Строке предложения сервер добавляет offer.abyss = { status, label, hint, editable, path, results_url }
  * (games.abyss.service.attach_states) или null.
  *
  * Задание в Бездне с editable автор правит, как админ: без автосохранения,
@@ -184,9 +184,14 @@
         if (a.status === 'hidden' && o.status !== 'draft') return '';
         var text = a.hint;
         if (a.status === 'published') {
-          // text: как задание принимают игроки (решили, лайки, утонуло).
+          // text: как задание принимают игроки (решили, лайки, утонуло); ссылки — на
+          // само задание по номеру и его таблицу (без номера — в каталог).
+          var links = a.path
+            ? '<a href="' + escapeHtml(a.path) + '">Задание в Бездне</a>' +
+              (a.results_url ? ', <a href="' + escapeHtml(a.results_url) + '">таблица результатов</a>' : '')
+            : '<a href="/abyss/">Смотреть в Бездне</a>';
           return '<div class="support-ladder-item__meta abyss-author-hint"><i class="ph ph-spiral" aria-hidden="true"></i> ' +
-            (text ? escapeHtml(text) + ' ' : '') + '<a href="/abyss/">Смотреть в Бездне</a></div>';
+            (text ? escapeHtml(text) + ' ' : '') + links + '</div>';
         }
         if (!text) return '';
         return '<div class="support-ladder-item__meta abyss-author-hint"><i class="ph ph-spiral" aria-hidden="true"></i> ' +
@@ -223,10 +228,12 @@
         setHidden('offer-autosave-status', !draft);
         var note = live ? liveNoteElement() : (typeof document === 'undefined' ? null : document.getElementById('offer-edit-live'));
         if (note) note.hidden = !live;
-        // published: задание уже выходило и его решали (у Салатика тогда не меняется сетка).
+        // published: задание выходило в Бездне и его решали, даже если его потом
+        // сняли (у Салатика тогда не меняется сетка).
+        var a = state(o);
         return {
           canEdit: draft || live, live: live, autosave: draft,
-          published: live && !!state(o).was_published
+          published: !!(a && a.was_published)
         };
       },
       // Правки задания в Бездне живут только в форме, без автосохранения.
