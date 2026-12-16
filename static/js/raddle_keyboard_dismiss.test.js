@@ -319,6 +319,20 @@ function testStickyPinHiddenWhenTaskScrolledOffScreen() {
   }), false);
 }
 
+function testStickyPinStaysWhileTheTaskEndPushesItUp() {
+  // От задания под шапкой осталось 10px: пин не пропадает рывком, а уезжает
+  // вверх вместе с концом задания (положение считает RaddleState.stickyPinTop).
+  assert.strictEqual(D.shouldShowStickyPin({
+    firstTop: -600,
+    firstBottom: -552,
+    taskBottom: 66,
+    navTop: 56,
+    pinH: 98,
+    viewportOffsetTop: 0,
+    viewportHeight: 640,
+  }), true);
+}
+
 function testStickyPinShowsAsSoonAsTheTopEdgeCrossesTheNav() {
   // Фидбек «фиксируется слишком поздно»: пин обязан появиться, как только пара
   // начала уезжать под шапку, а не когда первая строка скрылась целиком.
@@ -410,6 +424,7 @@ testStickyPinHidesWhenUserScrollsThePairBackIntoView();
 testStickyPinHidesWhenLookingAtWordsAboveEvenIfPinHadFocus();
 testStickyPinStaysUnderNavRegardlessOfPanHold();
 testStickyPinHiddenWhenTaskScrolledOffScreen();
+testStickyPinStaysWhileTheTaskEndPushesItUp();
 testStickyPinShowsAsSoonAsTheTopEdgeCrossesTheNav();
 testStickyPinShowsWhilePairIsPartlyUnderTheNav();
 testStickyPinKeyboardPanIsJudgedInVisualViewport();

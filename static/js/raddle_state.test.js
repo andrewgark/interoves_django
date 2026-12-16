@@ -496,6 +496,26 @@ function testHeaderPannedOffScreenReservesNothing() {
   assert.strictEqual(S.visibleNavOffset(56, 300), 0);
 }
 
+function testPinSitsUnderTheHeaderMidTask() {
+  assert.strictEqual(S.stickyPinTop({
+    viewportOffsetTop: 0, navTop: 56, pinH: 98, taskBottom: 900,
+  }), 56);
+  assert.strictEqual(S.stickyPinTop({
+    viewportOffsetTop: 300, navTop: 0, pinH: 98, taskBottom: 1200,
+  }), 300, 'клавиатура панит страницу: пин в самом верху видимой части');
+}
+
+function testTaskEndPushesThePinUp() {
+  // Как у position: sticky: конец задания выталкивает пин под шапку, а не
+  // оставляет его висеть над тем, что идёт после задания.
+  assert.strictEqual(S.stickyPinTop({
+    viewportOffsetTop: 0, navTop: 56, pinH: 98, taskBottom: 120,
+  }), 22);
+  assert.strictEqual(S.stickyPinTop({
+    viewportOffsetTop: 0, navTop: 56, pinH: 0, taskBottom: 120,
+  }), 56, 'пин ещё не разложен — сдвигать не по чему');
+}
+
 function testNavOffsetWithoutGeometryIsUnknown() {
   assert.strictEqual(S.visibleNavOffset(null, 0), null, 'нет замера — пусть решает CSS-константа');
   assert.strictEqual(S.visibleNavOffset(56, null), 56);
@@ -625,6 +645,8 @@ testHiddenPinWithoutPinFocusLeavesTheDomAlone();
 testNavOffsetIsTheHeaderBottomWhenNothingIsPanned();
 testKeyboardPanShrinksTheReservedHeaderStrip();
 testHeaderPannedOffScreenReservesNothing();
+testPinSitsUnderTheHeaderMidTask();
+testTaskEndPushesThePinUp();
 testNavOffsetWithoutGeometryIsUnknown();
 testGoingUpFromTheBottomNeverLandsOnTheTopOfTheLadder();
 testNearestPlayablePrefersTheDirectionOfTravel();

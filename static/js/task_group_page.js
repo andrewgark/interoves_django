@@ -1662,6 +1662,7 @@
         raddleRestoringDrafts = true;
         try { softSetRaddleLetters(input, letters); }
         finally { raddleRestoringDrafts = false; }
+        syncRaddlePinFromRealInput(input, letters);
         updateRaddleDraftHourglass(row, letters);
       });
       Object.keys(stored).forEach(function (idx) {
@@ -4022,7 +4023,11 @@
     tr.classList.remove('is-raddle-pin-source');
     tr.setAttribute('data-raddle-pin-row', '1');
     tr.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
-    tr.querySelectorAll('.new-raddle-word-msg').forEach(function (el) { el.remove(); });
+    // Строка сообщения остаётся: её содержимое зеркалит bindRaddlePinMessages.
+    // data-msg-for снимаем — по нему ищут настоящее сообщение.
+    tr.querySelectorAll('.new-raddle-word-msg').forEach(function (el) {
+      el.removeAttribute('data-msg-for');
+    });
 
     tr.querySelectorAll('form').forEach(function (form) {
       if (form.classList.contains('new-raddle-assist-form')) {
@@ -4101,20 +4106,74 @@
     markRaddlePinnedSourceRows(taskRoot, []);
   }
 
-  function positionRaddleStickyPin(taskRoot, pin) {
-    var table = getRaddleLadderTable(taskRoot);
-    if (!pin || !table) return;
-    var rect = table.getBoundingClientRect();
-    pin.style.left = Math.max(0, rect.left) + 'px';
-    pin.style.width = Math.max(0, rect.width) + 'px';
+  // Только запись: замеры делает updateRaddleStickyPinVisibility заранее, чтобы
+  // на каждом scroll не чередовать чтение раскладки с записью стилей.
+  function positionRaddleStickyPin(pin, geo) {
+    if (!pin || !geo) return;
+    pin.style.left = Math.max(0, geo.tableLeft) + 'px';
+    pin.style.width = Math.max(0, geo.tableWidth) + 'px';
     // CSS держит top: 0; всю вертикаль считаем здесь. position: fixed отсчитывается
     // от layout viewport, поэтому нужен сдвиг на offsetTop (иначе при открытой
     // клавиатуре пин уезжает выше экрана) плюс реальная видимая часть шапки —
-    // так пин всегда стоит максимально высоко, но не залезает под меню.
-    var vv = window.visualViewport;
-    var offset = vv ? Math.max(0, vv.offsetTop || 0) : 0;
-    var top = offset + raddleNavOffsetPx();
+    // так пин всегда стоит максимально высоко, но не залезает под меню. У конца
+    // задания его выталкивает вверх, как position: sticky.
+    var top = RaddleCtl.stickyPinTop({
+      viewportOffsetTop: geo.viewportOffsetTop,
+      navTop: geo.navTop,
+      pinH: geo.pinH,
+      taskBottom: geo.taskBottom,
+    });
     pin.style.transform = top ? 'translateY(' + top + 'px)' : '';
+  }
+
+  // Сообщение под словом («Ошибка сети. Повторить», повтор неверного слова,
+  // «Сессия устарела») пишется в настоящую строку, а она под пином скрыта.
+  // Пин показывает копию, кнопки копии жмут настоящие. Заодно строка пина той
+  // же высоты, что настоящая, и пин закрывает пару целиком.
+  function mirrorRaddlePinMessage(pinMsg, realMsg) {
+    pinMsg.style.display = realMsg.style.display;
+    pinMsg.textContent = '';
+    Array.prototype.forEach.call(realMsg.childNodes, function (node) {
+      pinMsg.appendChild(node.cloneNode(true));
+    });
+    pinMsg.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
+    pinMsg.querySelectorAll('button').forEach(function (btn, i) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var live = realMsg.querySelectorAll('button')[i];
+        if (live) live.click();
+      });
+    });
+  }
+
+  function bindRaddlePinMessages(pin, rows) {
+    if (pin._raddleMsgObserver) {
+      pin._raddleMsgObserver.disconnect();
+      pin._raddleMsgObserver = null;
+    }
+    var pairs = [];
+    rows.forEach(function (row) {
+      var realMsg = row.querySelector('.new-raddle-word-msg');
+      var pinMsg = pin.querySelector(
+        '.new-raddle-sticky-pin__row[data-word-index="' + row.getAttribute('data-word-index') +
+        '"] .new-raddle-word-msg'
+      );
+      if (!realMsg || !pinMsg) return;
+      mirrorRaddlePinMessage(pinMsg, realMsg);
+      pairs.push([pinMsg, realMsg]);
+    });
+    if (!pairs.length || typeof MutationObserver !== 'function') return;
+    var observer = new MutationObserver(function () {
+      pairs.forEach(function (pair) { mirrorRaddlePinMessage(pair[0], pair[1]); });
+    });
+    pairs.forEach(function (pair) {
+      observer.observe(pair[1], {
+        childList: true, characterData: true, subtree: true,
+        attributes: true, attributeFilter: ['style'],
+      });
+    });
+    pin._raddleMsgObserver = observer;
   }
 
   function syncRaddleStickyPinInputsFromReal(taskRoot, pin) {
@@ -4222,7 +4281,8 @@
       hideRaddleStickyPin(pin, taskRoot);
       return;
     }
-    positionRaddleStickyPin(taskRoot, pin);
+    // Сначала все замеры, потом запись (positionRaddleStickyPin).
+    var tableRect = getRaddleLadderTable(taskRoot).getBoundingClientRect();
     var navTop = raddleNavOffsetPx();
     var firstRect = rows[0].getBoundingClientRect();
     var firstTop = firstRect.top;
@@ -4232,6 +4292,15 @@
     var viewportOffsetTop = vv ? (vv.offsetTop || 0) : 0;
     var viewportHeight = vv && typeof vv.height === 'number' ? vv.height : window.innerHeight;
     var pinH = pin.offsetHeight || (rows.length * 48);
+    var geo = {
+      tableLeft: tableRect.left,
+      tableWidth: tableRect.width,
+      viewportOffsetTop: viewportOffsetTop,
+      navTop: navTop,
+      pinH: pinH,
+      taskBottom: taskBottom,
+    };
+    positionRaddleStickyPin(pin, geo);
     var pinOwnsFocus = raddlePinOwnsInput(taskRoot, pin);
     var pinKeepsPan = pinOwnsFocus && raddleSession.pinKeepsPan();
     var Dismiss = window.RaddleKeyboardDismiss;
@@ -4249,7 +4318,7 @@
       : (function () {
           var visualTop = firstTop - viewportOffsetTop;
           var visualTaskBottom = taskBottom - viewportOffsetTop;
-          if (visualTaskBottom <= navTop + Math.min(pinH, 24)) return false;
+          if (visualTaskBottom <= navTop + 1) return false;
           if (visualTop >= viewportHeight - 24) return false;
           if (visualTop < navTop - 1) return true;
           return pinKeepsPan;
@@ -4259,8 +4328,15 @@
       pin.classList.add('is-active');
       pin.removeAttribute('hidden');
       pin.setAttribute('aria-hidden', 'false');
+      if (!wasActive) {
+        // Пока пин был display:none, его высота была оценкой: теперь она настоящая.
+        geo.pinH = pin.offsetHeight || geo.pinH;
+        positionRaddleStickyPin(pin, geo);
+      }
       // Сначала display, потом sync: IMask не рисует value, пока пин display:none.
-      if (!pinOwnsFocus) {
+      // Только при появлении: дальше поля пина держат в курсе onChange/onComplete
+      // и применение черновиков, а не каждый scroll.
+      if (!wasActive && !pinOwnsFocus) {
         syncRaddleStickyPinInputsFromReal(taskRoot, pin);
         pin.querySelectorAll('input[data-raddle-pin-proxy="1"]').forEach(function (proxy) {
           if (window.RaddleMaskedInput && RaddleMaskedInput.refresh) {
@@ -4340,6 +4416,7 @@
     rows.forEach(function (row) {
       tbody.appendChild(buildRaddleStickyPinRow(row));
     });
+    bindRaddlePinMessages(pin, rows);
     bindRaddleMaskedInputs(pin);
     if (keepFocus) {
       var restore = pin.querySelector('input[data-raddle-pin-for="' + keepFocus + '"]');

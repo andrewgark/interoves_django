@@ -84,7 +84,6 @@
     opts = opts || {};
     var offset = numeric(opts.viewportOffsetTop, 0) || 0;
     var navTop = numeric(opts.navTop, 0) || 0;
-    var pinH = numeric(opts.pinH, 0) || 0;
     var vh = Number(opts.viewportHeight);
     var firstTopRaw = Number(opts.firstTop);
     var firstBottomRaw = Number(opts.firstBottom);
@@ -95,8 +94,9 @@
     if (!isFinite(firstTop) || !isFinite(firstBottom)) return false;
     var rowH = Math.max(0, firstBottom - firstTop);
     var sliver = Math.min(24, Math.max(8, rowH * 0.5));
-    var taskStillVisible = isFinite(taskBottom) &&
-      taskBottom > navTop + Math.min(pinH || 48, 24);
+    // Пин держится, пока от задания хоть что-то видно под шапкой: у конца
+    // задания RaddleState.stickyPinTop выталкивает его вверх, как sticky.
+    var taskStillVisible = isFinite(taskBottom) && taskBottom > navTop + 1;
     if (!taskStillVisible) return false;
     var pairBelowView = isFinite(vh) && firstTop >= vh - sliver;
     if (pairBelowView) return false;

@@ -502,6 +502,31 @@
     return Math.max(0, bottom - (finite(viewportOffsetTop, 0) || 0));
   }
 
+  /**
+   * Where the pin's top edge goes, in layout coordinates (it is position: fixed).
+   *
+   * Right under the visible part of the header, like position: sticky. Near the
+   * end of the task the task's bottom edge pushes it up, so the pin slides away
+   * under the header instead of hanging over whatever follows the task and
+   * then vanishing at once.
+   *
+   * @param viewportOffsetTop visualViewport.offsetTop
+   * @param navTop            visible header height, visual coordinates
+   * @param pinH              pin height; 0 while it is not laid out yet
+   * @param taskBottom        task rect.bottom, layout coordinates
+   */
+  function stickyPinTop(opts) {
+    opts = opts || {};
+    var offset = Math.max(0, finite(opts.viewportOffsetTop, 0) || 0);
+    var top = offset + Math.max(0, finite(opts.navTop, 0) || 0);
+    var pinH = Math.max(0, finite(opts.pinH, 0) || 0);
+    var taskBottom = Number(opts.taskBottom);
+    if (pinH && isFinite(taskBottom) && taskBottom < top + pinH) {
+      top = taskBottom - pinH;
+    }
+    return top;
+  }
+
   // ─────────────────────────────────────────────────────────────────────────
   // Focus target
   // ─────────────────────────────────────────────────────────────────────────
@@ -627,6 +652,7 @@
     createInputSession: createInputSession,
     mayApplyEffect: mayApplyEffect,
     visibleNavOffset: visibleNavOffset,
+    stickyPinTop: stickyPinTop,
     decideInputTarget: decideInputTarget,
     pickNearestPlayable: pickNearestPlayable,
     shouldApplyRemoteDraft: shouldApplyRemoteDraft,
