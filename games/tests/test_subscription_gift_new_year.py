@@ -216,11 +216,10 @@ class NewYearOfferPageTests(_GiftFixture):
     @override_settings(
         TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_ID='', TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_URL='',
     )
-    def test_without_a_new_year_product_the_regular_one_is_sold_undiscounted(self):
+    def test_without_a_new_year_product_the_regular_one_is_sold_repriced(self):
         with _running():
             body = self.client.get(reverse('new_subscription')).content.decode()
-        self.assertIn('<strong class="new-sub-offer__price">€5.55</strong>', body)
-        self.assertIn('€16.65</s> €13.90', body)
+        self.assertIn('€5.55</s> €5.10 <span class="new-sub-offer__off">−8%</span>', body)
 
 
 @override_settings(**NEW_YEAR_SETTINGS)
@@ -272,7 +271,11 @@ class NewYearPricesCheckoutTests(_GiftFixture):
             TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_ID='', TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_URL='',
         ):
             self.assertEqual(club_gift_configuration_errors(), [])
-        with override_settings(TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_ID='160748'):
+        # A term may reuse its own product for the New Year price, never another term's.
+        with override_settings(TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_ID='160748',
+                               TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_URL='https://web.tribute.tg/p/FOI'):
+            self.assertEqual(club_gift_configuration_errors(), [])
+        with override_settings(TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_ID='160751'):
             self.assertIn('Tribute club gift product IDs must be different', club_gift_configuration_errors())
         with override_settings(TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_URL='https://example.com/p/x'):
             self.assertIn(
@@ -299,6 +302,57 @@ class NewYearPricesAreForGiftsOnlyTests(_GiftFixture):
         self.assertIn('Затем 600 ₽', own)
         self.assertNotIn('new-sub-offer__off', own)
         self.assertNotIn('new-sub-offer__was', own)
+
+
+# What production runs: the one- and three-month products were repriced in
+# Tribute for the holidays, with no separate New Year products.
+REPRICED_SETTINGS = {
+    **NEW_YEAR_SETTINGS,
+    'TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_ID': '', 'TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_URL': '',
+    'TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_ID': '', 'TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_URL': '',
+}
+
+
+@override_settings(**REPRICED_SETTINGS)
+class RepricedTributeProductTests(_GiftFixture):
+    def _one_month(self, purchase_id, amount):
+        return dict(self._tribute_payload(purchase_id, amount=amount, product_id=160748),
+                    product_name='Подарочная подписка Inter Oves — 1 месяц')
+
+    def test_checkout_sells_the_regular_product_at_the_new_year_price(self):
+        self.assertEqual(club_gift_configuration_errors(), [])
+        with _running():
+            started = start_tribute_gift(user=self.purchaser, months=1)
+            self.assertEqual((started.payment_url, started.payment.expected_amount),
+                             ('https://web.tribute.tg/p/FOI', 510))
+            self.assertEqual(self._webhook(self._one_month('rp-1', 510)).status_code, 200)
+        payment = SubscriptionGiftPayment.objects.get(pk=started.payment.pk)
+        self.assertEqual(payment.status, SubscriptionGiftPayment.STATUS_SUCCEEDED)
+        self.assertEqual(payment.gift.status, SubscriptionGift.STATUS_PAID)
+
+    def test_both_prices_are_honoured_on_either_side_of_midnight(self):
+        self.assertEqual(club_gift_products_by_id()[160748].accepted_amounts, frozenset({555, 510}))
+        with _ended():
+            # The product still costs €5.10 in Tribute until it is repriced back.
+            self.assertEqual(self._webhook(self._one_month('rp-late', 510)).status_code, 200)
+            started = start_tribute_gift(user=self.purchaser, months=1)
+            self.assertEqual(started.payment.expected_amount, 555)
+            self.assertEqual(self._webhook(self._one_month('rp-regular', 555)).status_code, 200)
+        self.assertEqual(
+            sorted(SubscriptionGiftPayment.objects.filter(
+                status=SubscriptionGiftPayment.STATUS_SUCCEEDED,
+            ).values_list('expected_amount', flat=True)),
+            [510, 555],
+        )
+        self.assertEqual(SubscriptionGiftPayment.objects.get(pk=started.payment.pk).status,
+                         SubscriptionGiftPayment.STATUS_SUCCEEDED)
+
+    def test_a_third_price_still_goes_to_review(self):
+        with _running():
+            started = start_tribute_gift(user=self.purchaser, months=1)
+            self._webhook(self._one_month('rp-odd', 499))
+        self.assertEqual(SubscriptionGiftPayment.objects.get(pk=started.payment.pk).status,
+                         SubscriptionGiftPayment.STATUS_MANUAL_REVIEW)
 
 
 class GiftPriceMathTests(TestCase):

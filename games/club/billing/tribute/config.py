@@ -1,7 +1,7 @@
 """Validated configuration for Tribute Digital Product browser payments."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from urllib.parse import urlparse
 
@@ -33,6 +33,13 @@ class ClubGiftProduct:
     web_url: str
     amount: int
     currency: str = 'EUR'
+    # Prices a purchase of this product may carry: a product repriced for the
+    # New Year accepts both its regular and its New Year price.
+    accepted_amounts: frozenset[int] = frozenset()
+
+    def __post_init__(self):
+        if not self.accepted_amounts:
+            object.__setattr__(self, 'accepted_amounts', frozenset({self.amount}))
 
     @property
     def amount_display(self) -> str:
@@ -176,12 +183,19 @@ def _read_club_gift(months, *, new_year: bool) -> ClubGiftProduct | None:
     if months not in GIFT_TERMS or (new_year and months not in NEW_YEAR_PRICED_TERMS):
         return None
     prefix = _club_gift_prefix(months, new_year)
+    raw_id = str(getattr(settings, prefix + 'ID', '') or '').strip()
+    url = str(getattr(settings, prefix + 'URL', '') or '').strip()
+    if new_year and not raw_id and not url:
+        # By default the New Year price is the regular product repriced in
+        # Tribute for the holidays.
+        regular = _club_gift_prefix(months, False)
+        raw_id = str(getattr(settings, regular + 'ID', '') or '').strip()
+        url = str(getattr(settings, regular + 'URL', '') or '').strip()
     try:
-        product_id = int(getattr(settings, prefix + 'ID', '') or '')
+        product_id = int(raw_id)
         amount = int(getattr(settings, prefix + 'AMOUNT', '') or '')
     except (TypeError, ValueError):
         return None
-    url = str(getattr(settings, prefix + 'URL', '') or '').strip()
     parsed = urlparse(url)
     if (
         product_id <= 0 or amount <= 0 or
@@ -201,8 +215,9 @@ def regular_club_gift(months) -> ClubGiftProduct | None:
 def configured_club_gift(months, now=None) -> ClubGiftProduct | None:
     """The EUR gift product sold for a term right now.
 
-    While the New Year offer runs, one- and three-month gifts are sold through
-    their own cheaper products when those are configured.
+    While the New Year offer runs, one- and three-month gifts are sold at
+    their New Year price: through their own products when those are
+    configured, otherwise through the regular product repriced in Tribute.
     """
     if new_year_offer_active(now):
         product = _read_club_gift(months, new_year=True)
@@ -214,11 +229,21 @@ def configured_club_gift(months, now=None) -> ClubGiftProduct | None:
 def club_gift_products_by_id() -> dict[int, ClubGiftProduct]:
     # Every configured product, on sale or not: a purchase made just before
     # the New Year offer ended must still reach its gift at the price paid.
-    products = [
-        _read_club_gift(months, new_year=new_year)
-        for months in GIFT_TERMS for new_year in (False, True)
-    ]
-    return {product.product_id: product for product in products if product is not None}
+    by_id: dict[int, ClubGiftProduct] = {}
+    for months in GIFT_TERMS:
+        for new_year in (False, True):
+            product = _read_club_gift(months, new_year=new_year)
+            if product is None:
+                continue
+            known = by_id.get(product.product_id)
+            if known is None:
+                by_id[product.product_id] = product
+            elif known.months == product.months:
+                # One product sold at two prices (repriced for the holidays).
+                by_id[product.product_id] = replace(
+                    known, accepted_amounts=known.accepted_amounts | product.accepted_amounts,
+                )
+    return by_id
 
 
 def club_gift_configuration_errors() -> list[str]:
@@ -232,7 +257,8 @@ def club_gift_configuration_errors() -> list[str]:
         }
         required = months in REGULAR_GIFT_TERMS and not new_year
         # Seasonal products have default amounts; only an ID or URL means
-        # one was meant to be configured.
+        # one was meant to be configured (a New Year price without them is
+        # the regular product repriced).
         touched = raw_values['ID'] or raw_values['URL'] or (required and raw_values['AMOUNT'])
         if not touched:
             if required:
@@ -241,9 +267,14 @@ def club_gift_configuration_errors() -> list[str]:
         if _read_club_gift(months, new_year=new_year) is None:
             errors.append('{} has an invalid ID, URL, or amount'.format(prefix.rstrip('_')))
         else:
-            product_ids.append(int(raw_values['ID']))
-    if len(set(product_ids)) != len(product_ids):
+            product_ids.append((int(raw_values['ID']), months))
+    # A term may reuse its own product for the New Year price; terms never share one.
+    terms_by_id: dict[int, set[int]] = {}
+    for product_id, months in product_ids:
+        terms_by_id.setdefault(product_id, set()).add(months)
+    if any(len(terms) > 1 for terms in terms_by_id.values()):
         errors.append('Tribute club gift product IDs must be different')
+    product_ids = list(terms_by_id)
     regular_product_ids = set(products_by_id())
     overlap = regular_product_ids.intersection(product_ids)
     if overlap:

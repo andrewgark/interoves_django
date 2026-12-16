@@ -65,10 +65,12 @@ Email и автоматическая отправка в Telegram не явля
 ## Tribute
 
 Нужны отдельные одноразовые продукты Tribute для каждого разрешённого срока
-(`gift_1`, `gift_3`, сезонный `gift_6` и новогодние `gift_1_new_year`,
-`gift_3_new_year`) в валюте EUR. Tribute сверяет цену с продуктом, поэтому у
-каждой цены свой продукт: в полночь сайт просто переключается на обычные
-продукты, а поздние вебхуки новогодних продуктов всё равно выдают подарок. Нельзя
+(`gift_1`, `gift_3` и сезонный `gift_6`) в валюте EUR. В production на праздники
+продукты 1 и 3 месяцев просто переоценены в Tribute (€5.10 и €13.90): пока идёт
+акция, сайт продаёт их по новогодней цене, а вебхук принимает обе цены продукта
+(обычную и новогоднюю), так что покупки по обе стороны полуночи выдают подарок.
+После акции цены в Tribute нужно вернуть вручную (€5.55 и €16.65). Можно вместо
+этого завести отдельные новогодние продукты (`TRIBUTE_CLUB_GIFT_EUR_{1,3}_NEW_YEAR_ID/URL`). Нельзя
 переиспользовать `TRIBUTE_CLUB_SUBSCRIPTION_EUR_*`: это recurring-продукт, а
 его webhook семантически привязывает оплату к Telegram подписчику.
 
@@ -100,9 +102,9 @@ TRIBUTE_CLUB_GIFT_EUR_3_AMOUNT=1665
 TRIBUTE_CLUB_GIFT_EUR_6_URL=https://web.tribute.tg/p/OfH
 TRIBUTE_CLUB_GIFT_EUR_6_ID=193173
 # TRIBUTE_CLUB_GIFT_EUR_6_AMOUNT=2220 и CLUB_GIFT_YOOKASSA_6_AMOUNT_KOPECKS=240000 — значения по умолчанию
-# Новогодние продукты 1 и 3 месяцев (без них евро-цена остаётся обычной):
-# TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_ID / _URL (сумма по умолчанию 510)
-# TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_ID / _URL (сумма по умолчанию 1390)
+# Новогодние цены 1 и 3 месяцев: по умолчанию тот же продукт, переоценённый в Tribute
+# (TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_AMOUNT=510, TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_AMOUNT=1390);
+# отдельные продукты — через TRIBUTE_CLUB_GIFT_EUR_{1,3}_NEW_YEAR_ID / _URL
 # CLUB_GIFT_YOOKASSA_1_NEW_YEAR_AMOUNT_KOPECKS=55000, CLUB_GIFT_YOOKASSA_3_NEW_YEAR_AMOUNT_KOPECKS=150000 — по умолчанию
 
 CLUB_GIFT_YOOKASSA_1_AMOUNT_KOPECKS=60000

@@ -293,12 +293,14 @@ def _find_tribute_pending_payment(data: dict, product):
         provider=SubscriptionGift.PROVIDER_TRIBUTE,
         telegram_user_id=data['telegram_user_id'],
         duration_months=product.months,
-        # The New Year and regular products of a term differ in price: a
-        # purchase belongs to a checkout started with the same product.
-        expected_amount=product.amount,
         currency=product.currency,
         status=SubscriptionGiftPayment.STATUS_PENDING,
     ).order_by('created_at')[:20])
+    if data['amount'] in product.accepted_amounts:
+        # A term is sold at a regular and a New Year price: a purchase belongs
+        # to a checkout started at the price that was paid. (A price the
+        # product never had still finds its checkout, to hold it for review.)
+        candidates = [candidate for candidate in candidates if candidate.expected_amount == data['amount']]
     purchase_at = parse_datetime(data['purchase_created_at'])
     if purchase_at is None:
         return None
@@ -352,7 +354,7 @@ def process_tribute_gift_purchase(payload: dict) -> bool:
             revoke_gift_access(payment.gift)
         logger.warning('subscription_gift_tribute_purchase_already_refunded purchase_id=%s', data['purchase_id'])
         return True
-    if data['amount'] != product.amount or data['currency'] != product.currency:
+    if data['amount'] not in product.accepted_amounts or data['currency'] != product.currency:
         logger.warning('subscription_gift_tribute_mismatch purchase_id=%s product_id=%s', data['purchase_id'], data['product_id'])
         if payment is not None and payment.status == SubscriptionGiftPayment.STATUS_PENDING:
             payment.status = SubscriptionGiftPayment.STATUS_MANUAL_REVIEW
@@ -386,7 +388,7 @@ def process_tribute_gift_purchase(payload: dict) -> bool:
             purchaser=profile.user,
             duration_months=product.months,
             provider=SubscriptionGift.PROVIDER_TRIBUTE,
-            amount=product.amount,
+            amount=data['amount'],
             currency=product.currency,
         )
         now = timezone.now()
@@ -394,7 +396,7 @@ def process_tribute_gift_purchase(payload: dict) -> bool:
             gift=gift,
             purchaser=profile.user,
             provider=SubscriptionGift.PROVIDER_TRIBUTE,
-            expected_amount=product.amount,
+            expected_amount=data['amount'],
             currency=product.currency,
             duration_months=product.months,
             telegram_user_id=data['telegram_user_id'],
