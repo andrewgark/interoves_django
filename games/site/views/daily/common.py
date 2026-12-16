@@ -326,12 +326,17 @@ def daily_hub_context(
     empty_text,
     digits_only=False,
     task_defer=(),
+    card_titles=None,
 ):
     """Строки архива, календарь и общая шапка хаба.
 
     Прогресс и серия считаются по всем вышедшим выпускам. В списке
     остаётся выбранный месяц. Заголовок, подпись выпуска и правила
     берутся из реестра. Текст «скоро» — из карточки раздела.
+
+    ``card_titles(tasks) -> {task.pk: название}`` даёт карточкам выбранного
+    месяца свои названия (у Цензурки — закрытое название статьи), тогда
+    номер уходит в строку с датой. Без него карточка — «Алфавитка №5».
     """
     from games.daily.difficulty.core import get_cached_game_difficulties
     from games.daily.page.archive import (
@@ -343,7 +348,7 @@ def daily_hub_context(
     from games.daily.page.section import MOSCOW
     from games.daily.timing.transitions import next_daily_content_transition_for_game
     from games.site.pages.game.progress import _mark_locked_archive_rows
-    from games.site.pages.hub.cards import _add_daily_completion_statuses
+    from games.site.pages.hub.cards import _add_daily_completion_statuses, archive_card_fields
     from games.task_group.likes_meta import like_totals_by_task_group_id
 
     definition, numbered = _numbered_editions(game, digits_only=digits_only)
@@ -395,6 +400,11 @@ def daily_hub_context(
         link.task_group_id for _number, link in visible
     )
     show_answers = shows_archive_answers(game.id)
+    titles = card_titles([
+        tasks_by_group[link.task_group_id]
+        for _number, link in visible
+        if link.task_group_id in tasks_by_group
+    ]) if card_titles else {}
     rows = []
     for number, link in visible:
         prog = progress.get(number) or {}
@@ -414,6 +424,7 @@ def daily_hub_context(
             'row_class': prog.get('row_class') or '',
             'progress_meta': prog.get('progress_meta') or '',
             'answers': [answer] if answer else [],
+            **archive_card_fields(titles.get(task.pk) if task else '', number),
             'difficulty': difficulties.get(link.pk),
             'like_totals': like_totals.get(link.task_group_id),
         })

@@ -39,7 +39,7 @@ from games.puzzles.salad.rules import (
     RARE_FOUND_COMMENT,
     RARE_FOUND_TOOLTIP,
     add_longest_missing_words,
-    archive_card_meta,
+    archive_card_parts,
     build_ui_context,
     extra_found_word,
     hint_numbers_from_attempts,
@@ -175,7 +175,7 @@ class WordSaladTests(TestCase):
         self.assertEqual(ru_count_label(21, 'слово', 'слова', 'слов'), '21 слово')
         self.assertEqual(ru_count_label(22, 'слово', 'слова', 'слов'), '22 слова')
 
-    def test_archive_card_meta_combines_theme_and_word_count(self):
+    def test_archive_card_parts_split_theme_and_word_count(self):
         task = SimpleNamespace(
             theme='Тема: Города России',
             checker_data=json.dumps({
@@ -183,7 +183,7 @@ class WordSaladTests(TestCase):
                 'words': ['КОСТРОМА', 'САМАРА'],
             }, ensure_ascii=False),
         )
-        self.assertEqual(archive_card_meta(task), 'Города России, 2 слова')
+        self.assertEqual(archive_card_parts(task), ('Города России', '2 слова'))
         title_only = SimpleNamespace(
             theme='Салатик #3',
             checker_data=json.dumps({
@@ -191,7 +191,7 @@ class WordSaladTests(TestCase):
                 'words': ['ABCD'],
             }),
         )
-        self.assertEqual(archive_card_meta(title_only), '1 слово')
+        self.assertEqual(archive_card_parts(title_only), ('', '1 слово'))
 
     def test_theme_from_text_strips_prefix_and_titles(self):
         self.assertEqual(theme_from_text('Тема: Города России'), 'Города России')

@@ -29,6 +29,7 @@ from games.ops.telegram.images.censorly import render_censorly_teaser_png
 from games.ops.telegram.links import admin_url
 from games.ops.telegram.transport.api import send_message, send_photo
 from games.ops.telegram.transport.config import telegram_admin_configured
+from games.puzzles.censorly.article.teaser import teaser_title
 from games.sections.paths import section_play_path
 
 logger = logging.getLogger('application')
@@ -74,37 +75,18 @@ def _trim_teaser_title(text: str, *, max_chars: int = 120) -> str:
     return text
 
 
-def masked_title_word(length: int, ending: str = '') -> str:
-    """A hidden word as the player sees it: blocks, then its shown ending."""
-    ending = ending or ''
-    stem = max(1, length) - len(ending) if ending else max(1, length)
-    return '█' * max(1, stem) + ending
-
-
 def teaser_title_for_task(task: Task) -> str:
     """The article title as a new player first sees it, with endings shown.
 
     Words open from the start (stop words, pronouns, numerals) stay as text,
     and hidden words keep their grey ending, as on the post's screenshot.
     """
-    from games.puzzles.censorly.article.redact import build_public_view
     from games.puzzles.censorly.play import puzzle_from_task
 
     payload = puzzle_from_task(task)
     if not payload:
         return ''
-    view = build_public_view(payload, show_endings=True)
-    pieces = []
-    for token in view['title_tokens']:
-        if token.get('revealed'):
-            pieces.append(str(token.get('text') or ''))
-            continue
-        try:
-            length = int(token.get('length') or 0)
-        except (TypeError, ValueError):
-            length = 0
-        pieces.append(masked_title_word(length, str(token.get('ending') or '')))
-    return _trim_teaser_title(''.join(pieces))
+    return _trim_teaser_title(teaser_title(payload.get('title_tokens')))
 
 
 def resolve_censorly_by_number(

@@ -42,7 +42,7 @@ from games.models import (
     TaskGroup,
 )
 from games.notifications.catalog import notifies_author
-from games.puzzles.raddle.engine import ensure_raddle_assist_hints, parse_raddle_data
+from games.puzzles.raddle.engine import ensure_raddle_assist_hints, ladder_title
 
 # Зарезервированные сегменты /ladder/<seg>/ — не генерировать как share_hash.
 _RESERVED_LADDER_SEGMENTS = frozenset({
@@ -97,13 +97,7 @@ def _task_for_offer(offer: LadderOffer) -> Optional[Task]:
 def offer_title(offer: LadderOffer) -> str:
     """Название, как в шапке лесенки: своё (tags.title) или «От ПЕРВОЕ до ПОСЛЕДНЕЕ»."""
     task = _task_for_offer(offer) if offer.task_group_id else None
-    if task is None:
-        return ''
-    custom = str((task.tags or {}).get(TITLE_TAG) or '').strip()
-    if custom:
-        return custom
-    words = (parse_raddle_data(task) or {}).get('words') or []
-    return 'От {} до {}'.format(words[0], words[-1]) if words else ''
+    return ladder_title(task) if task is not None else ''
 
 
 def _offers_queryset_base():

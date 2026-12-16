@@ -340,6 +340,7 @@ def censorly_hub_page(request):
         raise Http404()
     if not _may_access_censorly(request, game):
         raise Http404()
+    from games.puzzles.censorly.article.teaser import archive_titles
     from games.site.views.daily.common import daily_hub_context
 
     context = daily_hub_context(
@@ -349,6 +350,7 @@ def censorly_hub_page(request):
         digits_only=True,
         # Each task stores a whole tokenized article; progress rarely needs it.
         task_defer=('tags', 'checker_data'),
+        card_titles=archive_titles,
         random_button_template='site/partials/censorly_random_button.html',
         rules_body_template='site/_censorly_rules_body.html',
         empty_text='Цензурки скоро появятся.',

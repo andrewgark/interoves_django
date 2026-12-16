@@ -37,10 +37,8 @@ from games.ops.analytics.identity import (
     browser_anon_key,
     is_valid_anon_key,
 )
-from games.puzzles.raddle.engine import (
-    parse_raddle_data,
-)
-from games.puzzles.salad.rules import archive_card_meta as word_salad_archive_card_meta
+from games.puzzles.raddle.engine import ladder_title
+from games.puzzles.salad.rules import archive_card_parts as word_salad_archive_card_parts
 from games.sections.hub import (
     HUB_DAILY_SECTION_IDS,
     HUB_FROM_DESYATOCHKI_SECTION_IDS,
@@ -406,30 +404,26 @@ def _ladder_task_group_rows(
     difficulties = get_cached_game_difficulties(task_groups)
     from games.task_group.likes_meta import like_totals_by_task_group_id
     like_totals = like_totals_by_task_group_id(p.task_group_id for p in task_groups)
-    endpoints_by_task_group = {}
+    # Название карточки, как в Бездне: у Лесенки — её шапка, у Салатика — тема.
+    # Номер тогда уходит в строку под названием.
+    card_by_task_group = {}
     if game.id == LADDER_GAME_ID:
-        task_group_ids = [p.task_group_id for p in task_groups]
         raddle_tasks = (
             Task.objects.filter(
-                task_group_id__in=task_group_ids,
+                task_group_id__in=[p.task_group_id for p in task_groups],
                 task_type='raddle',
             )
             .visible()
-            .only('id', 'task_group_id', 'task_type', 'checker_data', 'answer')
+            .only('id', 'task_group_id', 'task_type', 'checker_data', 'answer', 'tags')
             .order_by('task_group_id', 'id')
         )
         for task in raddle_tasks:
-            if task.task_group_id in endpoints_by_task_group:
+            if task.task_group_id in card_by_task_group:
                 continue
-            parsed = parse_raddle_data(task)
-            if not parsed or not parsed['words']:
-                continue
-            first_word = parsed['words'][0]
-            last_word = parsed['words'][-1]
-            if first_word and last_word:
-                endpoints_by_task_group[task.task_group_id] = (first_word, last_word)
+            card_by_task_group[task.task_group_id] = {
+                'title': ladder_title(task), 'author': _task_author(task),
+            }
 
-    salad_meta_by_task_group = {}
     if game.id == WORD_SALAD_GAME_ID:
         salad_tasks = (
             Task.objects.filter(
@@ -437,20 +431,23 @@ def _ladder_task_group_rows(
                 task_type='word_salad',
             )
             .visible()
-            .only('id', 'task_group_id', 'checker_data', 'theme')
+            .only('id', 'task_group_id', 'checker_data', 'theme', 'tags')
             .order_by('task_group_id', 'id')
         )
         for task in salad_tasks:
-            if task.task_group_id in salad_meta_by_task_group:
+            if task.task_group_id in card_by_task_group:
                 continue
-            salad_meta_by_task_group[task.task_group_id] = word_salad_archive_card_meta(task)
+            theme, words_label = word_salad_archive_card_parts(task)
+            card_by_task_group[task.task_group_id] = {
+                'title': theme, 'author': _task_author(task), 'extra': words_label,
+            }
 
     rows = []
     for p in task_groups:
         is_today = today_number is not None and str(p.number) == str(today_number)
         title = '{} №{}'.format(item_label, p.number)
         published_at = publish_at_for(game, p.number)
-        endpoints = endpoints_by_task_group.get(p.task_group_id)
+        card = card_by_task_group.get(p.task_group_id) or {}
         rows.append({
             'task_group': p.task_group,
             'game': game,
@@ -465,13 +462,35 @@ def _ladder_task_group_rows(
             'row_class': 'new-task--today' if is_today else '',
             'title': title,
             'progress_text': None,
-            'raddle_start_word': endpoints[0] if endpoints else None,
-            'raddle_end_word': endpoints[1] if endpoints else None,
-            'salad_meta': salad_meta_by_task_group.get(p.task_group_id),
+            **archive_card_fields(
+                card.get('title'), p.number, author=card.get('author'), extra=card.get('extra'),
+            ),
             'difficulty': difficulties.get(p.pk),
             'like_totals': like_totals.get(p.task_group_id),
         })
     return rows
+
+
+def archive_card_fields(title, number, *, author='', extra=''):
+    """Поля карточки архива: своё название, а номер — рядом с датой.
+
+    Без своего названия карточка остаётся «Лесенка №155» и номер второй
+    раз не пишем.
+    """
+    title = ' '.join(str(title or '').split())
+    return {
+        'card_title': title,
+        'card_number': '№{}'.format(number) if title else '',
+        'card_author': ' '.join(str(author or '').split()),
+        'card_extra': extra or '',
+    }
+
+
+def _task_author(task):
+    from games.site.http.tags.filters import public_author
+
+    tags = task.tags if isinstance(task.tags, dict) else {}
+    return public_author(tags.get('author'))
 
 
 def _folder_by_slug(slug):
@@ -500,5 +519,6 @@ __all__ = [
     '_ladder_published_numbers',
     '_ladder_latest_play_url',
     '_ladder_task_group_rows',
+    'archive_card_fields',
     '_folder_by_slug',
 ]

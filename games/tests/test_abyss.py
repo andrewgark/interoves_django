@@ -515,6 +515,30 @@ class CatalogTests(AbyssTestBase):
         self.assertNotIn('№3', titles)
         self.assertIn('№2', titles)
 
+    def test_new_means_published_in_the_last_days_not_unvoted(self):
+        from datetime import timedelta
+
+        from django.core.cache import cache
+        from django.utils import timezone
+
+        fresh = self._published(title='Свежая')
+        old = self._published(title='Старая')
+        AbyssEntry.objects.filter(offer_id=old.pk).update(published_at=timezone.now() - timedelta(days=10))
+        cache.clear()
+        by_title = {row.title: row for row in catalog(user=self.staff)['rows']}
+        self.assertTrue(by_title['Свежая'].is_new)
+        self.assertFalse(by_title['Старая'].is_new)
+        self.assertEqual(by_title['Старая'].votes, 0)
+        # «новое» по дате, а голоса — стрелками рядом, даже у свежего.
+        self._like(fresh, self.player)
+        self._complete(fresh, self.player)
+        cache.clear()
+        page = Client()
+        page.force_login(self.staff)
+        html = page.get('/abyss/').content.decode()
+        self.assertEqual(html.count('task-stat--new'), 1)
+        self.assertIn('aria-label="Лайков: 1, дизлайков: 0"', html)
+
 
 class LadderTitleTests(AbyssTestBase):
     def test_untitled_ladder_is_named_by_its_first_and_last_words(self):
@@ -1002,7 +1026,7 @@ class CensorlyTests(AbyssTestBase):
         return create_cz(user or self.author, party or self._party())
 
     @patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True)
-    def test_a_sent_or_passed_over_article_goes_in_without_its_title(self, send_admin):
+    def test_a_sent_or_passed_over_article_goes_in_with_its_title_closed(self, send_admin):
         from games.models import CensorlyOffer
 
         offer = self._offer()
@@ -1013,7 +1037,8 @@ class CensorlyTests(AbyssTestBase):
         self.assertEqual(CensorlyOffer.objects.get(pk=offer.pk).status, CensorlyOffer.STATUS_ABYSS)
 
         row = catalog()['rows'][0]
-        self.assertEqual((row.kind, row.title), ('censorly', ''))
+        # Название статьи — ответ: в каталоге оно закрыто, как в начале игры.
+        self.assertEqual((row.kind, row.title), ('censorly', '█████а'))
         self.assertEqual(row.play_url, '/abyss/censorly/b-1/')
         staff = Client()
         staff.force_login(self.staff)

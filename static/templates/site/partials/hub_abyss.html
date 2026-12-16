@@ -1,4 +1,5 @@
 {% comment %}Бездна на главной, между ежедневными и командными. Context: abyss_teaser (games.abyss.catalog.hub_teaser).{% endcomment %}
+{% load filters %}
 <section class="new-hub-section new-hub-section--wide abyss-hub" aria-labelledby="abyss-hub-heading" data-abyss-hub>
   <div class="new-hub-section__head">
     <h2 id="abyss-hub-heading" class="new-hub-section__title">
@@ -13,9 +14,9 @@
     <li>
       <a class="abyss-hub__row" href="{{ row.play_url }}">
         <i class="ph ph-{{ row.ph_icon }} abyss-hub__icon" aria-hidden="true"></i>
-        <span class="abyss-hub__title">{% if row.title %}{{ row.title }}{% else %}{{ row.kind_label }} №{{ row.label }}{% endif %}</span>
+        <span class="abyss-hub__title">{% if row.title %}{{ row.title|masked_blocks }}{% else %}{{ row.kind_label }} №{{ row.label }}{% endif %}</span>
         <span class="abyss-hub__author">{{ row.author }}</span>
-        <span class="abyss-hub__stat">{% if row.like_percent is not None %}<i class="ph ph-thumbs-up" aria-hidden="true"></i>{{ row.like_percent }}%{% elif not row.votes %}новое{% endif %}</span>
+        <span class="abyss-hub__stat">{% if row.is_new %}<span class="task-stat--new">новое</span>{% endif %}{% if row.votes %}{% include "site/partials/like_totals_badge.html" with like_totals=row %}{% endif %}</span>
       </a>
     </li>
     {% endfor %}

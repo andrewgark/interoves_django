@@ -317,18 +317,22 @@ class WordSaladSectionTests(TestCase):
         rows = _ladder_task_group_rows(
             [link], game, item_label='Салатик',
         )
-        self.assertEqual(rows[0]['salad_meta'], 'Города России, 6 слов')
+        self.assertEqual(
+            (rows[0]['card_title'], rows[0]['card_number'], rows[0]['card_extra']),
+            ('Города России', '№1', '6 слов'),
+        )
         html = render_to_string(
             'site/_task_group_rows.html',
             {'task_group_rows': rows, 'game': game},
         )
-        self.assertIn('Города России, 6 слов', html)
+        self.assertIn('<strong class="new-task__title">Города России</strong>', html)
+        self.assertIn('<span>6 слов</span>', html)
 
         self._ensure_login_modal_deps()
         resp = self.client.get('/salad/')
         self.assertEqual(resp.status_code, 200)
         page = resp.content.decode('utf-8')
-        self.assertIn('Города России, 6 слов', page)
+        self.assertIn('<strong class="new-task__title">Города России</strong>', page)
         self.assertIn(
             'Найдите в сетке 4×4 все слова на одну тему, проводя дорожки по соседним буквам.',
             page,
@@ -347,7 +351,9 @@ class WordSaladSectionTests(TestCase):
                     'number': '1',
                     'play_url': '/salad/1/',
                     'title': 'Салатик №1',
-                    'salad_meta': 'Города России, 6 слов',
+                    'card_title': 'Города России',
+                    'card_number': '№1',
+                    'card_extra': '6 слов',
                     'result_squares': '🟩2️⃣',
                     'elapsed_label': '3м 46с',
                     'is_fully_solved': True,
@@ -355,7 +361,7 @@ class WordSaladSectionTests(TestCase):
                 }],
             },
         )
-        self.assertIn('Города России, 6 слов', html)
+        self.assertIn('Города России', html)
         self.assertIn('🟩2️⃣', html)
         self.assertIn('⏱️ 3м 46с', html)
 

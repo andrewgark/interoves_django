@@ -225,6 +225,18 @@ def length_mask_display(mask, canonical_word=None):
     return _MASK_SQUARE * 5
 
 
+def ladder_title(task) -> str:
+    """Название, как в шапке Лесенки: своё (``tags.title``) или «От ПЕРВОЕ до ПОСЛЕДНЕЕ»."""
+    tags = task.tags if isinstance(getattr(task, 'tags', None), dict) else {}
+    custom = str(tags.get('title') or '').strip()
+    if custom:
+        return custom
+    words = (parse_raddle_data(task) or {}).get('words') or []
+    if words and words[0] and words[-1]:
+        return 'От {} до {}'.format(words[0], words[-1])
+    return ''
+
+
 def parse_raddle_data(task):
     """
     Возвращает dict с keys: lengths, hints, words, word_accept, masks, n_words

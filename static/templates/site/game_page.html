@@ -413,7 +413,7 @@
                 box.appendChild(pill);
               });
               var body = el.querySelector('.new-task__body');
-              var before = body && body.querySelector('.new-task__date');
+              var before = body && body.querySelector('.new-task__info');
               if (before) before.insertAdjacentElement('afterend', box);
               else if (body) body.insertBefore(box, body.querySelector('[data-progress-meta]'));
             }

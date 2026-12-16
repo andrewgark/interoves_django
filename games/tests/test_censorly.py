@@ -925,6 +925,9 @@ class CensorlyAccessTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'aria-label="Лайков: 1, дизлайков: 0"')
         self.assertContains(response, 'data-live-next-transition-at=')
+        # Карточка названа закрытой статьёй, номер — рядом с датой.
+        self.assertContains(response, '<span>№1</span>')
+        self.assertNotContains(response, 'Цензурка №1</strong>')
 
     def test_solved_archive_row_stays_open_when_club_archive_is_enabled(self):
         from datetime import timedelta

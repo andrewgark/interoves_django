@@ -2,6 +2,17 @@
 
 from games.models import Like
 
+# Меньше голосов — показываем число лайков, а не долю: «100%» от одного голоса ни о чём.
+MIN_VOTES_FOR_PERCENT = 3
+
+
+def like_percent(likes: int, dislikes: int) -> int | None:
+    """Доля лайков для карточки задания; None, пока голосов мало."""
+    votes = (likes or 0) + (dislikes or 0)
+    if votes < MIN_VOTES_FOR_PERCENT:
+        return None
+    return round(100 * (likes or 0) / votes)
+
 
 def likes_meta_by_task_id(tasks, *, team, user, anon_key) -> dict:
     """Return per-task like/dislike totals and actor flags (two queries for any number of tasks)."""

@@ -71,6 +71,17 @@ def results_row_key(actor):
 
 
 @register.filter
+def masked_blocks(value):
+    """Закрытые слова Цензурки («████а») в названии карточки — приглушёнными блоками."""
+    from django.utils.html import escape
+    from django.utils.safestring import mark_safe
+
+    return mark_safe(re.sub(
+        '(█+)', r'<span class="task-title-mask">\1</span>', escape(str(value or '')),
+    ))
+
+
+@register.filter
 def public_author(value):
     """Hide legacy Telegram suffixes from author labels shown on game pages."""
     return re.sub(r'\s*\(@[A-Za-z0-9_]{1,64}\)\s*$', '', str(value or '')).strip()

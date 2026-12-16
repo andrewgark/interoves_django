@@ -2,9 +2,9 @@
 
 Новый тип подключается одной записью в ``ABYSS_KINDS``: каталогу, главной и
 модерации больше ничего знать о нём не нужно. Название в каталоге не должно
-выдавать ответ: у Цензурки это название статьи, у Алфавитки — само слово,
-поэтому их ``title`` пустой. У Лесенки название то же, что в её шапке:
-своё или «От НАРУТО до НАРУТО».
+выдавать ответ: у Алфавитки это само слово, поэтому её ``title`` пустой, а
+у Цензурки — название статьи с закрытыми словами, как в начале игры. У
+Лесенки название то же, что в её шапке: своё или «От НАРУТО до НАРУТО».
 
 Алфавитку и Цензурку собрать легко (одно слово, одна статья), поэтому у них
 недельный лимит на автора (``weekly_limit``) и не больше двух заданий на
@@ -95,6 +95,17 @@ def _clip(text: str) -> str:
     return value
 
 
+def _censorly_title(offer) -> str:
+    from games.models import Task
+    from games.puzzles.censorly.article.teaser import archive_title
+
+    task = (
+        Task.objects.filter(task_group_id=offer.party.task_group_id)
+        .only('pk', 'attempt_revision').order_by('number', 'pk').first()
+    )
+    return archive_title(task)
+
+
 def _ladder_url(offer) -> str:
     return '/ladder/{}/'.format(offer.share_hash) if offer.share_hash else ''
 
@@ -155,7 +166,7 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             ph_icon='newspaper',
             game_id='censorly',
             model_path='games.puzzles.censorly.models.CensorlyOffer',
-            title=lambda offer: '',  # название статьи — это ответ
+            title=lambda offer: _clip(_censorly_title(offer)),  # закрытое, как в начале игры
             play_url=lambda offer: offer.party.play_url(),
             offers_module='games.club.offers.censorly',
             error_name='CensorlyOfferError',

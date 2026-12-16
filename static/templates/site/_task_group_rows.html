@@ -8,24 +8,21 @@
   {% for row in task_group_rows %}
     <div id="{{ game.id }}-{{ row.number }}" class="new-task daily-archive__card {{ row.row_class|default:'' }}{% if row.is_today %} new-task--today{% endif %}" data-task-group-number="{{ row.number }}" data-fully-solved="{% if row.is_fully_solved %}1{% else %}0{% endif %}">
       <a class="new-task__body{% if row.is_archive_locked %} is-archive-locked{% endif %}" href="{{ row.play_url }}"{% if row.is_archive_locked %} data-tooltip="{% ui "Для доступа к архиву оплатите клубную подписку. Первый месяц — 420 ₽." %}"{% endif %}>
-        {% if row.title %}
-          <strong>{% autoescape off %}{{ row.title }}{% endautoescape %}</strong>
+        {# Своё название (тема Салатика, «От А до Б», закрытая статья), как в Бездне; номер тогда рядом с датой. #}
+        {% if row.card_title %}
+          <strong class="new-task__title">{{ row.card_title|masked_blocks }}</strong>
+        {% elif row.title %}
+          <strong class="new-task__title">{% autoescape off %}{{ row.title }}{% endautoescape %}</strong>
         {% elif row.name %}
-          <strong>{{ row.name }}</strong>
+          <strong class="new-task__title">{{ row.name }}</strong>
         {% else %}
-          <strong>{% autoescape off %}{{ row.task_group.name }}{% endautoescape %}</strong>
+          <strong class="new-task__title">{% autoescape off %}{{ row.task_group.name }}{% endautoescape %}</strong>
         {% endif %}
-        {% if row.publish_date %}
-          <small class="new-task__date">{{ row.publish_date|date:"j E Y" }}</small>
-        {% endif %}
-        {% if row.raddle_start_word and row.raddle_end_word %}
-          <small class="new-task__meta new-task__endpoints">{{ row.raddle_start_word }} → {{ row.raddle_end_word }}</small>
+        {% if row.card_number or row.card_author or row.publish_date or row.card_extra %}
+          <small class="new-task__info">{% if row.card_number %}<span>{{ row.card_number }}</span>{% endif %}{% if row.card_author %}<span>{{ row.card_author }}</span>{% endif %}{% if row.publish_date %}<time class="new-task__date" datetime="{{ row.publish_date|date:'Y-m-d' }}">{{ row.publish_date|date:"j E Y" }}</time>{% endif %}{% if row.card_extra %}<span>{{ row.card_extra }}</span>{% endif %}</small>
         {% endif %}
         {% if row.answers %}
           <span class="new-task__answers" data-task-answers>{% for answer in row.answers %}<span class="new-task__answer">{{ answer }}</span>{% endfor %}</span>
-        {% endif %}
-        {% if row.salad_meta %}
-          <small class="new-task__meta new-task__endpoints">{{ row.salad_meta }}</small>
         {% endif %}
         {% if row.result_squares or row.elapsed_label %}
           <small class="new-task__meta{% if row.result_squares %} new-task__squares{% endif %}" data-progress-meta>{% if row.result_squares %}{{ row.result_squares }}{% endif %}{% if row.result_squares and row.elapsed_label %}  {% endif %}{% if row.elapsed_label %}⏱️ {{ row.elapsed_label }}{% endif %}</small>
@@ -38,6 +35,11 @@
         {% endif %}
       </a>
       <span class="new-task__actions">
+        {# Порядок как в Бездне: сложность, лайки, затем статус. #}
+        {% if row.difficulty %}
+          {% include "site/partials/difficulty_badge.html" with difficulty=row.difficulty %}
+        {% endif %}
+        {% include "site/partials/like_totals_badge.html" with like_totals=row.like_totals %}
         {% if row.is_archive_locked %}<span class="club-lock-badge" data-tooltip="{% ui "Для доступа к архиву оплатите клубную подписку. Первый месяц — 420 ₽." %}" aria-label="{% ui "Задание доступно по клубной подписке" %}"><i class="ph ph-lock-key" aria-hidden="true"></i></span>{% endif %}
         <span class="new-task__action" data-task-action>
           {% if row.is_fully_solved or row.is_solved %}
@@ -45,10 +47,6 @@
             <span class="new-pill new-pill--ok" data-tooltip="{% ui "Решено" %}">{% ui "ок" %}</span>
           {% endif %}
         </span>
-        {% include "site/partials/like_totals_badge.html" with like_totals=row.like_totals %}
-        {% if row.difficulty %}
-          {% include "site/partials/difficulty_badge.html" with difficulty=row.difficulty %}
-        {% endif %}
         {% if row.results_url and game|access_see_results:team %}
           <a class="new-task__results" href="{{ row.results_url }}"{% if row.is_archive_locked %} data-tooltip="{% ui "Для доступа к архиву оплатите клубную подписку. Первый месяц — 420 ₽." %}"{% endif %}>{% ui "Результаты" %}{% if row.is_archive_locked %} <i class="ph ph-lock-key" aria-hidden="true"></i>{% endif %}</a>
         {% endif %}

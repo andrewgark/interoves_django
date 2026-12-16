@@ -35,13 +35,14 @@ from django.utils import timezone
 
 from games.abyss.kinds import ABYSS_KINDS, author_name, get_kind
 from games.abyss.models import AbyssEntry
+from games.task_group.likes_meta import like_percent
 
 SORT_BEST = 'best'
 SORT_NEW = 'new'
 SORTS = (SORT_BEST, SORT_NEW)
-# Процент лайков показываем, когда голосов хватает, чтобы он что-то значил.
-MIN_VOTES_FOR_PERCENT = 3
 HUB_TEASER_SIZE = 3
+# «Новое» — задание, вышедшее за последние полтора дня (от голосов не зависит).
+NEW_HOURS = 36
 # Пока заданий меньше, порядок «Лучшие» и ссылка на конструктор вверху не нужны.
 FEW_ROWS = 10
 SINK_MIN_VOTES = 8
@@ -90,14 +91,16 @@ class AbyssRow:
         return public_context(self.difficulty_payload)
 
     @property
+    def is_new(self) -> bool:
+        return self.published_at is not None and timezone.now() - self.published_at < timedelta(hours=NEW_HOURS)
+
+    @property
     def votes(self) -> int:
         return self.likes + self.dislikes
 
     @property
     def like_percent(self) -> int | None:
-        if self.votes < MIN_VOTES_FOR_PERCENT:
-            return None
-        return round(100 * self.likes / self.votes)
+        return like_percent(self.likes, self.dislikes)
 
     @property
     def solve_starts(self) -> int:
@@ -455,6 +458,7 @@ def catalog(*, kind: str | None = None, sort: str | None = SORT_BEST, hide_solve
         'has_answers': any(row.answers for row in rows),
         'deep_count': deep_count,
         'free_days': free_days(),
+        'new_hours': NEW_HOURS,
         'chips': kind_chips(everything, kind),
         'total': len(everything),
         'kind': kind,
@@ -477,7 +481,7 @@ def _open_for(rows, user):
 
 
 def hub_teaser(*, user=None, anon_key=None, size: int = HUB_TEASER_SIZE) -> list[AbyssRow]:
-    """Строки для главной: лучшие нерешённые и одно самое свежее нерешённое."""
+    """Строки для главной: лучшие нерешённые и одно самое свежее нерешённое (последней строкой)."""
     rows = _open_for(rows_for(user=user, anon_key=anon_key), user)
     if not rows:
         return []

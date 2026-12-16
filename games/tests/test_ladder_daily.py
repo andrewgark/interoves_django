@@ -206,13 +206,15 @@ class LadderSectionPageTests(TestCase):
 
         rows = _ladder_task_group_rows([link], game)
 
-        self.assertEqual(rows[0]['raddle_start_word'], 'ПАРИЖ')
-        self.assertEqual(rows[0]['raddle_end_word'], 'ДАКАР')
+        self.assertEqual(rows[0]['card_title'], 'От ПАРИЖ до ДАКАР')
+        self.assertEqual(rows[0]['card_number'], '№321')
         html = render_to_string(
             'site/_task_group_rows.html',
             {'task_group_rows': rows, 'game': game},
         )
-        self.assertIn('ПАРИЖ → ДАКАР', html)
+        self.assertIn('<strong class="new-task__title">От ПАРИЖ до ДАКАР</strong>', html)
+        self.assertIn('<span>№321</span>', html)
+        self.assertNotIn('Лесенка №321', html)
         self.assertIn(
             'data-tooltip="Сложность: Сложная"',
             html,

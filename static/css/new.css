@@ -15707,7 +15707,7 @@ html.new-ui-dark {
 .abyss-hub__icon { flex: none; color: var(--muted); font-size: 1.1rem; }
 .abyss-hub__title { flex: 1 1 auto; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .abyss-hub__author { flex: none; max-width: 40%; overflow: hidden; color: var(--muted); font-size: 0.85rem; text-overflow: ellipsis; white-space: nowrap; }
-.abyss-hub__stat { display: inline-flex; flex: none; align-items: center; gap: 0.2rem; min-width: 3.2rem; justify-content: flex-end; color: var(--muted); font-size: 0.85rem; }
+.abyss-hub__stat { display: inline-flex; flex: none; align-items: center; gap: 0.5rem; min-width: 3.2rem; justify-content: flex-end; color: var(--muted); font-size: 0.85rem; }
 
 .abyss-preview-note {
   display: flex;
@@ -15752,49 +15752,63 @@ html.new-ui-dark {
 .abyss-row__answers { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
 .new-hide-answers .abyss-row__answers { display: none; }
 
-.abyss-list { margin: 0 0 1.5rem; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--card-radius); background: var(--surface); overflow: hidden; }
-.abyss-row + .abyss-row { border-top: 1px solid var(--border); }
+/* Общее у карточек заданий (архивы ежедневных и Бездна): строка «№155  автор  дата»
+   под названием, справа сложность (пять мозгов, на телефоне «🧠4») и лайки стрелками. */
+.abyss-row__meta,
+.new-task .new-task__info { display: flex; flex-wrap: wrap; gap: 0 0.75rem; margin-top: 0.2rem; color: var(--muted); font-size: 0.8rem; font-weight: 400; }
+.new-task__title { overflow-wrap: break-word; }
+.new-task .new-task__info .new-task__date { display: inline; margin-top: 0; }
+.task-stat { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--muted); font-size: 0.85rem; font-weight: 400; white-space: nowrap; }
+.task-stat--new { color: var(--accent); font-weight: 600; }
+/* Закрытые слова Цензурки в названии: блоки, но не чёрные полосы. */
+.task-title-mask { color: color-mix(in srgb, var(--muted) 45%, transparent); font-weight: 400; }
+
+/* Строка Бездны — такая же карточка, как в архивах ежедневных (.new-task):
+   рамка, зелёная решённая, жёлтая начатая. */
+.abyss-list { margin: 0 0 1.5rem; padding: 0; list-style: none; }
+.abyss-row { margin-bottom: 0.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--card-radius); }
+.abyss-row:hover { border-color: var(--accent); }
+.abyss-row.is-solved { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 42%, var(--border)); }
+.abyss-row.is-started { background: color-mix(in srgb, var(--warning) 22%, var(--surface)); border-color: color-mix(in srgb, var(--warning) 48%, var(--border)); }
+.abyss-row.is-solved:hover, .abyss-row.is-started:hover { border-color: var(--accent); }
 .abyss-row__link {
   display: grid;
   grid-template-columns: 7.2rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.4rem 0.9rem;
-  padding: 0.7rem 1rem;
+  padding: 0.85rem 1rem;
   color: var(--text);
   text-decoration: none;
 }
-.abyss-row__link:hover { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
-.abyss-row__link:hover .abyss-row__title { color: var(--accent); }
-.abyss-row__type { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--muted); font-size: 0.82rem; font-weight: 700; }
+.abyss-row__type { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
 .abyss-row__type .ph { font-size: 1.15rem; }
 .abyss-row__main { display: flex; flex-direction: column; min-width: 0; }
-.abyss-row__title { font-weight: 600; overflow-wrap: break-word; }
-.abyss-row__meta { display: flex; flex-wrap: wrap; gap: 0 0.75rem; color: var(--muted); font-size: 0.82rem; }
-.abyss-row__stats { display: flex; align-items: center; gap: 0.75rem; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
-.abyss-stat { display: inline-flex; align-items: center; gap: 0.2rem; }
-.abyss-stat--new { color: var(--accent); font-weight: 600; }
-.abyss-stat--solved { color: var(--success, #2e9d5b); font-size: 1.1rem; }
-.abyss-stat--started { font-size: 1.05rem; }
-/* Сложность в строке каталога — компактно, «🧠4», как остальные цифры. */
-.abyss-row__stats .new-difficulty__brains { display: none; }
-.abyss-row__stats .new-difficulty__compact { display: inline-flex; }
-.abyss-row.is-solved .abyss-row__title { color: var(--muted); }
+.abyss-row__title { font-weight: 700; overflow-wrap: break-word; }
+.abyss-row__stats { display: flex; align-items: center; gap: 0.65rem; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.abyss-row__stats .new-pill { font-size: 0.75rem; text-transform: lowercase; }
 /* «Глубина» (ABYSS_FREE_DAYS): черта и замки на старых заданиях для не-клуба. */
-.abyss-depth { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 1rem; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--muted) 6%, var(--surface)); }
+.abyss-depth { display: flex; align-items: center; gap: 0.75rem; padding: 0.35rem 0 0.85rem; }
 .abyss-depth__line { flex: 1; height: 1px; background: var(--border); }
 .abyss-depth__label { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
 .abyss-depth__label:hover { color: var(--accent); }
-.abyss-depth + .abyss-row { border-top: 1px solid var(--border); }
 .abyss-row.is-deep .abyss-row__title, .abyss-row.is-deep .abyss-row__type { color: var(--muted); }
-.abyss-stat--deep { font-size: 1.05rem; }
 .abyss-empty { margin: 1.25rem 0 1.5rem; color: var(--muted); }
 .abyss-create__title { margin: 0 0 0.35rem; font-size: 1.1rem; }
 .abyss-create__lead { margin: 0 0 0.75rem; color: var(--muted); line-height: 1.45; }
 .abyss-create__links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
 
 @media (max-width: 559px) {
-  .abyss-row__link { grid-template-columns: minmax(0, 1fr) auto; }
-  .abyss-row__type { grid-column: 1 / -1; }
+  /* Телефон: цифры строкой под названием, как в карточках архива. */
+  .abyss-row__link { grid-template-columns: minmax(0, 1fr); }
+  .abyss-row__stats { flex-wrap: wrap; row-gap: 0.3rem; }
+  .daily-archive__card { flex-wrap: wrap; row-gap: 0.45rem; }
+  .daily-archive__card .new-task__body { flex-basis: 100%; }
+  .daily-archive__card .new-task__actions { flex-basis: 100%; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.3rem 0.65rem; }
+  .daily-archive__card .new-task__results { margin-left: auto; }
+  .abyss-row__stats .new-difficulty__brains,
+  .daily-archive__card .new-difficulty__brains { display: none; }
+  .abyss-row__stats .new-difficulty__compact,
+  .daily-archive__card .new-difficulty__compact { display: inline-flex; }
   .abyss-hub__author { display: none; }
 }
 
