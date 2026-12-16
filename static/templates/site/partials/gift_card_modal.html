@@ -1,0 +1,37 @@
+{% load static %}
+{# Gift card editor. Names and the greeting stay in the browser: the form is never submitted. #}
+<div id="new-gift-card-modal" class="new-rules-modal new-gift-card-modal" role="dialog" aria-modal="true" aria-labelledby="new-gift-card-title" hidden>
+  <div class="new-rules-overlay" data-gift-card-close></div>
+  <div class="new-rules-modal__box pal-card new-gift-card">
+    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-gift-card-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <h2 id="new-gift-card-title" class="pal-title">Открытка к подарку</h2>
+    <div class="new-gift-card__layout">
+      <figure class="new-gift-card__preview ym-hide-content">
+        <img data-gift-card-preview alt="Предпросмотр открытки с кодом подарка" width="1080" height="1350">
+      </figure>
+      <form class="new-form new-gift-card__form" data-gift-card-form autocomplete="off" novalidate>
+        <fieldset class="new-gift-card__templates">
+          <legend class="new-visually-hidden">Оформление</legend>
+          <label class="new-gift-card__template"><input type="radio" name="template" value="new_year"> <i class="ph ph-snowflake" aria-hidden="true"></i> Новогодняя</label>
+          <label class="new-gift-card__template"><input type="radio" name="template" value="universal"> <i class="ph ph-confetti" aria-hidden="true"></i> Универсальная</label>
+        </fieldset>
+        <label for="new-gift-card-to">Имя получателя</label>
+        <input id="new-gift-card-to" class="ym-disable-keys" name="to" type="text" maxlength="40" placeholder="Необязательно">
+        <label for="new-gift-card-from">Имя отправителя</label>
+        <input id="new-gift-card-from" class="ym-disable-keys" name="from" type="text" maxlength="40" placeholder="Необязательно">
+        <label for="new-gift-card-message">Поздравление</label>
+        <textarea id="new-gift-card-message" class="ym-disable-keys" name="message" maxlength="180" rows="3" placeholder="Необязательно"></textarea>
+        <p class="new-gift-card__counter" data-gift-card-counter aria-hidden="true">0 / 180</p>
+        <p class="new-gift-card__privacy"><i class="ph ph-lock-simple" aria-hidden="true"></i> Имена и поздравление остаются в браузере, на сервер они не отправляются. Открытка не активирует подарок: получатель сам подтвердит активацию.</p>
+        <div class="new-gift-card__actions">
+          <button type="button" class="new-btn" data-gift-card-action="download"><i class="ph ph-download-simple" aria-hidden="true"></i> Скачать PNG</button>
+          <button type="button" class="new-btn new-btn--ghost" data-gift-card-action="share"><i class="ph ph-share-network" aria-hidden="true"></i> Поделиться</button>
+          <button type="button" class="new-btn new-btn--ghost" data-gift-card-action="copy-image"><i class="ph ph-image" aria-hidden="true"></i> Копировать изображение</button>
+          <button type="button" class="new-btn new-btn--ghost" data-gift-card-action="copy-link"><i class="ph ph-link" aria-hidden="true"></i> Копировать ссылку на активацию</button>
+        </div>
+        <p class="new-gift-card__status" data-gift-card-status role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+</div>
+<script src="{% static 'js/gift_card.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}" defer></script>

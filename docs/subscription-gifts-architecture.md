@@ -7,7 +7,8 @@
 ## Пользовательский сценарий
 
 1. На `/subscription/` пользователь нажимает «Подарить подписку» и выбирает
-   срок: 1 или 3 месяца.
+   срок: 1 или 3 месяца, а до конца `CLUB_GIFT_NEW_YEAR_OFFER_ENDS_AT` ещё
+   6 месяцев по цене 5 (новогоднее предложение).
 2. Сайт показывает две независимые кнопки оплаты: рубли через одноразовый
    YooKassa-платёж и евро через одноразовый Tribute Digital Product.
 3. После подтверждённой оплаты сайт показывает одноразовый код вида
@@ -62,7 +63,7 @@ Email и автоматическая отправка в Telegram не явля
 ## Tribute
 
 Нужны отдельные одноразовые продукты Tribute для каждого разрешённого срока
-(`gift_1` и `gift_3`) в валюте EUR. Нельзя
+(`gift_1`, `gift_3` и сезонный `gift_6`) в валюте EUR. Нельзя
 переиспользовать `TRIBUTE_CLUB_SUBSCRIPTION_EUR_*`: это recurring-продукт, а
 его webhook семантически привязывает оплату к Telegram подписчику.
 
@@ -72,6 +73,7 @@ Email и автоматическая отправка в Telegram не явля
 |---|---|
 | 1 месяц | `https://web.tribute.tg/p/FOI` |
 | 3 месяца | `https://web.tribute.tg/p/FOL` |
+| 6 месяцев (новогоднее предложение) | `https://web.tribute.tg/p/OfH` |
 
 В конфигурации хранить product ID, URL, валюту и сумму для каждого срока;
 сервер выбирает конфигурацию по сроку. Перед редиректом создать локальную
@@ -90,10 +92,18 @@ TRIBUTE_CLUB_GIFT_EUR_1_AMOUNT=555
 TRIBUTE_CLUB_GIFT_EUR_3_URL=https://web.tribute.tg/p/FOL
 TRIBUTE_CLUB_GIFT_EUR_3_ID=160751
 TRIBUTE_CLUB_GIFT_EUR_3_AMOUNT=1665
+TRIBUTE_CLUB_GIFT_EUR_6_URL=https://web.tribute.tg/p/OfH
+TRIBUTE_CLUB_GIFT_EUR_6_ID=193173
+# TRIBUTE_CLUB_GIFT_EUR_6_AMOUNT=2775 и CLUB_GIFT_YOOKASSA_6_AMOUNT_KOPECKS=300000 — значения по умолчанию
 
 CLUB_GIFT_YOOKASSA_1_AMOUNT_KOPECKS=60000
 CLUB_GIFT_YOOKASSA_3_AMOUNT_KOPECKS=180000
 ```
+
+Шестимесячный подарок продаётся только до `CLUB_GIFT_NEW_YEAR_OFFER_ENDS_AT`
+(по умолчанию `2027-01-01T00:00:00+03:00`): после этого сайт не начинает новые
+оплаты, но платёж, начатый раньше, и прямая покупка продукта Tribute всё равно
+выдают подарок. Продукт Tribute после акции нужно отключить вручную.
 
 Numeric ID и цены уже получены через Tribute API и сохранены в конфигурации;
 URL сам по себе был бы недостаточен для надёжного сопоставления Tribute

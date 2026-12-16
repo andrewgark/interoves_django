@@ -318,7 +318,7 @@
     <form method="post" action="{% url 'new_subscription_claim_gift' %}">
       {% csrf_token %}
       <label for="subscription-gift-code">Код подарка</label>
-      <input id="subscription-gift-code" name="code" type="text" autocomplete="off" placeholder="IO-XXXX-XXXX" required>
+      <input id="subscription-gift-code" class="ym-disable-keys" name="code" type="text" autocomplete="off" placeholder="IO-XXXX-XXXX" required>
       <button type="submit" class="new-btn">Активировать подарок</button>
     </form>
   </div>
@@ -327,10 +327,18 @@
     <h2 class="new-pay-section-title">Подарить подписку</h2>
     <p class="new-pay-order__meta">Выберите срок и способ оплаты. Это разовая покупка без автопродления. После оплаты код появится в вашем аккаунте.</p>
     {% for offer in gift_subscription_offers %}
-      <div class="new-sub-gift-offer">
-        <div class="new-sub-gift-offer__term">
-          Подписка в подарок на {{ offer.months }} месяц{% if offer.months == 3 %}а{% endif %}
+      <div class="new-sub-gift-offer{% if offer.is_new_year %} new-sub-gift-offer--new-year{% endif %}">
+        {% if offer.is_new_year %}
+        <div class="new-sub-gift-offer__promo">
+          <span class="new-sub-gift-offer__badge"><i class="ph ph-snowflake" aria-hidden="true"></i> Новогоднее предложение</span>
+          <div class="new-sub-gift-offer__term">Подписка в подарок на {{ offer.months_label }}</div>
+          <p class="new-sub-gift-offer__deal"><i class="ph ph-gift" aria-hidden="true"></i> 6 месяцев по цене 5{% if new_year_offer_last_day %}<span class="new-sub-gift-offer__until">до {{ new_year_offer_last_day }} включительно</span>{% endif %}</p>
         </div>
+        {% else %}
+        <div class="new-sub-gift-offer__term">
+          Подписка в подарок на {{ offer.months_label }}
+        </div>
+        {% endif %}
         <div class="new-sub-providers new-sub-gift-method-grid">
           {% if offer.yookassa_label %}
           <section class="new-sub-provider new-sub-gift-method" aria-label="Российская карта">
@@ -344,7 +352,7 @@
             <div class="new-sub-provider__offers">
               <article class="new-sub-offer">
                 <div class="new-sub-offer__term">Разовая покупка</div>
-                <strong class="new-sub-offer__price">{{ offer.yookassa_label }}</strong>
+                <strong class="new-sub-offer__price">{% if offer.yookassa_was_label %}<s class="new-sub-offer__was"><span class="new-visually-hidden">Без скидки </span>{{ offer.yookassa_was_label }}</s> {% endif %}{{ offer.yookassa_label }}</strong>
                 <p>Без автопродления.</p>
               </article>
             </div>
@@ -375,7 +383,7 @@
             <div class="new-sub-provider__offers">
               <article class="new-sub-offer">
                 <div class="new-sub-offer__term">Разовая покупка</div>
-                <strong class="new-sub-offer__price">€{{ offer.tribute_product.amount_display }}</strong>
+                <strong class="new-sub-offer__price">{% if offer.tribute_was_label %}<s class="new-sub-offer__was"><span class="new-visually-hidden">Без скидки </span>{{ offer.tribute_was_label }}</s> {% endif %}€{{ offer.tribute_product.amount_display }}</strong>
                 <p>Без автопродления.</p>
               </article>
             </div>
@@ -436,9 +444,13 @@
         </div>
         <div class="new-sub-gift-code-row">
           {% if item.gift.status == 'paid' or item.gift.status == 'claimed' %}
-            <code class="is-blurred" data-gift-code aria-label="Скрытый код подарка">•••••••••••</code>
+            <code class="is-blurred ym-hide-content" data-gift-code aria-label="Скрытый код подарка">•••••••••••</code>
             <button type="button" class="new-btn new-btn--ghost new-btn--mini" data-reveal-gift-code data-reveal-url="{% url 'new_subscription_gift_reveal' item.gift.pk %}" aria-expanded="false">Показать код</button>
             <button type="button" class="new-btn new-btn--ghost new-btn--mini" data-copy-gift-code hidden>Скопировать</button>
+            {% if item.gift.status == 'paid' %}
+            <button type="button" class="new-btn new-btn--mini" data-gift-card-open data-card-url="{% url 'new_subscription_gift_card' item.gift.pk %}"><i class="ph ph-gift" aria-hidden="true"></i> Создать открытку</button>
+            <span class="new-sub-gift-card-error" data-gift-card-error aria-live="polite"></span>
+            {% endif %}
           {% elif item.gift.status == 'expired' or item.gift.status == 'revoked' %}
             <span class="new-pay-order__meta">Код недоступен</span>
           {% else %}
@@ -448,6 +460,7 @@
       </div>
     {% endfor %}
   </div>
+  {% include "site/partials/gift_card_modal.html" %}
   {% endif %}
   </section>
   </details>

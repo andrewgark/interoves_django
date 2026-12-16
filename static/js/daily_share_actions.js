@@ -475,6 +475,10 @@
     isAbortError: isAbortError,
     canShareFiles: canShareFiles,
     canWriteClipboardImage: canWriteClipboardImage,
+    copyTextToClipboard: copyTextToClipboard,
+    writePngToClipboard: writePngToClipboard,
+    fallbackCopyImage: fallbackCopyImage,
+    pngFileFromBlob: pngFileFromBlob,
     onClick: onClick,
   };
 

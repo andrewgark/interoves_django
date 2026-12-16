@@ -1050,6 +1050,13 @@ CLUB_YOOKASSA_ENABLED = _env_flag_default('CLUB_YOOKASSA_ENABLED', False)
 YOOKASSA_RECURRING_ENABLED = _env_flag_default('YOOKASSA_RECURRING_ENABLED', False)
 CLUB_GIFT_YOOKASSA_1_AMOUNT_KOPECKS = (os.environ.get('CLUB_GIFT_YOOKASSA_1_AMOUNT_KOPECKS') or '').strip()
 CLUB_GIFT_YOOKASSA_3_AMOUNT_KOPECKS = (os.environ.get('CLUB_GIFT_YOOKASSA_3_AMOUNT_KOPECKS') or '').strip()
+# New Year offer: a six-month gift for the price of five (3000 ₽ / €27.75).
+CLUB_GIFT_YOOKASSA_6_AMOUNT_KOPECKS = (os.environ.get('CLUB_GIFT_YOOKASSA_6_AMOUNT_KOPECKS') or '300000').strip()
+# The six-month gift is on sale strictly before this moment (ISO 8601; a time
+# without an offset is Moscow time). Gifts bought before it keep working after.
+CLUB_GIFT_NEW_YEAR_OFFER_ENDS_AT = (
+    os.environ.get('CLUB_GIFT_NEW_YEAR_OFFER_ENDS_AT') or '2027-01-01T00:00:00+03:00'
+).strip()
 TRIBUTE_CLUB_SUBSCRIPTION_RUB_ID = (os.environ.get('TRIBUTE_CLUB_SUBSCRIPTION_RUB_ID') or '').strip()
 TRIBUTE_CLUB_SUBSCRIPTION_RUB_URL = (os.environ.get('TRIBUTE_CLUB_SUBSCRIPTION_RUB_URL') or '').strip()
 TRIBUTE_CLUB_SUBSCRIPTION_RUB_AMOUNT = (os.environ.get('TRIBUTE_CLUB_SUBSCRIPTION_RUB_AMOUNT') or '60000').strip()
@@ -1074,6 +1081,11 @@ TRIBUTE_CLUB_GIFT_EUR_1_AMOUNT = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_1_AMOUNT
 TRIBUTE_CLUB_GIFT_EUR_3_URL = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_3_URL') or '').strip()
 TRIBUTE_CLUB_GIFT_EUR_3_ID = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_3_ID') or '').strip()
 TRIBUTE_CLUB_GIFT_EUR_3_AMOUNT = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_3_AMOUNT') or '').strip()
+# The six-month product exists only for the New Year offer; it stays readable
+# after the offer so that late Tribute webhooks still issue paid gifts.
+TRIBUTE_CLUB_GIFT_EUR_6_URL = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_6_URL') or '').strip()
+TRIBUTE_CLUB_GIFT_EUR_6_ID = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_6_ID') or '').strip()
+TRIBUTE_CLUB_GIFT_EUR_6_AMOUNT = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_6_AMOUNT') or '2775').strip()
 
 # One-off next-game donation vote (7–27 Sep 2026). Three regular Tribute donations
 # (not Goals — Goal payments do not send webhooks). donation_request_id is filled

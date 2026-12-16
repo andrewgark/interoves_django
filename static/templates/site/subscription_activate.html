@@ -1,0 +1,80 @@
+{% extends "site/base.html" %}
+{% load static %}
+{% block title %}Активация подарка{% endblock %}
+{% block extrahead %}
+<meta name="robots" content="noindex,nofollow">
+{% endblock %}
+
+{% block content %}
+{# The code comes in the URL fragment: the server never sees it on this page, and the page loads no analytics. #}
+<div class="new-pay-checkout new-gift-activate">
+  <div class="new-card new-pay-payment-card new-gift-activate__card">
+    <span class="new-gift-activate__icon" aria-hidden="true"><i class="ph ph-gift"></i></span>
+    <h1 class="new-pay-section-title">Тебе подарили клубную подписку Inter Oves</h1>
+    <p class="new-pay-order__meta">Подписка открывает весь архив, случайные Алфавитки и Цензурки, длинную серию, корону в таблицах и чат клуба.</p>
+
+    <p class="new-gift-activate__code ym-hide-content" data-gift-activate-code-view hidden>
+      <span>Код подарка</span>
+      <code data-gift-activate-code-text></code>
+    </p>
+
+    {% if user.is_authenticated and has_profile_user %}
+      <form method="post" action="{% url 'new_subscription_claim_gift' %}" class="new-form new-gift-activate__form" data-gift-activate-form>
+        {% csrf_token %}
+        <label for="gift-activate-code">Код подарка</label>
+        <input id="gift-activate-code" class="ym-disable-keys" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="IO-XXXX-XXXX" required>
+        <p class="new-gift-activate__account"><i class="ph ph-user-circle" aria-hidden="true"></i> Подарок активируется в аккаунте <strong>{{ user.profile.first_name }} {{ user.profile.last_name }}</strong>.</p>
+        {% if has_club_access %}
+          <p class="new-gift-activate__note">У вас уже есть клубная подписка: подарок добавит месяцы после её окончания.</p>
+        {% endif %}
+        <button type="submit" class="new-btn">Активировать подарок</button>
+      </form>
+    {% elif user.is_authenticated %}
+      <p class="new-gift-activate__note">Чтобы активировать подарок, создайте профиль Inter Oves. Код сохранится на этой вкладке.</p>
+      <a class="new-btn" href="{% url 'new_profile' %}?next=/subscription/activate/">Создать профиль</a>
+    {% else %}
+      <p class="new-gift-activate__note">Войдите или зарегистрируйтесь, чтобы активировать подарок. Код сохранится на этой вкладке.</p>
+      <button type="button" class="new-btn" data-login-open>Войти, чтобы активировать</button>
+    {% endif %}
+    <p class="new-gift-activate__fine">Открыть эту страницу не значит активировать подарок: он активируется только по кнопке. Код можно использовать один раз.</p>
+  </div>
+</div>
+<script>
+(function () {
+  var KEY = 'interoves_gift_activate_code';
+  var PATTERN = /^IO-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
+  function normalize(raw) {
+    var text = String(raw || '').replace(/^#/, '');
+    try { text = decodeURIComponent(text); } catch (e) {}
+    return text.trim().toUpperCase();
+  }
+  var code = normalize(window.location.hash);
+  if (PATTERN.test(code)) {
+    // Keep it for the sign-in round trip, then take it out of the address bar.
+    try { sessionStorage.setItem(KEY, code); } catch (e) {}
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  } else {
+    try { code = normalize(sessionStorage.getItem(KEY)); } catch (e) { code = ''; }
+    if (!PATTERN.test(code)) code = '';
+  }
+  if (!code) return;
+  var view = document.querySelector('[data-gift-activate-code-view]');
+  var text = document.querySelector('[data-gift-activate-code-text]');
+  var input = document.getElementById('gift-activate-code');
+  if (input) {
+    input.value = code;
+  } else if (view && text) {
+    text.textContent = code;
+    view.hidden = false;
+  }
+  var form = document.querySelector('[data-gift-activate-form]');
+  if (form) {
+    form.addEventListener('submit', function () {
+      try { sessionStorage.removeItem(KEY); } catch (e) {}
+    });
+  }
+})();
+</script>
+{% endblock %}

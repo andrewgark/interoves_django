@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from django.contrib import messages
@@ -15,9 +16,18 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from games.club.access.archive import get_club_subscription, has_club_access
+from games.club.billing.gifts.card import gift_card_payload
+from games.club.billing.gifts.catalog import (
+    NEW_YEAR_COMPARE_MONTHS,
+    NEW_YEAR_GIFT_TERM,
+    gift_terms_on_sale,
+    months_label,
+    new_year_offer_ends_at,
+)
 from games.club.billing.gifts.offers import claim_gift, decrypt_gift_code, gift_duration_label, purchaser_gifts
 from games.club.billing.gifts.payments import start_tribute_gift, start_yookassa_gift, yookassa_gift_amount
 from games.club.billing.tribute.config import (
+    ClubGiftProduct,
     club_archive_gating_enabled,
     club_checkout_enabled,
     club_management_url,
@@ -130,6 +140,53 @@ def _archive_pitch(user):
         return None
 
 
+def _gift_subscription_offers(yk_enabled: bool, *, now=None) -> list[dict]:
+    """Gift terms on sale, the New Year offer first, with prices from the server config."""
+    one_month_tribute = configured_club_gift(1)
+    one_month_yookassa = yookassa_gift_amount(1) if yk_enabled else 0
+    offers = []
+    for gift_months in gift_terms_on_sale(now):
+        tribute_gift = configured_club_gift(gift_months)
+        yookassa_amount = yookassa_gift_amount(gift_months) if yk_enabled else 0
+        if tribute_gift is None and yookassa_amount <= 0:
+            continue
+        promo = gift_months == NEW_YEAR_GIFT_TERM
+        # «6 месяцев по цене 5»: the struck price is six one-month gifts.
+        yookassa_was = one_month_yookassa * NEW_YEAR_COMPARE_MONTHS if promo else 0
+        tribute_was = (
+            one_month_tribute.amount * NEW_YEAR_COMPARE_MONTHS
+            if promo and one_month_tribute is not None and tribute_gift is not None else 0
+        )
+        offers.append({
+            'months': gift_months,
+            'months_label': months_label(gift_months),
+            'is_new_year': promo,
+            'tribute_product': tribute_gift,
+            'tribute_was_label': (
+                ClubGiftProduct.format_eur(tribute_was)
+                if tribute_gift is not None and tribute_was > tribute_gift.amount else ''
+            ),
+            'yookassa_label': (
+                _format_minor_amount(yookassa_amount, '₽')
+                if yookassa_amount > 0 else ''
+            ),
+            'yookassa_was_label': (
+                _format_minor_amount(yookassa_was, '₽')
+                if yookassa_amount > 0 and yookassa_was > yookassa_amount else ''
+            ),
+        })
+    offers.sort(key=lambda offer: not offer['is_new_year'])
+    return offers
+
+
+def _new_year_offer_last_day() -> str:
+    """«31 декабря»: the last Moscow day the offer is sold."""
+    ends_at = new_year_offer_ends_at()
+    if ends_at is None:
+        return ''
+    return date_format(timezone.localtime(ends_at - timedelta(seconds=1), MOSCOW), 'j E')
+
+
 def _subscription_page_context(request):
     if (request.user.is_authenticated
             and (request.user.is_staff or request.user.is_superuser)
@@ -203,20 +260,7 @@ def _subscription_page_context(request):
         user=request.user, provider='yookassa', is_active=True,
         provider_payment_method_id__isnull=False,
     ).exclude(provider_payment_method_id='').first() if request.user.is_authenticated else None)
-    gift_subscription_offers = []
-    for gift_months in (1, 3):
-        tribute_gift = configured_club_gift(gift_months)
-        yookassa_amount = yookassa_gift_amount(gift_months) if yk_enabled else 0
-        if tribute_gift is None and yookassa_amount <= 0:
-            continue
-        gift_subscription_offers.append({
-            'months': gift_months,
-            'tribute_product': tribute_gift,
-            'yookassa_label': (
-                _format_minor_amount(yookassa_amount, '₽')
-                if yookassa_amount > 0 else ''
-            ),
-        })
+    gift_subscription_offers = _gift_subscription_offers(yk_enabled, now=now)
     return {
         'page_title': 'Клубная подписка',
         'robots_noindex': True,
@@ -275,6 +319,7 @@ def _subscription_page_context(request):
             monthly_intro_label if intro else monthly_regular_label,
         ),
         'gift_subscription_offers': gift_subscription_offers,
+        'new_year_offer_last_day': _new_year_offer_last_day(),
         'purchased_subscription_gifts': purchaser_gifts(request.user) if request.user.is_authenticated else [],
         **_project_urls_context(NEW_UI_PROJECT),
     }
@@ -345,6 +390,53 @@ def subscription_reveal_gift_code(request, gift_id):
     response = JsonResponse({'status': 'ok', 'code': code})
     response['Cache-Control'] = 'no-store'
     return response
+
+
+@login_required
+@require_http_methods(['POST'])
+def subscription_gift_card(request, gift_id):
+    """What the purchaser's gift card shows: only for a paid, unused gift of theirs.
+
+    Read-only: making the card again never creates a code or touches the gift.
+    """
+    gift = SubscriptionGift.objects.filter(
+        pk=gift_id, purchaser=request.user, status=SubscriptionGift.STATUS_PAID,
+    ).first()
+    if gift is None or gift.is_forever or not gift.duration_months:
+        return JsonResponse(
+            {'status': 'error', 'message': 'Открытку можно сделать только для оплаченного неактивированного подарка.'},
+            status=404,
+        )
+    code = decrypt_gift_code(gift)
+    if not code:
+        return JsonResponse(
+            {'status': 'error', 'message': 'Не удалось прочитать код подарка.'},
+            status=500,
+        )
+    response = JsonResponse({'status': 'ok', **gift_card_payload(gift, code)})
+    response['Cache-Control'] = 'no-store'
+    return response
+
+
+@never_cache
+@require_http_methods(['GET'])
+def subscription_activate_page(request):
+    """Where the QR code of a gift card leads. Opening it never activates the gift.
+
+    The code arrives in the URL fragment, which the page script reads; the
+    server never sees it here. The page loads no analytics, since counters
+    report the full address, fragment included.
+    """
+    return render(request, 'site/subscription_activate.html', {
+        'page_title': 'Активация подарка',
+        'robots_noindex': True,
+        'yandex_metrika_counter_id': 0,
+        'has_profile_user': bool(request.user.is_authenticated and has_profile(request.user)),
+        'has_club_access': (
+            has_club_access(request.user) if request.user.is_authenticated else False
+        ),
+        **_project_urls_context(NEW_UI_PROJECT),
+    })
 
 
 @login_required

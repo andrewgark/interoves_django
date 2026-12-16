@@ -7,6 +7,8 @@ from urllib.parse import urlparse
 
 from django.conf import settings
 
+from games.club.billing.gifts.catalog import GIFT_TERMS, REGULAR_GIFT_TERMS, new_year_offer_ends_at
+
 SUPPORTED_CURRENCIES = frozenset({'EUR', 'RUB'})
 CLUB_SUPPORTED_CURRENCIES = frozenset({'RUB', 'EUR'})
 SUPPORTED_MERCHANTS = frozenset({'ru_self_employed', 'am_ie'})
@@ -30,6 +32,10 @@ class ClubGiftProduct:
     def amount_display(self) -> str:
         value = Decimal(self.amount) / Decimal('100')
         return '{:,.2f}'.format(value).replace(',', ' ')
+
+    @staticmethod
+    def format_eur(amount: int) -> str:
+        return '€{:,.2f}'.format(Decimal(amount) / Decimal('100')).replace(',', ' ')
 
 
 @dataclass(frozen=True)
@@ -158,7 +164,7 @@ def configured_club_gift(months: int) -> ClubGiftProduct | None:
         months = int(months)
     except (TypeError, ValueError):
         return None
-    if months not in (1, 3):
+    if months not in GIFT_TERMS:
         return None
     prefix = 'TRIBUTE_CLUB_GIFT_EUR_{}_'.format(months)
     try:
@@ -179,27 +185,35 @@ def configured_club_gift(months: int) -> ClubGiftProduct | None:
 
 
 def club_gift_products_by_id() -> dict[int, ClubGiftProduct]:
-    products = [configured_club_gift(months) for months in (1, 3)]
+    # Includes products whose term is no longer on sale: a purchase made just
+    # before the New Year offer ended must still reach its gift.
+    products = [configured_club_gift(months) for months in GIFT_TERMS]
     return {product.product_id: product for product in products if product is not None}
 
 
 def club_gift_configuration_errors() -> list[str]:
     errors = []
     product_ids = []
-    for months in (1, 3):
+    for months in GIFT_TERMS:
         prefix = 'TRIBUTE_CLUB_GIFT_EUR_{}_'.format(months)
         raw_values = {
             suffix: str(getattr(settings, prefix + suffix, '') or '').strip()
             for suffix in ('ID', 'URL', 'AMOUNT')
         }
-        if not any(raw_values.values()):
-            errors.append('{} must be configured'.format(prefix.rstrip('_')))
+        # The seasonal product has a default amount; only its ID or URL
+        # means it was meant to be configured.
+        touched = raw_values['ID'] or raw_values['URL'] or (
+            months in REGULAR_GIFT_TERMS and raw_values['AMOUNT']
+        )
+        if not touched:
+            if months in REGULAR_GIFT_TERMS:
+                errors.append('{} must be configured'.format(prefix.rstrip('_')))
             continue
         if configured_club_gift(months) is None:
             errors.append('{} has an invalid ID, URL, or amount'.format(prefix.rstrip('_')))
         else:
             product_ids.append(int(raw_values['ID']))
-    if len(product_ids) == 2 and len(set(product_ids)) != 2:
+    if len(set(product_ids)) != len(product_ids):
         errors.append('Tribute club gift product IDs must be different')
     regular_product_ids = set(products_by_id())
     overlap = regular_product_ids.intersection(product_ids)
@@ -210,7 +224,7 @@ def club_gift_configuration_errors() -> list[str]:
             ),
         )
 
-    for months in (1, 3):
+    for months in GIFT_TERMS:
         setting_name = 'CLUB_GIFT_YOOKASSA_{}_AMOUNT_KOPECKS'.format(months)
         raw_amount = str(getattr(settings, setting_name, '') or '').strip()
         if raw_amount:
@@ -219,6 +233,9 @@ def club_gift_configuration_errors() -> list[str]:
                     raise ValueError
             except (TypeError, ValueError):
                 errors.append('{} must be a positive integer'.format(setting_name))
+
+    if new_year_offer_ends_at() is None:
+        errors.append('CLUB_GIFT_NEW_YEAR_OFFER_ENDS_AT must be an ISO 8601 date and time')
     return errors
 
 

@@ -164,6 +164,9 @@
 .ph-fill.ph-cloud-check:before {
   content: "\e1b0";
 }
+.ph-fill.ph-confetti:before {
+  content: "\e81a";
+}
 .ph-fill.ph-copy:before {
   content: "\e1ca";
 }
@@ -196,6 +199,9 @@
 }
 .ph-fill.ph-dots-three:before {
   content: "\e1fe";
+}
+.ph-fill.ph-download-simple:before {
+  content: "\e20c";
 }
 .ph-fill.ph-envelope-simple:before {
   content: "\e218";
@@ -265,6 +271,9 @@
 }
 .ph-fill.ph-identification-card:before {
   content: "\e2c8";
+}
+.ph-fill.ph-image:before {
+  content: "\e2ca";
 }
 .ph-fill.ph-image-square:before {
   content: "\e2cc";
@@ -398,6 +407,9 @@
 .ph-fill.ph-sliders-horizontal:before {
   content: "\e434";
 }
+.ph-fill.ph-snowflake:before {
+  content: "\e5aa";
+}
 .ph-fill.ph-sparkle:before {
   content: "\e6a2";
 }
@@ -454,6 +466,9 @@
 }
 .ph-fill.ph-user:before {
   content: "\e4c2";
+}
+.ph-fill.ph-user-circle:before {
+  content: "\e4c4";
 }
 .ph-fill.ph-user-plus:before {
   content: "\e4d0";

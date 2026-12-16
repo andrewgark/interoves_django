@@ -190,6 +190,8 @@ from games.site.views.account.subscription import (  # noqa: E402
     subscription_yookassa_resume,
     subscription_claim_gift,
     subscription_reveal_gift_code,
+    subscription_gift_card,
+    subscription_activate_page,
     subscription_gift_tribute_start,
     subscription_gift_yookassa_start,
 )

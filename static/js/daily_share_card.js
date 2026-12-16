@@ -1023,7 +1023,10 @@
     );
   }
 
-  function rasterizeSvgToPngBlob(svgText) {
+  // size: optional { width, height } for pictures other than the 9:16 result card.
+  function rasterizeSvgToPngBlob(svgText, size) {
+    var width = (size && size.width) || WIDTH;
+    var height = (size && size.height) || HEIGHT;
     return new Promise(function (resolve, reject) {
       if (typeof Image === 'undefined' || typeof document === 'undefined') {
         reject(new Error('canvas-unavailable'));
@@ -1035,13 +1038,13 @@
       img.onload = function () {
         try {
           var canvas = document.createElement('canvas');
-          canvas.width = WIDTH;
-          canvas.height = HEIGHT;
+          canvas.width = width;
+          canvas.height = height;
           var ctx = canvas.getContext('2d');
           if (!ctx) throw new Error('canvas-context');
           ctx.fillStyle = PALETTE.bg;
-          ctx.fillRect(0, 0, WIDTH, HEIGHT);
-          ctx.drawImage(img, 0, 0, WIDTH, HEIGHT);
+          ctx.fillRect(0, 0, width, height);
+          ctx.drawImage(img, 0, 0, width, height);
           if (typeof canvas.toBlob === 'function') {
             canvas.toBlob(function (png) {
               URL.revokeObjectURL(url);
@@ -1099,6 +1102,9 @@
     HEIGHT: HEIGHT,
     VERSION: VERSION,
     PALETTE: PALETTE,
+    LOGO_DATA_URI: LOGO_DATA_URI,
+    esc: esc,
+    mulberry32: mulberry32,
     buildShareCardSvg: buildShareCardSvg,
     rasterizeSvgToPngBlob: rasterizeSvgToPngBlob,
     renderShareCardPng: renderShareCardPng,

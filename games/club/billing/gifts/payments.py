@@ -12,6 +12,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from games.club.billing.gifts.catalog import NEW_YEAR_GIFT_TERM, gift_term_on_sale
 from games.club.billing.gifts.offers import create_paid_gift
 from games.club.billing.tribute.config import club_gift_products_by_id, configured_club_gift
 from games.club.billing.yookassa.client import ClubPayment as Payment
@@ -32,7 +33,21 @@ class GiftCheckoutResult:
     http_status: int = 200
 
 
+def _term_closed(months) -> GiftCheckoutResult | None:
+    if gift_term_on_sale(months):
+        return None
+    if months == NEW_YEAR_GIFT_TERM:
+        return GiftCheckoutResult(
+            False, 'Новогоднее предложение закончилось. Можно подарить подписку на 1 или 3 месяца.',
+            http_status=409,
+        )
+    return GiftCheckoutResult(False, 'Такого срока подарочной подписки нет.', http_status=400)
+
+
 def start_tribute_gift(*, user, months: int) -> GiftCheckoutResult:
+    closed = _term_closed(months)
+    if closed is not None:
+        return closed
     product = configured_club_gift(months)
     if product is None:
         return GiftCheckoutResult(False, 'Этот срок подарочной подписки пока недоступен.', http_status=503)
@@ -83,10 +98,13 @@ def yookassa_gift_amount(months: int) -> int:
 
 
 def start_yookassa_gift(*, user, months: int, return_url: str) -> GiftCheckoutResult:
+    closed = _term_closed(months)
+    if closed is not None:
+        return closed
     amount = yookassa_gift_amount(months)
     if not club_yookassa_enabled():
         return GiftCheckoutResult(False, 'Оплата в рублях сейчас недоступна.', http_status=503)
-    if months not in (1, 3) or amount <= 0:
+    if amount <= 0:
         return GiftCheckoutResult(False, 'Оплата подарка в рублях пока не настроена.', http_status=503)
     with transaction.atomic():
         active = SubscriptionGiftPayment.objects.select_for_update().filter(

@@ -12,6 +12,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from games.club.billing.gifts.catalog import GIFT_TERMS, months_label
 from games.club.billing.yookassa.club import add_calendar_months
 from games.models import ClubEntitlement, ClubSubscription, Profile, SubscriptionGift
 
@@ -48,18 +49,7 @@ def decrypt_gift_code(gift: SubscriptionGift) -> str:
 def _gift_duration_label(gift: SubscriptionGift) -> str:
     if gift.is_forever:
         return 'навсегда'
-
-    months = gift.duration_months
-    months_mod_100 = months % 100
-    if 11 <= months_mod_100 <= 14:
-        word = 'месяцев'
-    elif months % 10 == 1:
-        word = 'месяц'
-    elif 2 <= months % 10 <= 4:
-        word = 'месяца'
-    else:
-        word = 'месяцев'
-    return '{} {}'.format(months, word)
+    return months_label(gift.duration_months)
 
 
 @dataclass(frozen=True)
@@ -100,8 +90,10 @@ def create_gift(*, created_by, recipient_telegram_user_id: int | None = None, re
 
 
 def create_paid_gift(*, purchaser, duration_months: int, provider: str, amount: int, currency: str):
-    if duration_months not in (1, 3):
-        raise ValueError('Подарочную подписку можно купить на 1 или 3 месяца')
+    # Not gift_term_on_sale(): a payment started before the New Year offer
+    # ended (or a direct Tribute purchase) must still get its gift.
+    if duration_months not in GIFT_TERMS:
+        raise ValueError('Подарочную подписку можно купить на 1, 3 или 6 месяцев')
     code = _new_code()
     for _ in range(5):
         try:

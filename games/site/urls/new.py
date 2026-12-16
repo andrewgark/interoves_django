@@ -174,6 +174,8 @@ urlpatterns = [
     path('subscription/', ui.subscription_page, name='new_subscription'),
     path('subscription/claim-gift/', ui.subscription_claim_gift, name='new_subscription_claim_gift'),
     path('subscription/gift/<int:gift_id>/reveal/', ui.subscription_reveal_gift_code, name='new_subscription_gift_reveal'),
+    path('subscription/gift/<int:gift_id>/card/', ui.subscription_gift_card, name='new_subscription_gift_card'),
+    path('subscription/activate/', ui.subscription_activate_page, name='new_subscription_activate'),
     path('subscription/gift/tribute/', ui.subscription_gift_tribute_start, name='new_subscription_gift_tribute_start'),
     path('subscription/gift/yookassa/', ui.subscription_gift_yookassa_start, name='new_subscription_gift_yookassa_start'),
     path('api/payment-method/detach/', ui.subscription_payment_method_detach,
