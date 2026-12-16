@@ -4,7 +4,7 @@ from django.http import HttpResponse
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET
 
-# Results tables multiply into snapshot/sort/filter/page variants, each with
+# Results tables multiply into snapshot/sort/filter/scope/page variants, each with
 # login links carrying the full URL as ``next``. Crawlers walking that space
 # were ~30% of web requests (2026-11-18), each holding an admission permit.
 ROBOTS_TXT = """User-agent: *
@@ -17,6 +17,7 @@ Disallow: /anon-merge-jobs/
 Disallow: /*?*snapshot=
 Disallow: /*?*sort=
 Disallow: /*?*actors=
+Disallow: /*?*scope=
 Disallow: /*?*page=
 """
 

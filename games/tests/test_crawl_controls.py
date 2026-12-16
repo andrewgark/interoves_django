@@ -17,6 +17,7 @@ class CrawlControlTests(TestCase):
         body = response.content.decode()
         self.assertIn('Disallow: /accounts/', body)
         self.assertIn('Disallow: /*?*snapshot=', body)
+        self.assertIn('Disallow: /*?*scope=', body)
 
     def test_login_links_are_nofollow(self):
         html = self.client.get('/').content.decode()
@@ -30,6 +31,8 @@ class CrawlControlTests(TestCase):
         self.assertNotIn('content="noindex,nofollow"', plain)
         variant = self.client.get('/?sort=time').content.decode()
         self.assertIn('<meta name="robots" content="noindex,nofollow">', variant)
+        scoped = self.client.get('/?scope=friends').content.decode()
+        self.assertIn('<meta name="robots" content="noindex,nofollow">', scoped)
 
 
 class AuthNextTests(TestCase):

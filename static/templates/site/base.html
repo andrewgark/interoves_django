@@ -72,8 +72,8 @@
   <link rel="stylesheet" href="{% static "vendor/phosphor-icons-web/2.1.2/subset/regular/style.css" %}">
   {# Phosphor fill — filled difficulty icons #}
   <link rel="stylesheet" href="{% static "vendor/phosphor-icons-web/2.1.2/subset/fill/style.css" %}">
-  {% if request.GET.snapshot or request.GET.sort or request.GET.actors or request.GET.page %}
-  {# Snapshot/sort/filter/page variants of results tables are an endless crawl space. #}
+  {% if request.GET.snapshot or request.GET.sort or request.GET.actors or request.GET.page or request.GET.scope %}
+  {# Snapshot/sort/filter/scope/page variants of results tables are an endless crawl space. #}
   <meta name="robots" content="noindex,nofollow">
   {% endif %}
   {# Pages with hand-written preview tags override this block. #}

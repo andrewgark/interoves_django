@@ -22,7 +22,8 @@ _BLOCKED_AGENT_MARKERS = (
     b'serpstatbot', b'barkrowler', b'imagesiftbot', b'perplexitybot',
     b'googlebot', b'bingbot', b'yandexbot', b'applebot', b'duckduckbot',
 )
-_VARIANT_PARAMS = frozenset({'snapshot', 'sort', 'actors', 'page'})
+# ``scope`` — «Все / Друзья / команда» chips of results tables (games.community.results_scope).
+_VARIANT_PARAMS = frozenset({'snapshot', 'sort', 'actors', 'scope', 'page'})
 _BODY = b'Crawling this URL space is not allowed; see /robots.txt.\n'
 
 

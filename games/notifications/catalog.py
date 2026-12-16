@@ -360,9 +360,11 @@ _offer_abyss_hidden_render = _offer_render('{Noun} убрали из Бездн�
 
 
 def _offer_abyss_solves_render(notification):
-    """Задание в Бездне решили 1, 10, 50… человек: ссылка на само задание."""
+    """Задание в Бездне решили 1, 10, 50… человек: ссылка на его таблицу результатов."""
     from games.abyss.catalog import shared_rows
     from games.abyss.kinds import get_kind
+    from games.abyss.public import numbered_entry
+    from games.abyss.results import results_url
 
     item = _offer_render('{Noun}', with_note=False)(notification)
     kind = get_kind(notification.payload.get('game'))
@@ -377,7 +379,7 @@ def _offer_abyss_solves_render(notification):
     row = next((row for row in shared_rows() if row.kind == kind.key and row.offer_id == offer_id), None)
     percent = row.like_percent if row is not None else None
     item['body'] = '👍 {}% проголосовавших.'.format(percent) if percent is not None else 'Спасибо, что придумали!'
-    item['url'] = row.play_url if row is not None else reverse('ui_abyss')
+    item['url'] = results_url(numbered_entry(kind.key, offer_id)) or reverse('ui_abyss')
     return item
 
 

@@ -32,6 +32,7 @@ class CrawlerGuardTests(SimpleTestCase):
         self.assertEqual(_run('/accounts/vk/login/', b'next=/x/')[0], 403)
         self.assertEqual(_run('/censorly/results/', b'month=2026-11&snapshot=abc')[0], 403)
         self.assertEqual(_run('/ladder/results/', b'sort=time', ua=b'x Reflectionbot/1.0')[0], 403)
+        self.assertEqual(_run('/abyss/ladder/b-1/results/', b'scope=friends')[0], 403)
 
     def test_ordinary_pages_and_people_pass(self):
         self.assertEqual(_run('/censorly/results/', b'month=2026-11'), (200, ['/censorly/results/']))

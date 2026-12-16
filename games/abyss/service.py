@@ -589,12 +589,14 @@ def published_hint(row) -> str:
 
 
 def author_states(kind_key: str, offer_ids) -> dict[int, dict]:
-    """Состояние в Бездне для строк «Мои …»: {offer_id: {status, label, hint, editable}}.
+    """Состояние в Бездне для строк «Мои …»: {offer_id: {status, label, hint, editable, path, results_url}}.
 
-    ``editable`` — автор может править задание, пока оно в Бездне (games.abyss.editing).
+    ``editable`` — автор может править задание, пока оно в Бездне (games.abyss.editing);
+    ``path`` и ``results_url`` — номерной адрес задания и его таблицы («» до первого выхода).
     """
     from games.abyss.catalog import shared_rows
     from games.abyss.editing import live_status_editable
+    from games.abyss.results import results_url
 
     kind = get_kind(kind_key)
     states = {}
@@ -610,6 +612,7 @@ def author_states(kind_key: str, offer_ids) -> dict[int, dict]:
         states[entry.offer_id] = {
             'status': entry.status, 'label': label, 'hint': hint, 'was_published': entry.published_at is not None,
             'editable': live_status_editable(kind, entry.status),
+            'path': entry.path, 'results_url': results_url(entry),
         }
     return states
 
