@@ -61,7 +61,7 @@ CATEGORY_TARGET_LABELS = {
     S.CATEGORY_ANSWER: 'Ответом',
 }
 REJECT = 'reject'
-MIN_WORD_LENGTH = 3
+MIN_WORD_LENGTH = 1
 MAX_WORD_LENGTH = 25
 # Ждущих решения предложений от одного игрока в одном салатике.
 MAX_PENDING_PER_ACTOR = 15
@@ -152,7 +152,7 @@ def traceable_word(grid, word) -> str:
 
 def _check_length(word: str) -> None:
     if len(word) < MIN_WORD_LENGTH:
-        raise FindSuggestionError('Слово должно быть не короче {} букв'.format(MIN_WORD_LENGTH))
+        raise FindSuggestionError('Выделите слово на сетке')
     if len(word) > MAX_WORD_LENGTH:
         raise FindSuggestionError('Слишком длинное слово')
 

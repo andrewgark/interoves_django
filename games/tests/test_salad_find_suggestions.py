@@ -120,8 +120,15 @@ class DailySaladSuggestionTests(TestCase):
             propose(self.task, category=S.CATEGORY_RARE, path=[0, 2, 3], user=self.player)
         with self.assertRaisesMessage(FindSuggestionError, 'нет на сетке'):
             propose(self.task, category=S.CATEGORY_RARE, word='BQ', user=self.player)
-        with self.assertRaisesMessage(FindSuggestionError, 'не короче'):
-            propose(self.task, category=S.CATEGORY_RARE, path=[0, 1], user=self.player)
+        with self.assertRaisesMessage(FindSuggestionError, 'Выделите слово'):
+            propose(self.task, category=S.CATEGORY_RARE, path=[], user=self.player)
+
+    def test_one_and_two_letter_words_can_be_proposed(self):
+        self._propose(category=S.CATEGORY_RARE, path=[0, 1])
+        self._propose(category=S.CATEGORY_RARE, path=[2])
+        self.assertEqual(
+            sorted(SaladFindSuggestion.objects.values_list('word', flat=True)), ['BC', 'D'],
+        )
 
     def test_admin_decision_edits_the_salad_rechecks_and_tells_the_voter(self):
         self._propose(category=S.CATEGORY_NEAR, path=EFG_PATH)

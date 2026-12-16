@@ -49,12 +49,12 @@
         <div class="new-word-salad__selection-main">
           <div class="new-word-salad__selection-word" data-word-salad-current aria-live="polite"></div>
           <span class="new-raddle-checking-mark new-word-salad__checking-mark" aria-hidden="true" data-tooltip="Проверяем…"></span>
-          {% if ws.find_suggest and not support_preview %}<button type="button" class="new-word-salad__suggest-btn" data-salad-find-suggest hidden aria-label="Предложить как находку" data-tooltip="Предложить как находку"><i class="ph ph-plus" aria-hidden="true"></i></button>{% endif %}
         </div>
         <div class="new-word-salad__reset-wrap is-idle" data-word-salad-reset-wrap>
           <kbd class="new-word-salad__reset-key" aria-hidden="true">⌫</kbd>
           <button type="button" class="new-word-salad__reset" data-word-salad-reset disabled aria-keyshortcuts="Backspace Delete" data-tooltip="Сбросить выделение (Backspace)"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i><span>Сбросить</span></button>
         </div>
+        {% if ws.find_suggest and not support_preview %}<button type="button" class="new-word-salad__suggest-btn" data-salad-find-suggest hidden aria-label="Предложить как находку" data-tooltip="Предложить как находку"><i class="ph ph-plus" aria-hidden="true"></i></button>{% endif %}
       </div>
     </section>
 

@@ -11,7 +11,7 @@
 (function (global) {
   'use strict';
 
-  var MIN_LENGTH = 3;
+  var MIN_LENGTH = 1;
   var CATEGORIES = [
     { key: 'extra', label: 'Находка не по теме' },
     { key: 'near', label: 'Почти ответ' },
