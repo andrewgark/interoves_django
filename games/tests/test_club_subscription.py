@@ -111,8 +111,8 @@ class ClubSubscriptionPageTests(TestCase):
         with _patch('games.site.http.visitor_country.visitor_country', return_value='DE'):
             body = self.client.get('/subscription/').content.decode()
         self.assertIn('new-sub-provider--preferred" aria-labelledby="new-sub-tribute-title"', body)
-        # Gifts are folded away but still on the page.
-        self.assertRegex(body, r'<details[^>]*class="new-sub-gift-details"')
+        # Gifts sit below the subscription, unfolded.
+        self.assertRegex(body, r'<details id="gift" class="new-sub-gift-details[^"]*" open>')
 
     def test_anonymous_sees_page_and_login_cta(self):
         response = self.client.get(reverse('new_subscription'))

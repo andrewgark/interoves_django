@@ -77,6 +77,8 @@ def hub(request):
             )
     with timing_phase(request, 'hub_games_list'):
         games_list_context = _games_list_card_context(request)
+    with timing_phase(request, 'hub_gift_banner'):
+        gift_banner = _hub_gift_banner_context()
     with timing_phase(request, 'hub_render'):
         response = render(request, 'ui/hub.html', {
             'project': project,
@@ -88,6 +90,7 @@ def hub(request):
             'show_first_visit_onboarding': show_first_visit_onboarding,
             'onboarding_salad_url': onboarding_salad_url,
             **games_list_context,
+            **gift_banner,
             'page_title': 'Interoves',
             'show_sections_nav': True,
             'live_next_transition_at': live_next_transition_at,
@@ -110,6 +113,19 @@ def hub(request):
 
         set_hub_entry_cookie(response, hub_entry_cookie)
     return response
+
+
+def _hub_gift_banner_context():
+    """Новогодний мини-баннер подарочной подписки, пока продаются 6 месяцев."""
+    from games.club.billing.gifts.promo import new_year_deal_months, new_year_gift_on_sale
+
+    try:
+        if not new_year_gift_on_sale():
+            return {}
+        return {'hub_gift_banner': True, 'hub_gift_banner_deal_months': new_year_deal_months()}
+    except Exception:
+        logger.exception('Hub gift banner failed')
+        return {}
 
 
 def _hub_abyss_context(request):

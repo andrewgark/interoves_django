@@ -7,7 +7,13 @@ from urllib.parse import urlparse
 
 from django.conf import settings
 
-from games.club.billing.gifts.catalog import GIFT_TERMS, REGULAR_GIFT_TERMS, new_year_offer_ends_at
+from games.club.billing.gifts.catalog import (
+    GIFT_TERMS,
+    NEW_YEAR_PRICED_TERMS,
+    REGULAR_GIFT_TERMS,
+    new_year_offer_active,
+    new_year_offer_ends_at,
+)
 
 SUPPORTED_CURRENCIES = frozenset({'EUR', 'RUB'})
 CLUB_SUPPORTED_CURRENCIES = frozenset({'RUB', 'EUR'})
@@ -158,15 +164,18 @@ def merchant_public_copy() -> tuple[str, str]:
     return 'Оплата через Tribute', '/sellers/'
 
 
-def configured_club_gift(months: int) -> ClubGiftProduct | None:
-    """Return a validated one-off EUR gift product for a supported duration."""
+def _club_gift_prefix(months: int, new_year: bool) -> str:
+    return 'TRIBUTE_CLUB_GIFT_EUR_{}_{}'.format(months, 'NEW_YEAR_' if new_year else '')
+
+
+def _read_club_gift(months, *, new_year: bool) -> ClubGiftProduct | None:
     try:
         months = int(months)
     except (TypeError, ValueError):
         return None
-    if months not in GIFT_TERMS:
+    if months not in GIFT_TERMS or (new_year and months not in NEW_YEAR_PRICED_TERMS):
         return None
-    prefix = 'TRIBUTE_CLUB_GIFT_EUR_{}_'.format(months)
+    prefix = _club_gift_prefix(months, new_year)
     try:
         product_id = int(getattr(settings, prefix + 'ID', '') or '')
         amount = int(getattr(settings, prefix + 'AMOUNT', '') or '')
@@ -184,32 +193,52 @@ def configured_club_gift(months: int) -> ClubGiftProduct | None:
     return ClubGiftProduct(months, product_id, url, amount)
 
 
+def regular_club_gift(months) -> ClubGiftProduct | None:
+    """The year-round EUR product of a term (for six months, its only product)."""
+    return _read_club_gift(months, new_year=False)
+
+
+def configured_club_gift(months, now=None) -> ClubGiftProduct | None:
+    """The EUR gift product sold for a term right now.
+
+    While the New Year offer runs, one- and three-month gifts are sold through
+    their own cheaper products when those are configured.
+    """
+    if new_year_offer_active(now):
+        product = _read_club_gift(months, new_year=True)
+        if product is not None:
+            return product
+    return regular_club_gift(months)
+
+
 def club_gift_products_by_id() -> dict[int, ClubGiftProduct]:
-    # Includes products whose term is no longer on sale: a purchase made just
-    # before the New Year offer ended must still reach its gift.
-    products = [configured_club_gift(months) for months in GIFT_TERMS]
+    # Every configured product, on sale or not: a purchase made just before
+    # the New Year offer ended must still reach its gift at the price paid.
+    products = [
+        _read_club_gift(months, new_year=new_year)
+        for months in GIFT_TERMS for new_year in (False, True)
+    ]
     return {product.product_id: product for product in products if product is not None}
 
 
 def club_gift_configuration_errors() -> list[str]:
     errors = []
     product_ids = []
-    for months in GIFT_TERMS:
-        prefix = 'TRIBUTE_CLUB_GIFT_EUR_{}_'.format(months)
+    for months, new_year in [(m, False) for m in GIFT_TERMS] + [(m, True) for m in sorted(NEW_YEAR_PRICED_TERMS)]:
+        prefix = _club_gift_prefix(months, new_year)
         raw_values = {
             suffix: str(getattr(settings, prefix + suffix, '') or '').strip()
             for suffix in ('ID', 'URL', 'AMOUNT')
         }
-        # The seasonal product has a default amount; only its ID or URL
-        # means it was meant to be configured.
-        touched = raw_values['ID'] or raw_values['URL'] or (
-            months in REGULAR_GIFT_TERMS and raw_values['AMOUNT']
-        )
+        required = months in REGULAR_GIFT_TERMS and not new_year
+        # Seasonal products have default amounts; only an ID or URL means
+        # one was meant to be configured.
+        touched = raw_values['ID'] or raw_values['URL'] or (required and raw_values['AMOUNT'])
         if not touched:
-            if months in REGULAR_GIFT_TERMS:
+            if required:
                 errors.append('{} must be configured'.format(prefix.rstrip('_')))
             continue
-        if configured_club_gift(months) is None:
+        if _read_club_gift(months, new_year=new_year) is None:
             errors.append('{} has an invalid ID, URL, or amount'.format(prefix.rstrip('_')))
         else:
             product_ids.append(int(raw_values['ID']))
@@ -224,8 +253,10 @@ def club_gift_configuration_errors() -> list[str]:
             ),
         )
 
-    for months in GIFT_TERMS:
-        setting_name = 'CLUB_GIFT_YOOKASSA_{}_AMOUNT_KOPECKS'.format(months)
+    yookassa_settings = ['CLUB_GIFT_YOOKASSA_{}_AMOUNT_KOPECKS'.format(months) for months in GIFT_TERMS] + [
+        'CLUB_GIFT_YOOKASSA_{}_NEW_YEAR_AMOUNT_KOPECKS'.format(months) for months in sorted(NEW_YEAR_PRICED_TERMS)
+    ]
+    for setting_name in yookassa_settings:
         raw_amount = str(getattr(settings, setting_name, '') or '').strip()
         if raw_amount:
             try:

@@ -1,14 +1,18 @@
 """Which gift subscription terms are sold, and until when.
 
-One- and three-month gifts are always on sale. The six-month gift is the New
-Year offer (six months for the price of five): it is sold only before
-``CLUB_GIFT_NEW_YEAR_OFFER_ENDS_AT``. The end date limits new purchases only:
-a gift that was paid for keeps its code, and a payment started before the end
-is honoured when the provider confirms it later.
+One- and three-month gifts are always on sale. Until
+``CLUB_GIFT_NEW_YEAR_OFFER_ENDS_AT`` they cost less (New Year prices), and the
+six-month gift is sold at all (six months for the price of four). The end date
+limits new purchases only: a gift that was paid for keeps its code, and a
+payment started before the end is honoured at the price it was started with.
+
+The full price shown struck through is the regular one-month price times the
+term: 600 ₽, 1800 ₽, 3600 ₽.
 """
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -21,8 +25,9 @@ GIFT_TERMS = (1, 3, 6)
 # Terms that are always on sale.
 REGULAR_GIFT_TERMS = frozenset({1, 3})
 NEW_YEAR_GIFT_TERM = 6
-# The struck-through price of the offer is this many one-month gifts.
-NEW_YEAR_COMPARE_MONTHS = 6
+# Always-sold terms with a separate, lower price while the offer runs. The
+# six-month gift is sold only then, so its one price is the New Year price.
+NEW_YEAR_PRICED_TERMS = REGULAR_GIFT_TERMS
 
 CARD_NEW_YEAR = 'new_year'
 CARD_UNIVERSAL = 'universal'
@@ -60,6 +65,20 @@ def gift_term_on_sale(months, now=None) -> bool:
 
 def gift_terms_on_sale(now=None) -> tuple[int, ...]:
     return tuple(months for months in GIFT_TERMS if gift_term_on_sale(months, now))
+
+
+def discount_percent(full: int, amount: int) -> int:
+    """Whole percent off the full price, rounded half up; 0 when there is no discount."""
+    if full <= 0 or amount <= 0 or amount >= full:
+        return 0
+    return int((Decimal(full - amount) * 100 / Decimal(full)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def price_in_months(amount: int, one_month: int) -> int | None:
+    """«по цене 4»: how many regular months the price buys, when it is a whole number."""
+    if one_month <= 0 or amount <= 0 or amount % one_month:
+        return None
+    return amount // one_month
 
 
 def months_label(months: int) -> str:

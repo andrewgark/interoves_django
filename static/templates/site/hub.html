@@ -12,6 +12,14 @@
 </aside>
 {% endif %}
 
+{% if hub_gift_banner %}
+<a class="new-hub-gift-banner" href="/subscription/?gift=1#gift">
+  <i class="ph ph-gift new-hub-gift-banner__icon" aria-hidden="true"></i>
+  <span class="new-hub-gift-banner__text">Подарите друзьям на НГ весь архив игр: <b>6&nbsp;месяцев клубной подписки {% if hub_gift_banner_deal_months %}по цене&nbsp;{{ hub_gift_banner_deal_months }}{% else %}со скидкой{% endif %}</b></span>
+  <span class="new-hub-gift-banner__cta">Подарить <i class="ph ph-arrow-right" aria-hidden="true"></i></span>
+</a>
+{% endif %}
+
 {% if daily_hub_cards %}
 <section class="new-hub-group" aria-labelledby="hub-daily-heading">
   <div class="new-hub-group__heading-row{% if club_archive_gating_enabled %} new-hub-group__heading-row--with-subscription{% endif %}">

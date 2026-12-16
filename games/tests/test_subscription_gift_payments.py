@@ -39,6 +39,8 @@ GIFT_SETTINGS = {
     'CLUB_YOOKASSA_ENABLED': True,
     'CLUB_GIFT_YOOKASSA_1_AMOUNT_KOPECKS': 60000,
     'CLUB_GIFT_YOOKASSA_3_AMOUNT_KOPECKS': 180000,
+    # Year-round prices: the New Year offer is over (its own tests set a running one).
+    'CLUB_GIFT_NEW_YEAR_OFFER_ENDS_AT': '2020-01-01T00:00:00+03:00',
 }
 
 

@@ -63,6 +63,8 @@ def tribute_configuration_check(app_configs, **kwargs):
             'TRIBUTE_CLUB_GIFT_EUR_1_ID', 'TRIBUTE_CLUB_GIFT_EUR_1_URL', 'TRIBUTE_CLUB_GIFT_EUR_1_AMOUNT',
             'TRIBUTE_CLUB_GIFT_EUR_3_ID', 'TRIBUTE_CLUB_GIFT_EUR_3_URL', 'TRIBUTE_CLUB_GIFT_EUR_3_AMOUNT',
             'TRIBUTE_CLUB_GIFT_EUR_6_ID', 'TRIBUTE_CLUB_GIFT_EUR_6_URL',
+            'TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_ID', 'TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_URL',
+            'TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_ID', 'TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_URL',
         )
     )
     if gift_enabled and gift_errors:

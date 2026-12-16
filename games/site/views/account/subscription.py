@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from django.contrib import messages
@@ -17,21 +16,13 @@ from django.views.decorators.http import require_http_methods
 
 from games.club.access.archive import get_club_subscription, has_club_access
 from games.club.billing.gifts.card import gift_card_payload
-from games.club.billing.gifts.catalog import (
-    NEW_YEAR_COMPARE_MONTHS,
-    NEW_YEAR_GIFT_TERM,
-    gift_terms_on_sale,
-    months_label,
-    new_year_offer_ends_at,
-)
 from games.club.billing.gifts.offers import claim_gift, decrypt_gift_code, gift_duration_label, purchaser_gifts
-from games.club.billing.gifts.payments import start_tribute_gift, start_yookassa_gift, yookassa_gift_amount
+from games.club.billing.gifts.payments import start_tribute_gift, start_yookassa_gift
+from games.club.billing.gifts.promo import gift_offers, new_year_offer_last_day
 from games.club.billing.tribute.config import (
-    ClubGiftProduct,
     club_archive_gating_enabled,
     club_checkout_enabled,
     club_management_url,
-    configured_club_gift,
     configured_club_product,
     merchant_public_copy,
 )
@@ -140,53 +131,6 @@ def _archive_pitch(user):
         return None
 
 
-def _gift_subscription_offers(yk_enabled: bool, *, now=None) -> list[dict]:
-    """Gift terms on sale, the New Year offer first, with prices from the server config."""
-    one_month_tribute = configured_club_gift(1)
-    one_month_yookassa = yookassa_gift_amount(1) if yk_enabled else 0
-    offers = []
-    for gift_months in gift_terms_on_sale(now):
-        tribute_gift = configured_club_gift(gift_months)
-        yookassa_amount = yookassa_gift_amount(gift_months) if yk_enabled else 0
-        if tribute_gift is None and yookassa_amount <= 0:
-            continue
-        promo = gift_months == NEW_YEAR_GIFT_TERM
-        # «6 месяцев по цене 5»: the struck price is six one-month gifts.
-        yookassa_was = one_month_yookassa * NEW_YEAR_COMPARE_MONTHS if promo else 0
-        tribute_was = (
-            one_month_tribute.amount * NEW_YEAR_COMPARE_MONTHS
-            if promo and one_month_tribute is not None and tribute_gift is not None else 0
-        )
-        offers.append({
-            'months': gift_months,
-            'months_label': months_label(gift_months),
-            'is_new_year': promo,
-            'tribute_product': tribute_gift,
-            'tribute_was_label': (
-                ClubGiftProduct.format_eur(tribute_was)
-                if tribute_gift is not None and tribute_was > tribute_gift.amount else ''
-            ),
-            'yookassa_label': (
-                _format_minor_amount(yookassa_amount, '₽')
-                if yookassa_amount > 0 else ''
-            ),
-            'yookassa_was_label': (
-                _format_minor_amount(yookassa_was, '₽')
-                if yookassa_amount > 0 and yookassa_was > yookassa_amount else ''
-            ),
-        })
-    offers.sort(key=lambda offer: not offer['is_new_year'])
-    return offers
-
-
-def _new_year_offer_last_day() -> str:
-    """«31 декабря»: the last Moscow day the offer is sold."""
-    ends_at = new_year_offer_ends_at()
-    if ends_at is None:
-        return ''
-    return date_format(timezone.localtime(ends_at - timedelta(seconds=1), MOSCOW), 'j E')
-
-
 def _subscription_page_context(request):
     if (request.user.is_authenticated
             and (request.user.is_staff or request.user.is_superuser)
@@ -260,7 +204,7 @@ def _subscription_page_context(request):
         user=request.user, provider='yookassa', is_active=True,
         provider_payment_method_id__isnull=False,
     ).exclude(provider_payment_method_id='').first() if request.user.is_authenticated else None)
-    gift_subscription_offers = _gift_subscription_offers(yk_enabled, now=now)
+    gift_subscription_offers = gift_offers(yookassa_enabled=yk_enabled, now=now)
     return {
         'page_title': 'Клубная подписка',
         'robots_noindex': True,
@@ -319,7 +263,8 @@ def _subscription_page_context(request):
             monthly_intro_label if intro else monthly_regular_label,
         ),
         'gift_subscription_offers': gift_subscription_offers,
-        'new_year_offer_last_day': _new_year_offer_last_day(),
+        'new_year_offer_last_day': new_year_offer_last_day(),
+        'new_year_gift_on_sale': any(offer['is_new_year'] for offer in gift_subscription_offers),
         'purchased_subscription_gifts': purchaser_gifts(request.user) if request.user.is_authenticated else [],
         **_project_urls_context(NEW_UI_PROJECT),
     }

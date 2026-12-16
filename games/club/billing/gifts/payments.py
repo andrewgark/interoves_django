@@ -12,7 +12,12 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from games.club.billing.gifts.catalog import NEW_YEAR_GIFT_TERM, gift_term_on_sale
+from games.club.billing.gifts.catalog import (
+    NEW_YEAR_GIFT_TERM,
+    NEW_YEAR_PRICED_TERMS,
+    gift_term_on_sale,
+    new_year_offer_active,
+)
 from games.club.billing.gifts.offers import create_paid_gift
 from games.club.billing.tribute.config import club_gift_products_by_id, configured_club_gift
 from games.club.billing.yookassa.client import ClubPayment as Payment
@@ -67,7 +72,10 @@ def start_tribute_gift(*, user, months: int) -> GiftCheckoutResult:
             status=SubscriptionGiftPayment.STATUS_PENDING,
             created_at__gte=timezone.now() - timedelta(hours=2),
         ).select_related('gift').first()
-        if active and active.gift.status == SubscriptionGift.STATUS_CREATED:
+        # A checkout started at another price (before the New Year prices
+        # ended) belongs to another product: start a new one.
+        if (active and active.gift.status == SubscriptionGift.STATUS_CREATED
+                and active.expected_amount == product.amount):
             return GiftCheckoutResult(True, payment_url=product.web_url, payment=active)
         gift, _code = create_paid_gift(
             purchaser=user,
@@ -90,11 +98,25 @@ def start_tribute_gift(*, user, months: int) -> GiftCheckoutResult:
     return GiftCheckoutResult(True, payment_url=product.web_url, payment=payment)
 
 
-def yookassa_gift_amount(months: int) -> int:
+def _kopecks_setting(name: str) -> int:
     try:
-        return int(getattr(settings, 'CLUB_GIFT_YOOKASSA_{}_AMOUNT_KOPECKS'.format(months)) or '')
+        return max(0, int(getattr(settings, name) or ''))
     except (AttributeError, TypeError, ValueError):
         return 0
+
+
+def yookassa_regular_gift_amount(months: int) -> int:
+    """The year-round ruble price of a term (for six months, its only price)."""
+    return _kopecks_setting('CLUB_GIFT_YOOKASSA_{}_AMOUNT_KOPECKS'.format(months))
+
+
+def yookassa_gift_amount(months: int, now=None) -> int:
+    """The ruble price a checkout started now pays; the payment keeps it to the webhook."""
+    if months in NEW_YEAR_PRICED_TERMS and new_year_offer_active(now):
+        amount = _kopecks_setting('CLUB_GIFT_YOOKASSA_{}_NEW_YEAR_AMOUNT_KOPECKS'.format(months))
+        if amount > 0:
+            return amount
+    return yookassa_regular_gift_amount(months)
 
 
 def start_yookassa_gift(*, user, months: int, return_url: str) -> GiftCheckoutResult:
@@ -124,7 +146,7 @@ def start_yookassa_gift(*, user, months: int, return_url: str) -> GiftCheckoutRe
                 http_status=409,
                 payment=active,
             )
-        if active and active.confirmation_url:
+        if active and active.confirmation_url and active.expected_amount == amount:
             return GiftCheckoutResult(True, payment_url=active.confirmation_url, payment=active)
         gift, _code = create_paid_gift(
             purchaser=user,
@@ -271,6 +293,10 @@ def _find_tribute_pending_payment(data: dict, product):
         provider=SubscriptionGift.PROVIDER_TRIBUTE,
         telegram_user_id=data['telegram_user_id'],
         duration_months=product.months,
+        # The New Year and regular products of a term differ in price: a
+        # purchase belongs to a checkout started with the same product.
+        expected_amount=product.amount,
+        currency=product.currency,
         status=SubscriptionGiftPayment.STATUS_PENDING,
     ).order_by('created_at')[:20])
     purchase_at = parse_datetime(data['purchase_created_at'])

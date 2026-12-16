@@ -1050,10 +1050,15 @@ CLUB_YOOKASSA_ENABLED = _env_flag_default('CLUB_YOOKASSA_ENABLED', False)
 YOOKASSA_RECURRING_ENABLED = _env_flag_default('YOOKASSA_RECURRING_ENABLED', False)
 CLUB_GIFT_YOOKASSA_1_AMOUNT_KOPECKS = (os.environ.get('CLUB_GIFT_YOOKASSA_1_AMOUNT_KOPECKS') or '').strip()
 CLUB_GIFT_YOOKASSA_3_AMOUNT_KOPECKS = (os.environ.get('CLUB_GIFT_YOOKASSA_3_AMOUNT_KOPECKS') or '').strip()
-# New Year offer: a six-month gift for the price of five (3000 ₽ / €27.75).
-CLUB_GIFT_YOOKASSA_6_AMOUNT_KOPECKS = (os.environ.get('CLUB_GIFT_YOOKASSA_6_AMOUNT_KOPECKS') or '300000').strip()
-# The six-month gift is on sale strictly before this moment (ISO 8601; a time
-# without an offset is Moscow time). Gifts bought before it keep working after.
+# New Year prices (until CLUB_GIFT_NEW_YEAR_OFFER_ENDS_AT): 550 ₽ / 1500 ₽ for one
+# and three months, and the six-month gift, sold only then, 2400 ₽ (the price of four).
+CLUB_GIFT_YOOKASSA_6_AMOUNT_KOPECKS = (os.environ.get('CLUB_GIFT_YOOKASSA_6_AMOUNT_KOPECKS') or '240000').strip()
+CLUB_GIFT_YOOKASSA_1_NEW_YEAR_AMOUNT_KOPECKS = (
+    os.environ.get('CLUB_GIFT_YOOKASSA_1_NEW_YEAR_AMOUNT_KOPECKS') or '55000'
+).strip()
+CLUB_GIFT_YOOKASSA_3_NEW_YEAR_AMOUNT_KOPECKS = (
+    os.environ.get('CLUB_GIFT_YOOKASSA_3_NEW_YEAR_AMOUNT_KOPECKS') or '150000'
+).strip()
 CLUB_GIFT_NEW_YEAR_OFFER_ENDS_AT = (
     os.environ.get('CLUB_GIFT_NEW_YEAR_OFFER_ENDS_AT') or '2027-01-01T00:00:00+03:00'
 ).strip()
@@ -1081,11 +1086,18 @@ TRIBUTE_CLUB_GIFT_EUR_1_AMOUNT = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_1_AMOUNT
 TRIBUTE_CLUB_GIFT_EUR_3_URL = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_3_URL') or '').strip()
 TRIBUTE_CLUB_GIFT_EUR_3_ID = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_3_ID') or '').strip()
 TRIBUTE_CLUB_GIFT_EUR_3_AMOUNT = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_3_AMOUNT') or '').strip()
-# The six-month product exists only for the New Year offer; it stays readable
-# after the offer so that late Tribute webhooks still issue paid gifts.
+# Seasonal Tribute products: the six-month gift and the cheaper New Year
+# one- and three-month gifts. They stay readable after the offer so that late
+# webhooks still issue the gifts that were paid for.
 TRIBUTE_CLUB_GIFT_EUR_6_URL = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_6_URL') or '').strip()
 TRIBUTE_CLUB_GIFT_EUR_6_ID = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_6_ID') or '').strip()
-TRIBUTE_CLUB_GIFT_EUR_6_AMOUNT = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_6_AMOUNT') or '2775').strip()
+TRIBUTE_CLUB_GIFT_EUR_6_AMOUNT = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_6_AMOUNT') or '2220').strip()
+TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_URL = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_URL') or '').strip()
+TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_ID = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_ID') or '').strip()
+TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_AMOUNT = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_1_NEW_YEAR_AMOUNT') or '510').strip()
+TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_URL = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_URL') or '').strip()
+TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_ID = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_ID') or '').strip()
+TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_AMOUNT = (os.environ.get('TRIBUTE_CLUB_GIFT_EUR_3_NEW_YEAR_AMOUNT') or '1390').strip()
 
 # One-off next-game donation vote (7–27 Sep 2026). Three regular Tribute donations
 # (not Goals — Goal payments do not send webhooks). donation_request_id is filled

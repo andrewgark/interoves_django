@@ -5549,6 +5549,108 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
   border-top: 0;
 }
 
+/* New Year dress for the gift block while the New Year gift prices run. */
+.new-sub-gift-details--new-year {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-top: 3px solid var(--warning);
+}
+
+.new-sub-gift-details--new-year > .new-sub-gift-details__summary {
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent) 0 1.5px, transparent 2.5px) 0 0 / 34px 34px,
+    radial-gradient(circle, color-mix(in srgb, var(--accent) 10%, transparent) 0 1px, transparent 2px) 17px 19px / 34px 34px,
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, var(--surface)), var(--surface));
+}
+
+.new-sub-gift-details--new-year > .new-sub-gift-details__summary > .ph-gift {
+  color: var(--warning);
+}
+
+.new-sub-gift-details__flakes {
+  display: inline-flex;
+  gap: 0.35rem;
+  margin-left: auto;
+  align-self: center;
+  color: color-mix(in srgb, var(--accent) 45%, transparent);
+  font-size: 0.95rem;
+}
+
+.new-sub-gift-details__flakes .ph:nth-child(2) {
+  font-size: 0.7rem;
+  transform: translateY(-0.35rem);
+}
+
+@media (max-width: 560px) {
+  .new-sub-gift-details__flakes {
+    display: none;
+  }
+}
+
+/* Hub: one-line New Year gift banner above «Ежедневные игры». */
+.new-hub-gift-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.1rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: var(--card-radius);
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--accent) 14%, transparent) 0 1.4px, transparent 2.4px) 0 0 / 30px 30px,
+    radial-gradient(circle, color-mix(in srgb, var(--accent) 9%, transparent) 0 1px, transparent 2px) 15px 17px / 30px 30px,
+    var(--surface);
+  box-shadow: inset 3px 0 0 var(--warning);
+  color: var(--text);
+  font-size: 0.92rem;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.new-hub-gift-banner:hover {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+}
+
+.new-hub-gift-banner:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.new-hub-gift-banner__icon {
+  flex: none;
+  color: var(--warning);
+  font-size: 1.25rem;
+}
+
+.new-hub-gift-banner__text {
+  flex: 1 1 auto;
+}
+
+.new-hub-gift-banner__text b {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.new-hub-gift-banner__cta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .new-hub-gift-banner {
+    align-items: flex-start;
+    font-size: 0.86rem;
+  }
+
+  .new-hub-gift-banner__cta {
+    display: none;
+  }
+}
+
 .new-sub-gift-section {
   display: grid;
   gap: 1rem;
@@ -5584,7 +5686,6 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.new-sub-gift-code-row {
 /* New Year offer: the same offer row, framed in brand green with a gold edge. */
 .new-sub-gift-offer--new-year {
   padding: 1rem;
@@ -5858,6 +5959,18 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
   text-decoration-thickness: 1.5px;
 }
 
+.new-sub-offer__off {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warning) 20%, transparent);
+  color: color-mix(in srgb, var(--warning) 55%, var(--text));
+  font-size: 0.78rem;
+  font-weight: 750;
+  vertical-align: 0.15em;
+}
+
+.new-sub-gift-code-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;

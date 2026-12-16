@@ -307,8 +307,8 @@
   {% endif %}
 
   {# Folded by default: most visitors come for their own subscription. #}
-  <details id="gift" class="new-sub-gift-details"{% if gift_payment_return or purchased_subscription_gifts or request.GET.gift %} open{% endif %}>
-  <summary class="new-sub-gift-details__summary"><i class="ph ph-gift" aria-hidden="true"></i> <span>Подписка в подарок</span> <span class="new-sub-gift-details__hint">активировать код или подарить другому</span></summary>
+  <details id="gift" class="new-sub-gift-details{% if new_year_gift_on_sale %} new-sub-gift-details--new-year{% endif %}" open>
+  <summary class="new-sub-gift-details__summary"><i class="ph ph-gift" aria-hidden="true"></i> <span>Подписка в подарок</span> <span class="new-sub-gift-details__hint">активировать код или подарить другому</span>{% if new_year_gift_on_sale %}<span class="new-sub-gift-details__flakes" aria-hidden="true"><i class="ph ph-snowflake"></i><i class="ph ph-snowflake"></i><i class="ph ph-snowflake"></i></span>{% endif %}</summary>
   <section class="new-sub-gift-section" aria-labelledby="new-sub-gift-section-title">
     <h2 id="new-sub-gift-section-title" class="new-visually-hidden">Подписка в подарок</h2>
 
@@ -332,7 +332,7 @@
         <div class="new-sub-gift-offer__promo">
           <span class="new-sub-gift-offer__badge"><i class="ph ph-snowflake" aria-hidden="true"></i> Новогоднее предложение</span>
           <div class="new-sub-gift-offer__term">Подписка в подарок на {{ offer.months_label }}</div>
-          <p class="new-sub-gift-offer__deal"><i class="ph ph-gift" aria-hidden="true"></i> 6 месяцев по цене 5{% if new_year_offer_last_day %}<span class="new-sub-gift-offer__until">до {{ new_year_offer_last_day }} включительно</span>{% endif %}</p>
+          <p class="new-sub-gift-offer__deal"><i class="ph ph-gift" aria-hidden="true"></i> {% if offer.deal_months %}{{ offer.months_label }} по цене {{ offer.deal_months }}{% else %}Новогодняя цена{% endif %}{% if new_year_offer_last_day %}<span class="new-sub-gift-offer__until">до {{ new_year_offer_last_day }} включительно</span>{% endif %}</p>
         </div>
         {% else %}
         <div class="new-sub-gift-offer__term">
@@ -352,7 +352,7 @@
             <div class="new-sub-provider__offers">
               <article class="new-sub-offer">
                 <div class="new-sub-offer__term">Разовая покупка</div>
-                <strong class="new-sub-offer__price">{% if offer.yookassa_was_label %}<s class="new-sub-offer__was"><span class="new-visually-hidden">Без скидки </span>{{ offer.yookassa_was_label }}</s> {% endif %}{{ offer.yookassa_label }}</strong>
+                <strong class="new-sub-offer__price">{% if offer.yookassa_was_label %}<s class="new-sub-offer__was"><span class="new-visually-hidden">Без скидки </span>{{ offer.yookassa_was_label }}</s> {% endif %}{{ offer.yookassa_label }}{% if offer.yookassa_discount %} <span class="new-sub-offer__off">−{{ offer.yookassa_discount }}%</span>{% endif %}</strong>
                 <p>Без автопродления.</p>
               </article>
             </div>
@@ -383,7 +383,7 @@
             <div class="new-sub-provider__offers">
               <article class="new-sub-offer">
                 <div class="new-sub-offer__term">Разовая покупка</div>
-                <strong class="new-sub-offer__price">{% if offer.tribute_was_label %}<s class="new-sub-offer__was"><span class="new-visually-hidden">Без скидки </span>{{ offer.tribute_was_label }}</s> {% endif %}€{{ offer.tribute_product.amount_display }}</strong>
+                <strong class="new-sub-offer__price">{% if offer.tribute_was_label %}<s class="new-sub-offer__was"><span class="new-visually-hidden">Без скидки </span>{{ offer.tribute_was_label }}</s> {% endif %}€{{ offer.tribute_product.amount_display }}{% if offer.tribute_discount %} <span class="new-sub-offer__off">−{{ offer.tribute_discount }}%</span>{% endif %}</strong>
                 <p>Без автопродления.</p>
               </article>
             </div>
