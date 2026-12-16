@@ -20,7 +20,7 @@ from games.console.games.simple_daily import AUTHOR_FIELD, SimpleDailyError
 from games.daily.catalog.cryptic import CRYPTIC_GAME_ID, answer_error, cryptic_editor_preview
 from games.models import CrypticOffer
 from games.notifications.catalog import notifies_author
-from games.puzzles.cryptic.explain import ExplainError, explanation_html, validate as validate_explanation
+from games.puzzles.cryptic.explain import ExplainError, explanation_html, letters, validate as validate_explanation
 
 logger = logging.getLogger('application')
 
@@ -30,6 +30,11 @@ MAX_PENDING_PER_USER = 10
 ANSWER_MAX = 120
 EXPLAIN_MAX = 1200
 COMMENT_MAX = 4000
+# A new answer makes every player's guesses meaningless: right becomes wrong.
+ANSWER_LOCKED_ERROR = (
+    'Криптик выходил в Бездне, и его уже решали: ответ не поменять. '
+    'Подсказку, длину и разбор править можно, а другой ответ — выложить новым Криптиком.'
+)
 
 
 class CrypticOfferError(Exception):
@@ -156,12 +161,14 @@ def _clean(value, limit) -> str:
 
 @transaction.atomic
 def update_offer_content(offer: CrypticOffer, *, clue='', answer='', enumeration='', markup='',
-                         formula='', comment='', allow_non_draft=False) -> CrypticOffer:
+                         formula='', comment='', allow_non_draft=False, played=False) -> CrypticOffer:
     """Черновик сохраняется как есть (автосохранение); проверка — при отправке.
 
     ``allow_non_draft`` — правка автором в Бездне: сохраняется только криптик,
-    готовый к отправке, и задание собирается заново (новый ответ перепроверяет
-    уже отправленные).
+    готовый к отправке, и задание собирается заново.
+
+    ``played`` — криптик выходил в Бездне и его решали (правка в Бездне или
+    снятого черновика): буквы ответа не меняются, пробелы и дефисы — можно.
     """
     offer = CrypticOffer.objects.select_for_update().get(pk=offer.pk)
     if not allow_non_draft and not offer.can_author_edit():
@@ -174,6 +181,8 @@ def update_offer_content(offer: CrypticOffer, *, clue='', answer='', enumeration
     offer.markup = _clean(markup, EXPLAIN_MAX)
     offer.formula = _clean(formula, EXPLAIN_MAX)
     offer.comment = _clean(comment, COMMENT_MAX)
+    if played and letters(offer.answer) != letters(puzzle_before[1]):
+        raise CrypticOfferError(ANSWER_LOCKED_ERROR)
     if offer.status != CrypticOffer.STATUS_DRAFT:
         check_offer(offer)
     offer.save(update_fields=['clue', 'answer', 'enumeration', 'markup', 'formula', 'comment', 'updated_at'])
@@ -366,8 +375,6 @@ def check_draft_answer(offer: CrypticOffer, text: str, *, give_up: bool = False)
 
     ``give_up`` — «Сдаться»: ответ и разбор без проверки, как в дне после всех подсказок.
     """
-    from games.puzzles.cryptic.explain import letters
-
     if not give_up:
         if not letters(text):
             return {'ok': False, 'empty': True}

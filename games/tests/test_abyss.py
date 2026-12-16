@@ -1850,6 +1850,52 @@ class LiveEditTests(AbyssTestBase):
         self.assertEqual(response.json()['offer']['status'], 'abyss')
         self.assertEqual(CrypticOffer.objects.get(pk=offer.pk).comment, 'поправила')
 
+    def test_the_answer_of_a_cryptic_that_came_out_stays(self):
+        """Ответ не меняется ни в Бездне, ни после снятия; пробелы и всё остальное — можно."""
+        from games.models import CrypticOffer
+        from games.sections.placement_share import allocate_share_hash
+        from games.tests.test_advent import _cryptic_game
+        from games.tests.test_cryptic_offers import FIELDS
+
+        _cryptic_game(start='2020-12-04T00:00:00+03:00')
+        values = {key: FIELDS[key] for key in ('clue', 'answer', 'enumeration', 'markup', 'formula')}
+        values['answer'] = values['answer'].upper()
+        offer = CrypticOffer.objects.create(user=self.author, share_hash=allocate_share_hash(), **values)
+        moderate(request_publication('cryptic', offer, self.author).pk, approve=True)
+        url = '/create_cryptic/{}/'.format(offer.pk)
+        page = self.client.get('/create_cryptic/')
+        self.assertTrue({r['id']: r for r in page.context['offers_json']}[offer.pk]['abyss']['was_published'])
+
+        refused = self._post(url, {**values, 'answer': 'КЛОПЫ'})
+        self.assertEqual(refused.status_code, 400)
+        self.assertIn('ответ не поменять', refused.json()['error'])
+        self.assertEqual(CrypticOffer.objects.get(pk=offer.pk).answer, 'КЛОП')
+        self.assertEqual(self._post(url, {**values, 'answer': 'к-лоп', 'comment': 'x'}).status_code, 200)
+
+        withdraw('cryptic', CrypticOffer.objects.get(pk=offer.pk), self.author)
+        self.assertEqual(CrypticOffer.objects.get(pk=offer.pk).status, 'draft')
+        refused = self._post(url, {**values, 'answer': 'КЛОПЫ'})
+        self.assertEqual(refused.status_code, 400)
+
+    def test_the_answer_can_change_while_the_cryptic_waits_for_review(self):
+        from games.models import CrypticOffer
+        from games.sections.placement_share import allocate_share_hash
+        from games.tests.test_advent import _cryptic_game
+        from games.tests.test_cryptic_offers import FIELDS
+
+        _cryptic_game(start='2020-12-04T00:00:00+03:00')
+        values = {key: FIELDS[key] for key in ('clue', 'answer', 'enumeration', 'markup', 'formula')}
+        offer = CrypticOffer.objects.create(user=self.author, share_hash=allocate_share_hash(), **values)
+        self.assertEqual(request_publication('cryptic', offer, self.author).status, AbyssEntry.STATUS_PENDING)
+        # Подсказка и разбор под другой ответ: никто, кроме модератора, его ещё не решал.
+        response = self._post('/create_cryptic/{}/'.format(offer.pk), {
+            **values, 'clue': 'Разбитый лоп — кровопийца в постели',
+            'markup': '*Разбитый* (лоп) — | {кровопийца в постели}', 'formula': 'анаг[Разбитый](ЛОП)',
+            'answer': 'пол',
+        })
+        self.assertEqual(response.status_code, 200, response.content.decode())
+        self.assertEqual(CrypticOffer.objects.get(pk=offer.pk).answer, 'ПОЛ')
+
     def test_alphabetty_in_the_abyss_is_not_edited(self):
         from games.abyss.editing import live_edit_allowed
         from games.club.offers.alphabetty import create_offer as create_ab, update_offer_content as update_ab

@@ -64,6 +64,7 @@
         <input type="text" id="offer-edit-enumeration" maxlength="64" autocomplete="off" placeholder="по ответу">
       </label>
     </div>
+    <p class="support-hint" id="offer-edit-answer-locked" hidden>Криптик выходил в Бездне, и его уже решали: ответ не поменять. Подсказку, длину и разбор править можно, а другой ответ — выложить новым Криптиком.</p>
     <div class="support-cx-preview__head cx-editor-head">
       <strong>Разбор</strong>
       <button type="button" class="support-cx-help-link" data-help-open><i class="ph ph-book-open-text" aria-hidden="true"></i> Как записывать разбор</button>
@@ -317,6 +318,9 @@
     var mode = abyss.editorMode(offer);
     var canEdit = mode.canEdit;
     FIELDS.forEach(function (key) { fieldEl(key).disabled = !canEdit; });
+    // Ответ криптика, который уже решали, не меняется (games/club/offers/cryptic.py).
+    fieldEl('answer').disabled = !canEdit || mode.published;
+    el('offer-edit-answer-locked').hidden = !(canEdit && mode.published);
     el('offer-edit-save').disabled = !canEdit;
     el('offer-edit-send').disabled = !canEdit;
     var abyssEditBtn = el('offer-edit-abyss');
