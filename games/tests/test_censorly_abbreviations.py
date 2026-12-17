@@ -339,6 +339,13 @@ class LowercaseNameReadingTests(SimpleTestCase):
         # A capitalized occurrence may be the name; it still opens.
         self.assertTrue(matching_lemmas(tokenize_text('Её звали Поля.'), 'Полина'))
 
+    def test_common_lemma_folding_onto_a_name_stays_closed(self):
+        # Complaint 490: тема folds onto the nickname Тёма of Артём.
+        self.assertFalse(matching_lemmas(tokenize_text('Он сменил тему.'), 'артем'))
+        self.assertFalse(matching_lemmas(tokenize_text('Он написал роман.'), 'Ромка'))
+        self.assertTrue(matching_lemmas(tokenize_text('Брат Тёма приехал.'), 'артем'))
+        self.assertTrue(matching_lemmas(tokenize_text('Роман Петрович приехал.'), 'Ромка'))
+
 
 class CentimetreOrSeeTests(SimpleTestCase):
     def test_unit_after_a_number_is_centimetre(self):

@@ -142,14 +142,30 @@ def _is_open_guess(surface: str) -> bool:
 
 
 def _has_closed_exact_target(payload: dict[str, Any], guess: str) -> bool:
-    """An open spelling may also name a closed, explicitly parsed reading."""
+    """An open spelling may also name a closed, explicitly parsed reading.
+
+    That is a closed token spelled like the guess, or a closed context token
+    that reads as one of the guess's lemmas: «нашей» (наш) for the «н» of
+    «н. э.».
+    """
+    from games.puzzles.censorly.lexical.context import context_of
+
     normalized = normalize_surface(guess)
-    return any(
-        tok.get('kind') == 'content'
-        and tok.get('initially_open') is False
-        and normalize_surface(tok.get('surface') or '') == normalized
-        for tok in all_tokens(payload)
-    )
+    guess_lemmas: set[str] | None = None
+    for tok in all_tokens(payload):
+        if tok.get('kind') != 'content' or tok.get('initially_open') is not False:
+            continue
+        if normalize_surface(tok.get('surface') or '') == normalized:
+            return True
+        context = context_of(tok.get('lemma') or '')
+        if context is None or not context.lemmas or context.exact_only:
+            continue
+        if guess_lemmas is None:
+            from games.puzzles.censorly.lexical.deciders.analyzer import ANALYZER
+            guess_lemmas = {item.lemma for item in ANALYZER.guess(normalized).reads}
+        if guess_lemmas.intersection(context.lemmas):
+            return True
+    return False
 
 
 def hub_progress_for_actor(*, game: Game, numbers_and_tasks: list[tuple[int, Task]], user=None, anon_key=None) -> dict[int, dict[str, Any]]:

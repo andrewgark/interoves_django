@@ -32,6 +32,8 @@ def _has_sense_structure(lemma, sense):
 TRUE_CASES = (
     ('пчела', 'пчёлами', 'lexeme'),
     ('улей', 'улья', 'lexeme'),
+    ('право', 'правую', 'root'),
+    ('право', 'правого', 'root'),
     ('улей', 'ульями', 'lexeme'),
     ('белка', 'белки', 'lexeme'),
     ('белок', 'белки', 'lexeme'),
@@ -305,8 +307,8 @@ TRUE_CASES = (
 )
 
 FALSE_CASES = (
-    # «право» is also a noun citation, so the law sense stays apart.
-    'право', 'правого',
+    # «право» opens the side (правый), not «being right» (complaint 495).
+    'право', 'правда',
     'мама', 'материться',
     'сад', 'сажать',
     'вил', 'развивающемуся',
@@ -1160,6 +1162,11 @@ class SemanticsTests(SimpleTestCase):
         )
         self.assertFalse(opens('мыли', 'домой'))
         self.assertFalse(opens('домой', 'мыли'))
+
+    def test_perednyuyu_is_not_the_verb_perednevat(self):
+        # Complaint 493: the rare передневать brought день into «переднюю».
+        self.assertFalse(opens('день', 'переднюю'))
+        self.assertTrue(opens('передний', 'переднюю'))
 
     def test_criticism_family_shares_one_root_without_prakrit(self):
         for target in ('критикуют', 'критик', 'раскритиковали', 'критический', 'критиканство'):

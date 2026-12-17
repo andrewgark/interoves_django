@@ -207,7 +207,9 @@ class ProperLayer(Layer):
     Relations are closed into connected components: every spelling in a
     component opens every other. A lowercase article word that is also a
     common word is not read as a given name, surname or patronymic: «поля»
-    is поле, not the name Поля, so «Полина» does not open it.
+    is поле, not the name Поля, so «Полина» does not open it. Nor does a
+    common lemma that merely folds onto a name: «тему» (тема) stays closed
+    to «Артём» through «Тёма».
     """
 
     name = 'proper'
@@ -238,21 +240,38 @@ class ProperLayer(Layer):
             component_by_word.update({member: component_id for member in component})
         return component_by_word
 
+    @cached_property
+    def given_name_components(self) -> frozenset[str]:
+        """Components of given names, their short forms and patronymics."""
+        from games.puzzles.censorly.lexical.match.proper_names import GIVEN_NAME_VARIANTS
+
+        return frozenset(
+            self.component_of[fold(name)] for group in GIVEN_NAME_VARIANTS for name in group
+        )
+
     def forms(self, word, readings) -> set[str]:
         """Spellings through which ``word`` enters the name components."""
         surface = word.surface
         readings = tuple(readings)
         spelling = {fold(surface)}
         every = READINGS.all(surface)
-        if (
+        lowercase_common = (
             not word.is_guess and not surface[:1].isupper()
-            and any(item.person_name for item in every)
             and not all(item.person_name for item in every)
-        ):
+        )
+        if lowercase_common and any(item.person_name for item in every):
             readings = tuple(item for item in readings if not item.person_name)
             if any(item.person_name and item.lemma == fold(surface) for item in every):
                 spelling = set()
         forms = spelling | {fold(item.lemma) for item in readings if item.lemma}
+        if lowercase_common:
+            # A lowercase common word is not a given name even when its
+            # spelling or lemma folds onto one: «тему» is тема, not Тёма,
+            # «свят» is святой, «роман» a novel.
+            forms = {
+                form for form in forms
+                if self.component_of.get(form) not in self.given_name_components
+            }
         # A context-resolved token («кит.» as a language) keeps its own reading.
         if not word.contextual_reading.startswith('__censorly_'):
             forms.update(READINGS.label_lemmas(surface))

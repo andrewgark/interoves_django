@@ -480,6 +480,27 @@ class CensorlyEngineTests(TestCase):
         self.assertGreaterEqual(result['hits'], 1)
         self.assertEqual(result['attempts'], 1)
 
+    def test_open_word_reaching_a_closed_context_token_is_matched(self):
+        # Complaint 496: «нашей» was refused as an open word, so the «н» of
+        # «н. э.» (read as наш) could never open.
+        game, task, _hash, puzzle = _make_puzzle_task(
+            title='Социализм',
+            body='Социализм возник не в V веке до н. э., а позже. Наш век иной.',
+        )
+        tokens = puzzle['title_tokens'] + puzzle['body_tokens']
+        era_ids = {t['id'] for t in tokens if t['surface'] == 'н'}
+        self.assertEqual(len(era_ids), 1)
+
+        user = User.objects.create_user('cz_n_era', password='x')
+        result = apply_guess(game=game, task=task, word='Нашей', user=user)
+        self.assertIn(result['status'], {'hit', 'won'})
+        # The visible «Наш» shares the lemma; it was open from the start.
+        self.assertLessEqual(era_ids, set(result['guesses'][-1]['token_ids']))
+        # Without such a token the open word is still refused.
+        other_game, other_task, _h, _p = _make_puzzle_task(title='Кот', body='Наш кот живёт в доме.')
+        result = apply_guess(game=other_game, task=other_task, word='нашей', user=user)
+        self.assertEqual(result['status'], 'initially_open')
+
     def test_capitalized_li_is_a_closed_name_not_the_particle(self):
         game, task, _hash, puzzle = _make_puzzle_task(
             title='Ли Чжэ Мён',
