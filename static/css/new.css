@@ -15909,20 +15909,24 @@ html.new-ui-dark {
   background: linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, #3b2f7a 12%, var(--surface)) 100%);
 }
 .abyss-hub__list { margin: 0.35rem 0 0.9rem; padding: 0; list-style: none; }
+/* Вся строка ведёт в задание (растянутая ссылка названия), имя автора — в его профиль. */
 .abyss-hub__row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.6rem;
   min-width: 0;
   padding: 0.45rem 0;
   color: var(--text);
-  text-decoration: none;
 }
 .abyss-hub__list li + li .abyss-hub__row { border-top: 1px solid var(--border); }
 .abyss-hub__row:hover .abyss-hub__title { color: var(--accent); text-decoration: underline; }
 .abyss-hub__icon { flex: none; color: var(--muted); font-size: 1.1rem; }
-.abyss-hub__title { flex: 1 1 auto; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.abyss-hub__title { flex: 1 1 auto; min-width: 0; overflow: hidden; color: inherit; font-weight: 600; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.abyss-hub__title::after { content: ''; position: absolute; inset: 0; }
 .abyss-hub__author { flex: none; max-width: 40%; overflow: hidden; color: var(--muted); font-size: 0.85rem; text-overflow: ellipsis; white-space: nowrap; }
+a.abyss-hub__author { position: relative; z-index: 1; text-decoration: none; }
+a.abyss-hub__author:hover, a.abyss-hub__author:focus-visible { color: var(--accent); text-decoration: underline; }
 .abyss-hub__stat { display: inline-flex; flex: none; align-items: center; gap: 0.5rem; min-width: 3.2rem; justify-content: flex-end; color: var(--muted); font-size: 0.85rem; }
 
 .abyss-preview-note {
@@ -15982,7 +15986,7 @@ html.new-ui-dark {
 /* Строка Бездны — такая же карточка, как в архивах ежедневных (.new-task):
    рамка, зелёная решённая, жёлтая начатая. */
 .abyss-list { margin: 0 0 1.5rem; padding: 0; list-style: none; }
-.abyss-row { margin-bottom: 0.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--card-radius); }
+.abyss-row { position: relative; margin-bottom: 0.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--card-radius); }
 .abyss-row:hover { border-color: var(--accent); }
 .abyss-row.is-solved { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 42%, var(--border)); }
 .abyss-row.is-started { background: color-mix(in srgb, var(--warning) 22%, var(--surface)); border-color: color-mix(in srgb, var(--warning) 48%, var(--border)); }
@@ -15994,12 +15998,16 @@ html.new-ui-dark {
   gap: 0.4rem 0.9rem;
   padding: 0.85rem 1rem;
   color: var(--text);
-  text-decoration: none;
 }
 .abyss-row__type { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
 .abyss-row__type .ph { font-size: 1.15rem; }
 .abyss-row__main { display: flex; flex-direction: column; min-width: 0; }
-.abyss-row__title { font-weight: 700; overflow-wrap: break-word; }
+.abyss-row__title { color: inherit; font-weight: 700; overflow-wrap: break-word; text-decoration: none; }
+/* Вся карточка ведёт в задание; автор и значки с подсказками лежат поверх. */
+.abyss-row__title::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.abyss-row__author, .abyss-row__stats > * { position: relative; z-index: 1; }
+.abyss-row__author { color: inherit; text-decoration: none; }
+.abyss-row__author:hover, .abyss-row__author:focus-visible { color: var(--accent); text-decoration: underline; }
 .abyss-row__stats { display: flex; align-items: center; gap: 0.65rem; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
 .abyss-row__stats .new-pill { font-size: 0.75rem; text-transform: lowercase; }
 /* «Глубина» (ABYSS_FREE_DAYS): черта и замки на старых заданиях для не-клуба. */

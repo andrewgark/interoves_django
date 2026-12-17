@@ -8,6 +8,7 @@ from games.abyss.catalog import next_entry
 from games.abyss.kinds import author_name, get_kind
 from games.abyss.models import AbyssEntry
 from games.abyss.service import abyss_visible_to, entry_for_offer
+from games.community.visibility import player_urls_for_users
 
 
 def play_context(request, kind_key: str, offer, *, anon_key=None) -> dict | None:
@@ -48,6 +49,7 @@ def _context(request, kind, entry, offer, *, anon_key=None) -> dict:
         'kind_label': kind.label,
         'ph_icon': kind.ph_icon,
         'author': author_name(offer),
+        'author_url': player_urls_for_users([offer.user_id], viewer=user).get(offer.user_id, ''),
         'is_author': user is not None and offer.user_id == user.pk,
         'catalog_url': reverse('ui_abyss'),
         'next_url': following.play_url if following is not None else '',

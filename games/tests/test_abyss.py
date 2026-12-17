@@ -474,7 +474,7 @@ class CatalogTests(AbyssTestBase):
         cache.delete(CACHE_KEY)
         offer = self._published()
         self.assertEqual(len(catalog()['rows']), 1)
-        with self.assertNumQueries(2):  # только прогресс посетителя
+        with self.assertNumQueries(3):  # прогресс посетителя и ссылки на профили авторов
             catalog(user=self.player)
         with self.captureOnCommitCallbacks(execute=True):
             withdraw('ladder', offer, self.author)
@@ -947,7 +947,7 @@ class AlphabettyTests(AbyssTestBase):
         staff = Client()
         staff.force_login(self.staff)
         page = staff.get('/abyss/').content.decode()
-        self.assertIn('<span class="abyss-row__title">Алфавитка</span>', page)
+        self.assertIn('<a class="abyss-row__title" href="/abyss/alphabetty/b-1/">Алфавитка</a>', page)
         self.assertIn('<span>№Б-1</span>', page)
         self.assertIn('Анна Автор', page)
         self.assertNotIn('БЛЯМБУРГЕТОНИК', page)
@@ -2128,3 +2128,29 @@ class TimerByNumberTests(AbyssTestBase):
                 reply = client.post(path + 'timing/', data=json.dumps(start), content_type='application/json')
                 self.assertEqual(reply.status_code, 200, reply.content[:300])
                 self.assertEqual(reply.json()['status'], 'running')
+
+
+@override_settings(ABYSS_PUBLIC=True, ABYSS_CATALOG_CACHE_SECONDS=0)
+class AuthorLinkTests(AbyssTestBase):
+    def _profile_url(self):
+        return '/u/{}/#author'.format(Profile.objects.get(user=self.author).public_id)
+
+    def test_author_name_opens_the_authors_profile(self):
+        offer = self._published()
+        url = self._profile_url()
+        self.assertEqual(catalog()['rows'][0].author_url + '#author', url)
+        self.assertEqual(hub_teaser(user=self.player)[0].author_url + '#author', url)
+        player = Client()
+        player.force_login(self.player)
+        self.assertContains(player.get('/abyss/'), 'class="abyss-row__author" href="{}"'.format(url))
+        plaque = player.get('/ladder/{}/'.format(offer.share_hash))
+        self.assertContains(plaque, '<a href="{}">Анна Автор</a>'.format(url))
+
+    def test_hidden_profile_gets_no_link(self):
+        Profile.objects.filter(user=self.author).update(page_hidden=True)
+        offer = self._published()
+        self.assertEqual(catalog(user=self.player)['rows'][0].author_url, '')
+        page = Client().get('/abyss/').content.decode()
+        self.assertNotIn('abyss-row__author', page)
+        self.assertIn('Анна Автор', page)
+        self.assertNotIn('/u/', Client().get('/ladder/{}/'.format(offer.share_hash)).content.decode().split('data-abyss-plaque')[1][:400])

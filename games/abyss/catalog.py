@@ -79,6 +79,7 @@ class AbyssRow:
     score: float = 0.0
     task_group_id: int = 0
     is_deep: bool = False  # в «глубине», а посетитель не в клубе
+    author_url: str = ''  # профиль автора, если посетителю его страница открыта (with_author_urls)
     number: int | None = None  # «Б-7»
     answers: tuple[str, ...] = ()  # ответы решённого, как в архиве ежедневных
     difficulty_payload: dict = dataclasses.field(default_factory=dict)  # games.abyss.difficulty
@@ -402,6 +403,17 @@ def rows_for(*, user=None, anon_key=None) -> list[AbyssRow]:
     ]
 
 
+def with_author_urls(rows: list[AbyssRow], viewer=None) -> list[AbyssRow]:
+    """Ссылки на профили авторов: только для показанных строк и с учётом скрытых страниц."""
+    from games.community.visibility import player_urls_for_users
+
+    urls = player_urls_for_users({row.author_id for row in rows}, viewer=viewer)
+    return [
+        dataclasses.replace(row, author_url=urls[row.author_id]) if urls.get(row.author_id) else row
+        for row in rows
+    ]
+
+
 def sort_rows(rows: list[AbyssRow], sort: str) -> list[AbyssRow]:
     """«Новые» — по дате; «Лучшие» — по Уилсону, при равенстве новее выше."""
     rows = sorted(rows, key=lambda row: (row.published_at is not None, row.published_at), reverse=True)
@@ -472,7 +484,7 @@ def catalog(*, kind: str | None = None, sort: str | None = SORT_BEST, hide_solve
     deep_count = sum(1 for row in rows if row.is_deep)
     if deep_count:
         rows = [row for row in rows if not row.is_deep] + [row for row in rows if row.is_deep]
-    rows = _with_answers(rows)
+    rows = with_author_urls(_with_answers(rows), user)
     return {
         'rows': rows,
         'few': few,
@@ -511,7 +523,7 @@ def hub_teaser(*, user=None, anon_key=None, size: int = HUB_TEASER_SIZE) -> list
     newest = sort_rows(rows, SORT_NEW)[0]
     picked = [row for row in best if row.entry_id != newest.entry_id][:size - 1]
     picked.append(newest)
-    return picked[:size]
+    return with_author_urls(picked[:size], user)
 
 
 def next_entry(current_entry_id: int, *, user=None, anon_key=None) -> AbyssRow | None:

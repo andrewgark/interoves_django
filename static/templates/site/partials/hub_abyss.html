@@ -12,12 +12,12 @@
   <ul class="abyss-hub__list">
     {% for row in abyss_teaser %}
     <li>
-      <a class="abyss-hub__row" href="{{ row.play_url }}">
+      <div class="abyss-hub__row">
         <i class="ph ph-{{ row.ph_icon }} abyss-hub__icon" aria-hidden="true"></i>
-        <span class="abyss-hub__title">{% if row.title %}{{ row.title|masked_blocks }}{% else %}{{ row.kind_label }} №{{ row.label }}{% endif %}</span>
-        <span class="abyss-hub__author">{{ row.author }}</span>
+        <a class="abyss-hub__title" href="{{ row.play_url }}">{% if row.title %}{{ row.title|masked_blocks }}{% else %}{{ row.kind_label }} №{{ row.label }}{% endif %}</a>
+        {% if row.author_url %}<a class="abyss-hub__author" href="{{ row.author_url }}#author">{{ row.author }}</a>{% else %}<span class="abyss-hub__author">{{ row.author }}</span>{% endif %}
         <span class="abyss-hub__stat">{% if row.is_new %}<span class="task-stat--new">новое</span>{% endif %}{% if row.votes %}{% include "site/partials/like_totals_badge.html" with like_totals=row %}{% endif %}</span>
-      </a>
+      </div>
     </li>
     {% endfor %}
   </ul>
@@ -35,7 +35,9 @@
     var link = e.target.closest && e.target.closest('a[href]');
     var analytics = window.interovesAnalytics;
     if (!link || !analytics || typeof analytics.trackYandexGoal !== 'function') return;
-    analytics.trackYandexGoal('abyss_hub_click', {target: link.classList.contains('abyss-hub__row') ? 'task' : 'catalog'});
+    var target = link.classList.contains('abyss-hub__title') ? 'task'
+      : link.classList.contains('abyss-hub__author') ? 'author' : 'catalog';
+    analytics.trackYandexGoal('abyss_hub_click', {target: target});
   });
 })();
 </script>
