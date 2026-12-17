@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import calendar
 from datetime import date
-from urllib.parse import urlencode
+from urllib.parse import unquote, urlencode
 
 from django.utils import timezone
 
@@ -68,7 +68,9 @@ def requested_archive_month(request, game_id, today):
     explicit = request.GET.get('month')
     if explicit:
         return explicit
-    raw = request.COOKIES.get(remembered_month_cookie_name(game_id)) or ''
+    # daily_archive.js writes the value with encodeURIComponent ('@' -> '%40');
+    # Django hands cookie values over undecoded.
+    raw = unquote(request.COOKIES.get(remembered_month_cookie_name(game_id)) or '')
     selected, _sep, saved_in = raw.partition('@')
     if parse_month(selected) and saved_in == month_key(today):
         return selected

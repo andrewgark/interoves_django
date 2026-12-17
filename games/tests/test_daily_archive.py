@@ -167,6 +167,14 @@ class RememberedArchiveMonthTests(SimpleTestCase):
         self.assertEqual(context['daily_archive_month'], '2026-03')
         self.assertEqual(context['daily_archive_remember_value'], '2026-03@2026-05')
 
+    def test_remembered_month_written_by_the_browser_is_url_encoded(self):
+        # daily_archive.js stores the value with encodeURIComponent.
+        context = self.context_for(
+            '/salad/', today=date(2026, 5, 20),
+            cookies={'daily_archive_month_salad': '2026-03%402026-05'},
+        )
+        self.assertEqual(context['daily_archive_month'], '2026-03')
+
     def test_remembered_month_is_dropped_once_a_new_month_starts(self):
         context = self.context_for(
             '/salad/', today=date(2026, 6, 1),
