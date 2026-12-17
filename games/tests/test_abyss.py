@@ -437,11 +437,14 @@ class CatalogTests(AbyssTestBase):
         self._complete(offer, self.staff)
 
         row = catalog()['rows'][0]
-        self.assertEqual((row.likes, row.dislikes, row.solves), (0, 1, 1))
+        self.assertEqual((row.rated_likes, row.rated_dislikes, row.solves), (0, 1, 1))
+        # Стрелки — как на странице задания: все голоса, иначе числа не сходятся.
+        self.assertEqual((row.likes, row.dislikes), (2, 1))
 
         self._complete(offer, self.player)
         row = catalog()['rows'][0]
-        self.assertEqual((row.likes, row.dislikes, row.solves), (1, 1, 2))
+        self.assertEqual((row.rated_likes, row.rated_dislikes, row.solves), (1, 1, 2))
+        self.assertEqual((row.likes, row.dislikes), (2, 1))
 
     def test_publishing_credits_the_author(self):
         offer = self._published()

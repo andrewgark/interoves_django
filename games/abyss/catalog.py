@@ -8,7 +8,9 @@
 
 Голос в рейтинге — лайк или дизлайк залогиненного игрока, который закончил
 задание (решил или сдался) и не является его автором. Решения автора тоже
-не считаются.
+не считаются. Показываем же те же числа, что на странице задания (все лайки),
+иначе стрелки в каталоге расходятся со стрелками в задании; отобранные голоса
+(``rated_likes``/``rated_dislikes``) идут только в порядок «Лучшие» и в «тонет».
 
 Задание «тонет», когда голосов набралось ``SINK_MIN_VOTES``, а даже
 оптимистичная оценка доли лайков (верхняя граница Уилсона) ниже
@@ -35,7 +37,7 @@ from django.utils import timezone
 
 from games.abyss.kinds import ABYSS_KINDS, author_name, get_kind
 from games.abyss.models import AbyssEntry
-from games.task_group.likes_meta import like_percent
+from games.task_group.likes_meta import like_percent, like_totals_by_task_group_id
 
 SORT_BEST = 'best'
 SORT_NEW = 'new'
@@ -51,7 +53,7 @@ SINK_BELOW = 0.3
 SINK_Z = 1.64
 # Долю решивших (в подсказке) показываем, когда начавших хватает.
 MIN_STARTS_FOR_RATE = 5
-CACHE_KEY = 'abyss:catalog-rows:v5'
+CACHE_KEY = 'abyss:catalog-rows:v6'
 
 
 @dataclass
@@ -66,8 +68,10 @@ class AbyssRow:
     author_id: int
     play_url: str
     published_at: datetime | None
-    likes: int = 0
+    likes: int = 0  # как на странице задания: все голоса
     dislikes: int = 0
+    rated_likes: int = 0  # для рейтинга: закончившие игроки, без автора
+    rated_dislikes: int = 0
     solves: int = 0
     starts: int = 0
     is_solved: bool = False
@@ -117,8 +121,8 @@ class AbyssRow:
     @property
     def is_sunk(self) -> bool:
         return (
-            self.votes >= SINK_MIN_VOTES
-            and wilson_upper_bound(self.likes, self.dislikes, z=SINK_Z) < SINK_BELOW
+            self.rated_likes + self.rated_dislikes >= SINK_MIN_VOTES
+            and wilson_upper_bound(self.rated_likes, self.rated_dislikes, z=SINK_Z) < SINK_BELOW
         )
 
 
@@ -262,6 +266,7 @@ def _build_shared_rows() -> list[AbyssRow]:
     offers = _offers_by_entry(entries)
     group_ids = [entry.task_group_id for entry in entries]
     reactions = _reactions(entries, _finishers(group_ids))
+    shown = like_totals_by_task_group_id(group_ids)
     solves = _solves(entries)
     starts = _starts(entries)
     rows = []
@@ -271,6 +276,7 @@ def _build_shared_rows() -> list[AbyssRow]:
         if offer is None or kind is None:
             continue
         likes, dislikes = reactions.get(entry.task_group_id, (0, 0))
+        totals = shown.get(entry.task_group_id, {})
         rows.append(AbyssRow(
             entry_id=entry.pk,
             offer_id=entry.offer_id,
@@ -284,8 +290,10 @@ def _build_shared_rows() -> list[AbyssRow]:
             play_url=entry.path if entry.number else kind.play_url(offer),
             number=entry.number,
             published_at=entry.published_at,
-            likes=likes,
-            dislikes=dislikes,
+            likes=totals.get('likes', 0),
+            dislikes=totals.get('dislikes', 0),
+            rated_likes=likes,
+            rated_dislikes=dislikes,
             solves=solves.get(entry.task_group_id, 0),
             starts=starts.get(entry.task_group_id, 0),
             score=best_score(likes, dislikes),
@@ -384,7 +392,7 @@ def sort_rows(rows: list[AbyssRow], sort: str) -> list[AbyssRow]:
     """«Новые» — по дате; «Лучшие» — по Уилсону, при равенстве новее выше."""
     rows = sorted(rows, key=lambda row: (row.published_at is not None, row.published_at), reverse=True)
     if sort == SORT_BEST:
-        rows.sort(key=lambda row: (row.score, row.likes), reverse=True)
+        rows.sort(key=lambda row: (row.score, row.rated_likes), reverse=True)
     return rows
 
 
