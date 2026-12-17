@@ -81,6 +81,7 @@
     // Timer
     'Страница устарела. Обновите её, чтобы продолжить.': 'This page is out of date. Refresh it to continue.',
     'Не удалось запустить таймер. Время решения пока не записывается.': 'Could not start the timer. Your solving time is not being recorded.',
+    'У этого задания нет таймера: время решения не записывается.': 'This puzzle has no timer: your solving time is not being recorded.',
     'Не удалось подтвердить сохранение времени. Проверьте соединение и обновите состояние таймера.': 'Could not confirm that the time was saved. Check your connection and refresh the timer.',
     'Продолжить': 'Resume',
     'Продолжить (Esc)': 'Resume (Esc)',

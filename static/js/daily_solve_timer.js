@@ -332,6 +332,10 @@
     // The server said this page can never run a timer (e.g. the game was
     // already finished: replay_required). Only a reload helps; stop sending.
     var reloadRequired = false;
+    // The server has no timer for this address (timer_unavailable), and a
+    // reload would not bring one: stop sending and say so. Криптик in the
+    // Abyss (2026-12-17) retried such a 404 up to 117 times a page.
+    var timerUnavailable = false;
     var raf = null;
     var destroyed = false;
     var awaitingServer = false;
@@ -397,9 +401,11 @@
       }
       if (tooltipValue) tooltipValue.textContent = formatClock(ms);
       if (errorEl) {
-        errorEl.hidden = !(startFailed || deliveryFailed || reloadRequired);
+        errorEl.hidden = !(startFailed || deliveryFailed || reloadRequired || timerUnavailable);
         errorEl.textContent = reloadRequired
           ? T('Страница устарела. Обновите её, чтобы продолжить.')
+          : timerUnavailable
+          ? T('У этого задания нет таймера: время решения не записывается.')
           : startFailed
           ? T('Не удалось запустить таймер. Время решения пока не записывается.')
           : (deliveryFailed
@@ -743,8 +749,13 @@
 
     // A broken timer must never lock the board: the player keeps solving and
     // the timer quietly tries to start a fresh interval again later.
+    // The server refused this page for good: nothing to start or retry.
+    function gaveUp() {
+      return reloadRequired || timerUnavailable;
+    }
+
     function scheduleRecovery() {
-      if (destroyed || reloadRequired || recoveryTimer || !root.setTimeout) return;
+      if (destroyed || gaveUp() || recoveryTimer || !root.setTimeout) return;
       recoveryTimer = root.setTimeout(function () {
         recoveryTimer = null;
         if (destroyed || completed || manuallyPaused || resumeRequired) return;
@@ -770,6 +781,18 @@
         return;
       }
       reloadPage();
+    }
+
+    // Unlike reload_required, reloading would not help: report it right away
+    // (there is nothing to recover) and keep the board playable.
+    function onTimerUnavailable() {
+      if (timerUnavailable) return;
+      timerUnavailable = true;
+      if (startRetryTimer && root.clearTimeout) root.clearTimeout(startRetryTimer);
+      startRetryTimer = null;
+      if (recoveryTimer && root.clearTimeout) root.clearTimeout(recoveryTimer);
+      recoveryTimer = null;
+      if (!destroyed) reportProblem('timer_unavailable');
     }
 
     function indicateDeliveryFailure() {
@@ -814,6 +837,8 @@
               };
               if (result.networkError) probeSite();
             }
+            // After lastFailure: the report carries the refused action.
+            if (result.data && result.data.timer_unavailable) onTimerUnavailable();
             // navigator.onLine can be stuck at false while the network works
             // (seen in Chrome with VPN/virtual adapters). Gating sends on it
             // kept the start event from ever leaving, while gameplay requests
@@ -976,7 +1001,7 @@
       }
       if (
         destroyed || completed || manuallyPaused || resumeRequired || awaitingServer
-        || startFailed || idlePaused || reloadRequired
+        || startFailed || idlePaused || gaveUp()
       ) return;
       if (visibilityOf(doc) !== 'visible') return;
       if (startRetryTimer && root.clearTimeout) root.clearTimeout(startRetryTimer);
@@ -1059,7 +1084,7 @@
         if (
           !destroyed
           && visibilityOf(doc) === 'visible'
-          && !(data && data.reload_required)
+          && !(data && (data.reload_required || data.timer_unavailable))
           && startAttempts < START_MAX_ATTEMPTS
           && (
             startAttempts < START_MIN_ATTEMPTS
@@ -1077,7 +1102,7 @@
             startRetryTimer = null;
             startIfAllowed();
           }, delay);
-        } else if (!destroyed && !(data && data.reload_required)) {
+        } else if (!destroyed && !(data && (data.reload_required || data.timer_unavailable))) {
           startFailed = true;
           failedStartRounds += 1;
           if (popover) popover.hidden = false;
@@ -1085,7 +1110,7 @@
           // A short outage heals on the recovery round; alert only when that
           // one fails too.
           if (failedStartRounds >= 2) reportProblem('start_failed');
-        } else if (reloadRequired && popover) {
+        } else if (gaveUp() && popover) {
           popover.hidden = false;
         }
         render();
@@ -1177,7 +1202,7 @@
     // should not stay on a dead timer. Retry, and report it once so we learn
     // about the cause.
     function healStoppedClock() {
-      if (destroyed || completed || manuallyPaused || resumeRequired || reloadRequired) return;
+      if (destroyed || completed || manuallyPaused || resumeRequired || gaveUp()) return;
       if (authoritative && status === 'running') {
         stoppedSince = null;
         return;
@@ -1291,7 +1316,7 @@
       watchdogDueAt = Date.now() + delay;
       watchdogTimer = root.setTimeout(function () {
         watchdogTimer = null;
-        if (destroyed || completed || everRunning || reloadRequired || Object.keys(reportsSent).length) return;
+        if (destroyed || completed || everRunning || gaveUp() || Object.keys(reportsSent).length) return;
         // Chrome on Windows (2026-11-15, /salad/79/): a page still 'visible'
         // had its timers held for ~90 s without any lifecycle event, and this
         // fired the moment they thawed, before the stopped-clock check could

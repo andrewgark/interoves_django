@@ -2473,6 +2473,55 @@ asyncTest(async function testReloadRequiredReloadsOnceThenStopsAndAsksForReload(
   }
 });
 
+asyncTest(async function testTimerUnavailableStopsAtOnceAndReportsOnce() {
+  // Криптик in the Abyss (2026-12-17): the server had no timer for the page,
+  // and every client retried the 404 dozens of times before reporting it.
+  var oldSetTimeout = global.setTimeout;
+  var timers = [];
+  var reports = [];
+  var starts = 0;
+  var reloads = 0;
+  global.setTimeout = function (callback) { timers.push(callback); return timers.length; };
+  function missingFetch(url, init) {
+    var body = bodyOf(init);
+    if (body.action === 'client_report') {
+      reports.push(body);
+      return Promise.resolve({ status: 200, json: function () { return Promise.resolve({ ok: true }); } });
+    }
+    starts += 1;
+    return Promise.resolve({ status: 404, json: function () {
+      return Promise.resolve({ ok: false, error: 'missing', timer_unavailable: true });
+    } });
+  }
+  var errorEl = { hidden: true, textContent: '' };
+  var popover = { hidden: true };
+  var ctrl = reportingTimer(missingFetch, {
+    errorEl: errorEl, popover: popover, reload: function () { reloads += 1; },
+  });
+  try {
+    ctrl.startIfAllowed();
+    await flush();
+    for (var i = 0; i < 5 && timers.length; i++) {
+      timers.splice(0).forEach(function (callback) { callback(); });
+      ctrl.onVisible();
+      ctrl.noteActivity();
+      await flush();
+    }
+    assert.strictEqual(starts, 1);
+    assert.strictEqual(reloads, 0);
+    assert.strictEqual(reports.length, 1);
+    assert.strictEqual(reports[0].reason, 'timer_unavailable');
+    assert.strictEqual(reports[0].details.last_error, 'missing');
+    assert.strictEqual(reports[0].details.last_status, 404);
+    assert.strictEqual(errorEl.hidden, false);
+    assert.ok(errorEl.textContent.indexOf('нет таймера') >= 0);
+    assert.strictEqual(popover.hidden, false);
+    ctrl.destroy();
+  } finally {
+    global.setTimeout = oldSetTimeout;
+  }
+});
+
 asyncTest(async function testAcceptedButStoppedStartIsReported() {
   var reports = [];
   var ctrl = reportingTimer(function (url, init) {

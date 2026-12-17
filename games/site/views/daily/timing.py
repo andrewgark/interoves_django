@@ -53,7 +53,7 @@ def _server_ms() -> int:
     return int(time.time() * 1000)
 
 
-def _json_error(code, http_status=400, *, reload_required=False):
+def _json_error(code, http_status=400, *, reload_required=False, timer_unavailable=False):
     body = empty_snapshot()
     body['ok'] = False
     body['error'] = code
@@ -61,6 +61,11 @@ def _json_error(code, http_status=400, *, reload_required=False):
         # Like the gameplay endpoints: this page can never start a timer, so
         # the client must stop retrying instead of polling every few seconds.
         body['reload_required'] = True
+    if timer_unavailable:
+        # The server has no timer for this address at all, and a reload would
+        # not change that: the client stops and reports it once. Before this,
+        # Криптик in the Abyss (2026-12-17) retried a 404 up to 117 times a page.
+        body['timer_unavailable'] = True
     return JsonResponse(body, status=http_status)
 
 
@@ -168,7 +173,7 @@ def _load_daily_target(
         # Do not reinterpret a stale random URL as a daily placement merely
         # because its GameTaskGroup row still carries the same share hash.
         if random_link is None:
-            return None, None, None, None, None, _json_error('missing', 404)
+            return None, None, None, None, None, _json_error('missing', 404, timer_unavailable=True)
     elif random_link is None:
         from games.sections.placement_share import is_share_hash_segment
 
@@ -207,7 +212,7 @@ def _load_daily_target(
     else:
         link = random_link or share_link
     if link is None:
-        return None, None, None, None, None, _json_error('missing', 404)
+        return None, None, None, None, None, _json_error('missing', 404, timer_unavailable=True)
     if not is_numbered and game.id == 'censorly':
         from games.site.views.daily.common import preview_denied
 
@@ -231,15 +236,19 @@ def _load_daily_target(
     return game, link.task_group, team, user, anon_key, None
 
 
-# Player-made daily games whose drafts are played by share hash.
-_OFFER_MODULES = {
-    'ladder': 'games.club.offers.ladder',
-    'salad': 'games.club.offers.salad',
-    'alphabetty': 'games.club.offers.alphabetty',
-    # A Криптик gets its task only when published to the Abyss; its timer
-    # runs by share hash like the other drafts (/abyss/cryptic/b-N/timing/).
-    'cryptic': 'games.club.offers.cryptic',
-}
+def offer_modules_by_game():
+    """Player-made games whose offers are timed by share hash: game id -> module.
+
+    Taken from the Abyss kinds, so a new kind cannot be published without a
+    timer: Криптик was missing from a separate copy of this table, and every
+    start on /abyss/cryptic/b-N/timing/ was a 404 (2026-12-17).
+    """
+    from games.abyss.kinds import ABYSS_KINDS
+
+    return {
+        kind.game_id: kind.offers_module
+        for kind in ABYSS_KINDS.values() if kind.timed_by_offer_hash
+    }
 
 
 def unaccepted_offer_for_timing(game_id, share_hash):
@@ -250,7 +259,7 @@ def unaccepted_offer_for_timing(game_id, share_hash):
     accepted offer is timed through its schedule placement instead (only once
     it is published), so its solve never lands early in the official table.
     """
-    module_name = _OFFER_MODULES.get(str(game_id or ''))
+    module_name = offer_modules_by_game().get(str(game_id or ''))
     if module_name is None:
         return None
     from importlib import import_module

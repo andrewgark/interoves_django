@@ -5,10 +5,16 @@ when the server accepted a start that did not leave the clock running, or
 when a visible page still had no running clock after a while. Each report is
 logged as a structured event, and a throttled Telegram alert tells the admins
 so they can look into the cause.
+
+Reports of one failure (same page, reason, HTTP status and error) are grouped:
+the first player's report comes in full, later ones only as a count. On
+2026-12-17 every Криптик in the Abyss failed the same way, and seven separate
+alerts said the same thing.
 """
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import logging
@@ -28,6 +34,7 @@ CLIENT_REPORT_REASONS = {
     'never_started': 'Видимая страница без идущего таймера',
     'stopped_while_active': 'Таймер остановился, а игрок продолжает решать',
     'return_not_signalled': 'Страница снова видна, но браузер не прислал visibilitychange',
+    'timer_unavailable': 'Сервер не знает таймера этой страницы (404), клиент перестал пробовать',
 }
 # Only these diagnostics are kept; anything else from the client is dropped.
 DETAIL_KEYS = (
@@ -44,6 +51,10 @@ DETAIL_KEYS = (
 DETAIL_VALUE_MAX = 120
 PER_ACTOR_WINDOW_S = 6 * 60 * 60
 GLOBAL_ALERTS_PER_HOUR = 30
+# Players with the same failure within this window form one group.
+GROUP_WINDOW_S = 60 * 60
+# The group's first report is sent in full; at these sizes a short count follows.
+GROUP_MILESTONES = (3, 10, 30, 100)
 # No answer from the server for this long while the last send failed on the
 # network: the player's connection was down (iOS Brave, 2026-11-21: nothing
 # reached the proxy for 3.5 min, then the IP changed). Logged, not alerted.
@@ -115,29 +126,55 @@ def _actor_label(request) -> tuple[str, str]:
     return 'unknown', 'неизвестный игрок'
 
 
-def _alert_allowed(actor_key: str, path: str, reason: str) -> bool:
-    """One alert per player, page and reason per window; a global hourly cap."""
+def failure_signature(path: str, reason: str, details: dict) -> str:
+    """What makes two players' reports the same failure."""
+    return json.dumps(
+        [path, reason, details.get('last_status'), details.get('last_error')],
+        ensure_ascii=False,
+    )
+
+
+def _alert_size(actor_key: str, path: str, reason: str, signature: str):
+    """How many players the alert speaks for, or None for no alert.
+
+    One report per player, page and reason per window; then 1 (the group's
+    first player: a full alert) or a milestone in GROUP_MILESTONES (a count);
+    a global hourly cap over both.
+    """
     try:
         if not cache.add(
             'daily_timer_report:{}:{}:{}'.format(actor_key, path, reason),
             1,
             timeout=PER_ACTOR_WINDOW_S,
         ):
-            return False
+            return None
+        group_key = 'daily_timer_report:group:{}'.format(
+            hashlib.sha1(signature.encode('utf-8')).hexdigest(),
+        )
+        cache.add(group_key, 0, timeout=GROUP_WINDOW_S)
+        size = int(cache.incr(group_key))
+        if size != 1 and size not in GROUP_MILESTONES:
+            return None
         global_key = 'daily_timer_report:global'
         cache.add(global_key, 0, timeout=60 * 60)
-        return int(cache.incr(global_key)) <= GLOBAL_ALERTS_PER_HOUR
+        if int(cache.incr(global_key)) > GLOBAL_ALERTS_PER_HOUR:
+            return None
+        return size
     except Exception:
         logger.exception('event=daily_timer_report_throttle_failed')
-        return False
+        return None
 
 
-def _alert_text(*, reason, actor_label, path, details, user_agent) -> str:
-    browser = '{} {} · {}'.format(
+def _browser(user_agent) -> str:
+    return '{} {} · {}'.format(
         user_agent.get('browser_family') or '?',
         user_agent.get('browser_major') or '',
         user_agent.get('os_family') or '?',
     )
+
+
+def _alert_text(*, reason, actor_label, path, details, user_agent) -> str:
+    browser = _browser(user_agent)
     return '\n'.join([
         '⏱ <b>Таймер решения не идёт</b>',
         '',
@@ -149,6 +186,20 @@ def _alert_text(*, reason, actor_label, path, details, user_agent) -> str:
             json.dumps(details, ensure_ascii=False, sort_keys=True)[:1500]
         )),
     ])
+
+
+def _group_text(*, size, reason, actor_label, path, details, user_agent) -> str:
+    error = ' '.join(str(part) for part in (details.get('last_status'), details.get('last_error')) if part)
+    lines = [
+        '⏱ <b>Та же поломка таймера, игроков за час: {}</b>'.format(size),
+        '',
+        'Причина: {}'.format(html.escape(CLIENT_REPORT_REASONS[reason])),
+        'Страница: <code>{}</code>'.format(html.escape(path)),
+    ]
+    if error:
+        lines.append('Ошибка: <code>{}</code>'.format(html.escape(error)))
+    lines.append('Последний: {}, {}'.format(actor_label, html.escape(_browser(user_agent))))
+    return '\n'.join(lines)
 
 
 def handle_client_report(request, payload: dict) -> tuple[bool, str]:
@@ -172,21 +223,26 @@ def handle_client_report(request, payload: dict) -> tuple[bool, str]:
         network_outage=network_outage,
         details=details,
     )
-    if not network_outage and _alert_allowed(actor_key, path, reason):
+    signature = failure_signature(path, reason, details)
+    size = None if network_outage else _alert_size(actor_key, path, reason, signature)
+    if size is not None:
         try:
             from games.ops.telegram.bot.alerts import publish_admin_alert
 
+            text = _group_text if size > 1 else _alert_text
+            kwargs = {'size': size} if size > 1 else {}
             publish_admin_alert(
                 alert='daily_timer_client_report',
-                dedupe_key='telegram.admin_alert:daily_timer_client_report:{}:{}:{}'.format(
-                    actor_key, path, reason,
+                dedupe_key='telegram.admin_alert:daily_timer_client_report:{}:{}:{}:{}'.format(
+                    actor_key, path, reason, size,
                 ),
-                payload={'text': _alert_text(
+                payload={'text': text(
                     reason=reason,
                     actor_label=actor_label,
                     path=path,
                     details=details,
                     user_agent=normalized_user_agent(request.META.get('HTTP_USER_AGENT')),
+                    **kwargs,
                 )},
             )
         except Exception:

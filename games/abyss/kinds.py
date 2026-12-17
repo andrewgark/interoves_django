@@ -64,6 +64,10 @@ class AbyssKind:
     builds_task: bool = False
     # Автор правит задание и в Бездне (update_offer_content с allow_non_draft).
     live_edit: bool = False
+    # Таймер находит задание по хэшу предложения (games.site.views.daily.timing):
+    # модуль предложений даёт get_offer_by_share_hash и can_access_offer_hash.
+    # У Цензурки хэш — партии, её таймер идёт как у случайной игры.
+    timed_by_offer_hash: bool = True
 
     @property
     def model(self):
@@ -179,6 +183,7 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             related=('party',),
             # Статья — общая партия, её могут предложить и другие: автор её не правит.
             live_edit=False,
+            timed_by_offer_hash=False,
         ),
         AbyssKind(
             key='cryptic',
