@@ -32,6 +32,7 @@ var/censorly_pool/
 var/wiktionary/
 var/censorly_corpus/
 var/censorly_html/
+var/censorly_judge/
 var/geoip/
 
 # Generated before eb deploy / packaging (see scripts/write_deploy_version.sh)

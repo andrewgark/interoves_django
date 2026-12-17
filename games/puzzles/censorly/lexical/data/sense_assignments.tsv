@@ -7803,15 +7803,15 @@ lemma	senses	note
 длиннущий	sense:long	
 длинный	sense:long	
 длиннющий	sense:long	
-длительность	sense:long	
-длительный	sense:long	
-длить	sense:long	
-длиться	sense:long	
-продлевать	sense:long	
-продление	sense:long	
-продленный	sense:long	
-продлить	sense:long	
-продлиться	sense:long	
+длительность	sense:review_duration	Jev audit «Парус» 2026-12-17: lasting in time is split from length; длиться does not open продольный, длинный.
+длительный	sense:review_duration	
+длить	sense:review_duration	
+длиться	sense:review_duration	
+продлевать	sense:review_duration	
+продление	sense:review_duration	
+продленный	sense:review_duration	
+продлить	sense:review_duration	
+продлиться	sense:review_duration	
 продольник	sense:long	
 продольный	sense:long	
 удлинение	sense:long	
@@ -7823,7 +7823,7 @@ lemma	senses	note
 удлиниться	sense:long	
 удлинять	sense:long	
 удлиняться	sense:long	
-продлеваться	sense:long	
+продлеваться	sense:review_duration	
 двойник	sense:lookalike	
 двойниковый	sense:lookalike	
 двойница	sense:lookalike	
@@ -10924,8 +10924,8 @@ lemma	senses	note
 обхождение	sense:review_circumvention	
 обойти	sense:review_circumvention	
 обойтись	sense:review_circumvention	
-убирать	sense:review_taking|sense:review_cleaning	reflexive check (2026-12-10): убрать, убирать, убраться, убираться all mean both to take away and to tidy up.
-убраться	sense:review_taking|sense:review_cleaning	reflexive check (2026-12-10): убрать, убирать, убраться, убираться all mean both to take away and to tidy up.
+убирать	sense:review_cleaning	Jev audit «Парус» 2026-12-17: убирать (clean, put away, furl) is not брать; брать, подобрать, перебор do not open «убираемые».
+убраться	sense:review_cleaning	
 чистить	sense:review_cleaning	
 почистить	sense:review_cleaning	
 четкий	sense:review_clear	четкий (clear, precise) is not читать/считать.
@@ -20222,8 +20222,8 @@ lemma	senses	note
 истребляться	sense:extermination	reflexive check (2026-12-10): истребляться is the passive of истреблять.
 электризоваться	sense:electricity	reflexive check (2026-12-10): the reflexive of электризовать.
 электрифицироваться	sense:electricity	reflexive check (2026-12-10): the reflexive of электрифицировать.
-убрать	sense:review_taking|sense:review_cleaning	reflexive check (2026-12-10): убрать, убирать, убраться, убираться all mean both to take away and to tidy up.
-убираться	sense:review_taking|sense:review_cleaning	reflexive check (2026-12-10): убрать, убирать, убраться, убираться all mean both to take away and to tidy up.
+убрать	sense:review_cleaning	
+убираться	sense:review_cleaning	
 разрешиться	sense:permission|fam:реш	reflexive check (2026-12-10): разрешиться is to be allowed (разрешить) and to be resolved (решить).
 разрешаться	sense:permission|fam:реш	reflexive check (2026-12-10): разрешаться is to be allowed (разрешать) and to be resolved (решать).
 копошить	sense:bustle	reflexive check (2026-12-10): копошить is копошиться.
@@ -20238,7 +20238,7 @@ lemma	senses	note
 сменивать	sense:review_change	aspect check (2026-12-10): сменивать is the imperfective of сменить.
 смениваться	sense:review_change	aspect check (2026-12-10): смениваться is the imperfective of смениться.
 потребить	sense:consumption	aspect check (2026-12-10): потребить is the perfective of потреблять.
-прибегать	sense:resort|fam:бег|беж	aspect check (2026-12-10): прибегать is to run up and the imperfective of прибегнуть.
+прибегать	sense:resort|sense:review_running	aspect check (2026-12-10): прибегать is to run up and the imperfective of прибегнуть.
 чистка	sense:review_cleaning	aspect check (2026-12-10): чистка is чистить.
 чиститься	sense:review_cleaning	aspect check (2026-12-10): чиститься is чистить.
 начистить	sense:review_cleaning	aspect check (2026-12-10): начистить is чистить.
@@ -20773,3 +20773,99 @@ lemma	senses	note
 обозвать	sense:review_name_calling	Audit split 2026-12-15 (remaining audit pairs): обозвать: call names, not созывать
 обзывать	sense:review_name_calling	Audit split 2026-12-15 (remaining audit pairs): обозвать: call names, not созывать
 обзываться	sense:review_name_calling	Audit split 2026-12-15 (remaining audit pairs): обозвать: call names, not созывать
+бегство	sense:review_escape	Jev audit «Дональд Дак» 2026-12-17: fleeing is split from running; беженец, сбежать do not open набегать.
+беглец	sense:review_escape	
+беглянка	sense:review_escape	
+беженец	sense:review_escape	
+беженка	sense:review_escape	
+беженский	sense:review_escape	
+беженство	sense:review_escape	
+перебежчик	sense:review_escape	
+перебежчица	sense:review_escape	
+побег	sense:review_escape	
+сбежать	sense:review_escape	
+убежать	sense:review_escape	
+убегать	sense:review_escape	
+бег	sense:review_running	Jev audit «Дональд Дак» 2026-12-17: the running remainder of бег/беж, named so that бежать can also flee.
+бега	sense:review_running	
+беганье	sense:review_running	
+бегать	sense:review_running	
+беглость	sense:review_running	
+беглый	sense:review_running	
+беговой	sense:review_running	
+бегом	sense:review_running	
+беготня	sense:review_running	
+бегун	sense:review_running	
+бегунки	sense:review_running	
+бегунок	sense:review_running	
+бегунья	sense:review_running	
+бегучий	sense:review_running	
+бежать	sense:review_running|sense:review_escape	both running and fleeing (бежать из плена → побег, беженец)
+вбегать	sense:review_running	
+вбежать	sense:review_running	
+взбегание	sense:review_running	
+взбегать	sense:review_running	
+взбежать	sense:review_running	
+вперебежку	sense:review_running	
+выбег	sense:review_running	
+выбегание	sense:review_running	
+выбегать	sense:review_running	
+выбегаться	sense:review_running	
+выбежать	sense:review_running	
+добегать	sense:review_running	
+добегаться	sense:review_running	
+добежать	sense:review_running	
+забег	sense:review_running	
+забегаловка	sense:review_running	
+забегание	sense:review_running	
+забегать	sense:review_running	
+забегаться	sense:review_running	
+забежать	sense:review_running	
+избегаться	sense:review_running	
+набег	sense:review_running	
+набегать	sense:review_running	
+набегаться	sense:review_running	
+набеговый	sense:review_running	
+набежать	sense:review_running	
+обегать	sense:review_running	
+обежать	sense:review_running	
+отбегать	sense:review_running	
+отбежать	sense:review_running	
+перебег	sense:review_running	
+перебегать	sense:review_running	
+перебежать	sense:review_running	
+перебежка	sense:review_running	
+побегать	sense:review_running	
+побегушки	sense:review_running	
+побежалость	sense:review_running	
+побежалый	sense:review_running	
+побежать	sense:review_running	
+побежка	sense:review_running	
+подбег	sense:review_running	
+подбегать	sense:review_running	
+подбежать	sense:review_running	
+прибежать	sense:review_running	
+пробег	sense:review_running	
+пробегать	sense:review_running	
+пробегаться	sense:review_running	
+пробежать	sense:review_running	
+пробежаться	sense:review_running	
+пробежка	sense:review_running	
+разбег	sense:review_running	
+разбегаться	sense:review_running	
+разбежаться	sense:review_running	
+разбежка	sense:review_running	
+сбег	sense:review_running	
+сбегать	sense:review_running	
+сбегаться	sense:review_running	
+сбежаться	sense:review_running	
+убегаться	sense:review_running	
+обвинение	sense:review_accusation	Jev audit «Дональд Дак» 2026-12-17: accusing is split from guilt; вина, повинность do not open «обвинения».
+обвинитель	sense:review_accusation	
+обвинительный	sense:review_accusation	
+обвинить	sense:review_accusation	
+обвиняемый	sense:review_accusation	
+обвинять	sense:review_accusation	
+обвиняться	sense:review_accusation	
+повинность	sense:review_duty	Jev audit «Дональд Дак» 2026-12-17: an obligation (воинская повинность), not guilt.
+убежише	-	typo of убежище in the dictionary; убежище is a shelter, not running
