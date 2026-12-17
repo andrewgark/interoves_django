@@ -2209,7 +2209,6 @@ html.new-ui-dark .daily-archive__day--locked > a { color: #17130a; font-weight: 
 .daily-archive__pager { margin-top: .75rem; }
 .daily-archive__card { min-height: 5rem; padding-top: 1.05rem; padding-bottom: 1.05rem; scroll-margin-top: calc(var(--new-ui-scroll-margin-top) + 5px); }
 .daily-archive__card--focus { outline: 3px solid var(--accent); outline-offset: 2px; transition: outline-color .3s; }
-.daily-archive__card:target { outline: 3px solid var(--accent); outline-offset: 2px; }
 .club-lock-badge { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; flex: 0 0 auto; border-radius: 50%; background: var(--warning); color: #1a1a1a; font-size: .85rem; }
 .new-task__body.is-archive-locked { cursor: pointer; }
 .new-daily-game-header__nav-button.is-archive-locked { color: #6b5500; background: color-mix(in srgb, var(--warning) 24%, var(--surface)); }

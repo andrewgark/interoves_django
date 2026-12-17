@@ -50,7 +50,7 @@ from games.sections.hub import (
     section_format_credit_context,
 )
 from games.sections.paths import (
-    section_hub_path,
+    section_hub_card_path,
     section_last_path,
     section_play_path,
     section_replay_path,
@@ -340,7 +340,7 @@ def alphabetty_play_page(request, number):
         'back_url': (
             abyss_play['catalog_url'] if abyss_back
             else reverse('ui_create_alphabetty') if is_own_offer
-            else section_hub_path(ALPHABETTY_GAME_ID)
+            else section_hub_card_path(ALPHABETTY_GAME_ID, n)
         ),
         'bootstrap': state,
         'guess_url': f'{route_path}guess/',

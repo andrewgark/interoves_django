@@ -35,6 +35,18 @@ def section_hub_path(game_id: str) -> str:
     return '/section/{}/'.format(game_id)
 
 
+def section_hub_card_path(game_id: str, number) -> str:
+    """Hub URL that scrolls to the card of ``number`` (``id="<game>-<number>"``).
+
+    "Все задания" on a puzzle page leads back to where the player left the
+    list. Share hashes and missing numbers get the plain hub URL.
+    """
+    hub = section_hub_path(game_id)
+    if number is None or not str(number).isdigit():
+        return hub
+    return '{}#{}-{}'.format(hub, game_id, number)
+
+
 def section_play_path(game_id: str, number) -> str:
     """Play URL for one published number/round."""
     if is_root_section_game(game_id):

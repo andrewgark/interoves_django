@@ -54,7 +54,7 @@ from games.sections.hub import (
     section_format_credit_context,
 )
 from games.sections.paths import (
-    section_hub_path,
+    section_hub_card_path,
     section_last_path,
     section_play_path,
     section_replay_path,
@@ -575,7 +575,7 @@ def _render_play(request, *, game, task, load_meta):
         # After lifecycle unpack so we don't get overwritten.
         'daily_statistics_url': stats_url,
         'show_sections_nav': True,
-        'back_url': abyss_play['catalog_url'] if abyss_back else section_hub_path(CENSORLY_GAME_ID),
+        'back_url': abyss_play['catalog_url'] if abyss_back else section_hub_card_path(CENSORLY_GAME_ID, n),
         'bootstrap': {
             **state,
             'guess_url': f'{route_path}guess/',

@@ -1,4 +1,9 @@
 (function () {
+  function flashCard(card) {
+    card.classList.add('daily-archive__card--focus');
+    setTimeout(function () { card.classList.remove('daily-archive__card--focus'); }, 1400);
+  }
+
   document.querySelectorAll('.daily-archive').forEach(function (archive) {
     var rememberCookie = archive.getAttribute('data-remember-cookie');
     if (rememberCookie) {
@@ -51,8 +56,15 @@
     archive.querySelectorAll('a[href*="#"]').forEach(function (link) {
       link.addEventListener('click', function () {
         var target = document.getElementById(link.hash.slice(1));
-        if (target) { target.classList.add('daily-archive__card--focus'); setTimeout(function () { target.classList.remove('daily-archive__card--focus'); }, 1400); }
+        if (target) flashCard(target);
       });
     });
   });
+
+  // "Все задания" on a puzzle page links to /<game>/#<game>-<number>: the
+  // browser scrolls to the card the player left; mark it briefly.
+  if (location.hash.length > 1) {
+    var card = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (card && card.classList.contains('daily-archive__card')) flashCard(card);
+  }
 })();

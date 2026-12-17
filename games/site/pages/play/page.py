@@ -54,7 +54,7 @@ from games.sections.hub import (
     section_nav_title,
     section_tagline,
 )
-from games.sections.paths import section_last_path
+from games.sections.paths import section_hub_card_path, section_last_path
 from games.sections.placement_share import may_open_unpublished_number
 from games.sections.week_task_pool import source_play_path_from_tags, source_summary_from_tags
 from games.site.pages import (
@@ -84,7 +84,6 @@ from games.site.pages.game.progress import (
     _task_group_replay_url,
     _task_group_results_url,
 )
-from games.site.pages.hub.cards import _sections_hub_url
 from games.site.pages.hub.links import members_only_html
 from games.site.pages.results.compute import _public_exclusion_notice
 from games.site.session.play_mode import effective_play_mode, personal_play_mode_locked
@@ -715,7 +714,7 @@ def task_group_page(
     )
 
     back_url = (
-        _sections_hub_url(game.id)
+        section_hub_card_path(game.id, placement.number)
         if game.project_id == NEW_UI_SECTIONS_PROJECT
         else (
             reverse('ui_main_game', kwargs={'game_id': game.id})

@@ -259,6 +259,8 @@ class WordSaladSectionTests(TestCase):
         html = resp.content.decode('utf-8')
         self.assertIn('data-rules-open', html)
         self.assertIn('id="rules-modal"', html)
+        # "Все задания" returns to the card of this puzzle in the archive.
+        self.assertIn('href="/salad/#salad-1" class="new-tg-back__link', html)
         self.assertIn('КОТ', html)
         self.assertIn('Дана сетка', html)
         self.assertIn('<strong>одной темы</strong>', html)

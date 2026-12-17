@@ -205,3 +205,17 @@ class RememberedArchiveMonthTests(SimpleTestCase):
                 request, items=self.items(), game_label='Лесенка', game_id='ladder',
             )
         self.assertEqual(context['daily_archive_month'], '2026-05')
+
+
+class HubCardPathTests(SimpleTestCase):
+    def test_numbered_puzzle_links_to_its_card(self):
+        from games.sections.paths import section_hub_card_path
+
+        self.assertEqual(section_hub_card_path('ladder', '24'), '/ladder/#ladder-24')
+        self.assertEqual(section_hub_card_path('censorly', 7), '/censorly/#censorly-7')
+
+    def test_share_hash_or_missing_number_links_to_the_plain_hub(self):
+        from games.sections.paths import section_hub_card_path
+
+        self.assertEqual(section_hub_card_path('salad', 'a1b2c3'), '/salad/')
+        self.assertEqual(section_hub_card_path('salad', None), '/salad/')
