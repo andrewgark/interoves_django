@@ -23,8 +23,9 @@
 
     <div class="new-section-header new-section-header--results">
       <div>
-        <div class="new-login-hint new-meta-kicker">{% if section_results %}{% ui "Результаты" %}{% elif mode == 'tournament' %}{% ui "Турнирная таблица" %}{% else %}{% ui "Общая таблица" %}{% endif %}</div>
-        <h1 class="new-heading new-heading--page">
+        <h1 class="new-heading new-heading--page{% if section_results or mode != 'tournament' or not page_title %} new-cell-row{% endif %}">
+          {% if section_results %}<span class="new-cell">{% ui "Результаты" %}</span>{% elif mode == 'tournament' and not page_title %}<span class="new-cell">{% ui "Турнирная таблица" %}</span>{% elif mode != 'tournament' %}<span class="new-cell">{% ui "Общая таблица" %}</span>{% endif %}
+          {% if section_results or mode != 'tournament' or not page_title %}<span class="new-cell-row__text">{% endif %}
           {% if page_title %}
             {{ page_title }}
           {% elif "html_in_title" in game.tags %}
@@ -32,6 +33,7 @@
           {% else %}
             {{ game.get_outside_name|default:game.name }}
           {% endif %}
+          {% if section_results or mode != 'tournament' or not page_title %}</span>{% endif %}
         </h1>
       </div>
       {% if daily_results_navigation %}

@@ -4,8 +4,7 @@
 {% block content %}
 {% csrf_token %}
 <div class="new-section-header new-tg-heading">
-  <p class="new-login-hint new-meta-kicker new-tg-heading__game">Криптики</p>
-  <h1 class="new-heading new-heading--page new-tg-heading__title">Криптик игрока</h1>
+  <h1 class="new-heading new-heading--page new-tg-heading__title new-cell-row"><span class="new-cell new-tg-heading__game">Криптики</span><span class="new-cell-row__text">Криптик игрока</span></h1>
   <button type="button" class="new-rules-trigger" aria-label="Правила" data-tooltip="Правила" data-rules-open><i class="ph ph-question" aria-hidden="true"></i></button>
 </div>
 <p class="new-login-hint new-stack-gap">
@@ -57,8 +56,7 @@
   <div class="new-rules-overlay" data-rules-close></div>
   <div class="new-rules-modal__box pal-card">
     <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
-    <p class="pal-kicker">Криптики</p>
-    <h2 id="rules-modal-title" class="pal-title">как решать</h2>
+    <h2 id="rules-modal-title" class="pal-title new-cell-row"><span class="new-cell">Криптики</span><span class="new-cell-row__text">как решать</span></h2>
     {% include "site/_cryptic_rules_body.html" %}
   </div>
 </div>

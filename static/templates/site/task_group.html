@@ -42,14 +42,12 @@
 </div>
 {% endif %}
 {% else %}
-{# Task group header: game name as a kicker, "8. Сапёр" as the page title. #}
+{# Task group header: game name is the cell, "8. Сапёр" is the page title. #}
 {# The <strong> keeps id new-task-tg-heading: live updates swap it for filled blanks. #}
 <div class="new-section-header new-tg-heading">
-  <p class="new-login-hint new-meta-kicker new-tg-heading__game">
-    {% if "html_in_title" in game.tags %}{% autoescape off %}{{ game.get_outside_name|default:game.outside_name|default:game.name }}{% endautoescape %}{% else %}{{ game.get_outside_name|default:game.outside_name|default:game.name }}{% endif %}
-  </p>
-  <h1 class="new-heading new-heading--page new-tg-heading__title">
-    {{ tg_number }}.{% if tg_heading_html or tg_name %} <strong{% if tg_heading_html %} id="new-task-tg-heading"{% endif %}>{% if tg_heading_html %}{{ tg_heading_html|safe }}{% else %}{% autoescape off %}{{ tg_name }}{% endautoescape %}{% endif %}</strong>{% endif %}
+  <h1 class="new-heading new-heading--page new-tg-heading__title new-cell-row">
+    <span class="new-cell new-tg-heading__game">{% if "html_in_title" in game.tags %}{% autoescape off %}{{ game.get_outside_name|default:game.outside_name|default:game.name }}{% endautoescape %}{% else %}{{ game.get_outside_name|default:game.outside_name|default:game.name }}{% endif %}</span>
+    <span class="new-cell-row__text">{{ tg_number }}.{% if tg_heading_html or tg_name %} <strong{% if tg_heading_html %} id="new-task-tg-heading"{% endif %}>{% if tg_heading_html %}{{ tg_heading_html|safe }}{% else %}{% autoescape off %}{{ tg_name }}{% endautoescape %}{% endif %}</strong>{% endif %}</span>
   </h1>
   <button type="button" class="new-eye-toggle" aria-label="Скрывать решённые" data-tooltip="Скрывать решённые" data-hide-solved-toggle><i class="ph ph-eye" aria-hidden="true"></i></button>
   {% if show_rules or section_task_groups_rules_html or section_tutorial_html or show_palindrome_rules or section_rules_type or task_group.rules.html %}
@@ -84,8 +82,7 @@
   <div class="new-rules-modal__box pal-card">
     {% if section_rules_type == 'advent' %}
     <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
-    <p class="pal-kicker">Advent Puzzle Hunt 2026</p>
-    <h2 id="rules-modal-title" class="pal-title">{% ui "Правила" %}</h2>
+    <h2 id="rules-modal-title" class="pal-title new-cell-row"><span class="new-cell">Advent Puzzle Hunt 2026</span><span class="new-cell-row__text">{% ui "Правила" %}</span></h2>
     {% include "site/_advent_rules_body.html" %}
     {% elif task_group.rules and task_group.rules.html %}
     <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
@@ -96,8 +93,7 @@
       {% autoescape off %}{{ section_tutorial_html }}{% endautoescape %}
     {% elif show_palindrome_rules %}
     <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
-    <p class="pal-kicker">Палиндромы</p>
-    <h2 id="rules-modal-title" class="pal-title">почти палиндром</h2>
+    <h2 id="rules-modal-title" class="pal-title new-cell-row"><span class="new-cell">Палиндромы</span><span class="new-cell-row__text">почти палиндром</span></h2>
     <p class="pal-lead">
       Перед вами почти палиндром: фразу испортили подбором синонимов.
       Ваша цель — восстановить настоящий палиндром.
@@ -152,8 +148,7 @@
     </div>
     {% elif section_rules_type == 'replacements' %}
     <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
-    <p class="pal-kicker">Замены</p>
-    <h2 id="rules-modal-title" class="pal-title">как играть</h2>
+    <h2 id="rules-modal-title" class="pal-title new-cell-row"><span class="new-cell">Замены</span><span class="new-cell-row__text">как играть</span></h2>
     <p class="pal-lead">
       В заданиях этого раздела нужно превратить одно слово или фразу в другую, делая <strong>замены</strong> по указанным правилам.
     </p>
@@ -179,13 +174,11 @@
     </div>
     {% elif section_rules_type == 'cryptic' %}
     <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
-    <p class="pal-kicker">Криптики</p>
-    <h2 id="rules-modal-title" class="pal-title">как решать</h2>
+    <h2 id="rules-modal-title" class="pal-title new-cell-row"><span class="new-cell">Криптики</span><span class="new-cell-row__text">как решать</span></h2>
     {% include "site/_cryptic_rules_body.html" %}
     {% elif section_rules_type == 'walls' %}
     <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
-    <p class="pal-kicker">Стены</p>
-    <h2 id="rules-modal-title" class="pal-title">как играть</h2>
+    <h2 id="rules-modal-title" class="pal-title new-cell-row"><span class="new-cell">Стены</span><span class="new-cell-row__text">как играть</span></h2>
     <p class="pal-lead">
       Дана таблица <strong>4×4</strong>. Она однозначно разбивается на
       <strong>4 категории по 4 слова</strong>: слова одной категории связаны общей логикой.

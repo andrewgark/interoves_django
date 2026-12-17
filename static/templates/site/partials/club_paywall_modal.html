@@ -7,8 +7,7 @@
   <div class="new-rules-overlay" data-club-paywall-close></div>
   <div class="new-rules-modal__box pal-card">
     <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-club-paywall-close><i class="ph ph-x" aria-hidden="true"></i></button>
-    <p class="pal-kicker"><i class="ph ph-lock-key" aria-hidden="true"></i> Клуб Inter Oves</p>
-    <h2 id="club-paywall-title-{{ paywall_source }}" class="pal-title">{{ paywall_title }}</h2>
+    <h2 id="club-paywall-title-{{ paywall_source }}" class="pal-title new-cell-row"><span class="new-cell"><i class="ph ph-lock-key" aria-hidden="true"></i> Клуб Inter Oves</span><span class="new-cell-row__text">{{ paywall_title }}</span></h2>
     <p class="pal-lead">{{ paywall_lead }}</p>
     {% if paywall_benefits_title %}<p>{{ paywall_benefits_title }}</p>{% endif %}
     <ul class="new-pay-order__benefits">

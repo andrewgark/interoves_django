@@ -5,14 +5,13 @@
     <div class="new-rules-overlay" data-club-offer-close></div>
     <div class="new-rules-modal__box pal-card">
       <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-club-offer-close><i class="ph ph-x" aria-hidden="true"></i></button>
-      <p class="pal-kicker">Клуб Inter Oves</p>
       {% if club_offer_pitch %}
       {% with pitch=club_offer_pitch %}
-      <h2 id="club-archive-offer-title" class="pal-title">Вы решили {{ pitch.solved }} {{ pitch.solved|ru_plural:pitch.forms }}</h2>
+      <h2 id="club-archive-offer-title" class="pal-title new-cell-row"><span class="new-cell">Клуб Inter Oves</span><span class="new-cell-row__text">Вы решили {{ pitch.solved }} {{ pitch.solved|ru_plural:pitch.forms }}</span></h2>
       <p class="pal-lead">А в архиве ещё {{ pitch.unsolved_in_archive }} {{ pitch.unsolved_in_archive|ru_plural:pitch.forms }}, которые вы не видели. Клубная подписка открывает весь архив, даёт 84 часа на выпуск для серии вместо 36, корону в таблице результатов, чат резидентов клуба и случайные Алфавитки и Цензурки.</p>
       {% endwith %}
       {% else %}
-      <h2 id="club-archive-offer-title" class="pal-title">Вы играете с нами уже {{ club_offer_active_days }} {{ club_offer_active_days|ru_day_word }}</h2>
+      <h2 id="club-archive-offer-title" class="pal-title new-cell-row"><span class="new-cell">Клуб Inter Oves</span><span class="new-cell-row__text">Вы играете с нами уже {{ club_offer_active_days }} {{ club_offer_active_days|ru_day_word }}</span></h2>
       <p class="pal-lead">Клубная подписка открывает весь архив заданий, даёт 84 часа на выпуск для серии вместо 36, корону в таблице результатов, чат резидентов клуба и случайные Алфавитки и Цензурки. И помогает нам делать новые игры.</p>
       {% endif %}
       <p class="pal-lead">В клубе уже {{ club_offer_member_count }} {{ club_offer_member_count|ru_player_word }}. Первый месяц — 420 ₽.</p>
