@@ -62,9 +62,9 @@ stats_month_url (month JSON with GAME / MONTH placeholders), stats_owner_name.{%
                 <div class="pgs-overall__duel">
                   <p class="pgs-overall__duel-title">Вы и {{ stats_owner_name }}: {{ game.duel.common }} {{ game.duel.common|ru_plural:"общий выпуск,общих выпуска,общих выпусков" }}</p>
                   <div class="pgs-duel pgs-duel--rows">
-                    <span class="pgs-duel__item pgs-duel__item--win"><b>{{ game.duel.wins_pct }}%</b><small>вы впереди</small></span>
-                    <span class="pgs-duel__item pgs-duel__item--tie"><b>{{ game.duel.ties_pct }}%</b><small>поровну</small></span>
-                    <span class="pgs-duel__item pgs-duel__item--loss"><b>{{ game.duel.losses_pct }}%</b><small>впереди {{ stats_owner_name }}</small></span>
+                    <span class="pgs-duel__item pgs-duel__item--win"><span class="new-cell" aria-hidden="true"></span><b>{{ game.duel.wins_pct }}%</b><small>вы впереди</small></span>
+                    <span class="pgs-duel__item pgs-duel__item--tie"><span class="new-cell" aria-hidden="true"></span><b>{{ game.duel.ties_pct }}%</b><small>поровну</small></span>
+                    <span class="pgs-duel__item pgs-duel__item--loss"><span class="new-cell" aria-hidden="true"></span><b>{{ game.duel.losses_pct }}%</b><small>впереди {{ stats_owner_name }}</small></span>
                   </div>
                 </div>
               {% endif %}

@@ -82,20 +82,22 @@ html.new-ui-dark .pgs {
 .pgs-duel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
 .pgs-duel__item {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.4rem;
   min-width: 0;
-  padding-left: 0.5rem;
-  border-left: 3px solid var(--tile);
 }
+.pgs-duel__item .new-cell { align-self: center; }
 .pgs-duel__item b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .pgs-duel__item small { color: var(--muted); font-size: 0.72rem; line-height: 1.2; overflow-wrap: anywhere; }
-.pgs-duel__item--win { border-left-color: var(--accent); }
+.pgs-duel__item--tie .new-cell { background: transparent; color: var(--muted); border-color: var(--border); }
+.pgs-duel__item--loss .new-cell { background: transparent; border-color: var(--raddle-after); }
 /* The all-time card is narrow on desktop: one row per outcome. */
 .pgs-duel--rows { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
-.pgs-duel--rows .pgs-duel__item { flex-direction: row; align-items: baseline; gap: 0.5rem; }
+.pgs-duel--rows .pgs-duel__item { flex-wrap: nowrap; align-items: baseline; gap: 0.5rem; }
 .pgs-duel--rows .pgs-duel__item b { min-width: 2.6rem; font-size: 0.95rem; }
 .pgs-duel--rows .pgs-duel__item small { font-size: 0.8rem; }
-.pgs-duel__item--loss { border-left-color: var(--raddle-after); }
 
 /* Month card */
 .pgs-month { position: relative; }

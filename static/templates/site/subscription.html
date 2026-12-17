@@ -311,14 +311,16 @@
   <section class="new-sub-gift-section" aria-labelledby="new-sub-gift-section-title">
     <h2 id="new-sub-gift-section-title" class="new-visually-hidden">Подписка в подарок</h2>
 
-  <div class="new-card new-pay-payment-card">
+  <div class="new-sub-gift-claim">
     <h2 class="new-pay-section-title">Подарочная подписка</h2>
     <p class="new-pay-order__meta">Если вам подарили подписку, введите код. Подарок активируется в текущем аккаунте.</p>
     <form method="post" action="{% url 'new_subscription_claim_gift' %}">
       {% csrf_token %}
       <label for="subscription-gift-code">Код подарка</label>
-      <input id="subscription-gift-code" class="ym-disable-keys" name="code" type="text" autocomplete="off" placeholder="IO-XXXX-XXXX" required>
-      <button type="submit" class="new-btn">Активировать подарок</button>
+      <div class="new-sub-gift-claim__row">
+        <input id="subscription-gift-code" class="ym-disable-keys" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="IO-XXXX-XXXX" required>
+        <button type="submit" class="new-btn">Активировать подарок</button>
+      </div>
     </form>
   </div>
 

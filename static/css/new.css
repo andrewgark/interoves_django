@@ -5604,6 +5604,70 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
   border-top: 2px solid var(--border);
 }
 
+.new-sub-gift-claim {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.new-sub-gift-claim .new-pay-section-title {
+  margin-bottom: 0;
+}
+
+.new-sub-gift-claim .new-pay-order__meta {
+  margin: 0 0 0.45rem;
+}
+
+.new-sub-gift-claim label {
+  margin: 0.35rem 0 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.new-sub-gift-claim__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.new-sub-gift-claim__row input {
+  flex: 1 1 14rem;
+  width: auto;
+  max-width: 16rem;
+  min-width: 0;
+  min-height: var(--btn-height);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--btn-radius);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--new-font-mono);
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+}
+
+.new-sub-gift-claim__row input::placeholder {
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.new-sub-gift-claim__row input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+@media (max-width: 420px) {
+  .new-sub-gift-claim__row input {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
 .new-sub-gift-offer,
 .new-sub-gift-item {
   display: grid;
@@ -14236,17 +14300,16 @@ button.new-word-salad__hint-btn:disabled {
   flex-direction: column;
   gap: 0.8rem;
   min-width: 0;
-  padding: 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius);
-  background: var(--surface);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
-/* The way to pay that fits the visitor's country comes first (subscription view). */
+/* The way to pay that fits the visitor's country comes first. The cell
+   «Рекомендуем» marks it; the provider is not a card inside the checkout card. */
 .new-sub-provider--preferred {
   order: -1;
-  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--border));
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
 }
 
 .new-sub-provider__badge {
@@ -14255,8 +14318,7 @@ button.new-word-salad__hint-btn:disabled {
 }
 
 .new-sub-provider--unavailable {
-  border-style: dashed;
-  background: var(--tile);
+  background: transparent;
 }
 
 .new-sub-provider__header {
@@ -14326,18 +14388,18 @@ button.new-word-salad__hint-btn:disabled {
   align-items: flex-start;
   gap: 0.4rem;
   min-width: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: calc(var(--card-radius) - 0.2rem);
-  background: var(--tile);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .new-sub-offer__term {
   color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .new-sub-offer__price {
@@ -14401,6 +14463,14 @@ button.new-word-salad__hint-btn:disabled {
 .new-sub-status dd {
   margin: 0;
   overflow-wrap: break-word;
+}
+
+@media (max-width: 919px) {
+  .new-sub-providers > .new-sub-provider + .new-sub-provider {
+    margin-top: 0.35rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border);
+  }
 }
 
 /* must match --new-break-wide */
