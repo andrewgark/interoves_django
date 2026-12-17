@@ -705,18 +705,28 @@ def _salad_find_pending(notification) -> bool:
 
 
 def _salad_find_suggestion_render(notification):
-    from games.puzzles.salad.find_suggestions import CATEGORY_LABELS, salad_title, tally_text, vote_tally
+    from games.puzzles.salad.find_suggestions import (
+        CATEGORY_LABELS,
+        salad_title,
+        tally_text,
+        vote_comments,
+        vote_tally,
+    )
 
     suggestion = _salad_find(notification)
     if suggestion is None:
         return None
+    body = '«{}» (сейчас: {}). Предлагают: {}.'.format(
+        suggestion.word,
+        CATEGORY_LABELS[suggestion.current_category].lower(),
+        tally_text(vote_tally(suggestion)).lower() or '—',
+    )
+    comments = ['«{}»'.format(item['text']) for item in vote_comments(suggestion)]
+    if comments:
+        body += ' Комментарии: {}.'.format('; '.join(comments))
     return {
         'title': 'Игроки предлагают находку: {}'.format(salad_title(suggestion)),
-        'body': '«{}» (сейчас: {}). Предлагают: {}.'.format(
-            suggestion.word,
-            CATEGORY_LABELS[suggestion.current_category].lower(),
-            tally_text(vote_tally(suggestion)).lower() or '—',
-        ),
+        'body': body,
         'url': reverse('ui_create_salad') + '#find-suggestions',
     }
 

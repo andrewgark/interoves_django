@@ -94,8 +94,23 @@ SECTION_RULES_GAME_IDS = (
 ADVENT_RULES_TYPE = 'advent'
 
 
+def with_salad_find_guide(html, game_id):
+    """The salad's rules end with the guide to its four find categories."""
+    if game_id != WORD_SALAD_GAME_ID or not (html or '').strip():
+        return html
+    from django.template.loader import render_to_string
+    from django.utils.safestring import mark_safe
+
+    return mark_safe(str(html) + render_to_string('site/partials/salad_find_categories.html'))
+
+
 def _section_tutorial_html_for_game(game):
-    """Rules HTML for the ? modal on a section play page.
+    """Rules HTML for the ? modal on a section play page, with the salad's guide."""
+    return with_salad_find_guide(_stored_section_tutorial_html(game), game.id)
+
+
+def _stored_section_tutorial_html(game):
+    """Rules HTML stored for a section.
 
     Hub pages read ``Game.section_default_rules``. Play pages used to look up
     only ``section_tutorial_<game.id>``. After salad was renamed from
@@ -378,6 +393,7 @@ __all__ = [
     'ADVENT_RULES_TYPE',
     'SECTION_RULES_GAME_IDS',
     '_section_tutorial_html_for_game',
+    'with_salad_find_guide',
     '_borrowed_section_rules_html',
     '_salad_grid_size_text',
     '_project_base',

@@ -212,10 +212,10 @@
       return sideNormalized;
     }
     var rareNormalized = checkSideWords(rareWordsValue, {
-      blankLine: 'Каждая строка редких слов должна содержать буквы или цифры.',
-      duplicate: 'Редкие слова не должны повторяться.',
-      overlap: 'Редкое слово не должно совпадать с обязательным ответом: ',
-      missing: 'Для каждого редкого слова должна существовать хотя бы одна дорожка.'
+      blankLine: 'Каждая строка находок вне зачёта должна содержать буквы или цифры.',
+      duplicate: 'Находки вне зачёта не должны повторяться.',
+      overlap: 'Находка вне зачёта не должна совпадать с ответом: ',
+      missing: 'Каждую находку вне зачёта должно быть можно собрать на сетке.'
     });
     var nearNormalized = checkSideWords(nearWordsValue, {
       blankLine: 'Каждая строка «Почти ответов» должна содержать буквы или цифры.',
@@ -225,7 +225,7 @@
     });
     var bothSides = nearNormalized.filter(function (word) { return rareNormalized.indexOf(word) >= 0; });
     if (bothSides.length) {
-      errors.push('Слово не может быть одновременно редким и «Почти ответом»: ' + bothSides.join(', ') + '.');
+      errors.push('Слово не может быть одновременно находкой вне зачёта и «Почти ответом»: ' + bothSides.join(', ') + '.');
     }
     return {
       ok: !errors.length,

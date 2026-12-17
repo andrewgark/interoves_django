@@ -24,18 +24,29 @@ EXTRA_MIN_LENGTH = 4
 LONGEST_MISSING_CANDIDATES_LIMIT = 20
 EXTRA_NOT_FOUND_COMMENT = 'Слово не найдено'
 EXTRA_FOUND_COMMENT = 'Находка не по теме'
-RARE_FOUND_COMMENT = 'Редкая находка'
-RARE_FOUND_TOOLTIP = (
-    'Редкая находка! Это слово технически тоже по теме, '
-    'но для полного решения не требуется и баллов не даёт.'
-)
+# Попытки хранят этот текст в ``comment``; старые попытки — прежний.
+RARE_FOUND_COMMENT = 'Находка вне зачёта'
+LEGACY_RARE_FOUND_COMMENT = 'Редкая находка'
 NEAR_FOUND_COMMENT = 'Почти ответ'
+# Что значит каждая категория: тултипы на доске и гайд в правилах.
+ANSWER_TOOLTIP = (
+    'Ответ: слово по теме, загаданное автором. '
+    'Каждый ответ даёт балл, салатик решён, когда найдены все ответы.'
+)
+RARE_FOUND_TOOLTIP = (
+    'Находка вне зачёта: слово по теме, но слишком редкое или спорное, '
+    'чтобы требовать его у всех. Для решения не нужно и баллов не даёт.'
+)
 NEAR_FOUND_TOOLTIP = (
-    'Почти ответ! Как ответ загадана другая форма этого слова, '
-    'а эта находка баллов не даёт.'
+    'Почти ответ: другая форма слова-ответа (число, падеж, уменьшительная форма). '
+    'Ответом загадана другая форма, а эта баллов не даёт.'
+)
+EXTRA_FOUND_TOOLTIP = (
+    'Находка не по теме: настоящее слово из словаря, но к теме не относится. '
+    'Баллов не даёт.'
 )
 # Configured side words: found and stored the same way, shown in two bands.
-SIDE_FOUND_COMMENTS = (RARE_FOUND_COMMENT, NEAR_FOUND_COMMENT)
+SIDE_FOUND_COMMENTS = (RARE_FOUND_COMMENT, LEGACY_RARE_FOUND_COMMENT, NEAR_FOUND_COMMENT)
 _FOUND_RARE_INDEX_LIMIT = 64
 _FOUND_EXTRA_LIMIT = 64
 NO_HINT_SQUARE = '🟩'
@@ -102,7 +113,7 @@ def parse_rare_words(value):
     return parse_word_list(
         value,
         allow_empty=True,
-        duplicate_error='Редкие слова не должны повторяться.',
+        duplicate_error='Находки вне зачёта не должны повторяться.',
     )
 
 
@@ -468,10 +479,10 @@ def validate_puzzle(grid_value, words_value, rare_words_value=None, near_words_v
     overlap = sorted(answer_set & rare_set)
     if overlap:
         raise ValueError(
-            'Редкое слово не должно совпадать с обязательным ответом: {}.'.format(', '.join(overlap))
+            'Находка вне зачёта не должна совпадать с ответом: {}.'.format(', '.join(overlap))
         )
     if rare_words and not all_words_solvable(grid, rare_words, cells):
-        raise ValueError('Для каждого редкого слова должна существовать хотя бы одна дорожка.')
+        raise ValueError('Каждую находку вне зачёта должно быть можно собрать на сетке.')
     near_set = {normalize_word(word) for word in near_words}
     overlap = sorted(answer_set & near_set)
     if overlap:
@@ -481,7 +492,7 @@ def validate_puzzle(grid_value, words_value, rare_words_value=None, near_words_v
     overlap = sorted(rare_set & near_set)
     if overlap:
         raise ValueError(
-            'Слово не может быть одновременно редким и «Почти ответом»: {}.'.format(', '.join(overlap))
+            'Слово не может быть одновременно находкой вне зачёта и «Почти ответом»: {}.'.format(', '.join(overlap))
         )
     if near_words and not all_words_solvable(grid, near_words, cells):
         raise ValueError('Для каждого слова «Почти ответ» должна существовать хотя бы одна дорожка.')
@@ -882,6 +893,8 @@ def build_ui_context(
         'near_normalized': [normalize_word(word) for word in near_words],
         'rare_tooltip': RARE_FOUND_TOOLTIP,
         'near_tooltip': NEAR_FOUND_TOOLTIP,
+        'extra_tooltip': EXTRA_FOUND_TOOLTIP,
+        'answer_tooltip': ANSWER_TOOLTIP,
         'word_points': WORD_POINTS * Decimal(str(points_multiplier)),
         'hint_penalty': HINT_PENALTY * Decimal(str(points_multiplier)),
         'solved_indices': sorted(solved),

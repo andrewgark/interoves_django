@@ -33,6 +33,7 @@ from games.ops.workers.jobs.recheck import recheck_word_salad_task
 from games.puzzles.core.check_runtime import CheckerFactory
 from games.puzzles.salad.rules import (
     EXTRA_FOUND_COMMENT,
+    EXTRA_FOUND_TOOLTIP,
     NEAR_FOUND_COMMENT,
     NEAR_FOUND_TOOLTIP,
     OVERFLOW_HINT_SQUARE,
@@ -1053,7 +1054,8 @@ class WordSaladTests(TestCase):
             rare_words=['ABCD'],
         )
         self.assertEqual(ui['rare_tooltip'], RARE_FOUND_TOOLTIP)
-        self.assertIn('не требуется', ui['rare_tooltip'])
+        self.assertIn('Для решения не нужно', ui['rare_tooltip'])
+        self.assertEqual(ui['extra_tooltip'], EXTRA_FOUND_TOOLTIP)
         self.assertEqual([word['normalized'] for word in ui['rare_words']], ['ABCD'])
 
     def test_found_extra_shows_as_rare_when_added_to_rare_list(self):

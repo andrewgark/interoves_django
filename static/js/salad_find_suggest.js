@@ -1,8 +1,9 @@
 /* Салатик: «Предложить как находку».
  *
- * Кнопка у выделенного слова и клик по плашкам находок (не по теме, редкие,
- * почти ответ) открывают один попап: игрок выбирает категорию, предложение
- * уходит админу (ежедневные) или автору салатика.
+ * Кнопка у выделенного слова и клик по плашкам находок (не по теме, вне
+ * зачёта, почти ответ) открывают один попап: игрок выбирает категорию и может
+ * коротко объяснить почему, предложение уходит админу (ежедневные) или автору
+ * салатика. «?» в попапе раскрывает гайд по категориям (тот же, что в правилах).
  *
  * Работает на всех салатиках страницы через делегирование: доска
  * (new_word_salad.js) сообщает о выделении событием «wordsalad:selection»,
@@ -12,15 +13,21 @@
   'use strict';
 
   var MIN_LENGTH = 1;
+  var COMMENT_MAX_LENGTH = 300;
+  // accusative: «Предложить как …». tooltipAttr: объяснение категории на корне доски.
   var CATEGORIES = [
-    { key: 'extra', label: 'Находка не по теме' },
-    { key: 'near', label: 'Почти ответ' },
-    { key: 'rare', label: 'Редкая находка' },
-    { key: 'answer', label: 'Ответ' }
+    { key: 'extra', label: 'Находка не по теме', accusative: 'Находку не по теме', tooltipAttr: 'data-extra-tooltip' },
+    { key: 'near', label: 'Почти ответ', accusative: 'Почти ответ', tooltipAttr: 'data-near-tooltip' },
+    { key: 'rare', label: 'Находка вне зачёта', accusative: 'Находку вне зачёта', tooltipAttr: 'data-rare-tooltip' },
+    { key: 'answer', label: 'Ответ', accusative: 'Ответ', tooltipAttr: '' }
   ];
 
   function normalizeWord(value) {
     return String(value || '').toUpperCase().replace(/Ё/g, 'Е').replace(/[^0-9A-ZА-ЯԱ-Ֆև]/g, '');
+  }
+
+  function cleanComment(value) {
+    return String(value || '').replace(/\s+/g, ' ').trim().slice(0, COMMENT_MAX_LENGTH);
   }
 
   function optionsFor(current) {
@@ -51,6 +58,17 @@
     return '';
   }
 
+  function categoryTooltip(root, item) {
+    if (!item.tooltipAttr) return '';
+    var holder = root.querySelector('[' + item.tooltipAttr + ']');
+    return holder ? holder.getAttribute(item.tooltipAttr) || '' : '';
+  }
+
+  function guideTemplate(root) {
+    return root.querySelector('template[data-salad-find-guide]') ||
+      global.document.querySelector('template[data-salad-find-guide]');
+  }
+
   function fieldValue(root, name) {
     var input = root.querySelector('input[name="' + name + '"]');
     if (input) return input.value || '';
@@ -72,9 +90,17 @@
     modal.hidden = true;
     modal.innerHTML =
       '<div class="new-rules-overlay" data-salad-find-close></div>' +
-      '<div class="new-rules-modal__box pal-card salad-find-modal__box">' +
+      '<div class="new-rules-modal__box pal-card salad-find-modal__box" tabindex="-1">' +
         '<button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-salad-find-close>×</button>' +
-        '<h2 id="salad-find-title" class="salad-find-modal__title"></h2>' +
+        '<div class="salad-find-modal__head">' +
+          '<h2 id="salad-find-title" class="salad-find-modal__title"></h2>' +
+          '<button type="button" class="salad-find-modal__help" data-salad-find-help aria-expanded="false" aria-controls="salad-find-guide" aria-label="Что значат категории" data-tooltip="Что значат категории"><i class="ph ph-question" aria-hidden="true"></i></button>' +
+        '</div>' +
+        '<div class="salad-find-modal__guide" id="salad-find-guide" data-salad-find-guide-panel hidden></div>' +
+        '<label class="salad-find-modal__comment">' +
+          '<span class="salad-find-modal__comment-label">Почему? <span class="salad-find-modal__comment-optional">Необязательно</span></span>' +
+          '<textarea rows="2" maxlength="' + COMMENT_MAX_LENGTH + '" data-salad-find-comment placeholder="Например: слово по теме, просто редкое"></textarea>' +
+        '</label>' +
         '<div class="salad-find-modal__options" data-salad-find-options></div>' +
         '<p class="salad-find-modal__status" data-salad-find-status aria-live="polite"></p>' +
       '</div>';
@@ -82,6 +108,10 @@
     modal.addEventListener('click', function (event) {
       if (event.target.closest('[data-salad-find-close]')) {
         close();
+        return;
+      }
+      if (event.target.closest('[data-salad-find-help]')) {
+        toggleGuide();
         return;
       }
       var option = event.target.closest('[data-salad-find-category]');
@@ -107,14 +137,39 @@
       button.type = 'button';
       button.className = 'new-btn salad-find-modal__option is-' + item.key;
       button.setAttribute('data-salad-find-category', item.key);
-      button.textContent = 'Предложить как ' + (item.key === 'extra' ? 'Находку не по теме' : item.label);
+      button.textContent = 'Предложить как ' + item.accusative;
+      var tip = categoryTooltip(root, item);
+      if (tip) button.setAttribute('data-tooltip', tip);
       options.appendChild(button);
     });
+    var comment = box.querySelector('[data-salad-find-comment]');
+    comment.value = '';
+    comment.disabled = false;
+    var help = box.querySelector('[data-salad-find-help]');
+    var guide = box.querySelector('[data-salad-find-guide-panel]');
+    var template = guideTemplate(root);
+    guide.innerHTML = '';
+    if (template) guide.appendChild(template.content.cloneNode(true));
+    help.hidden = !template;
+    setGuideOpen(false);
     setStatus('', false);
     box.hidden = false;
     box.classList.add('is-open');
-    var first = options.querySelector('button');
-    if (first) first.focus();
+    // Focus the dialog itself: a focused option would pop its tooltip right away.
+    box.querySelector('.salad-find-modal__box').focus();
+  }
+
+  function setGuideOpen(open) {
+    var help = modal.querySelector('[data-salad-find-help]');
+    var guide = modal.querySelector('[data-salad-find-guide-panel]');
+    guide.hidden = !open;
+    help.setAttribute('aria-expanded', open ? 'true' : 'false');
+    help.classList.toggle('is-active', !!open);
+  }
+
+  function toggleGuide() {
+    var guide = modal.querySelector('[data-salad-find-guide-panel]');
+    setGuideOpen(guide.hidden);
   }
 
   function close() {
@@ -137,6 +192,7 @@
     modal.querySelectorAll('[data-salad-find-category]').forEach(function (button) {
       button.disabled = !!busy;
     });
+    modal.querySelector('[data-salad-find-comment]').disabled = !!busy;
   }
 
   function send(category) {
@@ -145,6 +201,7 @@
     var request = state.request;
     var body = {
       category: category,
+      comment: cleanComment(modal.querySelector('[data-salad-find-comment]').value),
       gameplay_context: fieldValue(root, 'gameplay_context')
     };
     if (request.path) body.path = request.path; else body.word = request.word;
@@ -227,6 +284,11 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { normalizeWord: normalizeWord, optionsFor: optionsFor, pillCategory: pillCategory };
+    module.exports = {
+      normalizeWord: normalizeWord,
+      optionsFor: optionsFor,
+      pillCategory: pillCategory,
+      cleanComment: cleanComment
+    };
   }
 })(typeof window !== 'undefined' ? window : globalThis);

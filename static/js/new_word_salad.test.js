@@ -356,7 +356,7 @@ function clearKeyEvent(overrides) {
   assert.deepStrictEqual([extraAgain.rare, extraAgain.near, extraAgain.extra], [false, false, true]);
   assert.deepStrictEqual(Path.feedbackForResult('rare', 'скиф'), {
     word: 'СКИФ',
-    message: 'Редкая находка!',
+    message: 'Находка вне зачёта!',
     icon: 'ph-sparkle',
     duplicate: false,
     rare: true,

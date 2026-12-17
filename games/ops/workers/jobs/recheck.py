@@ -879,6 +879,7 @@ def sync_word_salad_finds(
     from games.puzzles.salad.rules import (
         _FOUND_EXTRA_LIMIT,
         EXTRA_FOUND_COMMENT,
+        LEGACY_RARE_FOUND_COMMENT,
         NEAR_FOUND_COMMENT,
         RARE_FOUND_COMMENT,
         classify_side_finds,
@@ -989,7 +990,7 @@ def sync_word_salad_finds(
                 row.state = last_state
                 row.last_attempt = attempt
                 comment = attempt.comment or ''
-                if comment == RARE_FOUND_COMMENT:
+                if comment in (RARE_FOUND_COMMENT, LEGACY_RARE_FOUND_COMMENT):
                     credited['rare'].append(word)
                 elif comment == NEAR_FOUND_COMMENT:
                     credited['near'].append(word)

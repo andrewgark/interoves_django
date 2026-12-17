@@ -114,7 +114,7 @@ class DailySaladSuggestionTests(TestCase):
     def test_answers_same_category_and_broken_paths_are_refused(self):
         with self.assertRaisesMessage(FindSuggestionError, 'уже ответ'):
             propose(self.task, category=S.CATEGORY_RARE, word=WORDS[0], user=self.player)
-        with self.assertRaisesMessage(FindSuggestionError, 'уже редкая находка'):
+        with self.assertRaisesMessage(FindSuggestionError, 'уже находка вне зачёта'):
             propose(self.task, category=S.CATEGORY_RARE, word='FGH', user=self.player)
         with self.assertRaisesMessage(FindSuggestionError, 'Некорректная дорожка'):
             propose(self.task, category=S.CATEGORY_RARE, path=[0, 2, 3], user=self.player)
@@ -194,6 +194,45 @@ class DailySaladSuggestionTests(TestCase):
         self.assertEqual(response.json()['word'], 'EFG')
         self.assertEqual(SaladFindSuggestion.objects.get().page_path, '/salad/7/')
 
+    def test_comment_is_kept_and_shown_to_the_admin(self):
+        from games.ops.telegram.bot.salad_finds import format_message
+
+        self._propose(category=S.CATEGORY_RARE, path=EFG_PATH, comment='  тоже   по теме,\n просто редкое ')
+        suggestion = SaladFindSuggestion.objects.get()
+        self.assertEqual(SaladFindVote.objects.get().comment, 'тоже по теме, просто редкое')
+        text = format_message(suggestion, for_admin=True)
+        self.assertIn('Находка вне зачёта: <i>тоже по теме, просто редкое</i>', text)
+
+    def test_long_comment_is_cut(self):
+        self._propose(category=S.CATEGORY_RARE, path=EFG_PATH, comment='я' * 500)
+        self.assertEqual(len(SaladFindVote.objects.get().comment), 300)
+
+    def test_a_later_comment_reaches_the_admin_as_a_reply(self):
+        self._propose(category=S.CATEGORY_RARE, path=EFG_PATH)
+        suggestion = SaladFindSuggestion.objects.get()
+        SaladFindSuggestion.objects.filter(pk=suggestion.pk).update(admin_message_id=77)
+        with patch('games.ops.telegram.bot.notify.send_admin_message_result') as send:
+            with self.captureOnCommitCallbacks(execute=True):
+                propose(self.task, category=S.CATEGORY_NEAR, word='EFG', user=self.other, comment='другая форма')
+            # A repeat of the same comment sends nothing new.
+            with self.captureOnCommitCallbacks(execute=True):
+                propose(self.task, category=S.CATEGORY_NEAR, word='EFG', user=self.other, comment='другая форма')
+        send.assert_called_once()
+        self.assertIn('другая форма', send.call_args.args[0])
+        self.assertEqual(send.call_args.kwargs['reply_to_message_id'], 77)
+
+    def test_endpoint_passes_the_comment(self):
+        url = reverse('ui_salad_find_suggest', args=[self.task.pk])
+        self.client.force_login(self.player)
+        body = {
+            'category': 'rare', 'path': EFG_PATH, 'comment': 'по теме',
+            'gameplay_context': issue_gameplay_context(task=self.task, game=self.game, user=self.player),
+        }
+        with patch('games.ops.telegram.bot.salad_finds.send_admin_suggestion'):
+            response = self.client.post(url, json.dumps(body), content_type='application/json')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(SaladFindVote.objects.get().comment, 'по теме')
+
 
 class AuthorSaladSuggestionTests(TestCase):
     def setUp(self):
@@ -226,6 +265,21 @@ class AuthorSaladSuggestionTests(TestCase):
         self.client.force_login(self.author)
         page = self.client.get(reverse('ui_create_salad'))
         self.assertEqual([row['word'] for row in page.context['find_suggestions']], ['EFG'])
+
+    def test_author_sees_comments_on_the_page_and_in_the_notification(self):
+        self._propose(category=S.CATEGORY_NEAR, path=EFG_PATH)
+        other = _user('find-player3')
+        self._propose(user=other, category=S.CATEGORY_RARE, word='EFG', comment='редкое, но по теме')
+        notice = Notification.objects.get(user=self.author, kind='salad.find_suggestion')
+        from games.notifications.kinds import get_kind
+
+        self.assertIn('«редкое, но по теме»', get_kind('salad.find_suggestion').render(notice)['body'])
+        self.client.force_login(self.author)
+        page = self.client.get(reverse('ui_create_salad'))
+        self.assertEqual(
+            page.context['find_suggestions'][0]['comments'],
+            [{'category': S.CATEGORY_RARE, 'label': 'Находка вне зачёта', 'text': 'редкое, но по теме'}],
+        )
 
     def test_author_cannot_suggest_for_their_own_salad(self):
         with self.assertRaisesMessage(FindSuggestionError, 'Это ваш салатик'):

@@ -121,7 +121,7 @@ class WordSaladOfferFlowTests(TestCase):
         self.assertNotContains(resp, 'Отправить Андрею')
         self.assertContains(resp, 'word_salad_grid_editor.js')
         self.assertContains(resp, 'offer_draft_autosave.js')
-        self.assertContains(resp, 'Редкие слова')
+        self.assertContains(resp, 'Находки вне зачёта')
 
     def test_save_without_near_answers_field_keeps_them(self):
         # A page from before near-answers existed passes None: keep the list.

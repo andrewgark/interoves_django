@@ -148,7 +148,7 @@ class SaladFindSuggestion(models.Model):
     CATEGORY_VARIANTS = (
         (CATEGORY_WRONG, 'Не принимается'),
         (CATEGORY_EXTRA, 'Находка не по теме'),
-        (CATEGORY_RARE, 'Редкая находка'),
+        (CATEGORY_RARE, 'Находка вне зачёта'),
         (CATEGORY_NEAR, 'Почти ответ'),
         (CATEGORY_ANSWER, 'Ответ'),
     )
@@ -221,6 +221,8 @@ class SaladFindVote(models.Model):
         on_delete=models.CASCADE,
     )
     anon_key = models.CharField(max_length=64, blank=True, null=True, db_index=True)
+    # Необязательное «почему» от игрока: видят админ и автор.
+    comment = models.CharField(max_length=300, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

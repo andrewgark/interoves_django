@@ -80,6 +80,7 @@ def salad_find_suggest(request, task_id: int):
             user=user,
             anon_key=anon_key,
             page_path=_referer_path(request),
+            comment=str(body.get('comment') or ''),
         )
     except FindSuggestionError as exc:
         return JsonResponse({'ok': False, 'error': str(exc)}, status=400)

@@ -281,9 +281,9 @@ class WordSaladTaskForm(ModelForm):
     )
     word_salad_rare_words_text = forms.CharField(
         required=False,
-        label='Word Salad rare words',
+        label='Word Salad: находки вне зачёта',
         widget=Textarea(attrs={'rows': 6, 'cols': 40}),
-        help_text='Необязательные редкие находки: по теме, но слишком редкие, чтобы требовать их у всех. Очков не дают.',
+        help_text='Необязательные находки вне зачёта: по теме, но слишком редкие или спорные, чтобы требовать их у всех. Очков не дают.',
     )
     word_salad_near_words_text = forms.CharField(
         required=False,

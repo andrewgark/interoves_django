@@ -1,9 +1,9 @@
 """Игроки предлагают другую категорию для слова в салатике.
 
 Слово приходит из выделения на сетке (дорожка) или по клику на плашку
-находки. Игрок выбирает: «Находка не по теме», «Почти ответ», «Редкая
-находка» или «Ответ». Одно слово задания — одно ждущее решения
-предложение, голоса игроков копятся в нём.
+находки. Игрок выбирает: «Находка не по теме», «Почти ответ», «Находка
+вне зачёта» или «Ответ» и может коротко объяснить почему. Одно слово
+задания — одно ждущее решения предложение, голоса игроков копятся в нём.
 
 Кто решает:
 
@@ -11,7 +11,7 @@
 * салатик из Бездны или кастомный — его автор, в личке бота и на странице
   «Мои Салатики».
 
-Решение правит списки салатика (ответы, редкие, почти ответы) и ставит
+Решение правит списки салатика (ответы, вне зачёта, почти ответы) и ставит
 перепроверку игроков. «Не по теме» убирает слово из списков и, если его
 нет в словаре находок, добавляет в общий словарь (``SaladDictWord``).
 Ответ разжаловать нельзя: от ответов зависит сама сетка.
@@ -56,13 +56,14 @@ CATEGORY_LABELS = dict(S.CATEGORY_VARIANTS)
 # «Сделать X …»: в сообщениях о предложении и решении.
 CATEGORY_TARGET_LABELS = {
     S.CATEGORY_EXTRA: 'Находкой не по теме',
-    S.CATEGORY_RARE: 'Редкой находкой',
+    S.CATEGORY_RARE: 'Находкой вне зачёта',
     S.CATEGORY_NEAR: 'Почти ответом',
     S.CATEGORY_ANSWER: 'Ответом',
 }
 REJECT = 'reject'
 MIN_WORD_LENGTH = 1
 MAX_WORD_LENGTH = 25
+MAX_COMMENT_LENGTH = 300
 # Ждущих решения предложений от одного игрока в одном салатике.
 MAX_PENDING_PER_ACTOR = 15
 
@@ -185,8 +186,13 @@ def propose(
     user=None,
     anon_key: str | None = None,
     page_path: str = '',
+    comment: str = '',
 ) -> dict[str, Any]:
-    """Записать голос игрока; новое предложение уходит админу или автору после коммита."""
+    """Записать голос игрока; новое предложение уходит админу или автору после коммита.
+
+    Комментарий к уже ждущему предложению доходит отдельно: см. ``deliver_comment``.
+    """
+    comment = clean_comment(comment)
     if category not in PROPOSABLE:
         raise FindSuggestionError('Выберите категорию')
     if user is None and not anon_key:
@@ -229,17 +235,28 @@ def propose(
         elif suggestion.current_category != current:
             suggestion.current_category = current
             suggestion.save(update_fields=['current_category', 'updated_at'])
+        new_comment = bool(comment) and (vote is None or vote.comment != comment)
         if vote is None:
-            SaladFindVote.objects.create(
-                suggestion=suggestion, category=category,
+            vote = SaladFindVote.objects.create(
+                suggestion=suggestion, category=category, comment=comment,
                 user=user, anon_key=None if user is not None else anon_key,
             )
-        elif vote.category != category:
-            vote.category = category
-            vote.save(update_fields=['category'])
+        else:
+            changed = []
+            if vote.category != category:
+                vote.category = category
+                changed.append('category')
+            if comment and vote.comment != comment:
+                vote.comment = comment
+                changed.append('comment')
+            if changed:
+                vote.save(update_fields=changed)
+        suggestion_id = suggestion.pk
         if created:
-            suggestion_id = suggestion.pk
             transaction.on_commit(lambda: deliver_new_suggestion(suggestion_id))
+        elif new_comment:
+            vote_id = vote.pk
+            transaction.on_commit(lambda: deliver_comment(suggestion_id, vote_id))
 
     return {
         'ok': True,
@@ -248,6 +265,12 @@ def propose(
         'recipient': target.recipient,
         'message': 'Отправлено автору' if target.recipient == S.RECIPIENT_AUTHOR else 'Отправлено',
     }
+
+
+def clean_comment(value) -> str:
+    """Одна строка без лишних пробелов, не длиннее MAX_COMMENT_LENGTH."""
+    text = ' '.join(str(value or '').split())
+    return text[:MAX_COMMENT_LENGTH].rstrip()
 
 
 def _safe_path(value: str) -> str:
@@ -273,6 +296,24 @@ def deliver_new_suggestion(suggestion_id: int) -> None:
             send_admin_suggestion(suggestion.pk)
     except Exception:
         logger.exception('event=salad_find_suggestion_delivery_failed id=%s', suggestion_id)
+
+
+def deliver_comment(suggestion_id: int, vote_id: int) -> None:
+    """Новый комментарий к ждущему предложению: админу ответом в чат, автору — уведомлением."""
+    suggestion = SaladFindSuggestion.objects.select_related('offer').filter(pk=suggestion_id).first()
+    if suggestion is None or suggestion.status != S.STATUS_PENDING:
+        return
+    try:
+        if suggestion.recipient == S.RECIPIENT_AUTHOR and suggestion.offer is not None:
+            from games.notifications.service import notify
+
+            notify(suggestion.offer.user_id, 'salad.find_suggestion', suggestion_id=suggestion.pk)
+        else:
+            from games.ops.telegram.bot.salad_finds import send_admin_comment
+
+            send_admin_comment(suggestion.pk, vote_id)
+    except Exception:
+        logger.exception('event=salad_find_comment_delivery_failed id=%s', suggestion_id)
 
 
 # ── deciding ───────────────────────────────────────────────────────────────
@@ -501,6 +542,14 @@ def tally_text(tally: dict[str, int]) -> str:
     return ', '.join(parts)
 
 
+def vote_comments(suggestion: SaladFindSuggestion) -> list[dict[str, str]]:
+    """Комментарии игроков по порядку: категория, которую предлагал автор комментария, и текст."""
+    return [
+        {'category': category, 'label': CATEGORY_LABELS[category], 'text': text}
+        for category, text in suggestion.votes.exclude(comment='').values_list('category', 'comment')
+    ]
+
+
 def decision_text(suggestion: SaladFindSuggestion) -> str:
     if suggestion.status == S.STATUS_APPLIED:
         return '«{}» теперь {}'.format(suggestion.word, CATEGORY_LABELS[suggestion.decided_category].lower())
@@ -520,6 +569,7 @@ def serialize(suggestion: SaladFindSuggestion) -> dict[str, Any]:
         'current_label': CATEGORY_LABELS[suggestion.current_category],
         'votes': tally,
         'votes_text': tally_text(tally),
+        'comments': vote_comments(suggestion),
         'options': [
             {'category': category, 'label': CATEGORY_LABELS[category]}
             for category in decision_options(suggestion)

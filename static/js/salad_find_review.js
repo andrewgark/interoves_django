@@ -52,6 +52,17 @@
       }
       row.appendChild(meta);
 
+      (item.comments || []).forEach(function (comment) {
+        var note = document.createElement('div');
+        note.className = 'salad-find-review__comment';
+        var label = document.createElement('span');
+        label.className = 'salad-find-review__comment-label';
+        label.textContent = String(comment.label || '') + ': ';
+        note.appendChild(label);
+        note.appendChild(document.createTextNode('«' + String(comment.text || '') + '»'));
+        row.appendChild(note);
+      });
+
       var actions = document.createElement('div');
       actions.className = 'salad-find-review__actions';
       (item.options || []).forEach(function (option) {

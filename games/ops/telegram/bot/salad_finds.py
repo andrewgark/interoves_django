@@ -24,6 +24,7 @@ from games.puzzles.salad.find_suggestions import (
     decision_options,
     salad_title,
     tally_text,
+    vote_comments,
     vote_tally,
 )
 
@@ -35,7 +36,7 @@ S = SaladFindSuggestion
 BUTTON_LABELS = {
     S.CATEGORY_EXTRA: '⬜ Не по теме',
     S.CATEGORY_NEAR: '🟦 Почти ответ',
-    S.CATEGORY_RARE: '🟨 Редкая находка',
+    S.CATEGORY_RARE: '🟨 Вне зачёта',
     S.CATEGORY_ANSWER: '🟩 Ответ',
 }
 CONFIRM_ANSWER = 'answerok'
@@ -72,6 +73,8 @@ def format_message(suggestion: SaladFindSuggestion, *, for_admin: bool) -> str:
         'Слово <b>{}</b>, сейчас: {}'.format(word, html.escape(CATEGORY_LABELS[suggestion.current_category].lower())),
         'Предлагают: {}'.format(html.escape(tally_text(vote_tally(suggestion)) or '—')),
     ]
+    for item in vote_comments(suggestion):
+        lines.append('💬 {}: <i>{}</i>'.format(html.escape(item['label']), html.escape(item['text'])))
     if for_admin:
         from games.ops.telegram.bot.people import actor_html
 
@@ -101,6 +104,26 @@ def send_admin_suggestion(suggestion_id: int) -> bool:
     message_id = (result or {}).get('message_id')
     if message_id:
         SaladFindSuggestion.objects.filter(pk=suggestion_id).update(admin_message_id=message_id)
+    return bool(result)
+
+
+def send_admin_comment(suggestion_id: int, vote_id: int) -> bool:
+    """Комментарий, пришедший к уже отправленному предложению: ответом на его сообщение."""
+    from games.models import SaladFindVote
+    from games.ops.telegram.bot.notify import send_admin_message_result
+
+    suggestion = SaladFindSuggestion.objects.select_related('task', 'offer').filter(pk=suggestion_id).first()
+    vote = SaladFindVote.objects.filter(pk=vote_id, suggestion_id=suggestion_id).first()
+    if suggestion is None or vote is None or not vote.comment or suggestion.status != S.STATUS_PENDING:
+        return False
+    text = '💬 <b>{}</b> ({}): <i>{}</i>'.format(
+        html.escape(suggestion.word),
+        html.escape(CATEGORY_LABELS[vote.category]),
+        html.escape(vote.comment),
+    )
+    if not suggestion.admin_message_id:
+        text = '{}\n{}'.format(html.escape(salad_title(suggestion)), text)
+    result = send_admin_message_result(text, force=True, reply_to_message_id=suggestion.admin_message_id or None)
     return bool(result)
 
 

@@ -61,6 +61,7 @@ from games.site.pages import (
     _section_tutorial_html_for_game,
     _section_ui_context,
     _task_group_live_state_url,
+    with_salad_find_guide,
 )
 from games.site.pages.game.access import (
     _maybe_registration_or_announce_response,
@@ -534,7 +535,9 @@ def _render_section_game_page(request, game_id):
     section_task_groups_rules_html = None
     rules_page = game.section_default_rules
     if rules_page and (rules_page.html or '').strip():
-        section_task_groups_rules_html = mark_safe((rules_page.html or '').strip())
+        section_task_groups_rules_html = with_salad_find_guide(
+            mark_safe((rules_page.html or '').strip()), game_id,
+        )
     if section_task_groups_rules_html:
         section_rules_type = None
         section_tutorial_html = None

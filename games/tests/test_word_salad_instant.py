@@ -92,6 +92,8 @@ class ClientVerdictOfTests(SimpleTestCase):
         self.assertEqual(client_verdict_of(attempt('Ok'), True), 'Ok')
         self.assertEqual(client_verdict_of(attempt('Wrong'), False), 'Wrong')
         self.assertEqual(client_verdict_of(attempt('Partial', RARE_FOUND_COMMENT), True), 'Partial')
+        # Attempts stored before the rename keep their old comment.
+        self.assertEqual(client_verdict_of(attempt('Partial', 'Редкая находка'), True), 'Partial')
         self.assertEqual(client_verdict_of(attempt('Partial', EXTRA_FOUND_COMMENT), True), 'Wrong')
         self.assertEqual(client_verdict_of(attempt('Wrong', 'Слово уже открыто'), True), 'Wrong')
 

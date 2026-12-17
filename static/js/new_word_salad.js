@@ -515,7 +515,7 @@
       // A near-answer (another form of an answer) is found like a rare word.
       return {
         word: displayWord,
-        message: result === 'near' ? 'Почти ответ!' : 'Редкая находка!',
+        message: result === 'near' ? 'Почти ответ!' : 'Находка вне зачёта!',
         icon: result === 'near' ? 'ph-target' : 'ph-sparkle',
         duplicate: false,
         rare: true,
@@ -955,6 +955,7 @@
       var nearsEl = root.querySelector('[data-word-salad-nears]');
       var nearsListEl = root.querySelector('[data-word-salad-nears-list]');
       var nearTooltip = (nearsEl && nearsEl.getAttribute('data-near-tooltip')) || '';
+      var extraTooltip = (extrasEl && extrasEl.getAttribute('data-extra-tooltip')) || '';
       var latestKey = latestStorageKey(root);
       var extraWords = [];
       var latestExtra = '';
@@ -994,8 +995,12 @@
       var isPreview = !!root.closest('.support-preview-readonly');
       // Found pills open «suggest another category» (salad_find_suggest.js).
       var findSuggestTip = !isPreview && root.hasAttribute('data-find-suggest-url')
-        ? 'Предложить другую категорию для находки'
+        ? 'Нажмите, чтобы предложить другую категорию.'
         : '';
+      // A found pill explains its category; a clickable one also says it opens the suggestion.
+      function pillTooltip(tooltip) {
+        return [tooltip, findSuggestTip].filter(Boolean).join(' ');
+      }
       var storageKey = isPreview ? previewStorageKey(root) : '';
       // Live play shows the server's finds only. Every extra is an attempt on
       // the server, so a copy in the browser could add nothing but finds that
@@ -1422,7 +1427,7 @@
           var item = document.createElement('li');
           item.className = 'new-word-salad__pill new-word-salad__extra';
           item.textContent = word;
-          if (findSuggestTip) item.setAttribute('data-tooltip', findSuggestTip);
+          if (pillTooltip(extraTooltip)) item.setAttribute('data-tooltip', pillTooltip(extraTooltip));
           extrasListEl.appendChild(item);
         });
         extrasListEl.classList.toggle(
@@ -1475,7 +1480,7 @@
           var item = document.createElement('li');
           item.className = className;
           item.textContent = word;
-          if (findSuggestTip || tooltip) item.setAttribute('data-tooltip', findSuggestTip || tooltip);
+          if (pillTooltip(tooltip)) item.setAttribute('data-tooltip', pillTooltip(tooltip));
           listEl.appendChild(item);
         });
       }

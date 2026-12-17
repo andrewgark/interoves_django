@@ -291,6 +291,17 @@ class WordSaladSectionTests(TestCase):
         html = _section_tutorial_html_for_game(game)
         self.assertIsNotNone(html)
         self.assertIn('КОТ', html)
+        # The rules end with the guide to the four find categories.
+        self.assertIn('Что бывает найдено', html)
+        for label in ('Ответ', 'Находка вне зачёта', 'Почти ответ', 'Находка не по теме'):
+            self.assertIn(label, html)
+        self.assertLess(html.index('КОТ'), html.index('Что бывает найдено'))
+
+    def test_guide_is_only_for_the_salad(self):
+        from games.site.pages import with_salad_find_guide
+
+        self.assertEqual(with_salad_find_guide('<p>Лесенка</p>', 'ladder'), '<p>Лесенка</p>')
+        self.assertEqual(with_salad_find_guide('', WORD_SALAD_GAME_ID), '')
 
     def test_archive_cards_show_theme_and_word_count(self):
         from django.template.loader import render_to_string

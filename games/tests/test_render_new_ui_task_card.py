@@ -449,8 +449,10 @@ class RenderNewUiTaskCardTests(TestCase):
             html,
             r'class="new-word-salad__pill new-word-salad__hint-btn"[^>]*>[\s\S]*?new-word-salad__len[\s\S]*?</button>',
         )
-        self.assertIn('Редкие находки', html)
-        self.assertIn('Редкая находка! Это слово технически тоже по теме', html)
+        self.assertIn('Находки вне зачёта', html)
+        self.assertIn('Находка вне зачёта: слово по теме, но слишком редкое или спорное', html)
+        self.assertIn('data-extra-tooltip="Находка не по теме: настоящее слово из словаря', html)
+        self.assertNotIn('Редк', html)
         self.assertIn('new-word-salad__glyph', html)
         self.assertIn('new-word-salad__reset-key', html)
         self.assertIn('>⌫<', html)
