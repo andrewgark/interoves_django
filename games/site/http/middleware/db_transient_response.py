@@ -51,6 +51,30 @@ def mysql_error_code(exc: BaseException) -> int | None:
     return None
 
 
+def _unavailable_page(request):
+    """HTML for a browser page load, plain text for everyone else.
+
+    ``/timing`` is handled by the caller and stays JSON. A failed render falls
+    back to the plain-text line so this middleware still returns 503.
+    """
+    from games.site.http.errors import prefers_html_error_page, something_went_wrong_html
+
+    headers = {key.lower(): value for key, value in request.headers.items()}
+    if prefers_html_error_page(headers):
+        try:
+            return HttpResponse(
+                something_went_wrong_html(overloaded=True),
+                status=503,
+                content_type='text/html; charset=utf-8',
+            )
+        except Exception:
+            logger.exception('failed to render the overloaded error page')
+    return HttpResponse(
+        'Service temporarily unavailable', status=503,
+        content_type='text/plain; charset=utf-8',
+    )
+
+
 def _remember_database_exception(sender, request, **kwargs):
     """Attach safe classification to this request; never retain exception text."""
     exception = kwargs.get('exception')
@@ -153,10 +177,7 @@ class TransientDatabaseResponseMiddleware:
                 {'ok': False, 'error': 'temporarily_unavailable'}, status=503,
             )
         else:
-            response = HttpResponse(
-                'Service temporarily unavailable', status=503,
-                content_type='text/plain; charset=utf-8',
-            )
+            response = _unavailable_page(request)
         response['Retry-After'] = '2'
         response['Cache-Control'] = 'no-store'
         return response

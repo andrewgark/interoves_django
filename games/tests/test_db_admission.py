@@ -6,7 +6,7 @@ from django.test import SimpleTestCase
 from games.realtime.admission import DatabaseAdmissionASGIMiddleware
 
 
-async def _invoke(app, path='/admission-test/', method='GET'):
+async def _invoke(app, path='/admission-test/', method='GET', headers=None):
     events = []
 
     async def receive():
@@ -17,7 +17,7 @@ async def _invoke(app, path='/admission-test/', method='GET'):
 
     await app(
         {'type': 'http', 'asgi': {'version': '3.0'}, 'method': method, 'path': path,
-         'headers': [], 'query_string': b'', 'server': ('test', 80),
+         'headers': headers or [], 'query_string': b'', 'server': ('test', 80),
          'client': ('127.0.0.1', 12345), 'scheme': 'http', 'http_version': '1.1'},
         receive,
         send,
@@ -187,6 +187,67 @@ class DatabaseAdmissionASGITests(SimpleTestCase):
         await first
         self.assertEqual(gate.gate.stats()['active'], 0)
         self.assertEqual(gate.gate.stats()['rejections_by_reason']['queue_timeout'], 1)
+
+    async def test_browser_navigation_gets_the_html_error_page(self):
+        release = asyncio.Event()
+        started = asyncio.Event()
+
+        async def app(scope, receive, send):
+            started.set()
+            await release.wait()
+            await send({'type': 'http.response.start', 'status': 200, 'headers': []})
+            await send({'type': 'http.response.body', 'body': b'ok'})
+
+        gate = DatabaseAdmissionASGIMiddleware(
+            app, max_active=1, max_waiters=1, wait_timeout=0.01,
+        )
+        first = asyncio.create_task(_invoke(gate))
+        await started.wait()
+        timed_out = await _invoke(gate, headers=[
+            (b'sec-fetch-dest', b'document'),
+            (b'accept', b'text/html,application/xhtml+xml'),
+        ])
+        start = next(event for event in timed_out if event['type'] == 'http.response.start')
+        headers = dict(start['headers'])
+        self.assertEqual(start['status'], 503)
+        self.assertEqual(headers[b'content-type'], b'text/html; charset=utf-8')
+        self.assertEqual(headers[b'retry-after'], b'2')
+        self.assertEqual(headers[b'cache-control'], b'no-store')
+        body = next(event['body'] for event in timed_out if event['type'] == 'http.response.body')
+        text = body.decode()
+        self.assertIn('Что-то пошло не так', text)
+        self.assertIn('перегружен', text)
+        self.assertNotIn('temporarily_unavailable', text)
+        release.set()
+        await first
+
+    async def test_json_client_keeps_the_admission_error_json(self):
+        release = asyncio.Event()
+        started = asyncio.Event()
+
+        async def app(scope, receive, send):
+            started.set()
+            await release.wait()
+            await send({'type': 'http.response.start', 'status': 200, 'headers': []})
+            await send({'type': 'http.response.body', 'body': b'ok'})
+
+        gate = DatabaseAdmissionASGIMiddleware(
+            app, max_active=1, max_waiters=1, wait_timeout=0.01,
+        )
+        first = asyncio.create_task(_invoke(gate))
+        await started.wait()
+        timed_out = await _invoke(gate, headers=[(b'accept', b'application/json')])
+        start = next(event for event in timed_out if event['type'] == 'http.response.start')
+        headers = dict(start['headers'])
+        self.assertEqual(headers[b'content-type'], b'application/json')
+        body = next(event['body'] for event in timed_out if event['type'] == 'http.response.body')
+        self.assertEqual(json.loads(body), {
+            'ok': False,
+            'error': 'temporarily_unavailable',
+            'reason': 'queue_timeout',
+        })
+        release.set()
+        await first
 
     async def test_cancellation_while_waiting_and_while_admitted_releases_permit(self):
         release = asyncio.Event()

@@ -114,6 +114,32 @@ class TransientDatabaseResponseTests(TestCase):
         _signal_exception(request, exc)
         return self.middleware(request)
 
+    def test_browser_page_during_pre_view_connection_failure_is_html(self):
+        request = self.factory.get(
+            '/',
+            HTTP_ACCEPT='text/html,application/xhtml+xml',
+            HTTP_SEC_FETCH_DEST='document',
+        )
+        request.interoves_request_id = 'request-html'
+        response = self._response_after_error(
+            request, OperationalError(1040, 'Too many connections'),
+        )
+        self.assertEqual(response.status_code, 503)
+        self.assertIn('text/html', response['Content-Type'])
+        self.assertIn('Что-то пошло не так', response.content.decode())
+        self.assertEqual(response['Retry-After'], '2')
+        self.assertEqual(response['Cache-Control'], 'no-store')
+
+    def test_json_client_during_pre_view_connection_failure_stays_plain_text(self):
+        request = self.factory.get('/', HTTP_ACCEPT='application/json')
+        request.interoves_request_id = 'request-json'
+        response = self._response_after_error(
+            request, OperationalError(1040, 'Too many connections'),
+        )
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.content, b'Service temporarily unavailable')
+        self.assertIn('text/plain', response['Content-Type'])
+
     def test_mysql_1040_during_pre_view_session_load_returns_retryable_503(self):
         request = self.factory.post('/ladder/10/timing/')
         request.interoves_request_id = 'request-1'

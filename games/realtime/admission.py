@@ -48,6 +48,26 @@ def is_priority_request(scope) -> bool:
     return scope.get('method') == 'POST' and bool(_PRIORITY_POST_RE.search(scope.get('path') or ''))
 
 
+def _rejection_body(scope, rejection_reason: str) -> tuple[bytes, bytes]:
+    """JSON for API clients. A browser navigation gets the static error page.
+
+    The page is rendered once and cached. If that fails, keep the JSON: a
+    rejection must not raise while the database queue is already full.
+    """
+    payload = json.dumps({
+        'ok': False,
+        'error': 'temporarily_unavailable',
+        'reason': rejection_reason,
+    }, separators=(',', ':')).encode('ascii')
+    from games.site.http.errors import asgi_headers, overloaded_error_page_body, prefers_html_error_page
+    if not prefers_html_error_page(asgi_headers(scope)):
+        return payload, b'application/json'
+    page = overloaded_error_page_body()
+    if not page:
+        return payload, b'application/json'
+    return page, b'text/html; charset=utf-8'
+
+
 class _AdmissionGate:
     def __init__(
         self, *, max_active: int, max_waiters: int, wait_timeout: float,
@@ -376,16 +396,12 @@ class DatabaseAdmissionASGIMiddleware:
             # Rejections are aggregated into low-cardinality JSON samples. Do
             # not emit one warning per request during a sustained overload.
             self._maybe_emit_metrics()
-            body = json.dumps({
-                'ok': False,
-                'error': 'temporarily_unavailable',
-                'reason': rejection_reason,
-            }, separators=(',', ':')).encode('ascii')
+            body, content_type = _rejection_body(scope, rejection_reason)
             await send({
                 'type': 'http.response.start',
                 'status': 503,
                 'headers': [
-                    (b'content-type', b'application/json'),
+                    (b'content-type', content_type),
                     (b'content-length', str(len(body)).encode('ascii')),
                     (b'retry-after', str(self.retry_after_seconds).encode('ascii')),
                     (b'cache-control', b'no-store'),
