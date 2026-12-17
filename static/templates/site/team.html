@@ -9,49 +9,52 @@
   {% if team_section == 'hub' %}
     {% if user.profile.team_on %}
     {% if member_teams|length > 1 %}
-    <section class="new-team-hub-section" aria-labelledby="team-switcher-heading">
-      <h2 id="team-switcher-heading" class="new-team-hub-section__title">Команды</h2>
-      <div class="new-team-switcher-active-box">
-        <p class="new-team-switcher-subheading">Сейчас активна</p>
-        <div class="new-team-switcher-active-row">
-          <strong>{{ user.profile.team_on }}</strong>
+    <h2 id="team-switcher-heading" class="new-heading">Команды</h2>
+    <section class="new-card" aria-labelledby="team-switcher-heading">
+      <div class="new-account-list">
+        <div class="new-account-row new-account-row--cell">
+          <span class="new-cell">Сейчас</span>
+          <div class="new-account-main">
+            <strong>{{ user.profile.team_on }}</strong>
+          </div>
         </div>
       </div>
       {% if member_teams_others %}
-      <div class="new-team-switcher-others-box">
-        <p class="new-team-switcher-others-label">Переключиться на другую команду</p>
-        <ul class="new-team-switcher-list">
-          {% for t in member_teams_others %}
-          <li>
-            <span>{{ t }}</span>
+      <p class="new-login-hint">Переключиться на другую команду</p>
+      <div class="new-account-list">
+        {% for t in member_teams_others %}
+        <div class="new-account-row new-account-row--cell">
+          <span class="new-cell new-cell--empty" aria-hidden="true"></span>
+          <div class="new-account-main">
+            <strong>{{ t }}</strong>
             <form action="{{ ui_team_url_set_primary }}" method="post" class="new-form--inline">
               {% csrf_token %}
               <input type="hidden" name="team" value="{{ t.pk }}">
               <button type="submit" class="new-btn new-btn--ghost new-btn--mini">Сделать активной</button>
             </form>
-          </li>
-          {% endfor %}
-        </ul>
+          </div>
+        </div>
+        {% endfor %}
       </div>
       {% endif %}
     </section>
     {% endif %}
-    <section class="new-team-hub-section new-team-hub-section--primary" aria-labelledby="team-primary-heading">
-      {% if member_teams|length > 1 %}
-      <h2 id="team-primary-heading" class="new-team-hub-heading">Активная сейчас: <strong>{{ user.profile.team_on }}</strong></h2>
-      {% else %}
-      <h2 id="team-primary-heading" class="new-team-hub-heading new-team-hub-heading--solo">Ваша команда: <strong>{{ user.profile.team_on }}</strong></h2>
-      {% endif %}
+    {% if member_teams|length > 1 %}
+    <h2 id="team-primary-heading" class="new-heading new-cell-row"><span class="new-cell" aria-hidden="true"></span><span class="new-cell-row__text">Активная сейчас: <strong>{{ user.profile.team_on }}</strong></span></h2>
+    {% else %}
+    <h2 id="team-primary-heading" class="new-heading new-cell-row"><span class="new-cell" aria-hidden="true"></span><span class="new-cell-row__text">Ваша команда: <strong>{{ user.profile.team_on }}</strong></span></h2>
+    {% endif %}
+    <section class="new-card new-mark" aria-labelledby="team-primary-heading">
       <p class="new-team-hub-actions">
         <button type="button" class="new-btn new-btn--ghost new-btn--mini" data-team-rename-open>Изменить название</button>
       </p>
       <div class="new-team-details new-team-invite">
-        <p><strong>Пригласить друзей</strong></p>
+        <h3 class="player-section-title">Пригласить друзей</h3>
         {% if team_invite_url %}
         <p class="new-login-hint">Отправьте эту ссылку, чтобы друзья могли вступить в команду:</p>
         <input type="text" value="{{ team_invite_url }}" readonly class="new-team-invite__input" aria-label="Ссылка-приглашение">
         <button type="button" class="new-btn new-btn--ghost new-btn--mini" data-team-invite-copy>Скопировать ссылку</button>
-        <form action="{{ team_invite_create_url }}" method="post" style="display:inline">
+        <form action="{{ team_invite_create_url }}" method="post" class="new-form--inline">
           {% csrf_token %}
           <button type="submit" class="new-btn new-btn--text new-btn--mini">Перевыпустить</button>
         </form>
@@ -71,7 +74,7 @@
       </form>
       {% if project.is_main %}
         {% if ticket_requests_total %}
-        <details id="team-ticket-requests" class="new-team-details new-team-details--tickets"{% if ticket_requests_open %} open{% endif %}>
+        <details id="team-ticket-requests" class="new-disclosure new-team-details new-team-details--tickets"{% if ticket_requests_open %} open{% endif %}>
           <summary class="new-team-details__summary">История покупок</summary>
           <div id="team-ticket-requests-body">
           {% include "site/team_ticket_requests.html" %}
@@ -83,36 +86,42 @@
           <a href="{% url 'new_pay' %}" class="new-btn">Приобрести билеты</a>
         </p>
       {% endif %}
-      <p><strong>{% if member_teams|length > 1 %}Состав этой команды:{% else %}Состав:{% endif %}</strong></p>
-      <ul class="new-list">
+      <h3 class="player-section-title">{% if member_teams|length > 1 %}Состав этой команды{% else %}Состав{% endif %}</h3>
+      <div class="new-account-list">
         {% for team_member in user.profile.team_on.roster_profiles %}
-        <li>
-          <i class="ph ph-user" aria-hidden="true"></i> {{ team_member }}
-          {% if user != team_member %}
-          <form action="{% if ui_project_base %}{{ ui_project_base }}{% endif %}/kick_out_user/{{ team_member.user.id }}/" method="post" style="display:inline" data-confirm-kick-form>
-            {% csrf_token %}<input type="hidden" name="team" value="{{ user.profile.team_on.pk }}"><input type="hidden" name="next" value="{{ new_team_url }}"><button type="submit" class="new-btn new-btn--danger new-btn--mini">Исключить</button>
-          </form>
-          {% endif %}
-        </li>
+        <div class="new-account-row">
+          <div class="new-account-icon" aria-hidden="true"><i class="ph ph-user"></i></div>
+          <div class="new-account-main">
+            <strong>{{ team_member }}</strong>
+            {% if user != team_member %}
+            <form action="{% if ui_project_base %}{{ ui_project_base }}{% endif %}/kick_out_user/{{ team_member.user.id }}/" method="post" class="new-form--inline" data-confirm-kick-form>
+              {% csrf_token %}<input type="hidden" name="team" value="{{ user.profile.team_on.pk }}"><input type="hidden" name="next" value="{{ new_team_url }}"><button type="submit" class="new-btn new-btn--danger new-btn--mini">Исключить</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
         {% endfor %}
-      </ul>
+      </div>
       {% if user.profile.team_on.users_requested.all %}
-      <p><strong>Заявки:</strong></p>
-      <ul class="new-list">
+      <h3 class="player-section-title">Заявки</h3>
+      <div class="new-account-list">
         {% for user_requested in user.profile.team_on.users_requested.all %}
-        <li>
-          {{ user_requested }}
-          {% if user != user_requested %}
-          <form action="{% if ui_project_base %}{{ ui_project_base }}{% endif %}/confirm_user_joining_team/{{ user_requested.user.id }}/" method="post" style="display:inline">
-            {% csrf_token %}<input type="hidden" name="next" value="{{ new_team_url }}"><button type="submit" class="new-btn new-btn--ghost new-btn--mini">Принять</button>
-          </form>
-          <form action="{% if ui_project_base %}{{ ui_project_base }}{% endif %}/reject_user_joining_team/{{ user_requested.user.id }}/" method="post" style="display:inline">
-            {% csrf_token %}<input type="hidden" name="next" value="{{ new_team_url }}"><button type="submit" class="new-btn new-btn--text new-btn--mini">Отклонить</button>
-          </form>
-          {% endif %}
-        </li>
+        <div class="new-account-row">
+          <div class="new-account-icon" aria-hidden="true"><i class="ph ph-user"></i></div>
+          <div class="new-account-main">
+            <strong>{{ user_requested }}</strong>
+            {% if user != user_requested %}
+            <form action="{% if ui_project_base %}{{ ui_project_base }}{% endif %}/confirm_user_joining_team/{{ user_requested.user.id }}/" method="post" class="new-form--inline">
+              {% csrf_token %}<input type="hidden" name="next" value="{{ new_team_url }}"><button type="submit" class="new-btn new-btn--ghost new-btn--mini">Принять</button>
+            </form>
+            <form action="{% if ui_project_base %}{{ ui_project_base }}{% endif %}/reject_user_joining_team/{{ user_requested.user.id }}/" method="post" class="new-form--inline">
+              {% csrf_token %}<input type="hidden" name="next" value="{{ new_team_url }}"><button type="submit" class="new-btn new-btn--text new-btn--mini">Отклонить</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
         {% endfor %}
-      </ul>
+      </div>
       {% endif %}
       <form action="{% url 'quit_from_team' %}" method="post" class="new-team-quit-form" data-confirm-quit>
         {% csrf_token %}
@@ -120,9 +129,9 @@
         <input type="hidden" name="team" value="{{ user.profile.team_on.pk }}">
         <button type="submit" class="new-btn new-btn--danger">{% if member_teams|length > 1 %}Выйти из этой (активной) команды{% else %}Выйти из команды{% endif %}</button>
       </form>
-      <details class="new-team-details">
+      <details class="new-disclosure new-team-details">
         <summary class="new-team-details__summary">Пароль команды</summary>
-        <div class="new-card new-team-details__body">
+        <div class="new-team-details__body">
           <div class="new-team-pass-row">
             <button type="button" class="new-btn new-btn--ghost new-btn--mini" data-team-pass-reveal>Показать</button>
             <input type="text" class="new-team-pass" value="" placeholder="пароль" disabled>
@@ -134,22 +143,24 @@
     </section>
 
       {% for sec_team in secondary_teams %}
-      <section class="new-team-hub-section new-team-hub-section--secondary" aria-labelledby="sec-team-{{ sec_team.pk }}">
-        <h3 id="sec-team-{{ sec_team.pk }}" class="new-team-hub-heading new-team-hub-heading--secondary">Другая команда: <strong>{{ sec_team }}</strong></h3>
-        <p class="new-login-hint new-team-secondary-note">Неактивна</p>
-        <p><strong>Состав:</strong></p>
-        <ul class="new-list">
+      <h2 id="sec-team-{{ sec_team.pk }}" class="new-heading new-cell-row"><span class="new-cell new-cell--empty">Неактивна</span><span class="new-cell-row__text">Другая команда: <strong>{{ sec_team }}</strong></span></h2>
+      <section class="new-card" aria-labelledby="sec-team-{{ sec_team.pk }}">
+        <h3 class="player-section-title">Состав</h3>
+        <div class="new-account-list">
           {% for team_member in sec_team.roster_profiles %}
-          <li>
-            <i class="ph ph-user" aria-hidden="true"></i> {{ team_member }}
-            {% if user != team_member %}
-            <form action="{% if ui_project_base %}{{ ui_project_base }}{% endif %}/kick_out_user/{{ team_member.user.id }}/" method="post" style="display:inline" data-confirm-kick-form>
-              {% csrf_token %}<input type="hidden" name="team" value="{{ sec_team.pk }}"><input type="hidden" name="next" value="{{ new_team_url }}"><button type="submit" class="new-btn new-btn--danger new-btn--mini">Исключить</button>
-            </form>
-            {% endif %}
-          </li>
+          <div class="new-account-row">
+            <div class="new-account-icon" aria-hidden="true"><i class="ph ph-user"></i></div>
+            <div class="new-account-main">
+              <strong>{{ team_member }}</strong>
+              {% if user != team_member %}
+              <form action="{% if ui_project_base %}{{ ui_project_base }}{% endif %}/kick_out_user/{{ team_member.user.id }}/" method="post" class="new-form--inline" data-confirm-kick-form>
+                {% csrf_token %}<input type="hidden" name="team" value="{{ sec_team.pk }}"><input type="hidden" name="next" value="{{ new_team_url }}"><button type="submit" class="new-btn new-btn--danger new-btn--mini">Исключить</button>
+              </form>
+              {% endif %}
+            </div>
+          </div>
           {% endfor %}
-        </ul>
+        </div>
         <form action="{% url 'quit_from_team' %}" method="post" class="new-team-quit-form new-team-quit-form--secondary" data-confirm-quit>
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ new_team_url }}">
@@ -159,14 +170,17 @@
       </section>
       {% endfor %}
     {% elif user.profile.team_requested %}
-    <div class="new-team-block">
-      <h2>Заявка в команду: {{ user.profile.team_requested }}</h2>
+    <h2 class="new-heading">Заявка в команду: {{ user.profile.team_requested }}</h2>
+    <div class="new-card">
       {% if user.profile.team_requested.roster_profiles %}
-      <ul class="new-list">
+      <div class="new-account-list">
         {% for team_member in user.profile.team_requested.roster_profiles %}
-        <li>{{ team_member }}</li>
+        <div class="new-account-row">
+          <div class="new-account-icon" aria-hidden="true"><i class="ph ph-user"></i></div>
+          <div class="new-account-main"><strong>{{ team_member }}</strong></div>
+        </div>
         {% endfor %}
-      </ul>
+      </div>
       {% else %}
       <p class="new-login-hint">В команде пока никого нет — заявку не подтвердят.</p>
       {% endif %}
@@ -185,8 +199,8 @@
     {% endif %}
 
   {% elif team_section == 'create' %}
-  <div class="new-team-block">
-    <h2>Создать новую команду</h2>
+  <h2 class="new-heading">Создать новую команду</h2>
+  <div class="new-card">
     <form action="{{ ui_team_url_create }}" method="post" class="new-form" id="new-create-team-form"{% if team_primary_modal %} data-team-primary-modal="1"{% endif %}>
       {% csrf_token %}
       <input type="hidden" name="make_primary" value="1" data-team-make-primary>
@@ -212,8 +226,8 @@
   </div>
 
   {% elif team_section == 'join' %}
-  <div class="new-team-block">
-    <h2>Вступить в команду</h2>
+  <h2 class="new-heading">Вступить в команду</h2>
+  <div class="new-card">
     <p class="new-login-hint">Нужно подтверждение членов команды или пароль.</p>
     <form action="{{ ui_team_url_request_join }}" method="post" class="new-form" id="new-join-team-form"{% if team_primary_modal %} data-team-primary-modal="1"{% endif %}>
       {% csrf_token %}

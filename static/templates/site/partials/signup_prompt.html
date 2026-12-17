@@ -4,7 +4,10 @@
 {% auth_next as auth_next_url %}
 <aside class="new-signup-prompt pal-card" aria-labelledby="new-signup-prompt-title" data-signup-prompt data-signup-prompt-days="{{ signup_prompt.days }}" hidden>
   <button type="button" class="new-rules-modal__close new-signup-prompt__close" aria-label="Закрыть" data-signup-prompt-dismiss><i class="ph ph-x" aria-hidden="true"></i></button>
-  <p id="new-signup-prompt-title" class="new-signup-prompt__title">Вы играете уже {{ signup_prompt.days }} {{ signup_prompt.days|ru_day_word }} — сохраните прогресс</p>
+  <div class="new-signup-prompt__head">
+    <span class="new-cell" aria-hidden="true"></span>
+    <p id="new-signup-prompt-title" class="new-signup-prompt__title">Вы играете уже {{ signup_prompt.days }} {{ signup_prompt.days|ru_day_word }} — сохраните прогресс</p>
+  </div>
   <ul class="new-signup-prompt__reasons">
     <li><i class="ph ph-devices" aria-hidden="true"></i> Решённые задания и серии не пропадут при смене браузера или телефона</li>
     <li><i class="ph ph-bell-ringing" aria-hidden="true"></i> Напоминание о новом выпуске в Telegram</li>

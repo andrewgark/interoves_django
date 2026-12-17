@@ -4,8 +4,7 @@
 {% if show_first_visit_onboarding %}
 <aside class="new-first-visit" aria-labelledby="first-visit-heading">
   <div class="new-first-visit__body">
-    <p class="new-first-visit__kicker">{% ui "Для нового пользователя" %}</p>
-    <h2 id="first-visit-heading" class="new-first-visit__title">{% ui "Впервые у нас? Начните с Салатика" %}</h2>
+    <h2 id="first-visit-heading" class="new-first-visit__title new-cell-row"><span class="new-cell" aria-hidden="true"></span><span class="new-cell-row__text">{% ui "Впервые у нас? Начните с Салатика" %}</span></h2>
     <p class="new-first-visit__desc">{% ui "Правила понятны за минуту." %}</p>
   </div>
   <a class="new-btn new-first-visit__cta" href="{{ onboarding_salad_url }}">{% ui "Начать игру" %}</a>
@@ -183,8 +182,7 @@
 {% if show_order_banner %}
 <section class="new-hub-order-banner" aria-label="{% ui "Корпоративные игры" %}">
   <div class="new-hub-order-banner__text">
-    <p class="new-hub-order-banner__kicker">{% ui "Для компаний" %}</p>
-    <p class="new-hub-order-banner__desc">{% ui "Корпоративные интеллектуальные игры — под ваш бренд и расписание." %}</p>
+    <p class="new-hub-order-banner__desc new-cell-row"><span class="new-cell">{% ui "Для компаний" %}</span><span class="new-cell-row__text">{% ui "Корпоративные интеллектуальные игры — под ваш бренд и расписание." %}</span></p>
   </div>
   <a class="new-btn new-hub-order-banner__cta" href="{% url 'order_game_landing' %}">{% ui "Заказать игру" %}</a>
 </section>

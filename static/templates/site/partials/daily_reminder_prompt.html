@@ -5,7 +5,10 @@
 {% if offer %}
 <aside class="new-signup-prompt pal-card" aria-labelledby="new-daily-reminder-title" data-daily-reminder-prompt data-game-id="{{ offer.game_id }}" data-enable-url="{% url 'new_daily_reminder_enable' %}" data-dismiss-url="{% url 'new_daily_reminder_prompt_dismiss' %}" hidden>
   <button type="button" class="new-rules-modal__close new-signup-prompt__close" aria-label="{% ui "Закрыть" %}" data-daily-reminder-dismiss="later"><i class="ph ph-x" aria-hidden="true"></i></button>
-  <p id="new-daily-reminder-title" class="new-signup-prompt__title">{% if ui_lang == 'en' %}Remind you about the next puzzle?{% else %}Напомнить о {{ offer.about }}?{% endif %}</p>
+  <div class="new-signup-prompt__head">
+    <span class="new-cell" aria-hidden="true"></span>
+    <p id="new-daily-reminder-title" class="new-signup-prompt__title">{% if ui_lang == 'en' %}Remind you about the next puzzle?{% else %}Напомнить о {{ offer.about }}?{% endif %}</p>
+  </div>
   <p class="new-signup-prompt__text" data-daily-reminder-text>{% if ui_lang == 'en' %}The bot will message you on Telegram at {{ offer.clock }}. If you have already started solving by then, there will be no reminder. You can change the time in <a href="{% url 'new_notification_settings' %}#daily">settings</a>.{% else %}Бот пришлёт {{ offer.it }} в Telegram в {{ offer.clock }}. Если к этому времени уже начнёте решать, напоминания не будет. Время можно поменять в <a href="{% url 'new_notification_settings' %}#daily">настройках</a>.{% endif %}</p>
   <div class="new-signup-prompt__actions" data-daily-reminder-actions>
     <button type="button" class="new-btn" data-daily-reminder-enable><i class="ph ph-telegram-logo" aria-hidden="true"></i> {% ui "Напоминать" %}</button>

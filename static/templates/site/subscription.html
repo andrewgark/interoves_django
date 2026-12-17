@@ -185,7 +185,7 @@
               <h3 id="new-sub-yookassa-title">ЮKassa</h3>
               <p>Оплата российской картой в ₽</p>
             </div>
-            {% if not club_yookassa_enabled %}<span class="new-sub-provider__availability">Временно недоступна</span>{% elif preferred_provider == 'yookassa' %}<span class="new-sub-provider__badge">Рекомендуем</span>{% endif %}
+            {% if not club_yookassa_enabled %}<span class="new-sub-provider__availability">Временно недоступна</span>{% elif preferred_provider == 'yookassa' %}<span class="new-cell new-sub-provider__badge">Рекомендуем</span>{% endif %}
           </header>
           <div class="new-sub-provider__offers">
             <article class="new-sub-offer">
@@ -225,7 +225,7 @@
               <h3 id="new-sub-tribute-title">Tribute</h3>
               <p>Оплата иностранной картой в €</p>
             </div>
-            {% if not club_checkout_enabled or not club_eur %}<span class="new-sub-provider__availability">Временно недоступна</span>{% elif preferred_provider == 'tribute' %}<span class="new-sub-provider__badge">Рекомендуем</span>{% endif %}
+            {% if not club_checkout_enabled or not club_eur %}<span class="new-sub-provider__availability">Временно недоступна</span>{% elif preferred_provider == 'tribute' %}<span class="new-cell new-sub-provider__badge">Рекомендуем</span>{% endif %}
           </header>
           <div class="new-sub-provider__offers">
             {% if club_eur %}

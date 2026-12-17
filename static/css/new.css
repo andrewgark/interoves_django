@@ -591,23 +591,14 @@ html.new-ui-dark body.new-ui {
   flex-wrap: wrap;
   margin: 0 0 1.5rem;
   padding: 1.1rem 1.25rem;
-  border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--border));
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--border));
   border-radius: var(--card-radius);
   background: color-mix(in srgb, var(--accent) 8%, var(--surface));
-  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .new-hub-order-banner__text {
   flex: 1 1 14rem;
   min-width: 0;
-}
-
-.new-hub-order-banner__kicker {
-  margin: 0 0 0.2rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--accent);
 }
 
 .new-hub-order-banner__desc {
@@ -657,23 +648,13 @@ html.new-ui-dark body.new-ui {
   gap: 1rem 1.25rem;
   margin: 0 0 1.5rem;
   padding: 1.1rem 1.25rem;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--border));
   border-radius: var(--card-radius);
-  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
-  box-shadow: inset 3px 0 0 var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
 }
 
 .new-first-visit__body {
   min-width: 0;
-}
-
-.new-first-visit__kicker {
-  margin: 0 0 0.15rem;
-  color: var(--accent);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .new-first-visit__title {
@@ -685,7 +666,7 @@ html.new-ui-dark body.new-ui {
 
 .new-first-visit__desc {
   margin: 0;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--text) 80%, var(--accent));
   font-size: 0.92rem;
   line-height: 1.45;
 }
@@ -768,15 +749,15 @@ html.new-ui-dark body.new-ui {
   margin-bottom: 1.5rem;
 }
 
-.new-hub-section--today {
-  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
-  box-shadow: inset 3px 0 0 var(--accent);
+.new-hub-section--today,
+.new-hub-section--recommended {
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
 }
 
-.new-hub-section--recommended {
-  border-color: color-mix(in srgb, var(--accent) 65%, var(--border));
-  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
-  box-shadow: inset 3px 0 0 var(--accent);
+.new-hub-section--today .new-hub-section__desc,
+.new-hub-section--recommended .new-hub-section__desc {
+  color: color-mix(in srgb, var(--text) 80%, var(--accent));
 }
 
 .new-hub-section__head {
@@ -788,11 +769,7 @@ html.new-ui-dark body.new-ui {
 }
 
 .new-hub-section__onboarding-badge {
-  display: inline-flex;
   margin: 0 0 0.7rem;
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
 }
 
 /* Landing /start/: те же токены, карточки и responsive-границы, что у главной. */
@@ -804,15 +781,6 @@ html.new-ui-dark body.new-ui {
   max-width: 42rem;
   margin: 0 auto 1.5rem;
   text-align: center;
-}
-
-.new-start-hero__kicker {
-  margin: 0 0 0.25rem;
-  color: var(--accent);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
 }
 
 .new-start-hero .new-heading--page {
@@ -845,9 +813,8 @@ html.new-ui-dark body.new-ui {
 }
 
 .new-start-game--recommended {
-  border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
-  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
-  box-shadow: inset 3px 0 0 var(--accent);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
 }
 
 .new-start-game__head {
@@ -952,10 +919,9 @@ html.new-ui-dark body.new-ui {
 
 .new-start-primary {
   padding: 1.25rem;
-  border: 1px solid color-mix(in srgb, var(--accent) 70%, var(--border));
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--border));
   border-radius: var(--card-radius);
-  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
-  box-shadow: inset 3px 0 0 var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
 }
 
 .new-start-primary__head {
@@ -973,9 +939,6 @@ html.new-ui-dark body.new-ui {
 
 .new-start-primary__badge {
   margin: 0 0 0.35rem;
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
 }
 
 .new-start-primary__title {
@@ -986,7 +949,7 @@ html.new-ui-dark body.new-ui {
 
 .new-start-primary__desc {
   margin: 0.7rem 0 0.45rem;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--text) 80%, var(--accent));
 }
 
 .new-start-primary__duration {
@@ -994,7 +957,7 @@ html.new-ui-dark body.new-ui {
   align-items: center;
   gap: 0.35rem;
   margin: 0 0 0.85rem;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--text) 80%, var(--accent));
   font-size: 0.88rem;
 }
 
@@ -1152,10 +1115,6 @@ html.new-ui-dark body.new-ui {
 }
 
 @media (max-width: 360px) {
-  .new-start-hero__kicker {
-    display: none;
-  }
-
   .new-start-alternative {
     align-items: stretch;
     flex-direction: column;
@@ -1176,19 +1135,9 @@ html.new-ui-dark body.new-ui {
 .new-onboarding-followup {
   margin: 1.5rem 0;
   padding: 1.15rem;
-  border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--border));
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--border));
   border-radius: var(--card-radius);
-  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
-.new-onboarding-followup__kicker {
-  margin: 0 0 0.15rem;
-  color: var(--accent);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
 }
 
 .new-onboarding-followup__title {
@@ -1198,7 +1147,7 @@ html.new-ui-dark body.new-ui {
 
 .new-onboarding-followup__next-label {
   margin: 0 0 0.4rem;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--text) 80%, var(--accent));
   font-size: 0.86rem;
 }
 
@@ -1207,10 +1156,12 @@ html.new-ui-dark body.new-ui {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.85rem;
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius);
-  background: var(--surface);
+  margin-top: 0.15rem;
+  padding: 0.85rem 0 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 0;
+  background: transparent;
 }
 
 .new-onboarding-followup__primary strong,
@@ -1220,7 +1171,7 @@ html.new-ui-dark body.new-ui {
 
 .new-onboarding-followup__primary span {
   margin-top: 0.15rem;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--text) 80%, var(--accent));
   font-size: 0.88rem;
 }
 
@@ -1244,10 +1195,11 @@ html.new-ui-dark body.new-ui {
 .new-onboarding-social {
   position: relative;
   margin-top: 0.9rem;
-  padding: 0.85rem 2.5rem 0.9rem 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius);
-  background: var(--surface);
+  padding: 0.85rem 2.5rem 0 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 0;
+  background: transparent;
   min-width: 0;
 }
 
@@ -1908,8 +1860,9 @@ html.new-ui-dark body.new-ui {
 
 .new-hub-section__badge-today {
   background: var(--accent);
-  color: #fff;
+  color: var(--bg);
   border-color: var(--accent);
+  border-radius: 2px;
 }
 
 .new-hub-section__desc {
@@ -2089,8 +2042,8 @@ html.new-ui-dark .new-hub-section__streak--active .ph-fire {
 }
 
 .new-daily-ladder--today {
-  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
-  box-shadow: inset 3px 0 0 var(--accent);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
 }
 
 .new-daily-ladder__head {
@@ -2111,8 +2064,9 @@ html.new-ui-dark .new-hub-section__streak--active .ph-fire {
 
 .new-daily-ladder__badge-today {
   background: var(--accent);
-  color: #fff;
+  color: var(--bg);
   border-color: var(--accent);
+  border-radius: 2px;
 }
 
 .new-daily-ladder__desc {
@@ -2535,7 +2489,8 @@ body.new-modal-open { overflow: hidden; }
 .new-form input[type="url"],
 .new-form input[type="password"],
 .new-form select,
-.new-form textarea {
+.new-form textarea,
+.new-team-invite__input {
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -2822,6 +2777,7 @@ body.new-modal-open { overflow: hidden; }
   font-size: 0.85rem;
 }
 .player-section-title { margin: 0 0 0.25rem; font-size: 1.05rem; }
+.new-card .player-section-title:not(:first-child) { margin-top: 1.15rem; }
 .player-empty {
   display: flex;
   align-items: center;
@@ -2989,8 +2945,12 @@ a.player-team:hover, a.player-team:focus-visible { border-color: var(--accent); 
 /* Public team page (/t/<id>/) */
 .team-card__avatar { font-size: 2.2rem; }
 .team-card__badge {
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  color: var(--accent);
+  border: 1.5px solid var(--accent);
+  border-radius: 2px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 .team-card__actions {
   display: flex;
@@ -3924,14 +3884,17 @@ span.new-btn[aria-disabled="true"] {
   margin-top: 1.25rem;
 }
 
+.new-disclosure > summary,
 .new-team-details__summary {
   cursor: pointer;
-  color: var(--muted);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 700;
   list-style-position: outside;
 }
 
 .new-team-details__summary:hover {
-  color: var(--text);
+  color: var(--accent);
 }
 
 .new-team-details__summary:focus {
@@ -3939,8 +3902,8 @@ span.new-btn[aria-disabled="true"] {
 }
 
 .new-team-details__summary:focus-visible {
-  color: var(--accent);
-  box-shadow: 0 0 0 3px var(--focus-ring);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
   border-radius: 2px;
 }
 
@@ -4015,14 +3978,6 @@ span.new-btn[aria-disabled="true"] {
   margin-top: 0.75rem;
 }
 
-.new-team-hub-heading--secondary {
-  font-size: 1.1rem;
-}
-
-.new-team-secondary-note {
-  margin: 0 0 0.75rem;
-}
-
 .new-team-block > h2:first-child {
   margin-top: 0;
 }
@@ -4055,91 +4010,13 @@ span.new-btn[aria-disabled="true"] {
   margin-top: 0;
 }
 
-/* Страница «Мои команды»: крупные блоки (не тонкие линии между секциями) */
-.new-team-hub-section {
-  margin-top: 1.35rem;
-  padding: 1.2rem 1.15rem;
-  border-radius: var(--card-radius);
-  border: 1px solid var(--border);
-  background: var(--surface);
-}
-.new-team-hub-section:first-of-type {
+.new-team-subnav + .new-heading {
   margin-top: 0;
 }
-.new-team-hub-section__title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  margin: 0 0 0.85rem;
-  color: var(--muted);
-  line-height: 1.35;
-}
-/* Переключатель команд: активная — отдельный подблок сверху */
-.new-team-switcher-active-box {
-  margin-top: 0.25rem;
-  padding: 0.85rem 1rem;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--border));
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-}
-html.new-ui-dark .new-team-switcher-active-box {
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
-}
-.new-team-switcher-subheading {
-  margin: 0 0 0.35rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-.new-team-switcher-active-row {
-  font-size: 1.05rem;
-  line-height: 1.35;
-}
-.new-team-switcher-others-box {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
-}
-.new-team-switcher-others-label {
-  margin: 0 0 0.65rem;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--muted);
-}
-/* Список остальных команд — разделитель только между строками */
-.new-team-switcher-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.new-team-switcher-list > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 0;
-}
-.new-team-switcher-list > li:first-child {
-  padding-top: 0;
-}
-.new-team-switcher-list > li + li {
-  border-top: 1px dashed color-mix(in srgb, var(--border) 75%, transparent);
-}
-/* Активная команда — акцент слева; неактивные — нейтральная полоса */
-.new-team-hub-section--primary {
-  border-left: 3px solid var(--accent);
-}
-.new-team-hub-section--secondary {
-  border-left: 3px solid color-mix(in srgb, var(--muted) 50%, var(--border));
-}
-.new-team-hub-heading {
-  margin: 0 0 0.65rem;
-  font-size: 1.25rem;
-  line-height: 1.3;
-}
-.new-team-hub-heading--solo {
-  margin-bottom: 0.35rem;
+
+.new-team-invite__input {
+  display: block;
+  margin: 0.35rem 0 0.65rem;
 }
 
 .new-team-grid {
@@ -5159,10 +5036,13 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: 0.01em;
-  padding-left: 0.65rem;
-  border-left: 3px solid var(--accent);
   margin: -0.1rem 0 0.5rem;
+  padding-left: 1.85rem;
   color: var(--text);
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-size: 1.05rem 1.05rem;
+  background-position: 0 0.15em;
 }
 
 .new-pay-meta {
@@ -6708,10 +6588,15 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
 }
 
 .new-legal-review {
-  padding: 0.8rem 0.9rem;
-  border-left: 3px solid var(--warning);
-  background: color-mix(in srgb, var(--warning) 10%, var(--surface));
-  color: var(--muted);
+  padding: 0.8rem 0.9rem 0.8rem 2.15rem;
+  border: 1.5px solid color-mix(in srgb, var(--warning) 55%, var(--border));
+  border-radius: var(--card-radius);
+  background-color: color-mix(in srgb, var(--warning) 10%, var(--surface));
+  background-image: linear-gradient(var(--warning-hover), var(--warning-hover));
+  background-repeat: no-repeat;
+  background-size: 0.85rem 0.85rem;
+  background-position: 0.75rem 0.85rem;
+  color: var(--text);
   font-size: 0.9rem;
 }
 
@@ -7014,13 +6899,21 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
 }
 
 .new-donate-crypto-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
   margin: 0.65rem 0 0;
   padding: 0.65rem 0.75rem;
-  border-left: 3px solid var(--warning);
-  background: color-mix(in srgb, var(--warning) 12%, var(--surface));
+  border: 1.5px solid color-mix(in srgb, var(--warning) 55%, var(--border));
+  border-radius: var(--card-radius);
+  background: color-mix(in srgb, var(--warning) 10%, var(--surface));
   font-size: 0.92rem;
-  color: var(--muted);
+  color: var(--text);
   line-height: 1.45;
+}
+
+.new-donate-crypto-warn > span:last-child {
+  min-width: 0;
 }
 
 .new-donate-pay-host {
@@ -7442,6 +7335,88 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
 .new-pill .ph {
   font-size: 0.95em;
   line-height: 1;
+}
+
+/* Клетка бланка. Словарь: docs/design-direction.md.
+   Залитая — текущее. Пустая — не сейчас. Контур warning — предупреждение. */
+.new-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0.12rem 0.4rem;
+  border: 1.5px solid var(--accent);
+  border-radius: 2px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.new-cell:empty {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+}
+
+.new-cell--empty {
+  background: transparent;
+  color: var(--muted);
+  border-color: var(--border);
+}
+
+.new-cell--warn {
+  background: transparent;
+  color: var(--warning-hover);
+  border-color: var(--warning);
+}
+
+.new-cell .ph {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.new-cell-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.55rem;
+  min-width: 0;
+}
+
+.new-cell-row__text {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.new-mark {
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  box-shadow: none;
+}
+
+.new-mark--warn {
+  border-color: color-mix(in srgb, var(--warning) 55%, var(--border));
+  background: color-mix(in srgb, var(--warning) 10%, var(--surface));
+}
+
+.new-mark .new-login-hint {
+  color: color-mix(in srgb, var(--text) 80%, var(--accent));
+}
+
+.new-account-row--cell {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.new-disclosure {
+  margin-top: 1.25rem;
 }
 
 /* Back / forward chrome with Phosphor arrows */
@@ -14279,19 +14254,13 @@ button.new-word-salad__hint-btn:disabled {
 /* The way to pay that fits the visitor's country comes first (subscription view). */
 .new-sub-provider--preferred {
   order: -1;
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-  box-shadow: inset 3px 0 0 var(--accent);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
 }
 
 .new-sub-provider__badge {
   flex: 0 0 auto;
   margin-left: auto;
-  padding: 0.25rem 0.55rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  color: var(--accent);
-  font-size: 0.72rem;
-  font-weight: 700;
 }
 
 .new-sub-provider--unavailable {
@@ -14789,10 +14758,10 @@ button.new-word-salad__hint-btn:disabled {
   min-width: 0;
   margin: 0;
   padding: 0.85rem 1rem 0.9rem;
-  border: 1px solid var(--border);
+  border: none;
   border-radius: var(--card-radius);
   background: var(--surface);
-  box-shadow: inset 3px 0 0 var(--accent), 0 0.6rem 1.6rem color-mix(in srgb, var(--text) 16%, transparent);
+  box-shadow: 0 0.6rem 1.6rem color-mix(in srgb, var(--text) 16%, transparent);
   overflow-wrap: break-word;
   opacity: 0;
   transform: translateY(0.5rem);
@@ -14896,10 +14865,21 @@ button.new-word-salad__hint-btn:disabled {
   height: 2rem;
 }
 
+.new-signup-prompt__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0 2.2rem 0.45rem 0;
+}
+
 .new-signup-prompt__title {
   margin: 0 2.2rem 0.35rem 0;
   font-weight: 600;
   line-height: 1.3;
+}
+
+.new-signup-prompt__head .new-signup-prompt__title {
+  margin: 0;
 }
 
 .new-signup-prompt__text {

@@ -13,7 +13,10 @@
 {# Cryptics and the advent have no /<game>/first/ yet: their card offers another game straight away. #}
 <aside class="new-signup-prompt new-another-game" aria-labelledby="new-another-game-title" data-another-game data-game-id="{{ game.id }}"{% if game.id == 'cryptic' or game.id == 'advent' %} data-cross-only{% endif %} data-other-game="{{ other_game }}" data-other-title="Попробуйте {{ other_name }}" data-other-text="Ещё одна игра дня: {{ other_pitch }}. Тоже бесплатно." hidden>
   <button type="button" class="new-rules-modal__close new-signup-prompt__close" aria-label="Закрыть" data-another-game-dismiss><i class="ph ph-x" aria-hidden="true"></i></button>
-  <p id="new-another-game-title" class="new-signup-prompt__title">Сыграйте ещё один выпуск</p>
+  <div class="new-signup-prompt__head">
+    <span class="new-cell" aria-hidden="true"></span>
+    <p id="new-another-game-title" class="new-signup-prompt__title">Сыграйте ещё один выпуск</p>
+  </div>
   <p class="new-signup-prompt__text">Прошлые выпуски открываются стрелками рядом с датой — последние семь бесплатные.</p>
   <div class="new-signup-prompt__actions">
     <a class="new-btn" href="/{{ game.id }}/first/" data-another-game-accept>Ещё один выпуск <i class="ph ph-arrow-right" aria-hidden="true"></i></a>

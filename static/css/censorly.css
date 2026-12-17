@@ -358,10 +358,14 @@ html.new-ui-dark .censorly__dock {
 .censorly-quote {
   display: block;
   margin: 0.75em 0;
-  padding: 0.45em 0.9em 0.45em 1em;
-  border-left: 3px solid color-mix(in srgb, var(--accent, #b08900) 55%, var(--border, #ccc));
-  border-radius: 0 6px 6px 0;
-  background: color-mix(in srgb, var(--text, #222) 4%, transparent);
+  padding: 0.55em 0.85em 0.55em 2.15em;
+  border: 1.5px solid color-mix(in srgb, var(--accent, #1f6f5e) 45%, var(--border, #ccc));
+  border-radius: 2px;
+  background-color: color-mix(in srgb, var(--accent, #1f6f5e) 7%, transparent);
+  background-image: linear-gradient(var(--accent, #1f6f5e), var(--accent, #1f6f5e));
+  background-repeat: no-repeat;
+  background-size: 0.8em 0.8em;
+  background-position: 0.7em 0.7em;
 }
 
 /*

@@ -17,13 +17,20 @@
 }
 
 .new-about-hero__principle {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
   margin: 0;
   padding: 1rem 1.1rem;
-  border-left: 3px solid var(--accent);
-  border-radius: 0 var(--card-radius) var(--card-radius) 0;
-  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  border-radius: var(--card-radius);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
   font-size: 1.02rem;
   line-height: 1.68;
+}
+
+.new-about-hero__principle > span:last-child {
+  min-width: 0;
 }
 
 .new-about-tags {

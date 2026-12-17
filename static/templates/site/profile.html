@@ -10,7 +10,6 @@
       {% if profile_avatar_url %}<img src="{{ profile_avatar_url }}" alt="" referrerpolicy="no-referrer" data-profile-avatar-image>{% endif %}
     </div>
     <div class="new-profile-card__identity">
-      <p class="new-profile-card__eyebrow">Личный профиль</p>
       <h2 id="profile-display-name" class="new-profile-card__name">{{ profile_display_name }}</h2>
       <span class="new-profile-card__id">ID {{ request.user.pk }}</span>
     </div>

@@ -10,7 +10,6 @@
       {% if player.avatar_url %}<img src="{{ player.avatar_url }}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
     </div>
     <div class="new-profile-card__identity">
-      <p class="new-profile-card__eyebrow">Игрок</p>
       <h1 id="player-name" class="new-profile-card__name">{{ player.name }}</h1>
       {% if not player_page_hidden %}
         <p class="player-card__meta">
