@@ -121,7 +121,7 @@
   function longWords(items) {
     return (items || []).map(function (item) {
       var kind = item.kind || 'missing';
-      var label = kind === 'rare' ? 'Находка вне зачёта' : kind === 'near' ? 'Почти ответ' : kind === 'extra' ? 'Находка не по теме' : kind === 'answer' ? 'Ответ' : 'Не найдено';
+      var label = kind === 'rare' ? 'Находка вне зачёта' : kind === 'near' ? 'Почти ответ' : kind === 'answer' ? 'Ответ' : 'Находка не по теме';
       var cls = kind === 'rare' ? ' is-rare' : kind === 'near' ? ' is-rare is-near' : kind === 'answer' ? ' is-answer' : kind === 'missing' ? ' is-missing' : '';
       return '<li class="new-daily-statistics__guess"><span class="new-daily-statistics__finding-pill' + cls + '" data-tooltip="' + esc(label) + '">' + esc(item.word) + '</span></li>';
     }).join('');

@@ -275,7 +275,7 @@
     elHint.hidden = false;
     elHint.disabled = !!busy;
     var title = 'Подсказка: узнать ' + n + ' букву';
-    elHint.title = title;
+    elHint.setAttribute('data-tooltip', title);
     elHint.setAttribute('aria-label', title);
   }
 
@@ -605,7 +605,7 @@
     elSuggest.hidden = false;
     elSuggest.disabled = false;
     elSuggest.textContent = 'Предложить слово';
-    elSuggest.title = 'Предложить добавить слово в словарь';
+    elSuggest.setAttribute('data-tooltip', 'Предложить добавить слово в словарь');
     elSuggest.setAttribute('aria-label', 'Предложить добавить слово в словарь');
   }
 

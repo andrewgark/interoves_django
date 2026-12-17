@@ -10345,8 +10345,7 @@ html.is-age-gated .new-wrap {
 .new-daily-statistics__finding-pill.is-near { border-color: color-mix(in srgb, var(--near) 40%, var(--border)); background: color-mix(in srgb, var(--near) 12%, var(--surface)); color: var(--near-hover); }
 .new-daily-statistics__finding-pill small { font: inherit; font-size: .78em; letter-spacing: 0; }
 .new-daily-statistics__finding-pill.is-rare { cursor: help; outline: none; }
-.new-daily-statistics__finding-pill.is-rare::after { content: attr(data-tooltip); position: absolute; z-index: 3; left: 0; bottom: calc(100% + .4rem); width: max-content; max-width: 15rem; padding: .35rem .5rem; border: 1px solid var(--border); border-radius: .4rem; background: var(--surface); color: var(--text); box-shadow: 0 .3rem .9rem color-mix(in srgb, var(--text) 15%, transparent); font-family: inherit; font-size: .72rem; font-weight: 500; letter-spacing: 0; line-height: 1.2; white-space: normal; opacity: 0; pointer-events: none; transform: translateY(.15rem); transition: opacity .12s ease, transform .12s ease; }
-.new-daily-statistics__finding-pill.is-rare:hover::after, .new-daily-statistics__finding-pill.is-rare:focus-visible::after { opacity: 1; transform: translateY(0); }
+.new-daily-statistics__finding-pill.is-rare:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent); outline-offset: 2px; }
 /* Share column widths across rows, including complexity and hint percentages. */
 .new-daily-statistics__list--salad { grid-template-columns: minmax(6rem, max-content) minmax(4rem, 1fr) max-content max-content; gap: .65rem .6rem; }
 .new-daily-statistics__list--salad .new-daily-statistics__salad-word { display: grid !important; grid-column: 1 / -1; grid-template-columns: subgrid; gap: inherit; align-items: center; min-width: 0; }
@@ -10398,9 +10397,6 @@ html.is-age-gated .new-wrap {
   .new-daily-statistics__list li strong { font-size: .76rem; }
   .new-daily-statistics__body { gap: .8rem; }
   .new-daily-statistics__histogram { height: 160px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .new-daily-statistics__finding-pill.is-rare::after { transition: none; }
 }
 .new-raddle-tutorial-table {
   width: 100%;

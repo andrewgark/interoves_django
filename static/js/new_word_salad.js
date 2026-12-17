@@ -1634,7 +1634,7 @@
         if (numberInput) numberInput.value = String(number);
         if (button) {
           var label = 'Узнать ' + number + ' букву';
-          button.title = label;
+          button.setAttribute('data-tooltip', label);
           button.setAttribute('aria-label', label);
         }
       }

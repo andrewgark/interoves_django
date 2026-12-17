@@ -159,13 +159,13 @@
     btn.classList.add('is-copied');
     if (doneLabel) {
       btn.setAttribute('aria-label', doneLabel);
-      btn.setAttribute('title', doneLabel);
+      btn.setAttribute('data-tooltip', doneLabel);
     }
     setTimeout(function () {
       btn.classList.remove('is-copied');
       if (original) {
         btn.setAttribute('aria-label', original);
-        btn.setAttribute('title', original);
+        btn.setAttribute('data-tooltip', original);
       }
     }, 1600);
   }
