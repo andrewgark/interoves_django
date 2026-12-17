@@ -2572,7 +2572,8 @@ body.new-modal-open { overflow: hidden; }
 
 .new-profile-card__hero {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* Equal side columns keep «+» right under the word; max-content floors let a tight panel shift it instead of overlapping. */
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   gap: 1rem;
   min-width: 0;
