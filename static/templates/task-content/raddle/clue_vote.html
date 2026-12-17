@@ -1,0 +1,14 @@
+{% load filters %}{% comment %}
+Оценка подсказки. locked — слово ещё не отгадано: счёт виден, но голосовать нельзя
+(span вместо кнопок; после отгадки сервер перерисует подсказку уже с кнопками).
+{% endcomment %}{% with r=hint.reaction %}
+          <span class="new-vote{% if locked %} new-vote--locked{% endif %}" data-vote data-lead="{{ r.likes|vote_lead:r.dislikes }}" role="group" aria-label="Оценка подсказки">
+            {% if locked %}
+            <span class="new-vote__side new-vote__side--up{% if r.liked %} is-active{% endif %}" data-tooltip="Оценить можно, когда слово отгадано" aria-label="Лайков: {{ r.likes }}">{% include "site/partials/vote_arrow.html" with dir="up" %}<span class="new-vote__count" data-count="{{ r.likes|default:0 }}"{% if not r.likes %} data-zero{% endif %}>{{ r.likes|vote_count }}</span></span>
+            <span class="new-vote__side new-vote__side--down{% if r.disliked %} is-active{% endif %}" data-tooltip="Оценить можно, когда слово отгадано" aria-label="Дизлайков: {{ r.dislikes }}">{% include "site/partials/vote_arrow.html" with dir="down" %}<span class="new-vote__count" data-count="{{ r.dislikes|default:0 }}"{% if not r.dislikes %} data-zero{% endif %}>{{ r.dislikes|vote_count }}</span></span>
+            {% else %}
+            <button type="button" class="new-vote__side new-vote__side--up{% if r.liked %} is-active{% endif %}" data-clue-like-btn data-task-id="{{ task.id }}" data-hint-index="{{ hint.index }}" data-liked="{% if r.liked %}1{% else %}0{% endif %}" aria-pressed="{% if r.liked %}true{% else %}false{% endif %}" data-tooltip="Хорошая подсказка" aria-label="Хорошая подсказка, лайков: {{ r.likes }}" tabindex="-1">{% include "site/partials/vote_arrow.html" with dir="up" %}<span class="new-vote__count" data-clue-like-count data-count="{{ r.likes|default:0 }}"{% if not r.likes %} data-zero{% endif %}>{{ r.likes|vote_count }}</span></button>
+            <button type="button" class="new-vote__side new-vote__side--down{% if r.disliked %} is-active{% endif %}" data-clue-dislike-btn data-task-id="{{ task.id }}" data-hint-index="{{ hint.index }}" data-disliked="{% if r.disliked %}1{% else %}0{% endif %}" aria-pressed="{% if r.disliked %}true{% else %}false{% endif %}" data-tooltip="Плохая подсказка" aria-label="Плохая подсказка, дизлайков: {{ r.dislikes }}" tabindex="-1">{% include "site/partials/vote_arrow.html" with dir="down" %}<span class="new-vote__count" data-clue-dislike-count data-count="{{ r.dislikes|default:0 }}"{% if not r.dislikes %} data-zero{% endif %}>{{ r.dislikes|vote_count }}</span></button>
+            {% endif %}
+          </span>
+{% endwith %}

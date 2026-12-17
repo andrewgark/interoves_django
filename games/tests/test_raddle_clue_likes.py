@@ -82,12 +82,27 @@ class RaddleClueLikeTests(TestCase):
         # Task likes are a separate thing.
         self.assertFalse(Like.manager.exists())
 
+    def test_meta_is_one_query_with_own_vote(self):
+        from games.puzzles.raddle.clue_likes import clue_reactions_meta
+
+        RaddleClueLike.objects.create(task=self.task, hint_index=1, anon_key=self.anon_key, value=-1)
+        RaddleClueLike.objects.create(task=self.task, hint_index=1, anon_key='other-anon', value=1)
+        RaddleClueLike.objects.create(task=self.task, hint_index=2, anon_key='other-anon', value=1)
+        with self.assertNumQueries(1):
+            meta = clue_reactions_meta(self.task, anon_key=self.anon_key)
+        self.assertEqual(meta, {
+            1: {'likes': 1, 'dislikes': 1, 'liked': False, 'disliked': True},
+            2: {'likes': 1, 'dislikes': 0, 'liked': False, 'disliked': False},
+        })
+        self.assertFalse(clue_reactions_meta(self.task)[1]['disliked'])
+
     def test_rejects_bad_index_and_payload(self):
         self.assertEqual(self._react(3, likes=1).status_code, 404)
         self.assertEqual(self._react(0, likes=1, dislikes=1).status_code, 400)
 
     def test_buttons_appear_on_used_clue_only(self):
         self._react(0, likes=1)
+        RaddleClueLike.objects.create(task=self.task, hint_index=2, anon_key='other-anon', value=-1)
         resp = self.client.post(
             '/send_attempt/{}/'.format(self.task.id),
             {'game_id': self.game.id, 'anon_key': self.anon_key, 'word_index': 1, 'word': 'BBB'},
@@ -97,6 +112,10 @@ class RaddleClueLikeTests(TestCase):
         html = ''.join(update.values()) if isinstance(update, dict) else update
         self.assertEqual(html.count('data-clue-like-btn'), 1)
         self.assertIn('data-hint-index="0" data-liked="1"', html)
+        # Unused clues show their counts, but locked: no buttons until solved.
+        # Here it is the last word: two options of the same two clues.
+        self.assertEqual(html.count('new-vote--locked'), 4)
+        self.assertIn('aria-label="Дизлайков: 1"', html)
 
 
 class TaskGroupLikeTotalsTests(TestCase):

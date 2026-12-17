@@ -217,7 +217,7 @@ class RaddleBoardSource:
         )
         from games.puzzles.raddle.clue_likes import attach_clue_reactions, clue_reactions_meta
         ui = data.get('ui') or {}
-        if ui.get('used_hints') and self._reactions is None:
+        if self._reactions is None:
             self._reactions = clue_reactions_meta(
                 self.task, team=self.team, user=self.user, anon_key=self.anon_key,
             )

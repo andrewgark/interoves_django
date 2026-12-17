@@ -11123,6 +11123,11 @@ body.is-daily-solve-paused .new-raddle-sticky-pin {
 .new-raddle-clue .new-vote {
   margin-left: auto;
 }
+/* Слово ещё не отгадано: счёт виден, голосовать нельзя. */
+.new-vote--locked {
+  opacity: 0.55;
+  cursor: default;
+}
 @media (max-width: 560px) {
   .new-raddle-clues__list--used .new-raddle-clue--voted {
     gap: 0.35rem;

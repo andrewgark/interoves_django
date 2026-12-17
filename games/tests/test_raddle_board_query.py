@@ -149,7 +149,8 @@ class LadderBoardQueryTests(TestCase):
                 raddle_ui_state_for_actor=None,
                 share_title=None,
             )
-        self.assertEqual(len(captured), 2)
+        # One of them reads the clue reactions: unused clues show counts too.
+        self.assertEqual(len(captured), 3)
         self.assertTrue(data['ui']['rows'][1]['is_solved'])
         self.assertFalse(data['ui']['rows'][2]['is_solved'])
         self.assertEqual(data['ui']['rows'][2]['draft_letters'], 'mine')

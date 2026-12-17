@@ -12,6 +12,7 @@
             data-clue-pair="{{ hint.pair }}">
           <button type="button" class="new-raddle-clue__mark" aria-pressed="{% if hint.is_struck %}true{% else %}false{% endif %}" aria-label="Отметить подсказку" data-tooltip="Отметить" tabindex="-1"></button>
           <span class="new-raddle-clue__text">{% autoescape off %}{{ hint.display_html }}{% endautoescape %}</span>
+          {% if hint.reaction %}{% include "task-content/raddle/clue_vote.html" with locked=True %}{% endif %}
         </li>
         {% endfor %}
       </ul>

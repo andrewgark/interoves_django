@@ -1,7 +1,7 @@
 """Likes and dislikes of single ladder clues."""
 
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Max, Q
 
 from games.models import RaddleClueLike, Task
 
@@ -38,48 +38,55 @@ def set_clue_reaction(task, hint_index, value, clue_text='', *, team=None, user=
 
 
 def clue_reactions_meta(task, *, team=None, user=None, anon_key=None):
-    """``{hint_index: {likes, dislikes, liked, disliked}}`` for clues with any reaction."""
-    out = {}
-    totals = (
-        RaddleClueLike.objects.filter(task=task)
-        .values('hint_index')
-        .annotate(likes=Count('id', filter=Q(value=1)), dislikes=Count('id', filter=Q(value=-1)))
-    )
-    for row in totals:
-        out[row['hint_index']] = {
+    """``{hint_index: {likes, dislikes, liked, disliked}}`` for clues with any reaction.
+
+    One query: the actor's own vote rides along the totals (an actor has at
+    most one row per clue).
+    """
+    annotations = {
+        'likes': Count('id', filter=Q(value=1)),
+        'dislikes': Count('id', filter=Q(value=-1)),
+    }
+    if team is not None or user is not None or anon_key:
+        annotations['own'] = Max(
+            'value', filter=Q(**_actor_filter(team=team, user=user, anon_key=anon_key)),
+        )
+    rows = RaddleClueLike.objects.filter(task=task).values('hint_index').annotate(**annotations)
+    return {
+        row['hint_index']: {
             'likes': row['likes'],
             'dislikes': row['dislikes'],
-            'liked': False,
-            'disliked': False,
+            'liked': row.get('own') == 1,
+            'disliked': row.get('own') == -1,
         }
-    if team is None and user is None and not anon_key:
-        return out
-    own = RaddleClueLike.objects.filter(
-        task=task, **_actor_filter(team=team, user=user, anon_key=anon_key),
-    ).values_list('hint_index', 'value')
-    for hint_index, value in own:
-        meta = out.get(hint_index)
-        if meta is not None:
-            meta['liked'] = value == 1
-            meta['disliked'] = value == -1
-    return out
+        for row in rows
+    }
 
 
 _EMPTY_META = {'likes': 0, 'dislikes': 0, 'liked': False, 'disliked': False}
 
 
-def attach_clue_reactions(ui, task, *, team=None, user=None, anon_key=None, meta=None):
-    """Put ``reaction`` on each used clue: only a solved transition can be judged.
+def _board_hints(ui):
+    yield from ui.get('used_hints') or []
+    yield from ui.get('unused_hints') or []
+    for option in ui.get('last_word_clue_options') or []:
+        yield from option.get('hints') or []
 
+
+def attach_clue_reactions(ui, task, *, team=None, user=None, anon_key=None, meta=None):
+    """Put ``reaction`` on every clue of the board.
+
+    Only a used clue (its transition solved) can be voted on; an unused one
+    shows the counts locked.
     ``meta`` is ``clue_reactions_meta`` already loaded for this actor, for a
     caller that draws several boards of one ladder.
     """
-    used = ui.get('used_hints') or []
-    if not used:
+    hints = list(_board_hints(ui))
+    if not hints:
         return
     if meta is None:
         meta = clue_reactions_meta(task, team=team, user=user, anon_key=anon_key)
-    for hint in used:
+    for hint in hints:
         hint['reaction'] = meta.get(hint['index'], _EMPTY_META)
 
 
