@@ -6,8 +6,8 @@
 скрытие сбрасывают кеш (``invalidate_catalog``); новые лайки и решения
 появляются в рейтинге с задержкой до ``ABYSS_CATALOG_CACHE_SECONDS``.
 
-Голос в рейтинге — лайк или дизлайк залогиненного игрока, который закончил
-задание (решил или сдался) и не является его автором. Решения автора тоже
+Голос в рейтинге — лайк или дизлайк игрока (залогиненного или анонима), который
+закончил задание (решил или сдался) и не является его автором. Решения автора тоже
 не считаются. Показываем же те же числа, что на странице задания (все лайки),
 иначе стрелки в каталоге расходятся со стрелками в задании; отобранные голоса
 (``rated_likes``/``rated_dislikes``) идут только в порядок «Лучшие» и в «тонет».
@@ -53,7 +53,7 @@ SINK_BELOW = 0.3
 SINK_Z = 1.64
 # Долю решивших (в подсказке) показываем, когда начавших хватает.
 MIN_STARTS_FOR_RATE = 5
-CACHE_KEY = 'abyss:catalog-rows:v6'
+CACHE_KEY = 'abyss:catalog-rows:v7'
 
 
 @dataclass
@@ -190,27 +190,41 @@ def _offers_by_entry(entries) -> dict[int, object]:
     return {entry.pk: offers.get((entry.kind, entry.offer_id)) for entry in entries}
 
 
-def _finishers(task_group_ids) -> set[tuple[int, int]]:
-    """(task_group_id, user_id) тех, кто закончил задание лично: решил или сдался."""
+def _finishers(task_group_ids) -> set[tuple[int, str, object]]:
+    """Кто закончил задание лично (решил или сдался): (task_group_id, 'user', id) и (…, 'anon', ключ)."""
+    from django.db.models import Q
+
     from games.models import PlayerCompletedGame
 
-    return set(
-        PlayerCompletedGame.objects.filter(task_group_id__in=task_group_ids, user__isnull=False)
-        .values_list('task_group_id', 'user_id')
-    )
+    rows = PlayerCompletedGame.objects.filter(
+        Q(user__isnull=False) | Q(anon_key__isnull=False), task_group_id__in=task_group_ids,
+    ).values_list('task_group_id', 'user_id', 'anon_key')
+    out = set()
+    for group_id, user_id, anon_key in rows:
+        if user_id is not None:
+            out.add((group_id, 'user', user_id))
+        elif anon_key:
+            out.add((group_id, 'anon', anon_key))
+    return out
 
 
 def _reactions(entries, finishers) -> dict[int, tuple[int, int]]:
-    """Голоса по task_group: только закончившие задание игроки, без автора."""
+    """Голоса по task_group: только закончившие задание игроки и анонимы, без автора."""
+    from django.db.models import Q
+
     from games.models import Like
 
     authors = {entry.task_group_id: entry.author_id for entry in entries}
     totals: dict[int, list[int]] = {}
     rows = Like.manager.filter(
-        task__task_group_id__in=list(authors), task__number='1', user__isnull=False,
-    ).values_list('task__task_group_id', 'user_id', 'value')
-    for group_id, user_id, value in rows:
-        if user_id == authors[group_id] or (group_id, user_id) not in finishers:
+        Q(user__isnull=False) | Q(anon_key__isnull=False),
+        task__task_group_id__in=list(authors), task__number='1',
+    ).values_list('task__task_group_id', 'user_id', 'anon_key', 'value')
+    for group_id, user_id, anon_key, value in rows:
+        if user_id is not None:
+            if user_id == authors[group_id] or (group_id, 'user', user_id) not in finishers:
+                continue
+        elif not anon_key or (group_id, 'anon', anon_key) not in finishers:
             continue
         pair = totals.setdefault(group_id, [0, 0])
         if value > 0:

@@ -73,13 +73,13 @@ class AbyssTestBase(TestCase):
     def _entry(self, offer):
         return AbyssEntry.objects.get(kind='ladder', offer_id=offer.pk)
 
-    def _like(self, offer, user, value=1):
+    def _like(self, offer, user, value=1, anon_key=None):
         task = Task.objects.get(task_group=offer.task_group, number='1')
-        Like.manager.set_actor_reaction(task, value, user=user)
+        Like.manager.set_actor_reaction(task, value, user=user, anon_key=anon_key)
 
-    def _complete(self, offer, user):
+    def _complete(self, offer, user, anon_key=None):
         PlayerCompletedGame.objects.create(
-            user=user, game=self.game, task_group=offer.task_group, game_kind='ladder',
+            user=user, anon_key=anon_key, game=self.game, task_group=offer.task_group, game_kind='ladder',
             game_instance_id=game_instance_id_for_task_group(self.game, offer.task_group),
             result=PlayerCompletedGame.RESULT_SOLVED,
         )
@@ -445,6 +445,16 @@ class CatalogTests(AbyssTestBase):
         row = catalog()['rows'][0]
         self.assertEqual((row.rated_likes, row.rated_dislikes, row.solves), (1, 1, 2))
         self.assertEqual((row.likes, row.dislikes), (2, 1))
+
+    def test_anonymous_finishers_vote_too(self):
+        offer = self._published()
+        self._like(offer, None, anon_key='solved-anon')
+        self._complete(offer, None, anon_key='solved-anon')
+        self._like(offer, None, value=-1, anon_key='just-looking')
+
+        row = catalog()['rows'][0]
+        self.assertEqual((row.rated_likes, row.rated_dislikes), (1, 0))
+        self.assertEqual((row.likes, row.dislikes), (1, 1))
 
     def test_publishing_credits_the_author(self):
         offer = self._published()
@@ -2042,3 +2052,79 @@ class LiveEditTests(AbyssTestBase):
         page = self.client.get('/create_censorly/')
         row = {r['id']: r for r in page.context['offers_json']}[offer.pk]
         self.assertFalse(row['abyss']['editable'])
+
+
+@override_settings(ABYSS_PUBLIC=True)
+class TimerByNumberTests(AbyssTestBase):
+    """Таймер каждого вида Бездны стартует по номеру (Криптик отвечал 404, 2026-12-17)."""
+
+    def _publish(self, kind, offer):
+        entry = request_publication(kind, offer, self.author)
+        # После первого выложенного задания автор доверенный: дальше без модерации.
+        if entry.status == AbyssEntry.STATUS_PENDING:
+            moderate(entry.pk, approve=True)
+
+    def _publish_ladder(self):
+        self._published()
+
+    def _publish_salad(self):
+        from games.club.offers.salad import create_offer as create_salad, update_offer_content as update_salad
+        from games.console.games.salad import ensure_word_salad_game
+        from games.models import WordSaladOffer
+        from games.tests.test_offer_salad import VALID_GRID
+
+        ensure_word_salad_game()
+        salad = create_salad(self.author, kind=WordSaladOffer.KIND_FULL)
+        update_salad(salad, theme='Буквы', grid_text=VALID_GRID, words_text='BCDE\nFGHI\nJKLM\nNOPQ')
+        self._publish('salad', WordSaladOffer.objects.get(pk=salad.pk))
+
+    def _publish_alphabetty(self):
+        from games.club.offers.alphabetty import create_offer as create_ab, update_offer_content as update_ab
+        from games.tests.test_alphabetty import _ensure_alphabetty_game
+
+        _ensure_alphabetty_game()
+        offer = create_ab(self.author)
+        update_ab(offer, word='БЛЯМБУРГЕТОНИК')
+        self._publish('alphabetty', offer)
+
+    def _publish_censorly(self):
+        from games.club.offers.censorly import create_offer as create_cz
+        from games.models import Game, RandomCensorlyGame
+        from games.tests.test_censorly import _make_puzzle_task
+
+        _game, _task, party_hash, _puzzle = _make_puzzle_task(title='Москва')
+        Game.objects.filter(id='censorly').update(is_ready=True)
+        self._publish('censorly', create_cz(self.author, RandomCensorlyGame.objects.get(share_hash=party_hash)))
+
+    def _publish_cryptic(self):
+        from games.models import CrypticOffer
+        from games.sections.placement_share import allocate_share_hash
+        from games.tests.test_advent import _cryptic_game
+        from games.tests.test_cryptic_offers import FIELDS
+
+        _cryptic_game(start='2020-12-04T00:00:00+03:00')
+        values = {key: FIELDS[key] for key in ('clue', 'answer', 'enumeration', 'markup', 'formula')}
+        self._publish('cryptic', CrypticOffer.objects.create(
+            user=self.author, share_hash=allocate_share_hash(), **values,
+        ))
+
+    def test_every_kind_starts_its_timer_by_number(self):
+        from uuid import uuid4
+
+        from games.abyss.kinds import ABYSS_KINDS
+
+        client = Client()
+        client.force_login(self.player)
+        for kind in ABYSS_KINDS:
+            with self.subTest(kind=kind):
+                publish = getattr(self, '_publish_' + kind, None)
+                self.assertIsNotNone(publish, 'Новый вид Бездны: добавьте сюда _publish_{}'.format(kind))
+                publish()
+                path = AbyssEntry.objects.get(kind=kind).path
+                page = client.get(path)
+                self.assertEqual(page.status_code, 200)
+                self.assertIn('data-timing-url="{}timing/"'.format(path), page.content.decode())
+                start = {'action': 'start', 'session_id': str(uuid4()), 'event_id': kind, 'seq': 1}
+                reply = client.post(path + 'timing/', data=json.dumps(start), content_type='application/json')
+                self.assertEqual(reply.status_code, 200, reply.content[:300])
+                self.assertEqual(reply.json()['status'], 'running')
