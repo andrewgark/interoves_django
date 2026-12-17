@@ -139,7 +139,7 @@ def run_audit(payload: dict) -> bool:
     from games.puzzles.censorly.ids import CENSORLY_TAGS_KEY
     from games.puzzles.censorly.lexical.match import rootbank
     from games.puzzles.censorly.offline.tools.review import article_audit
-    from games.puzzles.censorly.text.tokenize import resolve_puzzle_payload
+    from games.puzzles.censorly.play import puzzle_from_task
 
     task = Task.objects.filter(pk=int(payload.get('task_id') or 0)).first()
     puzzle = (task.tags or {}).get(CENSORLY_TAGS_KEY) if task else None
@@ -153,15 +153,17 @@ def run_audit(payload: dict) -> bool:
     try:
         typed = typed_guesses()
         options = dict(typed=typed, max_usd=MAX_USD, workers=JEV_WORKERS)
+        # Senses chosen at 22:15 are already on the tokens. M2 is not asked again.
+        article = puzzle_from_task(task, persist=False) or puzzle
         try:
             audit = article_audit.audit_article(
-                resolve_puzzle_payload(puzzle), jev_root=True, jev_rootless=True, jev_lemma=True,
+                article, jev_root=True, jev_rootless=True, jev_lemma=False,
                 root_cache=DbVerdictCache(), rootless_cache=DbVerdictCache(), lemma_cache=DbVerdictCache(),
                 **options,
             )
             judged = True
         except article_audit.JevUnavailable:
-            audit = article_audit.audit_article(resolve_puzzle_payload(puzzle), **options)
+            audit = article_audit.audit_article(article, **options)
             judged = False
         groups, decided = open_groups(audit) if judged else ([], 0)
         stored = store_groups(task, audit.title, groups[:SHOW_GROUPS])

@@ -403,11 +403,11 @@ def puzzle_from_task(task: Task, *, persist: bool = True) -> dict[str, Any] | No
         and isinstance(payload.get('body_text'), str)
         and payload.get('title_tokens') is not None
     ):
-        return _cached_current_puzzle_payload(
+        return _with_stored_senses(task, _cached_current_puzzle_payload(
             task.pk,
             str(task.attempt_revision),
             CENSORLY_SPLITTER_VERSION,
-        )
+        ))
     resolved = resolve_puzzle_payload(payload)
     stale = (
         not isinstance(payload.get('body_text'), str)
@@ -415,7 +415,16 @@ def puzzle_from_task(task: Task, *, persist: bool = True) -> dict[str, Any] | No
     )
     if persist and stale and resolved is not payload and where:
         _persist_resolved_puzzle(task, resolved, where=where)
-    return resolved
+    return _with_stored_senses(task, resolved)
+
+
+def _with_stored_senses(task: Task, payload: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Overlay tonight's sense choices. The stored tags and the token cache stay without them."""
+    if not payload:
+        return payload
+    from games.puzzles.censorly.article.homonyms import apply_stored_senses
+
+    return apply_stored_senses(task, payload)
 
 
 def _actor_filters(user=None, anon_key=None, replay_slot=None, team=None):

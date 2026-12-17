@@ -127,7 +127,7 @@ class WordAnalyzer:
 
     def target(
         self, surface: str, *, article_lemma: str = '', include_pronouns: bool = True,
-        attested: frozenset[str] = frozenset(),
+        attested: frozenset[str] = frozenset(), sense: str = '',
     ) -> Word:
         """An article token, read in its sentence when ``article_lemma`` says so.
 
@@ -179,6 +179,10 @@ class WordAnalyzer:
                 # sentence chose: take that lemma's roots.
                 chosen = tuple(item for item in reads if fold(item.lemma) == fold(article_lemma))
                 roots = self.structures(chosen, surface, include_surface=False)
+        if sense:
+            # One applied meaning: the other senses of this lemma stay closed.
+            # Lexemes are left as they are, so the guess «коса» still opens the token.
+            roots = {structure for structure in roots if sense in structure}
         return Word(
             surface=surface,
             fold=folded,

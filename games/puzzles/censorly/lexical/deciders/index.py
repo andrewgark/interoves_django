@@ -51,7 +51,8 @@ def attested_lemmas(entries) -> frozenset[str]:
     They keep an unlikely reading of an ambiguous word («стали» → сталь).
     """
     found = set()
-    for surface, lemma in entries:
+    for row in entries:
+        surface, lemma = row[0], row[1]
         only = READINGS.unambiguous_lemma(surface)
         if only and only == fold(lemma):
             found.add(only)
@@ -61,17 +62,26 @@ def attested_lemmas(entries) -> frozenset[str]:
 class ArticleIndex:
     """Inverted postings for distinct (surface, lemma) entries of one article."""
 
-    def __init__(self, entries: tuple[tuple[str, str], ...], *, include_pronouns: bool):
-        self.entries = entries
-        self.surfaces = tuple(surface for surface, _lemma in entries)
-        self.lemmas = tuple(lemma for _surface, lemma in entries)
-        attested = attested_lemmas(entries)
+    def __init__(self, entries, *, include_pronouns: bool):
+        # (surface, reveal lemma, sense, base lemma). Sense '' is every sense.
+        # The base lemma is the dictionary lemma when the reveal form is коса².
+        normalized = []
+        for row in entries:
+            surface, lemma = row[0], row[1]
+            sense = row[2] if len(row) > 2 else ''
+            base = row[3] if len(row) > 3 else ''
+            normalized.append((surface, lemma, sense, base))
+        self.entries = tuple(normalized)
+        self.surfaces = tuple(row[0] for row in normalized)
+        self.lemmas = tuple(row[1] for row in normalized)
+        self.senses = tuple(row[2] for row in normalized)
+        attested = attested_lemmas(tuple((row[0], row[1]) for row in normalized))
         self.words = tuple(
             ANALYZER.target(
-                surface, article_lemma=lemma, include_pronouns=include_pronouns,
-                attested=attested,
+                surface, article_lemma=base or lemma, include_pronouns=include_pronouns,
+                attested=attested, sense=sense,
             )
-            for surface, lemma in entries
+            for surface, lemma, sense, base in normalized
         )
         self.postings = {layer: defaultdict(list) for layer in _INDEXED_LAYERS}
         for word_id, word in enumerate(self.words):
@@ -151,18 +161,30 @@ def _index(entries: tuple[tuple[str, str], ...], *, include_pronouns: bool) -> A
     return ArticleIndex(entries, include_pronouns=include_pronouns)
 
 
-def _content_rows(tokens) -> tuple[tuple[str, str], ...]:
+def _content_rows(tokens) -> tuple:
+    """(surface, reveal lemma, sense, base lemma) for each content token."""
     return tuple(
-        ((tok.get('surface') or ''), (tok.get('lemma') or ''))
+        (
+            tok.get('surface') or '',
+            tok.get('lemma') or '',
+            tok.get('sense') or '',
+            tok.get('base_lemma') or '',
+        )
         for tok in tokens
         if tok.get('kind') == 'content'
     )
 
 
+def _row_key(row) -> tuple[str, str, str]:
+    sense = row[2] if len(row) > 2 else ''
+    return (row[0], row[1], sense)
+
+
 def _report_counts(rows) -> dict:
     counts = defaultdict(list)
-    for order, ((surface, lemma), occurrences) in enumerate(Counter(rows).items()):
-        counts[(surface, lemma)].append((order, lemma, occurrences))
+    for order, (key, occurrences) in enumerate(Counter(_row_key(row) for row in rows).items()):
+        _surface, lemma, _sense = key
+        counts[key].append((order, lemma, occurrences))
     return counts
 
 
@@ -293,7 +315,9 @@ def analyze_guess(tokens, guess: str, *, cache_key=None, include_report: bool = 
     report_rows = sorted(
         (order, word_id, lemma, occurrences)
         for word_id in candidate_ids
-        for order, lemma, occurrences in counts_by_entry[(index.surfaces[word_id], index.lemmas[word_id])]
+        for order, lemma, occurrences in counts_by_entry[(
+            index.surfaces[word_id], index.lemmas[word_id], index.senses[word_id],
+        )]
     )
     for _order, word_id, lemma, occurrences in report_rows:
         word = index.words[word_id]

@@ -87,8 +87,10 @@ def reports() -> list[EveningReport]:
     if not _loaded:
         _loaded = True
         from games.puzzles.censorly.article.audit import matching_report
+        from games.puzzles.censorly.article.homonyms import homonym_report
         from games.puzzles.salad.theme_audit import salad_report
 
+        register(homonym_report())
         register(matching_report())
         register(salad_report())
     return list(_reports)

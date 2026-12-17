@@ -124,6 +124,9 @@ class Entry:
     first_id: int = 0
     # Written lowercase somewhere in the article: not a name.
     lowercase: bool = False
+    # Applied meaning, when every token of this entry agrees. Empty keeps all senses.
+    sense: str = ''
+    base: str = ''
 
 
 @dataclass
@@ -176,7 +179,13 @@ def _entries(payload: dict) -> tuple[dict[tuple[str, str], Entry], list[dict]]:
         surface, lemma = fold(tok.get('surface') or ''), fold(tok.get('lemma') or '')
         if not surface or not lemma:
             continue
+        sense = tok.get('sense') or ''
+        base = tok.get('base_lemma') or ''
         entry = entries.setdefault((surface, lemma), Entry(surface, lemma, first_id=int(tok['id'])))
+        if entry.count == 0:
+            entry.sense, entry.base = sense, base
+        elif entry.sense != sense or entry.base != base:
+            entry.sense, entry.base = '', ''
         entry.count += 1
         entry.in_title = entry.in_title or int(tok['id']) in title_ids
         raw = tok.get('display') or tok.get('surface') or ''
@@ -391,7 +400,10 @@ def sweep(payload: dict, *, guesses: dict[str, int], vocab: Vocabulary | None = 
     entries, tokens = _entries(payload)
     keys = tuple(sorted(entries))
     include_pronouns = open_pronouns_enabled()
-    index = ArticleIndex(keys, include_pronouns=include_pronouns)
+    index = ArticleIndex(
+        tuple((*key, entries[key].sense, entries[key].base) for key in keys),
+        include_pronouns=include_pronouns,
+    )
     audit = Audit(title=payload.get('wiki_title') or '', tokens=sum(e.count for e in entries.values()))
     lemma_count: Counter = Counter()
     lemma_title: set[str] = set()

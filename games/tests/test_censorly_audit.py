@@ -112,7 +112,10 @@ class VerdictCacheTests(TestCase):
                'verdict': 'shifted', 'confidence': 0.72, 'input_tokens': 680}
         store.add([row])
         store.add([dict(row, verdict='same')])
-        self.assertEqual(store.lookup(['k1', 'k2']), {'k1': {'verdict': 'shifted', 'confidence': 0.72}})
+        self.assertEqual(
+            store.lookup(['k1', 'k2']),
+            {'k1': {'verdict': 'shifted', 'confidence': 0.72, 'guess': 'часто'}},
+        )
         self.assertEqual(CensorlyJudgeVerdict.objects.count(), 1)
 
 
@@ -130,8 +133,12 @@ class QueueTests(TestCase):
 
     @patch('games.ops.telegram.bot.alerts.publish_admin_alert', return_value=True)
     def test_tomorrows_article_is_queued_once_at_2130_moscow(self, publish):
+        from games.ops.reports.evening import mark_done
+
         self.assertFalse(job.queue_tomorrow_audit(self._at(21, 29)))
-        # 22:30 Yerevan is 21:30 Moscow. 12 December is number 5 when number 1 opened on 8 December.
+        # 22:30 Yerevan is 21:30 Moscow. Matching waits until the 22:15 homonym report has run.
+        mark_done('censorly_homonyms', self.task.pk)
+        # 12 December is number 5 when number 1 opened on 8 December.
         self.assertTrue(job.queue_tomorrow_audit(self._at(21, 30)))
         self.assertFalse(job.queue_tomorrow_audit(self._at(21, 31)))
         publish.assert_called_once()
@@ -174,7 +181,8 @@ class RunTests(TestCase):
     def test_worker_runs_the_audit_and_sends_the_report_with_buttons(self, send):
         audit_article, sent = self._run(send)
         kwargs = audit_article.call_args.kwargs
-        self.assertTrue(kwargs['jev_root'] and kwargs['jev_rootless'] and kwargs['jev_lemma'])
+        self.assertTrue(kwargs['jev_root'] and kwargs['jev_rootless'])
+        self.assertFalse(kwargs['jev_lemma'])
         self.assertIsInstance(kwargs['root_cache'], job.DbVerdictCache)
         self.assertIn('часто → чащу', sent.args[0])
         groups = list(CensorlyAuditGroup.objects.order_by('pk'))

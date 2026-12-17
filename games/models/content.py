@@ -279,6 +279,51 @@ class CensorlyAuditGroup(models.Model):
         return '{} {} ({} pairs) {}'.format(self.title, self.cause, len(self.pairs or []), self.decision or 'open')
 
 
+class CensorlySenseChoice(models.Model):
+    """Which meaning one sentence gave an ambiguous Censorly word.
+
+    Matched again after a splitter change by the sentence hash, the surface
+    and the ordinal of that surface in the sentence, not by ``token_id``.
+    A row changes the game only when it was written before 00:00 Moscow of
+    the article's day. See ``article/homonyms.py``.
+    """
+
+    STATUS_APPLIED = 'applied'
+    STATUS_LOW = 'low_confidence'
+    STATUS_OTHER = 'other'
+    STATUS_ERROR = 'error'
+    STATUS_ADMIN = 'admin'
+    STATUS_CHOICES = (
+        (STATUS_APPLIED, 'applied'),
+        (STATUS_LOW, 'low_confidence'),
+        (STATUS_OTHER, 'other'),
+        (STATUS_ERROR, 'error'),
+        (STATUS_ADMIN, 'admin'),
+    )
+
+    id = models.AutoField(primary_key=True)
+    task = models.ForeignKey('Task', on_delete=models.CASCADE, related_name='censorly_sense_choices')
+    splitter_version = models.PositiveIntegerField(default=0)
+    sentence_hash = models.CharField(max_length=40)
+    token_id = models.PositiveIntegerField(default=0)
+    surface = models.CharField(max_length=128)
+    stored_lemma = models.CharField(max_length=128)
+    ordinal = models.PositiveSmallIntegerField(default=0)
+    options = models.JSONField(default=list)
+    choice = models.CharField(max_length=128, blank=True, default='')
+    confidence = models.FloatField(default=0.0)
+    prompt = models.CharField(max_length=16, blank=True, default='')
+    status = models.CharField(max_length=32, choices=STATUS_CHOICES, default=STATUS_OTHER)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['task', 'sentence_hash', 'surface', 'ordinal'])]
+        ordering = ['created_at']
+
+    def __str__(self):
+        return '{} → {} ({})'.format(self.surface, self.choice, self.status)
+
+
 class CensorlyReviewCase(models.Model):
     EXPECTED_OPEN = 'OPEN'
     EXPECTED_CLOSED = 'CLOSED'

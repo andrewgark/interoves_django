@@ -85,8 +85,10 @@ class DbVerdictCache:
         unique = list(dict.fromkeys(keys))
         for start in range(0, len(unique), self.CHUNK):
             rows = CensorlyJudgeVerdict.objects.filter(key__in=unique[start:start + self.CHUNK])
-            for row in rows.values('key', 'verdict', 'score'):
-                found[row['key']] = {'verdict': row['verdict'], 'confidence': row['score']}
+            for row in rows.values('key', 'verdict', 'score', 'guess'):
+                found[row['key']] = {
+                    'verdict': row['verdict'], 'confidence': row['score'], 'guess': row['guess'],
+                }
         return found
 
     def add(self, rows: list[dict]) -> None:
