@@ -1,11 +1,10 @@
 """Matching audit of one Censorly article before players see it.
 
-The support console button and the 22:00 MSK tick (23:00 in Yerevan, two
-hours before the next article opens) queue a ``censorly_article_audit`` admin
-alert. The integrations worker runs ``offline/tools/review/article_audit``
-with the Jev judge and sends the admin the pairs where matching is likely
-wrong. Jev answers are stored in ``CensorlyJudgeVerdict``, so a pair is
-never asked twice.
+The support console button and the 22:30 Yerevan tick (21:30 in Moscow, two
+and a half hours before the next article opens) queue an ``evening_report``.
+The integrations worker runs ``offline/tools/review/article_audit`` with the
+Jev judge and sends the admin the pairs where matching is likely wrong. Jev
+answers are stored in ``CensorlyJudgeVerdict``, so a pair is never asked twice.
 """
 from __future__ import annotations
 
@@ -13,24 +12,23 @@ import gc
 import html
 import logging
 import time
-import uuid
-from datetime import timedelta
 
 from django.core.cache import cache
 from django.db.models import Count
 
+from games.ops.reports.jev import DbVerdictCache
+
 logger = logging.getLogger('application')
 
-ALERT = 'censorly_article_audit'
-# 23:00 in Yerevan (UTC+4) is 22:00 in Moscow (UTC+3), two hours before the
-# next article opens at Moscow midnight.
-AUTO_HOUR_MSK = 22
-AUTO_WINDOW_MINUTES = 10
+# Kept so a message queued by the previous worker still runs.
+LEGACY_ALERT = 'censorly_article_audit'
+REPORT_NAME = 'censorly_match'
+# 22:30 in Yerevan (UTC+4) is 21:30 in Moscow (UTC+3), two and a half hours
+# before the next article opens at Moscow midnight.
+EVENING_HOUR_YEREVAN = 22
+EVENING_MINUTE_YEREVAN = 30
 TYPED_CACHE_KEY = 'censorly:audit:typed:v1'
 TYPED_CACHE_SECONDS = 6 * 3600
-# A second press within this time does not queue a second run.
-QUEUED_KEY = 'censorly:audit:queued:{}'
-QUEUED_SECONDS = 5 * 60
 MAX_USD = 1.0
 JEV_WORKERS = 8
 # Root groups get buttons; the report numbers them like the buttons.
@@ -40,39 +38,6 @@ SHOW_TITLE = 8
 SHOW_READING = 10
 SHOW_ROOTLESS = 15
 TELEGRAM_LIMIT = 4000
-
-
-class DbVerdictCache:
-    """``article_audit`` verdict cache over ``CensorlyJudgeVerdict``."""
-
-    CHUNK = 500
-
-    def lookup(self, keys: list[str]) -> dict[str, dict]:
-        from games.models import CensorlyJudgeVerdict
-
-        found: dict[str, dict] = {}
-        unique = list(dict.fromkeys(keys))
-        for start in range(0, len(unique), self.CHUNK):
-            rows = CensorlyJudgeVerdict.objects.filter(key__in=unique[start:start + self.CHUNK])
-            for row in rows.values('key', 'verdict', 'score'):
-                found[row['key']] = {'verdict': row['verdict'], 'confidence': row['score']}
-        return found
-
-    def add(self, rows: list[dict]) -> None:
-        from games.models import CensorlyJudgeVerdict
-
-        CensorlyJudgeVerdict.objects.bulk_create(
-            [
-                CensorlyJudgeVerdict(
-                    key=row['key'], model=row['model'][:32], prompt=row['prompt'][:16],
-                    guess=row['guess'][:128], target=row['target'][:128], verdict=row['verdict'][:32],
-                    score=float(row['confidence'] or 0), input_tokens=int(row['input_tokens'] or 0),
-                )
-                for row in rows
-            ],
-            batch_size=self.CHUNK,
-            ignore_conflicts=True,
-        )
 
 
 def typed_guesses() -> dict[str, int]:
@@ -102,44 +67,66 @@ def typed_guesses() -> dict[str, int]:
 
 def queue_audit(task, *, reason: str, number: str = '') -> bool:
     """Ask the integrations worker to audit ``task``; False when one was queued moments ago."""
-    from games.ops.telegram.bot.alerts import publish_admin_alert
+    from games.ops.reports.evening import queue_report
 
-    if not cache.add(QUEUED_KEY.format(task.pk), 1, QUEUED_SECONDS):
-        return False
-    queued = publish_admin_alert(
-        alert=ALERT,
-        payload={'task_id': task.pk, 'number': str(number or ''), 'reason': reason},
-        dedupe_key='{}:{}:{}'.format(ALERT, task.pk, uuid.uuid4().hex[:8]),
-    )
-    if not queued:
-        cache.delete(QUEUED_KEY.format(task.pk))
-    return queued
+    return queue_report(REPORT_NAME, task, reason=reason, number=number)
 
 
 def queue_tomorrow_audit(now) -> bool:
-    """From the minute tick: at 22:00 MSK queue tomorrow's article once."""
+    """From the minute tick: at 22:30 Yerevan queue tomorrow's article once."""
+    from games.ops.reports.evening import queue_due_evening_reports
+
+    return REPORT_NAME in queue_due_evening_reports(now)
+
+
+def resolve_tomorrow(on_date):
+    """Tomorrow's Censorly article, or None when the schedule has no number."""
     from games.daily.catalog.censorly import censorly_number_for_date
-    from games.daily.page.section import MOSCOW
     from games.models import Game
+    from games.ops.reports.evening import Target
     from games.puzzles.censorly.ids import CENSORLY_GAME_ID
     from games.puzzles.censorly.play import get_task_for_number
 
-    msk = now.astimezone(MOSCOW)
-    if msk.hour != AUTO_HOUR_MSK or msk.minute >= AUTO_WINDOW_MINUTES:
-        return False
-    tomorrow = msk.date() + timedelta(days=1)
     game = Game.objects.filter(pk=CENSORLY_GAME_ID).first()
-    number = censorly_number_for_date(game, tomorrow) if game else None
+    number = censorly_number_for_date(game, on_date) if game else None
     if not number:
-        return False
-    if not cache.add('censorly:audit:auto:{}'.format(tomorrow.isoformat()), 1, 2 * 24 * 3600):
-        return False
+        return None
     try:
         _link, task = get_task_for_number(game, number)
     except LookupError:
         logger.warning('event=censorly_audit_no_task number=%s', number)
-        return False
-    return queue_audit(task, reason='scheduled', number=str(number))
+        return None
+    return Target(task=task, number=str(number), title=getattr(task, 'name', '') or '')
+
+
+def matching_report():
+    from games.ops.reports.evening import EveningReport
+
+    return EveningReport(
+        name=REPORT_NAME,
+        hour=EVENING_HOUR_YEREVAN,
+        minute=EVENING_MINUTE_YEREVAN,
+        resolve_target=resolve_tomorrow,
+        run=run_matching,
+        long=True,
+        # The homonym report is fifteen minutes earlier. Until it is registered,
+        # a missing dependency does not delay this one.
+        depends_on=('censorly_homonyms',),
+        release=free_word_caches,
+        missing_text=lambda day: 'Цензурка на {}: задания нет.'.format(day.strftime('%d.%m.%Y')),
+    )
+
+
+def run_matching(payload: dict):
+    from games.ops.reports.evening import RunOutcome
+
+    ok = run_audit(payload)
+    stats = getattr(run_audit, 'last_stats', {})
+    return RunOutcome(
+        already_sent=True, ok=ok,
+        jev_calls=int(stats.get('jev_calls') or 0),
+        jev_usd=float(stats.get('jev_usd') or 0),
+    )
 
 
 # ── the run ────────────────────────────────────────────────────────────────
@@ -158,7 +145,10 @@ def run_audit(payload: dict) -> bool:
     puzzle = (task.tags or {}).get(CENSORLY_TAGS_KEY) if task else None
     if not isinstance(puzzle, dict):
         logger.warning('event=censorly_audit_no_payload task_id=%s', payload.get('task_id'))
-        return True
+        number = str(payload.get('number') or '')
+        text = 'Цензурка №{}: задание не разбирается.'.format(number) if number else 'Цензурка: задание не разбирается.'
+        run_audit.last_stats = {}
+        return send_admin_message(text, force=True)
     started = time.monotonic()
     try:
         typed = typed_guesses()
@@ -179,6 +169,9 @@ def run_audit(payload: dict) -> bool:
             audit, number=str(payload.get('number') or ''), reason=str(payload.get('reason') or ''),
             judged=judged, seconds=time.monotonic() - started, groups=groups, decided=decided,
         )
+        if payload.get('unmet'):
+            text = '⚠️ Омонимы не разобраны.\n' + text
+        run_audit.last_stats = {'jev_calls': audit.jev_calls, 'jev_usd': audit.jev_usd}
     finally:
         # The worker has 1 GiB and also renders images with Chromium: a run
         # adds about 450 MB of word caches that the next job does not need.

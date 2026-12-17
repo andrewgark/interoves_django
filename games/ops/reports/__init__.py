@@ -1,0 +1,1 @@
+"""Scheduled admin reports."""

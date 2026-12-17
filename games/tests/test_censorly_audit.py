@@ -129,14 +129,18 @@ class QueueTests(TestCase):
         return datetime(2026, 12, 11, hour - 3, minute, tzinfo=dt_timezone.utc)
 
     @patch('games.ops.telegram.bot.alerts.publish_admin_alert', return_value=True)
-    def test_tomorrows_article_is_queued_once_at_22_moscow(self, publish):
-        self.assertFalse(job.queue_tomorrow_audit(self._at(21, 59)))
-        # 12 December is number 5 when number 1 opened on 8 December.
-        self.assertTrue(job.queue_tomorrow_audit(self._at(22, 0)))
-        self.assertFalse(job.queue_tomorrow_audit(self._at(22, 1)))
+    def test_tomorrows_article_is_queued_once_at_2130_moscow(self, publish):
+        self.assertFalse(job.queue_tomorrow_audit(self._at(21, 29)))
+        # 22:30 Yerevan is 21:30 Moscow. 12 December is number 5 when number 1 opened on 8 December.
+        self.assertTrue(job.queue_tomorrow_audit(self._at(21, 30)))
+        self.assertFalse(job.queue_tomorrow_audit(self._at(21, 31)))
         publish.assert_called_once()
         payload = publish.call_args.kwargs['payload']
-        self.assertEqual(payload, {'task_id': self.task.pk, 'number': '5', 'reason': 'scheduled'})
+        self.assertEqual(payload, {
+            'task_id': self.task.pk, 'number': '5', 'reason': 'scheduled',
+            'report': 'censorly_match', 'long': True,
+        })
+        self.assertEqual(publish.call_args.kwargs['alert'], 'evening_report')
 
     @patch('games.ops.telegram.bot.alerts.publish_admin_alert', return_value=True)
     def test_console_button_queues_and_a_second_press_waits(self, publish):

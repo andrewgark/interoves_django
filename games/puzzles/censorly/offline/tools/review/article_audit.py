@@ -29,13 +29,10 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
-import hashlib
 import json
 import math
 import os
 import time
-import urllib.error
-import urllib.request
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -49,6 +46,14 @@ from django.apps import apps
 if not apps.ready:
     django.setup()
 
+from games.ops.reports.jev import (  # noqa: E402
+    JEV_MODEL,
+    JEV_USD_PER_INPUT,
+    JevUnavailable,
+    digest as _digest,
+    jev as _jev,
+    jev_key as _jev_key,
+)
 from games.puzzles.censorly.lexical.core import fold  # noqa: E402
 from games.puzzles.censorly.lexical.match import ANALYZER, MATCHER, ArticleIndex  # noqa: E402
 from games.puzzles.censorly.offline.corpus import load_corpus  # noqa: E402
@@ -69,9 +74,6 @@ LEMMA_CACHE = VAR / 'jev_lemma.tsv'
 PLAYER_GUESSES = VAR / 'player_guesses.tsv'
 WIKTIONARY = ROOT / 'games/puzzles/censorly/lexical/data/dictionaries/wiktionary_related.tsv.gz'
 
-JEV_URL = 'https://api.typesafe.ai/v1/systemone'
-JEV_MODEL = 'jev-1.14.0'
-JEV_USD_PER_INPUT = 0.042 / 1_000_000
 # Root pairs are asked without context, so one answer serves every article.
 # Prompt C2bx, chosen 2026-12-11 on 888 good and 188 bad root-opened pairs
 # (correctness_*.tsv and fixed complaints): AUC 0.89; at 2% false alarms it
@@ -638,22 +640,7 @@ def rootless_words(
 
 
 # ── Jev ────────────────────────────────────────────────────────────────────
-
-
-def _jev_key() -> str:
-    key = os.environ.get('TYPESAFE_API_KEY', '').strip()
-    if key:
-        return key
-    path = ROOT / 'secrets' / 'typesafe_api_key.txt'
-    return path.read_text(encoding='utf-8').strip() if path.is_file() else ''
-
-
-def _digest(*parts: str) -> str:
-    return hashlib.sha1('\t'.join(parts).encode('utf-8')).hexdigest()
-
-
-class JevUnavailable(RuntimeError):
-    """No Jev key: the judge cannot run."""
+# The client lives in games.ops.reports.jev. This file keeps the offline TSV cache.
 
 
 class VerdictCache:
@@ -686,27 +673,6 @@ class VerdictCache:
             for row in rows:
                 writer.writerow({name: row.get(name, '') for name in self.FIELDS})
                 self.rows[row['key']] = row
-
-
-def _jev(key: str, state: str, questions: dict) -> tuple[dict, int]:
-    """One Jev call: answers by question id, and the input tokens it cost."""
-    body = {'model': JEV_MODEL, 'state': state, 'questions': questions}
-    request = urllib.request.Request(
-        JEV_URL,
-        data=json.dumps(body, ensure_ascii=False).encode('utf-8'),
-        headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'},
-        method='POST',
-    )
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(request, timeout=90) as response:
-                payload = json.loads(response.read().decode('utf-8'))
-            return payload['answers'], int((payload.get('usage') or {}).get('input_tokens') or 0)
-        except (urllib.error.URLError, TimeoutError, KeyError, ValueError):
-            if attempt == 2:
-                raise
-            time.sleep(2 * (attempt + 1))
-    raise AssertionError('unreachable')
 
 
 def _root_key(guess: str, target: str) -> str:

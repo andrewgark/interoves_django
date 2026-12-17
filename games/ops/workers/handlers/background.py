@@ -130,8 +130,9 @@ def background_worker(request):
             'status': 'ok', 'refreshed': len(results), 'abyss_refreshed': abyss_refreshed,
             'club_renewals': renewal,
         }
-        if _queue_censorly_audit(message['scheduled_for']):
-            response['censorly_audit'] = 'queued'
+        queued_reports = _queue_evening_reports(message['scheduled_for'])
+        if queued_reports:
+            response['evening_reports'] = queued_reports
         return JsonResponse(response, status=200)
 
     started = time.perf_counter()
@@ -177,19 +178,15 @@ def background_worker(request):
     return JsonResponse(response, status=200)
 
 
-def _queue_censorly_audit(now):
-    """At 22:00 MSK queue the audit of tomorrow's Censorly article.
-
-    The integrations worker runs it; only this worker may publish to its
-    queue. A failure must not fail the minute tick.
-    """
-    from games.puzzles.censorly.article.audit import queue_tomorrow_audit
+def _queue_evening_reports(now):
+    """Queue whichever evening reports are due. A failure must not fail the minute tick."""
+    from games.ops.reports.evening import queue_due_evening_reports
 
     try:
-        return queue_tomorrow_audit(now)
+        return queue_due_evening_reports(now)
     except Exception:
-        logger.exception('background worker failed job=censorly_article_audit_queue')
-        return False
+        logger.exception('background worker failed job=evening_report_queue')
+        return []
 
 
 def _run_abyss_difficulty_refresh(message_id):

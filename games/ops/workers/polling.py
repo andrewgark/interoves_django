@@ -76,20 +76,33 @@ def poll_once(*, worker_name, client, queue_url, wait_seconds=20, visibility_tim
     }
 
 
-# Integrations jobs that outlive the queue's 200 s visibility timeout. The
-# Censorly article audit runs a few minutes; without a heartbeat SQS would
-# hand the same message to the worker again mid-run.
-LONG_INTEGRATION_ALERTS = ('censorly_article_audit',)
+# Integrations jobs that outlive the queue's 200 s visibility timeout.
+# Evening reports that set ``long`` run for minutes; without a heartbeat SQS
+# would hand the same message to the worker again mid-run. The legacy name
+# stays so a message queued by the previous image is still extended.
+LEGACY_LONG_ALERTS = ('censorly_article_audit',)
 LONG_INTEGRATION_VISIBILITY = 600
+
+
+def integration_alert_is_long(body: str) -> bool:
+    """True when this integrations message needs a visibility heartbeat."""
+    from games.ops.reports.evening import long_report_names
+
+    compact = (body or '').replace(' ', '')
+    if any('"alert":"{}"'.format(alert) in compact for alert in LEGACY_LONG_ALERTS):
+        return True
+    if '"alert":"evening_report"' not in compact:
+        return False
+    if '"long":true' in compact:
+        return True
+    return any('"report":"{}"'.format(name) in compact for name in long_report_names())
 
 
 def _heartbeat_seconds(spec, message, visibility_timeout):
     if spec.name == 'identity' and visibility_timeout:
         return max(1, int(visibility_timeout))
-    if spec.name == 'integrations':
-        body = message.get('Body') or ''
-        if any('"alert":"{}"'.format(alert) in body.replace(' ', '') for alert in LONG_INTEGRATION_ALERTS):
-            return LONG_INTEGRATION_VISIBILITY
+    if spec.name == 'integrations' and integration_alert_is_long(message.get('Body') or ''):
+        return LONG_INTEGRATION_VISIBILITY
     return 0
 
 

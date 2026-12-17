@@ -72,7 +72,12 @@ def run_admin_alert_live(*, alert: str, payload: dict, dedupe_key: str = ''):
         from games.puzzles.censorly.article.reports import complete_report
 
         return complete_report(int(payload['report_id']))
+    if alert == 'evening_report':
+        from games.ops.reports.evening import run_evening_report
+
+        return run_evening_report(payload)
     if alert == 'censorly_article_audit':
+        # A message queued before this worker learned the shared alert name.
         from games.puzzles.censorly.article.audit import run_audit
 
         return run_audit(payload)

@@ -145,17 +145,17 @@ class BackgroundWorkerTests(SimpleTestCase):
                 refresh.assert_called_once_with(worker='background:minute:message-1')
                 self.assertEqual(lock.calls, [('daily_difficulty_refresh', 600)])
 
-    def test_minute_tick_queues_the_censorly_audit_at_its_hour(self):
+    def test_minute_tick_queues_due_evening_reports(self):
         scheduled = timezone.now()
         with _lock(True) as lock, patch(
             'games.ops.workers.handlers.background.distributed_cron_lock', lock,
         ), patch(
             'games.ops.workers.handlers.background.run_minute_difficulty_refresh', return_value=[],
         ), patch(
-            'games.puzzles.censorly.article.audit.queue_tomorrow_audit', return_value=True,
+            'games.ops.reports.evening.queue_due_evening_reports', return_value=['censorly_match'],
         ) as queue:
             response = self._post(_body(type='difficulty.minute.refresh', scheduled_for=scheduled.isoformat()))
-        self.assertEqual(response.json()['censorly_audit'], 'queued')
+        self.assertEqual(response.json()['evening_reports'], ['censorly_match'])
         self.assertEqual(queue.call_args.args[0], scheduled)
 
     def test_refresh_exception_is_retried(self):
