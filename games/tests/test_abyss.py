@@ -1194,6 +1194,23 @@ class CrypticTests(AbyssTestBase):
         self.assertEqual(liked.status_code, 200)
         self.assertEqual(catalog(user=self.player, hide_solved=False)['rows'][0].likes, 1)
 
+    def test_the_timer_starts_by_number_and_by_hash(self):
+        import json
+        from uuid import uuid4
+
+        offer = self._offer()
+        moderate(request_publication('cryptic', offer, self.author).pk, approve=True)
+        offer.refresh_from_db()
+        page = Client()
+        page.force_login(self.player)
+        start = {'action': 'start', 'session_id': str(uuid4()), 'event_id': 'e1', 'seq': 1}
+        with override_settings(ABYSS_PUBLIC=True):
+            html = page.get('/abyss/cryptic/b-1/').content.decode()
+            self.assertIn('data-timing-url="/abyss/cryptic/b-1/timing/"', html)
+            for url in ('/abyss/cryptic/b-1/timing/', '/cryptic/{}/timing/'.format(offer.share_hash)):
+                reply = page.post(url, data=json.dumps(start), content_type='application/json')
+                self.assertEqual(reply.status_code, 200, (url, reply.content[:300]))
+
     def test_a_withdrawn_draft_is_edited_and_the_same_task_updated(self):
         from games.models import CrypticOffer
 

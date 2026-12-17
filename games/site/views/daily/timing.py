@@ -236,6 +236,9 @@ _OFFER_MODULES = {
     'ladder': 'games.club.offers.ladder',
     'salad': 'games.club.offers.salad',
     'alphabetty': 'games.club.offers.alphabetty',
+    # A Криптик gets its task only when published to the Abyss; its timer
+    # runs by share hash like the other drafts (/abyss/cryptic/b-N/timing/).
+    'cryptic': 'games.club.offers.cryptic',
 }
 
 

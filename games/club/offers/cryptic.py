@@ -136,6 +136,11 @@ def get_offer_by_share_hash(share_hash: str) -> Optional[CrypticOffer]:
     return _base_queryset().filter(share_hash=token).first()
 
 
+def can_access_offer_hash(offer: CrypticOffer, user, *, now=None) -> bool:
+    """Таймер идёт только у криптика в Бездне: черновик играется без него."""
+    return offer.status == CrypticOffer.STATUS_ABYSS
+
+
 def _new_share_hash() -> str:
     from games.sections.placement_share import allocate_share_hash
 
