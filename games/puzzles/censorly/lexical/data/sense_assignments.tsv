@@ -10801,7 +10801,7 @@ lemma	senses	note
 привходить	sense:review_arrival	
 привходящий	sense:review_arrival	
 приходный	sense:review_arrival	
-приходский	sense:review_arrival	
+приходский	sense:review_church	Jev audit «Парус» 2026-12-17: a parish (приходская церковь), like прихожанин; not arrival, so it does not open идти.
 приходящий	sense:review_arrival	
 прийти	sense:review_arrival	
 свойственность	sense:review_attribute	«Свойство» and its adjectival derivatives mean an attribute; the possessive «свой» stays separate from kinship, mastery and appropriation.
@@ -11474,7 +11474,7 @@ lemma	senses	note
 порывистый	sense:review_impulse	
 зря	sense:review_in_vain	
 происшествие	sense:review_incident|sense:review_happening	
-приход	sense:review_income_expense|sense:review_arrival	
+приход	sense:review_income_expense|sense:review_arrival|sense:review_church	The church parish too (прихожанин, приходский).
 расходиться	sense:review_divergence|sense:review_income_expense	
 невнятица	sense:review_incomprehensible	
 неотъемлемость	sense:review_inseparable	
@@ -14895,7 +14895,7 @@ lemma	senses	note
 ступить	sense:step	
 ступица	sense:step	
 ступичный	sense:step	
-ступня	sense:step	
+ступня	sense:review_foot	Jev audit «Дональд Дак» 2026-12-17: the foot, not a step; выступление, наступление, приступ do not open «ступни».
 уступ	sense:step	
 уступать	sense:review_concede	yield, not step: выступление, приступ opened «уступил» (Мёртвые души, 2026-12-11); уступ (ledge) stays step
 уступаться	sense:review_concede	yield, not step: выступление, приступ opened «уступил» (Мёртвые души, 2026-12-11); уступ (ledge) stays step

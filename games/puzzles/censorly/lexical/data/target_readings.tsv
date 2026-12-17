@@ -80,6 +80,11 @@ surface	article_lemma	allowed	mode	note
 толстой	толстый	толстый	substitute	the adjective in lowercase («толстой коркой»); the surname reading kept толстый out (2026-12-11)
 суда	судно	судно	filter	plural of судно after a plural modifier, «на/в/за» or at a sentence start: суд, судья opened «некоторые суда подрывались на минах» (complaint 453, Брежнев)
 суда	суд	суд	filter	genitive of суд where the tokenizer saw no ship context: судно must not open «решение суда» (complaint 453)
+судов	судно	судно	filter	pymorphy's first reading, or a shipping modifier or head noun: судья opened ships through суд (Jev audit «Парус» 2026-12-17)
+судов	суд	суд	filter	plural of суд after a modifier or head noun only courts take («апелляционных судов», «решения судов»); pymorphy ranks судно first
+судам	судно	судно	filter	plural of судно after «на», a shipping modifier or head noun: судья opened «на парусных судах» (Jev audit «Парус» 2026-12-17)
+судами	судно	судно	filter	plural of судно after «на», a shipping modifier or head noun: судья opened «на парусных судах» (Jev audit «Парус» 2026-12-17)
+судах	судно	судно	filter	plural of судно after «на», a shipping modifier or head noun: судья opened «на парусных судах» (Jev audit «Парус» 2026-12-17)
 путем	путь	путь	closed_substitute	instrumental of путь after an agreeing adjective or pronoun («мирным путём», «таким путём»), chosen by the tokenizer; the preposition reading kept it open and пути, путь did not open it (complaint 382, Социализм)
 серы	сера	сера	filter	genitive of сера where the tokenizer chose the noun: the short plural of серый let «серый» open «серы» (complaint 474, Сахар)
 солью	соль	соль	filter	not the future of слить: лить, слив opened every «соль» (Сахар, 2026-12-12)

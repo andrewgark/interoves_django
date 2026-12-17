@@ -651,6 +651,55 @@ def _is_ship_plural(tokens: list[dict[str, Any]], index: int) -> bool:
     )
 
 
+# «судов, судам, судами, судах» are plural forms of both суд and судно, so
+# number tells nothing, and pymorphy ranks судно first only for «судов». The
+# word before decides: «на» («на судах»), a modifier only ships take
+# («парусных судах», «воздушных судов») or a shipping head noun («проход
+# судов») make the ships; a modifier only courts take («апелляционных
+# судов») or a legal head noun («решения судов») make the court. Modifiers
+# both take (военные, гражданские, международные) keep pymorphy's choice.
+_SHIP_OBLIQUE_FORMS = frozenset({'судов', 'судам', 'судами', 'судах'})
+_SHIP_CONTEXT_LEMMAS = frozenset({
+    'морской', 'речной', 'океанский', 'океанический', 'воздушный', 'парусный', 'парусно-моторный',
+    'моторный', 'гребной', 'весельный', 'паровой', 'винтовой', 'колёсный', 'колесный', 'атомный',
+    'торговый', 'грузовой', 'пассажирский', 'транспортный', 'наливной', 'рыболовецкий', 'рыболовный',
+    'рыбопромысловый', 'промысловый', 'китобойный', 'каботажный', 'маломерный', 'крупнотоннажный',
+    'большегрузный', 'буксирный', 'спасательный', 'ледокольный', 'круизный', 'прогулочный',
+    'туристический', 'почтовый', 'десантный', 'надводный', 'плавающий', 'проплывающий',
+    'быстроходный', 'мореходный', 'научно-исследовательский', 'исследовательский',
+    'водоизмещающий', 'малотоннажный', 'подводный', 'авиационный', 'плавать', 'проплывать',
+    'проход', 'проводка', 'движение', 'постройка', 'строительство', 'заход', 'ремонт',
+    'столкновение', 'караван', 'флотилия', 'экипаж', 'тоннаж', 'швартовка', 'стоянка', 'конвой',
+    'судоходство', 'навигация', 'водоизмещение', 'бункеровка', 'перевозка',
+})
+_COURT_CONTEXT_LEMMAS = frozenset({
+    'апелляционный', 'арбитражный', 'верховный', 'высший', 'нижестоящий', 'вышестоящий',
+    'районный', 'областной', 'окружной', 'краевой', 'федеральный', 'мировой', 'третейский',
+    'кассационный', 'конституционный', 'ювенальный', 'королевский', 'церковный', 'шариатский',
+    'исламский', 'уголовный', 'административный', 'судебный', 'окружный', 'феодальный', 'графский',
+    'решение', 'приговор', 'постановление', 'юрисдикция', 'председатель', 'судья', 'компетенция',
+    'подсудность', 'инстанция', 'независимость',
+})
+
+
+def _ship_oblique_lemma(tokens: list[dict[str, Any]], index: int) -> str:
+    """судно or суд when the word before shows which; '' when it does not."""
+    position = _previous_nonspace(tokens, index)
+    if position < 0:
+        return ''
+    previous = tokens[position]
+    if previous.get('kind') == 'stop':
+        return 'судно' if normalize_surface(previous.get('surface') or '') == 'на' else ''
+    if previous.get('kind') != 'content':
+        return ''
+    lemma = previous.get('lemma')
+    if lemma in _SHIP_CONTEXT_LEMMAS:
+        return 'судно'
+    if lemma in _COURT_CONTEXT_LEMMAS:
+        return 'суд'
+    return ''
+
+
 # «путём» is the preposition «by means of» («путём революции») and the
 # instrumental of путь. pymorphy ranks the preposition first, so the word
 # starts open. An agreeing adjective or pronoun in the instrumental singular
@@ -1244,6 +1293,14 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
             tok['context_reading'] = 'noun:судно'
             tok['initially_open'] = False
             continue
+
+        if word in _SHIP_OBLIQUE_FORMS:
+            lemma = _ship_oblique_lemma(tokens, index)
+            if lemma:
+                tok['lemma'] = lemma
+                tok['context_reading'] = 'noun:' + lemma
+                tok['initially_open'] = False
+                continue
 
         if word == 'берегу' and surface == surface.lower():
             shore = _is_shore_noun(tokens, index)

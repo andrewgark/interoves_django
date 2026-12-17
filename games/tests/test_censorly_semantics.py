@@ -1664,6 +1664,52 @@ class SemanticsTests(SimpleTestCase):
                 court = next(t for t in tokens if fold(t.get('surface') or '') == 'суда')
                 self.assertEqual(court['lemma'], 'суд')
 
+    def test_ships_oblique_plural_by_the_word_before(self):
+        # Jev audit «Парус» (2026-12-17): «на парусных судах» kept pymorphy's
+        # суд, so судья and осуждать opened the ships.
+        ships = (
+            'Используется на парусных судах.',
+            'Призмы ставили на судах.',
+            'Пролёт воздушных судов противника.',
+            'Проход судов был возможен.',
+            'Порт принимает океанским судам.',
+        )
+        for phrase in ships:
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase)
+                self.assertEqual(matching_lemmas(tokens, 'судно'), {'судно'})
+                self.assertEqual(matching_lemmas(tokens, 'судья'), set())
+        courts = (
+            'Решения апелляционных судов обязательны.',
+            'Союз исламских судов.',
+            'Конфликты с федеральными судами.',
+        )
+        for phrase in courts:
+            with self.subTest(phrase=phrase):
+                tokens = tokenize_text(phrase)
+                self.assertEqual(matching_lemmas(tokens, 'судья'), {'суд'})
+                if 'судов' in phrase:  # «судами, судах» keep both readings: pymorphy's суд is no evidence
+                    self.assertEqual(matching_lemmas(tokens, 'судно'), set())
+
+    def test_jev_audit_parus_donald_duck(self):
+        # Jev audits of «Парус» and «Дональд Дак» (2026-12-16, 17).
+        closed = (
+            ('им', 'именуются'), ('им', 'именуемая'),
+            ('приходский', 'идут'), ('приходская', 'ходить'),
+            ('выступление', 'ступни'), ('наступление', 'ступни'), ('приступ', 'ступни'),
+        )
+        for guess, target in closed:
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        kept = (
+            ('имя', 'именуются'), ('именины', 'именоваться'), ('прихожанин', 'приходская'),
+            ('прихожанин', 'приход'), ('приходить', 'приход'), ('ступня', 'ступни'),
+            ('ступать', 'наступить'), ('выступление', 'выступать'),
+        )
+        for guess, target in kept:
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+
     def test_jev_audit_sakhar_sappho_lemmas_and_readings(self):
         # Jev audits of «Сахар» and «Сапфо» (2026-12-13). The stored lemma
         # decides which tokens open together, so pymorphy's first parse must
