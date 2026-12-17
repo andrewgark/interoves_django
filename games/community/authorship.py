@@ -5,7 +5,9 @@ Two kinds of authorship exist:
 * daily releases — ``TaskGroup.authors`` (profiles); a team owns what its
   members wrote, like in the monthly tables;
 * Десяточки — ``GameAuthor`` grants on the game (a profile or a team);
-  a team page lists only the team's own grants.
+  a team page lists only the team's own grants;
+* Бездна — the player's own published ``AbyssEntry`` rows (a team page has
+  none: an Abyss puzzle is personal).
 
 Only what players can already open is listed: daily releases in their
 public number order up to today's, Десяточки that are ready and started.
@@ -49,27 +51,34 @@ class AuthoredGame:
 class AuthorWork:
     daily: list = field(default_factory=list)  # AuthoredGame, one per daily game
     desyatochki: list = field(default_factory=list)  # AuthoredItem
+    abyss: list = field(default_factory=list)  # AuthoredGame, one per Abyss kind
 
     @property
     def daily_count(self):
         return sum(len(game.items) for game in self.daily)
+
+    @property
+    def abyss_count(self):
+        return sum(len(kind.items) for kind in self.abyss)
 
     def daily_counts(self):
         return {game.game_id: len(game.items) for game in self.daily}
 
     @property
     def has_any(self):
-        return bool(self.daily or self.desyatochki)
+        return bool(self.daily or self.desyatochki or self.abyss)
 
 
 def player_author_work(user, *, now=None):
     from games.community import game_month
 
-    return _author_work(
+    work = _author_work(
         game_month.user_actor(user),
         Q(profile_id=user.pk),
         now=now,
     )
+    work.abyss = abyss_entries(user)
+    return work
 
 
 def team_author_work(team, *, now=None):
@@ -207,6 +216,45 @@ def _release_title(link, game_name):
     if not name or name in (number, '#' + number, '№' + number):
         return '#{}'.format(number)
     return name
+
+
+def abyss_entries(user):
+    """Published Abyss puzzles ``user`` wrote, by kind in hub order, newest first.
+
+    The rows come from the catalog's shared cache, so a fresh publication may
+    show up a couple of minutes late. Sunk ones stay: their links still work.
+    """
+    from games.abyss.catalog import shared_rows
+    from games.abyss.kinds import ABYSS_KINDS, keys_in_hub_order
+
+    by_kind = {}
+    for row in shared_rows():
+        if row.author_id != user.pk or not row.number:
+            continue
+        by_kind.setdefault(row.kind, []).append(row)
+    out = []
+    for key in keys_in_hub_order():
+        rows = sorted(
+            by_kind.get(key, ()),
+            key=lambda row: (row.published_at is not None, row.published_at, row.number),
+            reverse=True,
+        )
+        if not rows:
+            continue
+        out.append(AuthoredGame(
+            game_id=key,
+            name=ABYSS_KINDS[key].plural,
+            items=[
+                AuthoredItem(
+                    title='{}: {}'.format(row.label, row.title) if row.title else row.label,
+                    url=row.play_url,
+                    number=row.number,
+                    published_on=row.published_at.astimezone(MOSCOW).date() if row.published_at else None,
+                )
+                for row in rows
+            ],
+        ))
+    return out
 
 
 def _desyatochki(grants, *, now):

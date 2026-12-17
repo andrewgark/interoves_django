@@ -6,6 +6,7 @@ from django.template.loader import render_to_string
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
+from games.abyss.service import withdraw
 from games.community.authorship import player_author_work, team_author_work
 from games.models import (
     CheckerType,
@@ -19,6 +20,7 @@ from games.models import (
     TaskGroup,
     Team,
 )
+from games.tests.test_abyss import AbyssTestBase
 
 NOW = datetime(2026, 11, 10, 12, 0, tzinfo=dt_timezone.utc)
 
@@ -165,3 +167,24 @@ class AuthorWorkTests(TestCase):
         # Display only: the release keeps no recorded author.
         self.assertFalse(GameTaskGroup.objects.get(game=self.ladder, number='5').task_group.authors.exists())
         self.assertEqual(mate_work.daily, [])
+
+
+@override_settings(ABYSS_CATALOG_CACHE_SECONDS=0)
+class AbyssAuthorWorkTests(AbyssTestBase):
+    def test_published_abyss_puzzles_get_their_own_card(self):
+        first = self._published(title='Первая')
+        second = self._published(title='Вторая')
+        withdraw('ladder', first, self.author)
+        work = player_author_work(self.author)
+        [ladders] = work.abyss
+        self.assertEqual(ladders.name, 'Лесенки')
+        number = self._entry(second).number
+        self.assertEqual(
+            [(item.title, item.url) for item in ladders.items],
+            [('Б-{}: Вторая'.format(number), '/abyss/ladder/b-{}/'.format(number))],
+        )
+        self.assertEqual(work.daily, [])
+        html = render_to_string('site/partials/author_work.html', {'author_work': work})
+        self.assertIn('Бездна: 1 задание', html)
+        self.assertIn('href="/abyss/ladder/b-{}/"'.format(number), html)
+        self.assertFalse(player_author_work(self.player).has_any)

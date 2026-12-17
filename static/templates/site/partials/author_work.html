@@ -15,6 +15,17 @@
       {% endfor %}
     </div>
   {% endif %}
+  {% if author_work.abyss %}
+    <div class="new-card author-work__card">
+      <h3 class="pgs-card-title">Бездна: {{ author_work.abyss_count }} {{ author_work.abyss_count|ru_plural:"задание,задания,заданий" }}</h3>
+      {% for kind in author_work.abyss %}
+        <div class="author-work__group">
+          <p class="author-work__game">{{ kind.name }} <small>{{ kind.items|length }}</small></p>
+          {% include "site/partials/author_work_list.html" with items=kind.items %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
   {% if author_work.desyatochki %}
     <div class="new-card author-work__card">
       <h3 class="pgs-card-title">Десяточки: {{ author_work.desyatochki|length }}</h3>
