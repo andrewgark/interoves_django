@@ -194,6 +194,24 @@ class LadderSupportServiceTests(TestCase):
         self.assertEqual(task.tags.get('author'), 'Тест')
         self.assertEqual(task.tags.get('title'), 'Море горя')
 
+    def test_detail_has_clue_votes(self):
+        from games.models import RaddleClueLike
+
+        created = ladder_svc.create_ladder(
+            at_number=1, words=['МОРЕ', 'ГОРЕ', 'ГОРА'], hints=['первая буква', 'последняя буква'],
+        )
+        task = Task.objects.get(pk=created['task_id'])
+        RaddleClueLike.objects.create(task=task, hint_index=0, anon_key='a', value=1, clue_text='первая буква')
+        RaddleClueLike.objects.create(task=task, hint_index=0, anon_key='b', value=-1, clue_text='старый текст')
+        RaddleClueLike.objects.create(task=task, hint_index=1, anon_key='a', value=-1, clue_text='последняя буква')
+
+        detail = ladder_svc.get_ladder_detail(created['link_id'])
+
+        self.assertEqual(detail['hint_votes'], [
+            {'likes': 1, 'dislikes': 1, 'old_likes': 0, 'old_dislikes': 1},
+            {'likes': 0, 'dislikes': 1, 'old_likes': 0, 'old_dislikes': 0},
+        ])
+
     def test_resize_future_ladder_resets_preview_progress(self):
         created = ladder_svc.create_ladder(
             at_number=1,

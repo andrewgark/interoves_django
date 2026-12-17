@@ -39,6 +39,7 @@ from games.daily.catalog.ladder import (
 )
 from games.daily.page.section import MOSCOW
 from games.models import CheckerType, Game, GameTaskGroup, Task, TaskGroup
+from games.puzzles.raddle.clue_likes import clue_vote_totals
 from games.puzzles.raddle.engine import (
     ensure_raddle_assist_hints,
     length_label_from_word,
@@ -317,6 +318,7 @@ def get_ladder_detail(link_id: int) -> dict[str, Any]:
         'title': payload['title'],
         'words': payload['words'],
         'hints': payload['hints'],
+        'hint_votes': clue_vote_totals(task, payload['hints']),
         'emojis': payload['emojis'],
         'mixed_script': payload['mixed_script'],
         'play_url': f'/{LADDER_GAME_ID}/{number}/',

@@ -1339,6 +1339,44 @@ html.new-ui-dark .support-ladder-item__mixed {
   grid-area: hint;
 }
 
+.support-ladder-word-row > .ladder-hint-cell {
+  grid-area: hint;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.ladder-hint-cell > .ladder-hint {
+  flex: 1 1 auto;
+}
+
+/* Оценки подсказки игроками. */
+.ladder-clue-votes {
+  flex: 0 0 auto;
+  display: inline-flex;
+  flex-direction: column;
+  font-size: 0.72rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  cursor: help;
+}
+
+.ladder-clue-votes__up {
+  color: var(--accent);
+}
+
+.ladder-clue-votes--bad .ladder-clue-votes__down {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* Часть голосов за прежний текст подсказки. */
+.ladder-clue-votes--old {
+  opacity: 0.6;
+}
+
 .support-ladder-word-row .ladder-rm-word,
 .support-ladder-word-row .offer-rm-word {
   grid-area: remove;

@@ -63,7 +63,15 @@ class RaddleClueLikeTests(TestCase):
             HTTP_X_REQUESTED_WITH='XMLHttpRequest',
         )
 
+    def _solve(self, word_index, word):
+        return self.client.post(
+            '/send_attempt/{}/'.format(self.task.id),
+            {'game_id': self.game.id, 'anon_key': self.anon_key, 'word_index': word_index, 'word': word},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+
     def test_like_switch_and_remove(self):
+        self._solve(1, 'BBB')
         data = self._react(0, likes=1).json()
         self.assertEqual(data, {'likes': 1, 'dislikes': 0, 'liked': True, 'disliked': False})
         like = RaddleClueLike.objects.get(task=self.task, hint_index=0)
@@ -100,14 +108,35 @@ class RaddleClueLikeTests(TestCase):
         self.assertEqual(self._react(3, likes=1).status_code, 404)
         self.assertEqual(self._react(0, likes=1, dislikes=1).status_code, 400)
 
-    def test_buttons_appear_on_used_clue_only(self):
-        self._react(0, likes=1)
-        RaddleClueLike.objects.create(task=self.task, hint_index=2, anon_key='other-anon', value=-1)
-        resp = self.client.post(
-            '/send_attempt/{}/'.format(self.task.id),
-            {'game_id': self.game.id, 'anon_key': self.anon_key, 'word_index': 1, 'word': 'BBB'},
+    def test_vote_needs_the_word_guessed(self):
+        resp = self._react(0, likes=1)
+        self.assertEqual(resp.status_code, 409)
+        self.assertIn('error', resp.json())
+        self.assertFalse(RaddleClueLike.objects.exists())
+
+        self._solve(1, 'BBB')
+        self.assertEqual(self._react(0, likes=1).status_code, 200)
+        # Clue 2 (C → D) is still unused.
+        self.assertEqual(self._react(2, dislikes=1).status_code, 409)
+        # Another actor's solve does not open the clue for this one.
+        other = Client()
+        attach_anon_cookie(other, 'raddle-clue-like-other')
+        resp = other.post(
+            '/like-dislike/{}/clue/0/'.format(self.task.id),
+            {'likes': 1, 'game_id': self.game.id, 'anon_key': 'raddle-clue-like-other'},
             HTTP_X_REQUESTED_WITH='XMLHttpRequest',
         )
+        self.assertEqual(resp.status_code, 409)
+
+    def test_taking_a_reaction_back_is_always_allowed(self):
+        RaddleClueLike.objects.create(task=self.task, hint_index=2, anon_key=self.anon_key, value=1)
+        data = self._react(2, likes=-1).json()
+        self.assertEqual(data, {'likes': 0, 'dislikes': 0, 'liked': False, 'disliked': False})
+
+    def test_buttons_appear_on_used_clue_only(self):
+        RaddleClueLike.objects.create(task=self.task, hint_index=0, anon_key=self.anon_key, value=1)
+        RaddleClueLike.objects.create(task=self.task, hint_index=2, anon_key='other-anon', value=-1)
+        resp = self._solve(1, 'BBB')
         update = resp.json()['update_task_html_new']
         html = ''.join(update.values()) if isinstance(update, dict) else update
         self.assertEqual(html.count('data-clue-like-btn'), 1)

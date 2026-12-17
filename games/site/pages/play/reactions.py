@@ -130,7 +130,11 @@ def like_dislike(request, task_id):
 
 @require_http_methods(['POST'])
 def raddle_clue_like(request, task_id, hint_index):
-    from games.puzzles.raddle.clue_likes import clue_reactions_meta, set_clue_reaction
+    from games.puzzles.raddle.clue_likes import (
+        actor_has_used_clue,
+        clue_reactions_meta,
+        set_clue_reaction,
+    )
     from games.puzzles.raddle.engine import parse_raddle_data
 
     task, team, user, anon_key = _reaction_task_and_actor(request, task_id)
@@ -140,6 +144,11 @@ def raddle_clue_like(request, task_id, hint_index):
     reaction = _posted_reaction(request)
     if isinstance(reaction, JsonResponse):
         return reaction
+    # A clue is judged once its word is guessed; taking a reaction back is always allowed.
+    if reaction and not actor_has_used_clue(
+        task, hint_index, parsed['n_words'], team=team, user=user, anon_key=anon_key,
+    ):
+        return JsonResponse({'error': 'Оценить подсказку можно, когда слово отгадано.'}, status=409)
     if reaction is not None:
         set_clue_reaction(
             task, hint_index, reaction, str(parsed['hints'][hint_index]),

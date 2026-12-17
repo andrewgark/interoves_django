@@ -6,16 +6,37 @@
   var esc = DC.esc;
   var $ = function (id) { return document.getElementById(id); };
 
+  /* Players' votes on a clue: likes and dislikes, part of them for an earlier text. */
+  function clueVotes(votes) {
+    if (!votes || !(votes.likes || votes.dislikes)) return '';
+    var tip = 'Оценки игроков: лайков ' + votes.likes + ', дизлайков ' + votes.dislikes;
+    var old = (votes.old_likes || 0) + (votes.old_dislikes || 0);
+    if (old) {
+      tip += '. Из них за прежний текст подсказки: лайков ' + (votes.old_likes || 0) +
+        ', дизлайков ' + (votes.old_dislikes || 0);
+    }
+    var bad = votes.dislikes >= 5 && votes.dislikes > votes.likes;
+    return '<span class="ladder-clue-votes' + (bad ? ' ladder-clue-votes--bad' : '') + (old ? ' ladder-clue-votes--old' : '') +
+      '" data-votes="' + esc(JSON.stringify(votes)) + '" data-tooltip="' + esc(tip) + '" tabindex="0">' +
+      '<span class="ladder-clue-votes__up">▲' + votes.likes + '</span>' +
+      '<span class="ladder-clue-votes__down">▼' + votes.dislikes + '</span>' +
+    '</span>';
+  }
+
   /* Word rows: word, emoji and the hint leading to the next word. */
-  function renderWords(prefix, words, hints, emojis) {
+  function renderWords(prefix, words, hints, emojis, votes) {
     var box = $(prefix + '-words');
     words = words && words.length ? words.slice() : ['', ''];
     while (words.length < 2) words.push('');
     hints = hints || [];
     emojis = emojis || [];
+    votes = votes || [];
     box.innerHTML = words.map(function (word, i) {
       var hint = i < words.length - 1
-        ? '<input type="text" class="ladder-hint" placeholder="подсказка к следующему слову" value="' + esc(hints[i] || '') + '">'
+        ? '<span class="ladder-hint-cell">' +
+            '<input type="text" class="ladder-hint" placeholder="подсказка к следующему слову" value="' + esc(hints[i] || '') + '">' +
+            clueVotes(votes[i]) +
+          '</span>'
         : '<span class="support-hint">последнее слово</span>';
       return '<div class="support-ladder-word-row">' +
         '<span class="support-cell-mono">' + (i + 1) + '</span>' +
@@ -31,11 +52,18 @@
   function readWords(prefix) {
     var rows = Array.prototype.slice.call($(prefix + '-words').querySelectorAll('.support-ladder-word-row'));
     var out = { words: [], hints: [], emojis: [] };
+    var votes = [];
     rows.forEach(function (row, i) {
       out.words.push(row.querySelector('.ladder-word').value.trim());
       out.emojis.push(row.querySelector('.ladder-emoji').value.trim());
-      if (i < rows.length - 1) out.hints.push(row.querySelector('.ladder-hint').value.trim());
+      if (i < rows.length - 1) {
+        out.hints.push(row.querySelector('.ladder-hint').value.trim());
+        var badge = row.querySelector('.ladder-clue-votes');
+        votes.push(badge ? JSON.parse(badge.getAttribute('data-votes')) : null);
+      }
     });
+    // Not sent to the server: only carries the votes across a re-render.
+    Object.defineProperty(out, 'votes', { value: votes, enumerable: false });
     return out;
   }
 
@@ -50,7 +78,8 @@
       cur.words.splice(index, 1);
       cur.emojis.splice(index, 1);
       cur.hints.splice(Math.min(index, cur.hints.length - 1), 1);
-      renderWords(prefix, cur.words, cur.hints, cur.emojis);
+      cur.votes.splice(Math.min(index, cur.votes.length - 1), 1);
+      renderWords(prefix, cur.words, cur.hints, cur.emojis, cur.votes);
     });
   });
   document.querySelectorAll('[data-ladder-add]').forEach(function (button) {
@@ -59,7 +88,8 @@
       var cur = readWords(prefix);
       cur.words.push('');
       cur.hints.push('');
-      renderWords(prefix, cur.words, cur.hints, cur.emojis);
+      cur.votes.push(null);
+      renderWords(prefix, cur.words, cur.hints, cur.emojis, cur.votes);
     });
   });
 
@@ -71,7 +101,7 @@
     if (important) important.checked = !!data.intro_is_important;
     var title = $(prefix + '-title');
     if (title) title.value = data.title || '';
-    renderWords(prefix, data.words, data.hints, data.emojis);
+    renderWords(prefix, data.words, data.hints, data.emojis, data.hint_votes);
   }
 
   function readContent(prefix) {

@@ -37,6 +37,23 @@ def set_clue_reaction(task, hint_index, value, clue_text='', *, team=None, user=
             )
 
 
+def actor_has_used_clue(task, hint_index, n_words, *, team=None, user=None, anon_key=None):
+    """Has the actor solved the transition of this clue on any board of the task?
+
+    Any game, mode or replay counts: a reaction belongs to the actor, not to one run.
+    """
+    from games.models import ChainTaskState
+    from games.puzzles.raddle.engine import load_raddle_state
+
+    states = ChainTaskState.objects.filter(
+        task=task, **_actor_filter(team=team, user=user, anon_key=anon_key),
+    ).values_list('state', flat=True)
+    return any(
+        hint_index in load_raddle_state(raw, n_words)['used_hints']
+        for raw in states
+    )
+
+
 def clue_reactions_meta(task, *, team=None, user=None, anon_key=None):
     """``{hint_index: {likes, dislikes, liked, disliked}}`` for clues with any reaction.
 
@@ -61,6 +78,26 @@ def clue_reactions_meta(task, *, team=None, user=None, anon_key=None):
         }
         for row in rows
     }
+
+
+def clue_vote_totals(task, hints):
+    """Per clue of ``hints`` (by index): likes and dislikes, and how many of them
+    were given to an earlier text of the clue."""
+    out = [{'likes': 0, 'dislikes': 0, 'old_likes': 0, 'old_dislikes': 0} for _ in hints]
+    if task is None or not hints:
+        return out
+    rows = (
+        RaddleClueLike.objects.filter(task=task, hint_index__lt=len(hints))
+        .values('hint_index', 'clue_text', 'value')
+        .annotate(n=Count('id'))
+    )
+    for row in rows:
+        totals = out[row['hint_index']]
+        key = 'likes' if row['value'] == 1 else 'dislikes'
+        totals[key] += row['n']
+        if row['clue_text'] != str(hints[row['hint_index']]):
+            totals['old_' + key] += row['n']
+    return out
 
 
 _EMPTY_META = {'likes': 0, 'dislikes': 0, 'liked': False, 'disliked': False}
