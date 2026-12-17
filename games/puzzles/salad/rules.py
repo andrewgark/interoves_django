@@ -422,23 +422,34 @@ def find_paths(grid, word, active=None, limit=1):
     return result
 
 
-@lru_cache(maxsize=1)
-def _extra_word_trie():
+def word_trie(words):
+    """Letter trie. A finished word is stored under ``None``."""
     trie = {}
-    for word in load_extra_noun_set():
+    for word in words:
+        normalized = normalize_word(word)
+        if not normalized:
+            continue
         node = trie
-        for letter in word:
+        for letter in normalized:
             node = node.setdefault(letter, {})
-        node[None] = word
+        node[None] = normalized
     return trie
 
 
-@lru_cache(maxsize=256)
-def longest_dictionary_words(grid, excluded=(), limit=LONGEST_MISSING_CANDIDATES_LIMIT):
-    """Return the longest dictionary words that can be traced in a salad grid."""
+@lru_cache(maxsize=1)
+def _extra_word_trie():
+    return word_trie(load_extra_noun_set())
+
+
+def trace_words(grid, trie, *, min_length=1, excluded=()):
+    """Words from ``trie`` a player can trace: 8 neighbours, no cell reused.
+
+    ``min_length`` is the traced form. The game dictionary walk keeps every
+    stored word; the theme audit asks for 3, which is what the client accepts.
+    """
     grid = tuple(grid)
     side = grid_side(grid)
-    excluded = frozenset(excluded)
+    blocked = frozenset(excluded)
     found = set()
 
     def visit(index, node, used):
@@ -446,7 +457,7 @@ def longest_dictionary_words(grid, excluded=(), limit=LONGEST_MISSING_CANDIDATES
         if next_node is None:
             return
         word = next_node.get(None)
-        if word is not None and word not in excluded:
+        if word is not None and len(word) >= min_length and word not in blocked:
             found.add(word)
         used = used | {index}
         for other in neighbours(index, side):
@@ -454,7 +465,14 @@ def longest_dictionary_words(grid, excluded=(), limit=LONGEST_MISSING_CANDIDATES
                 visit(other, next_node, used)
 
     for index in range(len(grid)):
-        visit(index, _extra_word_trie(), set())
+        visit(index, trie, set())
+    return found
+
+
+@lru_cache(maxsize=256)
+def longest_dictionary_words(grid, excluded=(), limit=LONGEST_MISSING_CANDIDATES_LIMIT):
+    """Return the longest dictionary words that can be traced in a salad grid."""
+    found = trace_words(tuple(grid), _extra_word_trie(), excluded=excluded)
     return tuple(sorted(found, key=lambda word: (-len(word), word))[:limit])
 
 

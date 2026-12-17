@@ -62,13 +62,8 @@ def _escape(text) -> str:
     return html.escape(str(text), quote=False)
 
 
-def _resolve_salad(number: int, now: datetime) -> TodaySalad | None:
-    msk = moscow_now(now)
-    game = Game.objects.filter(id=WORD_SALAD_GAME_ID).first()
-    if game is None:
-        return None
-    if not is_word_salad_number_published(game, number, now):
-        return None
+def _salad_task(game, number: int):
+    """The link and task stored for ``number``. None when the schedule has a hole."""
     link = (
         GameTaskGroup.objects
         .filter(game=game, number=str(number))
@@ -92,6 +87,33 @@ def _resolve_salad(number: int, now: datetime) -> TodaySalad | None:
         )
     if task is None:
         return None
+    return link, task
+
+
+def load_word_salad(number: int):
+    """Scheduled salad for ``number``, including a day that has not opened yet.
+
+    The channel post uses ``_resolve_salad``, which still requires the number
+    to be published. The evening theme report must see tomorrow's grid.
+    """
+    game = Game.objects.filter(id=WORD_SALAD_GAME_ID).first()
+    if game is None:
+        return None
+    found = _salad_task(game, number)
+    if found is None:
+        return None
+    return (game, *found)
+
+
+def _resolve_salad(number: int, now: datetime) -> TodaySalad | None:
+    msk = moscow_now(now)
+    game = Game.objects.filter(id=WORD_SALAD_GAME_ID).first()
+    if game is None or not is_word_salad_number_published(game, number, now):
+        return None
+    found = _salad_task(game, number)
+    if found is None:
+        return None
+    link, task = found
     play_url = admin_url(section_play_path(WORD_SALAD_GAME_ID, number))
     return TodaySalad(
         game=game,
