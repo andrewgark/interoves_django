@@ -1,6 +1,7 @@
 {% load filters static %}
       <section class="new-raddle-clues__section new-raddle-clues__section--unused new-raddle-clues__section--last-word">
       <h4 class="new-raddle-clues__subtitle">Два варианта расстановки</h4>
+      {% include "task-content/raddle/clue_votes_toggle.html" %}
       {% for option in rd.ui.last_word_clue_options %}
       {% if not forloop.first %}
       <p class="new-raddle-clues__or" role="separator">или</p>

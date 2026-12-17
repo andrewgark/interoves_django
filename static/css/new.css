@@ -11123,6 +11123,36 @@ body.is-daily-solve-paused .new-raddle-sticky-pin {
   opacity: 0.55;
   cursor: default;
 }
+/* «Скрывать оценки нерешённых подсказок»: квадратная кнопка в правом верхнем
+   углу блока подсказок, над колонкой оценок. Перечёркнута, пока оценки скрыты. */
+.new-hide-clue-votes .new-vote--locked {
+  display: none;
+}
+.new-raddle-clues__section--unused {
+  position: relative;
+}
+.new-raddle-clues__section--unused > .new-raddle-clues__subtitle:first-child {
+  padding-right: 2.1rem;
+}
+.new-raddle-clues__section .new-raddle-clues__votes-toggle {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.5rem;
+  width: 1.65rem;
+  height: 1.65rem;
+  font-size: 0.85rem;
+}
+.new-hide-clue-votes .new-raddle-clues__votes-toggle::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: 50%;
+  height: 1.5px;
+  background: currentColor;
+  transform: rotate(-35deg);
+  pointer-events: none;
+}
 @media (max-width: 560px) {
   .new-raddle-clues__list--used .new-raddle-clue--voted {
     gap: 0.35rem;

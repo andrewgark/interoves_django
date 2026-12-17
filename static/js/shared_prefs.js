@@ -39,6 +39,7 @@
     interoves_abyss_seen: true,
     new_hide_solved: true,
     new_hide_answers: true,
+    new_hide_clue_votes: true,
     'interoves:censorly:display-preferences:v1': true,
   };
   var PREFIXES = [

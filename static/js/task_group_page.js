@@ -4494,6 +4494,8 @@
   function initRaddleUi(root) {
     var scope = root || document;
     bindRaddleMaskedInputs(scope);
+    // The toggle's own script does not run in swapped-in HTML.
+    if (window.interovesClueVotes) window.interovesClueVotes.sync(scope);
     scope.querySelectorAll('.new-raddle-task').forEach(function (taskRoot) {
       restoreRaddleDrafts(taskRoot);
       restoreRaddleClueMarks(taskRoot);

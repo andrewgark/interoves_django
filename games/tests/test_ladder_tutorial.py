@@ -173,6 +173,7 @@ class LadderTutorialEntryTests(TestCase):
 
         self.assertNotContains(response, 'id="ladder-tutorial-offer"')
         self.assertContains(response, 'aria-label="Обучение"')
+        self.assertContains(response, 'data-hide-clue-votes-toggle')
         self.assertTrue(is_new_ladder_player(user=self.author))
         self.assertFalse(is_new_ladder_player(user=self.player))
 

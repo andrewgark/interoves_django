@@ -1,0 +1,29 @@
+<button type="button" class="new-eye-toggle new-raddle-clues__votes-toggle" data-hide-clue-votes-toggle aria-pressed="false" aria-label="Скрывать оценки нерешённых подсказок" data-tooltip="Скрывать оценки нерешённых подсказок" tabindex="-1"><i class="ph ph-thumbs-up" aria-hidden="true"></i></button>
+{% comment %}
+Hides the like/dislike counts of clues whose word is not solved yet (.new-vote--locked).
+The class sits on <html>: it survives the live HTML swaps of the card, and this script
+runs before the clue lists below it render, so hidden counts never flash in. Cards
+swapped in later carry the script inert; task_group_page.js calls sync() after a swap.
+{% endcomment %}<script>
+(function () {
+  if (window.interovesClueVotes) { window.interovesClueVotes.sync(document); return; }
+  var KEY = 'new_hide_clue_votes';
+  function hidden() {
+    try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; }
+  }
+  function sync(root) {
+    var hide = hidden();
+    document.documentElement.classList.toggle('new-hide-clue-votes', hide);
+    (root || document).querySelectorAll('[data-hide-clue-votes-toggle]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', hide ? 'true' : 'false');
+    });
+  }
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-hide-clue-votes-toggle]')) return;
+    try { (window.interovesSharedPrefs || localStorage).setItem(KEY, hidden() ? '0' : '1'); } catch (err) {}
+    sync(document);
+  });
+  window.interovesClueVotes = { sync: sync };
+  sync(document);
+})();
+</script>
