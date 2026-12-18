@@ -11,7 +11,7 @@
     </div>
     <div class="new-profile-card__identity">
       <h2 id="profile-display-name" class="new-profile-card__name">{{ profile_display_name }}</h2>
-      <span class="new-profile-card__id">ID {{ request.user.pk }}</span>
+      <span class="new-cell new-cell--empty new-profile-card__id">ID {{ request.user.pk }}</span>
     </div>
     {% if profile_has_complete_name %}
       <form method="get" action="{{ request.path }}" class="new-profile-card__edit-trigger" data-profile-edit-trigger{% if profile_edit_open %} hidden{% endif %}>

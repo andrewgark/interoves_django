@@ -42,9 +42,8 @@
   list-style: none;
 }
 
-.new-about-tags .new-pill {
+.new-about-tags .new-cell {
   font-size: 0.8rem;
-  font-weight: 600;
 }
 
 .new-about-hero__collaboration,

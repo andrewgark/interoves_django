@@ -132,12 +132,14 @@
         {% endif %}
 
         <div class="vote-card__score">
-          <p class="vote-card__amount">{{ candidate.eur_display }}</p>
-          {% if board.is_zero %}
-            <p class="vote-card__share">Пока ничья. Можно стать первым голосом</p>
-          {% elif candidate.percent is not None %}
-            <p class="vote-card__share">{{ candidate.percent }}% всей поддержки</p>
-          {% endif %}
+          <div class="vote-facts">
+            {% if board.is_zero %}
+              <span>Пока ничья. Можно стать первым голосом</span>
+            {% elif candidate.percent is not None %}
+              <span>{{ candidate.percent }}% всей поддержки</span>
+            {% endif %}
+            <strong>{{ candidate.eur_display }}</strong>
+          </div>
           <div class="vote-bar" aria-hidden="true">
             <span class="vote-bar__fill" style="width: {{ candidate.bar_percent }}%"></span>
           </div>
