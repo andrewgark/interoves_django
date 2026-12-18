@@ -138,18 +138,44 @@ _FORMULA_SPLIT_RE = re.compile(
 _ARABIC_SCRIPT_TAIL = '\ufeeF'
 
 
+def fold_displayed_compat(text: str) -> str:
+    """Drop the alef-maksura tail and unfold other Arabic presentation forms.
+
+    The tail is not a letter of the name. Isolated forms in the alphabet
+    article are: NFKC returns the ordinary Arabic letters, which then hide
+    like any other word. Markup characters in U+FDD0–U+FDEF are not in range.
+    """
+    if not text:
+        return ''
+    out: list[str] = []
+    for ch in text:
+        if ch == _ARABIC_SCRIPT_TAIL:
+            continue
+        code = ord(ch)
+        if (
+            0xFB50 <= code <= 0xFDCF
+            or 0xFDF0 <= code <= 0xFDFF
+            or 0xFE70 <= code <= 0xFEFE
+        ):
+            folded = unicodedata.normalize('NFKC', ch)
+            if folded:
+                out.append(folded)
+            continue
+        out.append(ch)
+    return ''.join(out)
+
+
 def _strip_invisible(text: str) -> str:
     """Drop format characters that split a word (soft hyphen, ZWSP, BOM).
 
     A marker left without its pair (a stray end, or a start cut off by
     trimming) is dropped too rather than shown as a glyph. So is the
-    Arabic presentation-form tail U+FEEF.
+    Arabic presentation-form tail U+FEEF; other presentation forms are
+    unfolded to ordinary letters first.
     """
     return ''.join(
-        ch for ch in (text or '')
-        if ch != _ARABIC_SCRIPT_TAIL
-        and unicodedata.category(ch) != 'Cf'
-        and not '\ufdd0' <= ch <= '\ufdef'
+        ch for ch in fold_displayed_compat(text or '')
+        if unicodedata.category(ch) != 'Cf' and not '\ufdd0' <= ch <= '\ufdef'
     )
 
 

@@ -1895,6 +1895,39 @@ class CensorlyWikiHelperTests(TestCase):
         ]
         self.assertEqual(surfaces, ['نیشابور', '),', 'более'])
 
+    def test_presentation_forms_hide_and_the_miyazaki_glyph_stays_itself(self):
+        from games.puzzles.censorly.article.wiki import _html_extract_to_text
+        from games.puzzles.censorly.text.tokenize import tokenize_text
+
+        text = _html_extract_to_text('<p>араб. \ufe8d, араб. \ufe8f.</p>')
+        self.assertNotIn('\ufe8d', text)
+        self.assertIn('ا', text)
+        self.assertIn('ب', text)
+
+        def kinds(raw):
+            return [
+                (tok['kind'], tok['surface'])
+                for tok in tokenize_text(raw)
+                if tok['kind'] != 'space'
+            ]
+
+        self.assertEqual(kinds('араб. \ufe8d, араб. \ufe8f.'), [
+            ('content', 'араб'), ('punct', '.'), ('content', 'ا'), ('punct', ','),
+            ('content', 'араб'), ('punct', '.'), ('content', 'ب'), ('punct', '.'),
+        ])
+        # U+FA11 does not decompose: the article contrasts 﨑 with 崎.
+        self.assertEqual(kinds('иероглифами 宮\ufa11, но \ufa11 часто заменяется 崎.'), [
+            ('content', 'иероглифами'), ('content', '宮\ufa11'), ('punct', ','),
+            ('stop', 'но'), ('content', '\ufa11'), ('content', 'часто'),
+            ('content', 'заменяется'), ('content', '崎'), ('punct', '.'),
+        ])
+        self.assertEqual(kinds('до 20 µas и 80 ºC, 2ª ed.'), [
+            ('stop', 'до'), ('content', '20'), ('punct', 'µ'), ('content', 'as'),
+            ('stop', 'и'), ('content', '80'), ('punct', 'º'), ('content', 'C'),
+            ('punct', ','), ('content', '2'), ('punct', 'ª'), ('content', 'ed'),
+            ('punct', '.'),
+        ])
+
     def test_html_extract_drops_wikidata_more_sources_mark(self):
         from games.puzzles.censorly.article.wiki import _html_extract_to_text
 

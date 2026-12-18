@@ -168,6 +168,12 @@ def split_stem_ending(surface: str) -> tuple[str, str]:
     return stem, ending
 
 
+# CJK compatibility ideographs sit above U+D7FF, so a bare range leaves
+# them as punctuation. U+FA11 (﨑) does not decompose: the Miyazaki article
+# contrasts it with 崎, and both must stay hidden letters.
+_CJK_COMPAT_CHARS = '\uF900-\uFAFF'
+
+
 # Keep the established Redactle ranges, and include letter characters from
 # supplementary Unicode planes (historic and less common scripts).
 def _supplementary_letter_ranges() -> str:
@@ -193,7 +199,9 @@ def _supplementary_letter_ranges() -> str:
     )
 
 
-WORD_CHARS = 'A-Za-z0-9_\u00BF-\u1FFF\u2C00-\uD7FF' + _supplementary_letter_ranges()
+WORD_CHARS = (
+    'A-Za-z0-9_\u00BF-\u1FFF\u2C00-\uD7FF' + _CJK_COMPAT_CHARS + _supplementary_letter_ranges()
+)
 _WORD_RE = re.compile(f'^[{WORD_CHARS}]+$')
 
 

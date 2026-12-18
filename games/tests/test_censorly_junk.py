@@ -16,6 +16,7 @@ _SAMPLES = {
     'checked_on': 'Ботулизм\n\nтиндализацию Проверено 27 марта 2026. Токсин.',
     'zero_width_space': 'Пастер\n\nLouis Pasteur​; 1822.',
     'arabic_script_tail': 'Хайям\n\n(перс. نیشابورﻯ), поэт.',
+    'arabic_presentation_form': 'Буква\n\nараб. \ufe8d, араб. \ufe8f.',
     'negation_overlay': f'Анализ\n\nпри условии {F0}a = ̸0{F1}.',
     'coordinate_duplicate': 'Феникс\n\n68°13′ с. ш. 125°44′ з. д. / 68,2188°.',
     'empty_script': f'Торий\n\n{F0}₍₎²³²Th{F1}.',

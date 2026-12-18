@@ -31,6 +31,7 @@ from games.puzzles.censorly.text.tokenize import (
     TABLE_HEADER_CELL,
     TABLE_ROW,
     TABLE_START,
+    fold_displayed_compat,
 )
 
 WIKI_API = 'https://ru.wikipedia.org/w/api.php'
@@ -809,8 +810,8 @@ class _WikiExtractHTMLParser(HTMLParser):
             )
             return
         # Zero-width spaces: «Pasteur\u200b;», «з. д.\ufeff / …».
-        # U+FEEF: the isolated alef maksura ruwiki tacks onto Persian and Arabic.
-        data = data.replace('\u200b', '').replace('\ufeff', '').replace('\ufeeF', '')
+        # U+FEEF is the ruwiki tail; other Arabic presentation forms unfold.
+        data = fold_displayed_compat(data.replace('\u200b', '').replace('\ufeff', ''))
         if 'data' in self.tables:
             data = data.replace('\n', ' ')
             self.table_chars += len(data.strip())
