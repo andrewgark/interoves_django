@@ -571,8 +571,8 @@ html.new-ui-dark .vote-mask {
   flex: 0 0 auto;
   width: 1.8rem;
   height: 1.8rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  border-radius: 2px;
   background: var(--surface);
   color: var(--text);
   display: grid;

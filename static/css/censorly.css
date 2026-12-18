@@ -1108,8 +1108,8 @@ html.new-ui-dark .censorly__dock {
   gap: 0.45rem;
   margin: 0;
   padding: 0.6rem 0.95rem;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
-  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  border-radius: var(--btn-radius);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -1117,7 +1117,7 @@ html.new-ui-dark .censorly__dock {
   font-weight: 650;
   line-height: 1.1;
   cursor: pointer;
-  box-shadow: 0 0.5rem 1.4rem color-mix(in srgb, var(--text) 18%, transparent);
+  box-shadow: none;
   animation: censorly-stats-jump-in 0.18s ease-out;
 }
 
@@ -1138,7 +1138,7 @@ html.new-ui-dark .censorly__dock {
 
 .censorly-stats-jump:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--focus-ring), 0 0.5rem 1.4rem color-mix(in srgb, var(--text) 18%, transparent);
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 /* On phones a bottom-left prompt spans the width: the prompt wins. */

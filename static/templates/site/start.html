@@ -28,10 +28,10 @@
   <section class="new-start-primary" aria-labelledby="start-primary-heading">
     <div class="new-start-primary__head">
       <i class="ph ph-{{ onboarding_primary_card.ph_icon }} new-start-primary__icon" aria-hidden="true"></i>
-      <div>
-        <p class="new-cell new-start-primary__badge">Рекомендуем для первой игры</p>
-        <h2 id="start-primary-heading" class="new-start-primary__title">{{ onboarding_primary_card.start_title }}</h2>
-      </div>
+      <h2 id="start-primary-heading" class="new-start-primary__title new-cell-row">
+        <span class="new-cell new-start-primary__badge">Рекомендуем для первой игры</span>
+        <span class="new-cell-row__text">{{ onboarding_primary_card.start_title }}</span>
+      </h2>
     </div>
     <p class="new-start-primary__desc">{{ onboarding_primary_card.start_description }}</p>
     {% if onboarding_primary_card.start_duration %}<p class="new-start-primary__duration"><i class="ph ph-clock" aria-hidden="true"></i>{{ onboarding_primary_card.start_duration }}</p>{% endif %}
@@ -52,7 +52,7 @@
           <div class="new-start-alternative__head">
             <i class="ph ph-{{ card.ph_icon }}" aria-hidden="true"></i>
             <h3>{{ card.title }}</h3>
-            <span class="new-pill">{{ card.badge }}</span>
+            <span class="new-cell new-cell--empty">{{ card.badge }}</span>
           </div>
           <p>{{ card.description }}</p>
         </div>

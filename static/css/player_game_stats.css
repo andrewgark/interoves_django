@@ -216,8 +216,8 @@ html.new-ui-dark .pgs {
   gap: 0.35rem;
   max-width: 14rem;
   padding: 0.25rem 0.5rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  border-radius: 2px;
   background: none;
   color: var(--text);
   font: inherit;
@@ -307,9 +307,9 @@ html.new-ui-dark .pgs {
   display: inline-flex;
   align-items: baseline;
   gap: 0.35rem;
-  padding: 0.25rem 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--pgs-worse) 45%, var(--border));
-  border-radius: 999px;
+  padding: 0.25rem 0.55rem;
+  border: 1.5px solid var(--border);
+  border-radius: 2px;
   color: var(--text);
   font-size: 0.8rem;
   text-decoration: none;

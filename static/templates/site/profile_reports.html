@@ -12,7 +12,7 @@
         <div class="new-feedback-card__top">
           <strong>{{ card.report.game.get_no_html_name }}</strong>
           <span class="new-pill {{ card.report.status_pill_class }}">{{ card.status_label }}</span>
-          {% if card.unread %}<span class="new-feedback-unread">новый ответ</span>{% endif %}
+          {% if card.unread %}<span class="new-cell new-feedback-unread">новый ответ</span>{% endif %}
         </div>
         <p class="new-feedback-card__meta">
           Задание {{ card.report.task.number }},

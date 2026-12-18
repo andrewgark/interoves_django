@@ -248,6 +248,10 @@
     box.className = 'new-edition-notice';
     box.setAttribute('role', 'status');
     box.setAttribute('data-new-edition-notice', '');
+    var mark = doc.createElement('span');
+    mark.className = 'new-cell';
+    mark.setAttribute('aria-hidden', 'true');
+    mark.textContent = 'Новый';
     var link = doc.createElement('a');
     link.className = 'new-edition-notice__link';
     link.href = url;
@@ -262,6 +266,7 @@
     close.setAttribute('aria-label', 'Скрыть');
     close.innerHTML = '<i class="ph ph-x" aria-hidden="true"></i>';
     close.addEventListener('click', function () { box.remove(); });
+    box.appendChild(mark);
     box.appendChild(link);
     box.appendChild(close);
     doc.body.appendChild(box);

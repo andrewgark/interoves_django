@@ -2,7 +2,7 @@
 {# abyss_play_part: "plaque" или "next". Цели Метрики: abyss_task_open, abyss_task_solve, abyss_next_click. #}
 {% if abyss_play_part == "plaque" %}
 <p class="abyss-plaque new-stack-gap" data-abyss-plaque data-abyss-kind="{{ abyss_play.kind }}">
-  <a class="abyss-plaque__badge" href="{{ abyss_play.catalog_url }}"><i class="ph ph-spiral" aria-hidden="true"></i> {% ui "Из Бездны" %}</a>
+  <a class="new-cell abyss-plaque__badge" href="{{ abyss_play.catalog_url }}"><i class="ph ph-spiral" aria-hidden="true"></i> {% ui "Из Бездны" %}</a>
   <span class="abyss-plaque__text">{% if abyss_play.author %}{% ui "Автор:" %} {% if abyss_play.author_url %}<a href="{{ abyss_play.author_url }}#author">{{ abyss_play.author }}</a>{% else %}{{ abyss_play.author }}{% endif %}. {% endif %}{% ui "Выложено без редактуры." %}</span>
 </p>
 {% elif abyss_play_part == "next" %}
