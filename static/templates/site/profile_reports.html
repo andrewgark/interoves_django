@@ -27,7 +27,7 @@
   {% endfor %}
 </ul>
 {% else %}
-<p class="new-login-hint">Пока нет обращений. На странице задания нажмите «Сообщить о проблеме».</p>
+<p class="new-cell-row new-login-hint"><span class="new-cell new-cell--empty" aria-hidden="true"></span><span class="new-cell-row__text">Пока нет обращений. На странице задания нажмите «Сообщить о проблеме».</span></p>
 {% endif %}
 
 <p class="new-tg-back new-tg-back--footer"><a href="{% if ui_project_base %}{{ ui_project_profile_url }}{% else %}{% url 'new_profile' %}{% endif %}" class="new-tg-back__link new-back"><i class="ph ph-arrow-left" aria-hidden="true"></i> Профиль</a></p>

@@ -30,6 +30,9 @@
     nav { padding: 0.75rem 1rem; border-bottom: 1px solid #d0d5d2; }
     .new-nav__brand { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 700; color: inherit; text-decoration: none; }
     .new-nav__brand-mark { width: 28px; height: 28px; border-radius: 50%; }
+    .new-cell-row { display: flex; align-items: flex-start; gap: 0.5rem; }
+    .new-cell-row__text { min-width: 0; }
+    .new-cell { display: inline-block; width: 1.1rem; height: 1.1rem; margin-top: 0.2rem; flex: 0 0 auto; box-sizing: border-box; border: 1.5px solid #d0d5d2; border-radius: 2px; }
     .new-empty__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
     .new-btn { display: inline-flex; align-items: center; min-height: 2.375rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 6px; background: #1f6f5e; color: #fff; font-weight: 600; text-decoration: none; }
     .new-btn--ghost { background: transparent; color: #1a1a1a; border-color: #d0d5d2; }
@@ -37,6 +40,7 @@
       body { background: #121413; color: #d7dadc; }
       p { color: #9aa3a0; }
       nav { border-bottom-color: #3a3f3d; }
+      .new-cell { border-color: #3a3f3d; }
       .new-btn--ghost { color: #d7dadc; border-color: #3a3f3d; }
     }
   </style>
@@ -61,11 +65,7 @@
   <main class="new-wrap">
     <div class="new-empty">
       <h1 class="new-heading new-heading--page">Что-то пошло не так</h1>
-      {% if overloaded %}
-      <p class="new-empty__text">Сайт сейчас перегружен и не успел открыть страницу. Обновите её через несколько секунд.</p>
-      {% else %}
-      <p class="new-empty__text">Мы уже получили сообщение об ошибке. Обновите страницу через минуту.</p>
-      {% endif %}
+      <p class="new-cell-row new-empty__text"><span class="new-cell new-cell--empty" aria-hidden="true"></span><span class="new-cell-row__text">{% if overloaded %}Сайт сейчас перегружен и не успел открыть страницу. Обновите её через несколько секунд.{% else %}Мы уже получили сообщение об ошибке. Обновите страницу через минуту.{% endif %}</span></p>
       <div class="new-empty__actions">
         <a class="new-btn" href="">Обновить</a>
         <a class="new-btn new-btn--ghost" href="/">На главную</a>

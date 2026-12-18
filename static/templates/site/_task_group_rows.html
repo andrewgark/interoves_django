@@ -55,6 +55,6 @@
   {% endfor %}
 {% else %}
   <div class="new-empty">
-    <p class="new-empty__text">{% if empty_text %}{{ empty_text }}{% else %}{% ui "Здесь пока нет групп заданий." %}{% endif %}</p>
+    <p class="new-cell-row new-empty__text"><span class="new-cell new-cell--empty" aria-hidden="true"></span><span class="new-cell-row__text">{% if empty_text %}{{ empty_text }}{% else %}{% ui "Здесь пока нет групп заданий." %}{% endif %}</span></p>
   </div>
 {% endif %}

@@ -8,7 +8,7 @@
 {% if daily_hub_play_url %}
   <p class="new-stack-gap"><a class="new-btn{% if daily_hub_is_today %} new-hub-section__cta--today{% endif %}" href="{{ daily_hub_play_url }}">{{ daily_hub_cta_label }}</a></p>
 {% elif daily_hub_status == 'coming_soon' %}
-  <div class="new-empty"><p class="new-empty__text">{{ daily_hub_coming_soon_text }}</p></div>
+  <div class="new-empty"><p class="new-cell-row new-empty__text"><span class="new-cell new-cell--empty" aria-hidden="true"></span><span class="new-cell-row__text">{{ daily_hub_coming_soon_text }}</span></p></div>
 {% endif %}
 
 {% if create_link.create_url %}<p class="new-stack-gap">{% include "site/partials/create_game_link.html" with create_url=create_link.create_url create_label=create_link.create_label %}</p>{% endif %}
