@@ -1878,6 +1878,23 @@ class CensorlyWikiHelperTests(TestCase):
             'Жёлтое море (кор. 황해, 黃海 хванхэ)',
         )
 
+    def test_html_extract_drops_arabic_script_tail(self):
+        from games.puzzles.censorly.article.wiki import _html_extract_to_text
+        from games.puzzles.censorly.text.tokenize import tokenize_text
+
+        raw = (
+            '<p>Омар (перс. <span lang="fa" dir="rtl">'
+            'نیشابور\ufeeF</span>&#8206;), поэт.</p>'
+        )
+        text = _html_extract_to_text(raw)
+        self.assertNotIn('\ufeeF', text)
+        self.assertIn('نیشابور', text)
+        surfaces = [
+            tok['surface'] for tok in tokenize_text('نیشابور\ufeeF), более')
+            if tok['kind'] != 'space'
+        ]
+        self.assertEqual(surfaces, ['نیشابور', '),', 'более'])
+
     def test_html_extract_drops_wikidata_more_sources_mark(self):
         from games.puzzles.censorly.article.wiki import _html_extract_to_text
 

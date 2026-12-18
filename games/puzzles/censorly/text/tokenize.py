@@ -132,15 +132,24 @@ _FORMULA_SPLIT_RE = re.compile(
 )
 
 
+# Ruwiki tacks this onto Persian and Arabic so the last letter does not
+# join the following parenthesis. It is a presentation form, outside the
+# word ranges, so the game font would otherwise draw it as punctuation.
+_ARABIC_SCRIPT_TAIL = '\ufeeF'
+
+
 def _strip_invisible(text: str) -> str:
     """Drop format characters that split a word (soft hyphen, ZWSP, BOM).
 
     A marker left without its pair (a stray end, or a start cut off by
-    trimming) is dropped too rather than shown as a glyph.
+    trimming) is dropped too rather than shown as a glyph. So is the
+    Arabic presentation-form tail U+FEEF.
     """
     return ''.join(
         ch for ch in (text or '')
-        if unicodedata.category(ch) != 'Cf' and not '\ufdd0' <= ch <= '\ufdef'
+        if ch != _ARABIC_SCRIPT_TAIL
+        and unicodedata.category(ch) != 'Cf'
+        and not '\ufdd0' <= ch <= '\ufdef'
     )
 
 

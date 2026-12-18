@@ -809,7 +809,8 @@ class _WikiExtractHTMLParser(HTMLParser):
             )
             return
         # Zero-width spaces: «Pasteur\u200b;», «з. д.\ufeff / …».
-        data = data.replace('\u200b', '').replace('\ufeff', '')
+        # U+FEEF: the isolated alef maksura ruwiki tacks onto Persian and Arabic.
+        data = data.replace('\u200b', '').replace('\ufeff', '').replace('\ufeeF', '')
         if 'data' in self.tables:
             data = data.replace('\n', ' ')
             self.table_chars += len(data.strip())

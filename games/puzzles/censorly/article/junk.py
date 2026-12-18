@@ -46,6 +46,8 @@ JUNK_PATTERNS: tuple[JunkPattern, ...] = (
     _p('checked_on', r'Проверено[ \u00a0]\d{1,2}[ \u00a0][а-яё]+[ \u00a0]\d{4}',
        'tail of {{Недоступная ссылка}}'),
     _p('zero_width_space', r'[\u200b\ufeff]', 'U+200B / U+FEFF'),
+    _p('arabic_script_tail', r'\ufeeF',
+       'U+FEEF alef maksura isolated form after Persian or Arabic'),
     _p('negation_overlay', r'\u0338', '«=» + U+0338 not folded into «≠»'),
     _p('coordinate_duplicate', r'[звюс]\.[ \u00a0][дш]\.\s*/\s*\d',
        '{{coord}} decimal pair after degrees-minutes'),
