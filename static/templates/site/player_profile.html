@@ -52,10 +52,7 @@
 </section>
 
 {% if player_page_hidden %}
-  <div class="new-card player-empty">
-    <i class="ph ph-lock-simple" aria-hidden="true"></i>
-    <p>Игрок скрыл свою страницу.</p>
-  </div>
+  <p class="new-cell-row"><span class="new-cell new-cell--empty" aria-hidden="true"></span><span class="new-cell-row__text">Игрок скрыл свою страницу.</span></p>
 {% else %}
   {% with stats=player_stats %}
   {% if player_is_owner %}

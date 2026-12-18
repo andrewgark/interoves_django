@@ -109,9 +109,6 @@ stats_month_url (month JSON with GAME / MONTH placeholders), stats_owner_name.{%
       {% endfor %}
     </div>
   {% else %}
-    <div class="new-card player-empty">
-      <i class="ph ph-puzzle-piece" aria-hidden="true"></i>
-      <p>{{ stats_empty_text }}</p>
-    </div>
+    <p class="new-cell-row"><span class="new-cell new-cell--empty" aria-hidden="true"></span><span class="new-cell-row__text">{{ stats_empty_text }}</span></p>
   {% endif %}
 </section>

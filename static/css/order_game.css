@@ -314,30 +314,25 @@ html.new-ui-dark .corp-clients-showcase__item {
 }
 
 .corp-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 1.15rem 1.2rem;
-}
-
-.corp-card__icon {
-  display: flex;
-  align-items: center;
-  margin-bottom: 0.45rem;
-  font-size: 1.45rem;
-  line-height: 1;
-  color: var(--accent);
-}
-
-.corp-card__icon .ph {
-  display: block;
+  min-width: 0;
+  padding: 0;
 }
 
 .corp-card h3 {
-  margin: 0 0 0.45rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.35rem;
   font-size: 1rem;
   font-weight: 700;
   color: var(--text);
+}
+
+.corp-card h3 .ph {
+  flex: 0 0 auto;
+  color: var(--accent);
+  font-size: 1.25rem;
+  line-height: 1;
 }
 
 .corp-card p {
@@ -413,35 +408,12 @@ html.new-ui-dark .corp-clients-showcase__item {
   color: var(--text);
 }
 
-.corp-price {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 1.5rem 1.4rem;
-  background: var(--surface);
-  border: 2px solid var(--accent);
-  border-radius: 12px;
-}
-
-.corp-price__amount {
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1.1;
-  color: var(--text);
-}
-
-.corp-price__amount small {
-  display: block;
-  margin-top: 0.35rem;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--muted);
+.corp-price-facts {
+  margin-bottom: 0.75rem;
 }
 
 .corp-price__note {
-  flex: 1 1 16rem;
+  max-width: 42rem;
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.55;

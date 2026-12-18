@@ -79,13 +79,13 @@
         <div class="vote-card__head">
           <h2 class="vote-card__name">{{ candidate.name }}</h2>
           {% if candidate.is_leader and board.phase == 'live' %}
-            <span class="new-pill vote-card__badge">Сейчас лидирует</span>
+            <span class="new-cell">Сейчас лидирует</span>
           {% elif candidate.is_tied_leader and board.phase == 'live' %}
-            <span class="new-pill vote-card__badge">Делят первое место</span>
+            <span class="new-cell">Делят первое место</span>
           {% elif candidate.is_leader and board.phase == 'closed' %}
-            <span class="new-pill vote-card__badge vote-card__badge--winner">Победитель</span>
+            <span class="new-cell">Победитель</span>
           {% elif candidate.is_tied_leader and board.phase == 'closed' %}
-            <span class="new-pill vote-card__badge">Делят первое место</span>
+            <span class="new-cell">Делят первое место</span>
           {% endif %}
         </div>
         <p class="vote-card__tag">{{ candidate.tag }}</p>

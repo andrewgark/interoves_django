@@ -120,14 +120,8 @@
   overflow-wrap: break-word;
 }
 
-.vote-card__badge {
-  color: var(--text);
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
-}
-
-.vote-card__badge--winner {
-  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+.vote-card__head .new-cell {
+  margin-left: auto;
 }
 
 .vote-card__tag {
@@ -438,11 +432,11 @@ html.new-ui-dark .vote-mask {
 
 .vote-play__label {
   margin: 0 0 0.45rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
 }
 
 .vote-inline {

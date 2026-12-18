@@ -3,10 +3,7 @@
 {% block extrahead %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
 {% if invite_invalid %}
-  <div class="new-card player-empty">
-    <i class="ph ph-link-break" aria-hidden="true"></i>
-    <p>Ссылка устарела или не существует. Попросите друга прислать новую.</p>
-  </div>
+  <p class="new-cell-row"><span class="new-cell new-cell--empty" aria-hidden="true"></span><span class="new-cell-row__text">Ссылка устарела или не существует. Попросите друга прислать новую.</span></p>
 {% else %}
   <section class="new-profile-card player-card friend-invite" aria-labelledby="friend-invite-title">
     <div class="new-profile-card__hero">

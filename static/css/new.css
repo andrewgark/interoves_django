@@ -3084,11 +3084,11 @@ a.team-member:hover .team-member__name { color: var(--accent); }
   align-items: center;
   gap: 0.4rem;
   margin: 0 0 0.4rem;
-  color: var(--muted);
-  font-size: 0.82rem;
+  color: var(--text);
+  font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .hub-friends__title .ph { color: var(--accent); font-size: 1.05rem; }
 .hub-friends__list { margin: 0; padding: 0; list-style: none; }
@@ -8021,18 +8021,18 @@ html.new-ui-dark .new-smart-scrollbar-thumb {
 }
 
 .new-hints__title {
-  font-weight: 800;
-  font-size: 0.9rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
   margin-bottom: 0.5rem;
 }
 
 .new-hints__title .new-action-link{
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 650;
 }
 
 .new-hints__body{
@@ -8433,10 +8433,10 @@ img.wall-attempt-image{ max-height: 45px; max-width: 70px; }
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.86rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--accent);
 }
 
@@ -8703,11 +8703,11 @@ img.wall-attempt-image{ max-height: 45px; max-width: 70px; }
 
 .pal-label {
   display: block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
   margin-bottom: 0.35rem;
 }
 
@@ -14349,12 +14349,6 @@ button.new-word-salad__hint-btn:disabled {
 .new-sub-provider__availability {
   flex: 0 0 auto;
   margin-left: auto;
-  padding: 0.25rem 0.5rem;
-  border-radius: 999px;
-  background: var(--tile);
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 700;
 }
 
 .new-sub-provider__header h3 {
