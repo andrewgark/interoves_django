@@ -31,6 +31,8 @@ from games.puzzles.censorly.lexical.context import (
     TOM_VOLUME,
     YEAR_ABBR,
     acronym_context,
+    cote_divoire_context,
+    d_divoire_context,
     initial_context,
 )
 from games.puzzles.censorly.text.normalize import (
@@ -471,7 +473,7 @@ def tokenize_text(text: str, *, in_title: bool = False, start_id: int = 0) -> li
         raw[pos:].replace(QUOTE_END, ''), in_title=in_title, start_id=start_id + len(tokens),
     ))
     return _drop_linking_endings(_open_number_suffixes(_open_fixed_abbreviations(_close_acronyms(
-        _close_letter_symbols(_close_initials(_annotate_contextual_readings(tokens))),
+        _close_letter_symbols(_close_initials(_mark_cote_divoire(_annotate_contextual_readings(tokens)))),
     ))))
 
 
@@ -1886,6 +1888,32 @@ def _match_fixed_abbreviation(
 _HYPHEN_PARTICLES = frozenset({'то', 'либо', 'нибудь', 'таки', 'ка', 'де', 'с'})
 # A dash joins a range (в Москве–Петербурге), where the ending is real.
 _COMPOUND_HYPHENS = frozenset({'-', '‐', '‑'})
+_APOSTROPHES = frozenset({"'", '’', 'ʼ', 'ʻ', '`'})
+
+
+def _mark_cote_divoire(tokens: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """«Кот-д'Ивуар» is the country. «кот» and «далее» must not open it (complaint 264)."""
+    for index, tok in enumerate(tokens):
+        if tok.get('kind') != 'content' or normalize_surface(tok.get('surface') or '') != 'кот':
+            continue
+        hyphen = _next_nonspace(tokens, index + 1)
+        dee = _next_nonspace(tokens, hyphen + 1) if hyphen < len(tokens) else len(tokens)
+        apostrophe = _next_nonspace(tokens, dee + 1) if dee < len(tokens) else len(tokens)
+        name = _next_nonspace(tokens, apostrophe + 1) if apostrophe < len(tokens) else len(tokens)
+        if name >= len(tokens):
+            continue
+        if tokens[hyphen].get('kind') != 'punct' or (tokens[hyphen].get('surface') or '') not in _COMPOUND_HYPHENS:
+            continue
+        if tokens[dee].get('kind') != 'content' or normalize_surface(tokens[dee].get('surface') or '') != 'д':
+            continue
+        if (tokens[apostrophe].get('surface') or '') not in _APOSTROPHES:
+            continue
+        country = tokens[name].get('surface') or ''
+        if not normalize_surface(country).startswith('ивуар'):
+            continue
+        _set_context(tok, cote_divoire_context(country))
+        _set_context(tokens[dee], d_divoire_context(country))
+    return tokens
 
 
 def _drop_linking_endings(tokens: list[dict[str, Any]]) -> list[dict[str, Any]]:

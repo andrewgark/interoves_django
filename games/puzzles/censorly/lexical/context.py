@@ -47,6 +47,9 @@ class TokenContext:
     exact_opens: bool = True
     expands_guess: bool = False
     guess_lemmas: frozenset[str] | None = None
+    # Spellings that open the token even when they are not one of its lemmas
+    # («ивуара» opens the «Кот» of «Кот-д'Ивуара»).
+    guess_folds: frozenset[str] = frozenset()
     proper_opens: bool = False
 
     @property
@@ -99,6 +102,11 @@ LETTER_UNITS = {item.surface: item for item in (AMPERE_UNIT, VOLT_UNIT, KELVIN_U
 SEE_REF = _ctx('see_ref', 'см', lemmas=('смотреть',), guess_lemmas=frozenset({'смотреть'}))
 # «теле-шоу»: not the noun тело. Visible like any content word.
 TELE_PREFIX = _ctx('tele_prefix', 'теле', lemmas='self', closed=False)
+# «Кот-д'Ивуар»: the animal «кот» and «далее» must not open the name
+# (complaint 264). The marker keeps the fold of the «Ивуар…» token, and
+# that spelling opens every piece of the name.
+COTE_PREFIX = f'{_PREFIX}cote_'
+D_COTE_PREFIX = f'{_PREFIX}d_cote_'
 
 
 def _language_labels() -> dict[str, TokenContext]:
@@ -121,10 +129,29 @@ _REGISTRY: dict[str, TokenContext] = {
     for item in (
         NEM_PRONOUN, NEM_NONPRONOUN, NEM_GERMAN, DR_ANCIENT, TOM_VOLUME, N_ERA, E_ERA,
         PO_SOFTWARE, LI_NAME, YEAR_ABBR, CITY_ABBR, PAGE_ABBR, STREET_ABBR,
-        CENTURY_ABBR, TELE_PREFIX, CM_UNIT, SEE_REF, *TIME_UNITS.values(), *LETTER_UNITS.values(),
+        CENTURY_ABBR, TELE_PREFIX, CM_UNIT, SEE_REF,
+        *TIME_UNITS.values(), *LETTER_UNITS.values(),
         *LANGUAGE_LABELS.values(),
     )
 }
+
+
+def _name_piece(prefix: str, surface: str, name: str) -> TokenContext:
+    folded = fold(name)
+    return TokenContext(
+        f'{prefix}{folded}__', surface, exact_opens=False,
+        guess_lemmas=frozenset(), guess_folds=frozenset({folded}),
+    )
+
+
+def cote_divoire_context(name: str) -> TokenContext:
+    """«Кот» in «Кот-д'Ивуар»: closed, opened by the «Ивуар…» spelling."""
+    return _name_piece(COTE_PREFIX, 'кот', name)
+
+
+def d_divoire_context(name: str) -> TokenContext:
+    """«д» in «Кот-д'Ивуар»: not «далее», opened by the «Ивуар…» spelling."""
+    return _name_piece(D_COTE_PREFIX, 'д', name)
 
 
 def initial_context(letter: str) -> str:
@@ -154,4 +181,8 @@ def context_of(lemma: str) -> TokenContext | None:
     if lemma.startswith(ACRONYM_CONTEXT_PREFIX):
         word = lemma[len(ACRONYM_CONTEXT_PREFIX):-2]
         return TokenContext(lemma, fold(word), guess_lemmas=frozenset(), proper_opens=True)
+    if lemma.startswith(COTE_PREFIX) and lemma.endswith('__'):
+        return _name_piece(COTE_PREFIX, 'кот', lemma[len(COTE_PREFIX):-2])
+    if lemma.startswith(D_COTE_PREFIX) and lemma.endswith('__'):
+        return _name_piece(D_COTE_PREFIX, 'д', lemma[len(D_COTE_PREFIX):-2])
     return None

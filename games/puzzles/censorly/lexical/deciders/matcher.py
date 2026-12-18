@@ -74,8 +74,10 @@ class Matcher:
             return EXACT.name if context is None or context.exact_opens else ''
         if guess.service and not self.carries_meaning(guess):
             return ''
-        if context is not None and context.guess_lemmas is not None:
-            if LEXEME.opens(guess, target) and any(
+        if context is not None and (context.guess_lemmas is not None or context.guess_folds):
+            if guess.fold in context.guess_folds:
+                return LEXEME.name
+            if context.guess_lemmas and LEXEME.opens(guess, target) and any(
                 item.lemma in context.guess_lemmas for item in guess.reads
             ):
                 return LEXEME.name

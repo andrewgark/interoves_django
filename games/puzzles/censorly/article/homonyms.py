@@ -62,6 +62,7 @@ class Gloss:
     gloss_ru: str
     example: str
     note: str
+    surface: str = ''
 
 
 @dataclass
@@ -92,6 +93,7 @@ def load_gloss_rows() -> tuple[Gloss, ...]:
                     gloss_ru=(row.get('gloss_ru') or '').strip(),
                     example=(row.get('example') or '').strip(),
                     note=(row.get('note') or '').strip(),
+                    surface=fold(row.get('surface') or ''),
                 )
             )
     return tuple(rows)
@@ -107,6 +109,16 @@ def glosses_by_lemma() -> dict[str, tuple[Gloss, ...]]:
 
 
 @lru_cache(maxsize=1)
+def glosses_by_surface() -> dict[str, tuple[Gloss, ...]]:
+    """Forms whose local rule can miss, so the report asks even after it chose."""
+    grouped: dict[str, list[Gloss]] = defaultdict(list)
+    for row in load_gloss_rows():
+        if row.surface and row.option:
+            grouped[row.surface].append(row)
+    return {surface: tuple(rows) for surface, rows in grouped.items()}
+
+
+@lru_cache(maxsize=1)
 def gloss_by_option() -> dict[str, str]:
     found = {}
     for row in load_gloss_rows():
@@ -116,9 +128,18 @@ def gloss_by_option() -> dict[str, str]:
 
 
 def option_kind(option: str) -> str:
-    """A ``sense:`` / ``fam:`` / ``root:`` option filters roots. Anything else replaces the lemma."""
+    """A ``sense:`` / ``fam:`` / ``root:`` option filters roots.
+
+    ``open:`` keeps the token visible from the start (the particle «ль»).
+    ``closed:`` hides it until a guess (the name particle in «Абу-ль-Фатх»).
+    Anything else replaces the stored lemma.
+    """
     if (option or '').startswith(('sense:', 'fam:', 'root:')):
         return 'sense'
+    if (option or '').startswith('open:'):
+        return 'open'
+    if (option or '').startswith('closed:'):
+        return 'closed'
     return 'lemma'
 
 
@@ -198,11 +219,21 @@ def _ordinals(sentence) -> list[tuple[dict, str, int]]:
     return found
 
 
+def _option_rows(rows) -> list[dict]:
+    return [{'id': row.option, 'kind': option_kind(row.option), 'label': row.gloss_ru} for row in rows]
+
+
 def _table_options(surface: str, lemma: str) -> list[dict]:
-    rows = glosses_by_lemma().get(fold(lemma)) or ()
+    # A surface row is asked whatever lemma the local rule stored. «серы» is
+    # sulphur or grey; «цветов» is colour or a flower; «судов» is a court or
+    # a ship. The citation form («сера», «цвет», «суд») has no such row.
+    specific = glosses_by_surface().get(fold(surface)) or ()
+    if len(specific) >= 2:
+        return _option_rows(specific)
+    rows = tuple(row for row in (glosses_by_lemma().get(fold(lemma)) or ()) if not row.surface)
     if len(rows) < 2:
         return []
-    return [{'id': row.option, 'kind': option_kind(row.option), 'label': row.gloss_ru} for row in rows]
+    return _option_rows(rows)
 
 
 def _level1_options(surface: str, lemma: str) -> list[dict]:
@@ -235,11 +266,41 @@ def _marked(lemma: str, index: int) -> str:
     return '{}{}'.format(lemma, index + 1)
 
 
+_NAME_HYPHENS = frozenset({'-', '‐', '‑', '–'})
+
+
 def _clone(payload: dict) -> dict:
     fresh = dict(payload)
     for key in ('title_tokens', 'body_tokens'):
         fresh[key] = [dict(tok) for tok in payload.get(key) or ()]
     return fresh
+
+
+def _between_hyphens(tokens, index: int) -> bool:
+    """«Абу-ль-Фатх»: the word sits between hyphens, with a word on each side."""
+    if index < 2 or index + 2 >= len(tokens):
+        return False
+    left, right = tokens[index - 1], tokens[index + 1]
+    if left.get('kind') != 'punct' or (left.get('surface') or '') not in _NAME_HYPHENS:
+        return False
+    if right.get('kind') != 'punct' or (right.get('surface') or '') not in _NAME_HYPHENS:
+        return False
+
+    def word(tok) -> bool:
+        return tok.get('kind') in ('content', 'stop') and (tok.get('surface') or '')[:1].isalnum()
+
+    return word(tokens[index - 2]) and word(tokens[index + 2])
+
+
+def _mark_name_li(payload: dict) -> None:
+    """«ль» inside a hyphenated name stays closed. The particle «ль» stays open."""
+    for key in ('title_tokens', 'body_tokens'):
+        tokens = payload.get(key) or []
+        for index, tok in enumerate(tokens):
+            if tok.get('kind') != 'content' or fold(tok.get('surface') or '') != 'ль':
+                continue
+            if _between_hyphens(tokens, index):
+                tok['initially_open'] = False
 
 
 def _opens_at(task):
@@ -271,8 +332,12 @@ def apply_stored_senses(task, payload: dict) -> dict:
     """
     from games.models import CensorlySenseChoice
 
-    if not isinstance(payload, dict) or not getattr(task, 'pk', None):
+    if not isinstance(payload, dict):
         return payload
+    fresh = _clone(payload)
+    _mark_name_li(fresh)
+    if not getattr(task, 'pk', None):
+        return fresh
     opens = _opens_at(task)
     rows = CensorlySenseChoice.objects.filter(
         task_id=task.pk,
@@ -288,8 +353,7 @@ def apply_stored_senses(task, payload: dict) -> dict:
         if prev is None or row.created_at >= prev.created_at:
             usable[key] = row
     if not usable:
-        return payload
-    fresh = _clone(payload)
+        return fresh
     sensed = []
     for key in ('title_tokens', 'body_tokens'):
         for sentence in iter_sentences(fresh.get(key) or ()):
@@ -299,6 +363,14 @@ def apply_stored_senses(task, payload: dict) -> dict:
                 if row is None or not row.choice:
                     continue
                 kind = _choice_kind(row, row.choice)
+                if kind == 'open':
+                    tok['initially_open'] = True
+                    tok.pop('sense', None)
+                    continue
+                if kind == 'closed':
+                    tok['initially_open'] = False
+                    tok.pop('sense', None)
+                    continue
                 if kind == 'lemma' and fold(row.choice) != fold(tok.get('lemma') or ''):
                     tok['lemma'] = row.choice
                     tok.pop('sense', None)
@@ -389,6 +461,8 @@ def judge_homonyms(task, payload, *, max_usd: float = MAX_USD, cache=None) -> tu
     from games.puzzles.censorly.ids import CENSORLY_SPLITTER_VERSION
 
     cache = cache if cache is not None else DbVerdictCache()
+    payload = _clone(payload)
+    _mark_name_li(payload)
     opens = _opens_at(task)
     from django.utils import timezone
 
@@ -538,58 +612,105 @@ def judge_homonyms(task, payload, *, max_usd: float = MAX_USD, cache=None) -> tu
     return shown, stats
 
 
-def _line(item: Asked) -> str:
-    label = ''
+def _choice_label(item: Asked) -> str:
     for opt in item.options:
         if opt['id'] == item.choice:
-            label = opt['label']
-            break
-    bits = [html.escape(item.surface), html.escape(label or item.choice or '—')]
-    if item.confidence:
-        bits.append('{:.2f}'.format(item.confidence))
-    if item.sentence:
-        bits.append(html.escape(item.sentence[:180]))
-    return ' · '.join(bits)
+            return opt['label']
+    return item.choice or '—'
+
+
+def _clip_sentence(sentence: str, limit: int = 100) -> str:
+    """Keep the marked word and a little context, not the whole sentence."""
+    text = ' '.join((sentence or '').split())
+    if len(text) <= limit:
+        return text
+    mark = text.find('«')
+    if mark < 0:
+        return text[: limit - 1] + '…'
+    start = max(0, mark - 35)
+    end = min(len(text), start + limit)
+    clipped = text[start:end].strip()
+    if start:
+        clipped = '…' + clipped
+    if end < len(text):
+        clipped += '…'
+    return clipped
+
+
+def _groups(items: list[Asked]) -> list[list[Asked]]:
+    groups: list[list[Asked]] = []
+    for item in items:
+        if groups and groups[-1][0].sentence_hash == item.sentence_hash:
+            groups[-1].append(item)
+        else:
+            groups.append([item])
+    return groups
+
+
+def _decision_lines(items: list[Asked], *, with_sentence: bool) -> list[str]:
+    lines = []
+    for group in _groups(items):
+        for item in group:
+            line = '{} → {}'.format(html.escape(item.surface), html.escape(_choice_label(item)))
+            if item.confidence and item.status != 'applied':
+                line += ' · {:.2f}'.format(item.confidence)
+            lines.append(line)
+        if with_sentence and group[0].sentence:
+            lines.append(html.escape(_clip_sentence(group[0].sentence)))
+    return lines
 
 
 def render_report(
-    rows: list[Asked], *, number: str, reason: str, seconds: float, jev_calls: int, jev_usd: float, note: str = ''
+    rows: list[Asked],
+    *,
+    number: str,
+    reason: str,
+    seconds: float,
+    jev_calls: int,
+    jev_usd: float,
+    note: str = '',
+    title: str = '',
 ) -> str:
     from games.ops.reports.evening import header_line
 
     lines = header_line(
         game='Цензурка, омонимы',
         number=number,
-        title='',
+        title=title,
         reason=reason,
         seconds=seconds,
         jev_calls=jev_calls,
         jev_usd=jev_usd,
     )
-    lines.append('Порог {:.2f} временный, до разметки 150–200 предложений.'.format(H1_CONFIDENCE))
-    if note:
-        lines.append(html.escape(note))
-    lines.append('')
-
-    def section(title, items):
-        body = [_line(item) for item in items] or ['нет']
-        return ['<b>{}</b>'.format(html.escape(title)), *body, '']
-
     decided = ('applied', 'admin')
     applied = [item for item in rows if item.status in decided and item.in_game]
     late = [item for item in rows if item.status in decided and not item.in_game]
     low = [item for item in rows if item.status == 'low_confidence']
     other = [item for item in rows if item.status in ('other', 'error', 'unchecked')]
-    lines.extend(section('Пойдёт в игру', applied))
-    lines.extend(section('После открытия, в игру не пойдёт', late))
-    lines.extend(section('Неуверенно', low))
-    lines.extend(section('Не разобрано', other))
-    lines.append('<b>Сводка</b>')
-    lines.append(
-        'решений {}, в игру {}, после открытия {}, неуверенно {}, не разобрано {}'.format(
-            len(rows), len(applied), len(late), len(low), len(other),
-        )
-    )
+    counts = [
+        (len(applied), 'в игру'),
+        (len(late), 'после открытия'),
+        (len(low), 'неуверенно'),
+        (len(other), 'не разобрано'),
+    ]
+    summary = ' · '.join('{} {}'.format(count, label) for count, label in counts if count)
+    summary = summary or 'омонимов нет'
+    summary += ' · порог {:.2f}, временный'.format(H1_CONFIDENCE)
+    lines.append(summary)
+    if note:
+        lines.append(html.escape(note))
+
+    def section(title_text, items, *, with_sentence):
+        if not items:
+            return
+        lines.append('')
+        lines.append('<b>{}</b>'.format(html.escape(title_text)))
+        lines.extend(_decision_lines(items, with_sentence=with_sentence))
+
+    section('В игру', applied, with_sentence=False)
+    section('После открытия', late, with_sentence=True)
+    section('Неуверенно', low, with_sentence=True)
+    section('Не разобрано', other, with_sentence=True)
     return '\n'.join(lines).strip()
 
 
@@ -641,6 +762,7 @@ def run_homonyms(payload: dict):
     text = render_report(
         rows,
         number=number,
+        title=str(source.get('wiki_title') or ''),
         reason=str(payload.get('reason') or ''),
         seconds=time.monotonic() - started,
         jev_calls=stats['jev_calls'],
