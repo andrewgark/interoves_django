@@ -58,11 +58,11 @@ html.new-ui-dark .pgs {
 
 .pgs-card-title {
   margin: 0 0 0.7rem;
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* All-time facts: label left, value right. */

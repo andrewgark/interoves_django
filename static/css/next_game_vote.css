@@ -7,15 +7,6 @@
   margin-bottom: 1.75rem;
 }
 
-.vote-hero__kicker {
-  margin: 0 0 0.35rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
 .vote-hero__title {
   margin-bottom: 0.75rem;
 }

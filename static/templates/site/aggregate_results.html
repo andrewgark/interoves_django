@@ -68,7 +68,7 @@
   </div>
   {% if aggregate_has_unknown_max %}<p class="new-meta-kicker">{% ui "Для некоторых опубликованных выпусков максимум не определён. Они остаются в таблице, но не входят в показанный знаменатель." %}</p>{% endif %}
   {% if aggregate_snapshot_preparing %}
-    <p class="new-meta-kicker" role="status">{% ui "Таблица готовится." %}{% if aggregate_snapshot_delayed %} {% ui "Обновление задерживается." %}{% endif %} <a href="{{ aggregate_refresh_url }}">{% ui "Обновить таблицу" %}</a></p>
+    <p class="new-cell-row" role="status"><span class="new-cell new-cell--empty" aria-hidden="true"></span><span class="new-cell-row__text">{% ui "Таблица готовится." %}{% if aggregate_snapshot_delayed %} {% ui "Обновление задерживается." %}{% endif %} <a href="{{ aggregate_refresh_url }}">{% ui "Обновить таблицу" %}</a></span></p>
   {% elif aggregate_snapshot_updated_at %}
     <p class="new-meta-kicker" role="status">
       {% ui "Последнее обновление:" %} {{ aggregate_snapshot_updated_at|date:"d.m.Y H:i" }}.

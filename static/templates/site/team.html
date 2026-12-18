@@ -182,7 +182,7 @@
         {% endfor %}
       </div>
       {% else %}
-      <p class="new-login-hint">В команде пока никого нет — заявку не подтвердят.</p>
+      <p class="new-cell-row new-login-hint"><span class="new-cell new-cell--empty" aria-hidden="true"></span><span class="new-cell-row__text">В команде пока никого нет — заявку не подтвердят.</span></p>
       {% endif %}
       <form action="{% url 'quit_from_team' %}" method="post">
         {% csrf_token %}
@@ -193,7 +193,7 @@
     </div>
     {% else %}
     <div class="new-empty">
-      <p class="new-empty__title">У вас пока нет команды</p>
+      <p class="new-empty__title new-cell-row"><span class="new-cell new-cell--empty" aria-hidden="true"></span><span class="new-cell-row__text">У вас пока нет команды</span></p>
       <p class="new-empty__text">Создайте новую или вступите в существующую — вкладки <strong>Создать команду</strong> и <strong>Вступить</strong> выше.</p>
     </div>
     {% endif %}

@@ -10,8 +10,10 @@
 <div class="order-game-page">
 
 <section class="corp-hero" id="top">
-  <p class="corp-hero__kicker">Корпоративные интеллектуальные игры</p>
-  <h1 class="corp-hero__title">Командная онлайн-игра, которую ваши сотрудники будут обсуждать ещё неделю</h1>
+  <h1 class="corp-hero__title new-cell-row">
+    <span class="new-cell">Корпоративные интеллектуальные игры</span>
+    <span class="new-cell-row__text">Командная онлайн-игра, которую ваши сотрудники будут обсуждать ещё неделю</span>
+  </h1>
   <p class="corp-hero__lead">
   Мы делаем сложные командные игры в духе олимпиадных задач и пазлхантов — без викторинных «угадаек» и без прямолинейных вопросов на эрудицию.
   Google и&nbsp;ИИ разрешены и&nbsp;часто нужны. Все задания открыты сразу, порядок решения — любой, результаты всех команд видны онлайн в&nbsp;реальном времени.
@@ -26,16 +28,16 @@
   </div>
 </section>
 
-<div class="corp-stats" aria-label="Цифры">
-  <div class="corp-stat">
-    <strong>150+</strong>
-    <span>проведённых игр</span>
+<dl class="corp-facts" aria-label="Цифры">
+  <div>
+    <dt>проведённых игр</dt>
+    <dd>150+</dd>
   </div>
-  <div class="corp-stat">
-    <strong>100+</strong>
-    <span>регулярных игроков в&nbsp;турнирном режиме</span>
+  <div>
+    <dt>регулярных игроков в&nbsp;турнирном режиме</dt>
+    <dd>100+</dd>
   </div>
-</div>
+</dl>
 
 <section class="corp-section corp-section--clients">
   <h2 class="corp-clients-showcase__title">Наши клиенты</h2>
@@ -55,8 +57,7 @@
 
 {% if reviews %}
 <section class="corp-section">
-  <p class="corp-section__title">Отзывы</p>
-  <h2>Что говорят участники</h2>
+  <h2 class="new-cell-row"><span class="new-cell">Отзывы</span><span class="new-cell-row__text">Что говорят участники</span></h2>
   <div class="corp-reviews-carousel" data-corp-reviews-carousel>
     <button type="button" class="corp-reviews-carousel__btn corp-reviews-carousel__btn--prev" data-corp-reviews-prev aria-label="Предыдущие отзывы"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
     <div class="corp-reviews-carousel__viewport" data-corp-reviews-viewport tabindex="0">
@@ -80,8 +81,7 @@
 {% endif %}
 
 <section class="corp-section">
-  <p class="corp-section__title">Почему это работает</p>
-  <h2>Не квиз. Не квест в&nbsp;подвале. Интеллектуальная игра нового типа</h2>
+  <h2 class="new-cell-row"><span class="new-cell">Почему это работает</span><span class="new-cell-row__text">Не квиз. Не квест в&nbsp;подвале. Интеллектуальная игра нового типа</span></h2>
   <div class="corp-grid corp-grid--2">
     <article class="corp-card">
       <div class="corp-card__icon" aria-hidden="true"><i class="ph ph-globe-hemisphere-west"></i></div>
@@ -117,8 +117,7 @@
 </section>
 
 <section class="corp-section">
-  <p class="corp-section__title">Сложность</p>
-  <h2>Уровень олимпиады и&nbsp;пазлханта</h2>
+  <h2 class="new-cell-row"><span class="new-cell">Сложность</span><span class="new-cell-row__text">Уровень олимпиады и&nbsp;пазлханта</span></h2>
   <div class="corp-highlight">
     <p>
     Это одна из&nbsp;самых редких ниш на&nbsp;рынке корпоративных развлечений:
@@ -129,39 +128,38 @@
 </section>
 
 <section class="corp-section">
-  <p class="corp-section__title">Форматы заданий</p>
-  <h2>Каждая игра — микс разных механик</h2>
+  <h2 class="new-cell-row"><span class="new-cell">Форматы заданий</span><span class="new-cell-row__text">Каждая игра — микс разных механик</span></h2>
   <div class="corp-examples">
     <div class="corp-example">
-      <span class="corp-example__tag">Стены</span>
+      <span class="new-cell corp-example__tag">Стены</span>
       <div>
         <strong>16 слов — 4 скрытые темы</strong>
         <p>Распределите слова по&nbsp;группам, как в&nbsp;NYT Connections, но&nbsp;с&nbsp;неочевидными связями и&nbsp;ложными подсказками.</p>
       </div>
     </div>
     <div class="corp-example">
-      <span class="corp-example__tag">Замены</span>
+      <span class="new-cell corp-example__tag">Замены</span>
       <div>
         <strong>Цепочка взаимосвязанных подсказок</strong>
         <p>Ответ на&nbsp;одну строку меняет формулировку следующей. Нужно видеть структуру целиком и&nbsp;работать параллельно.</p>
       </div>
     </div>
     <div class="corp-example">
-      <span class="corp-example__tag">Последовательности</span>
+      <span class="new-cell corp-example__tag">Последовательности</span>
       <div>
         <strong>Продолжите ряд по&nbsp;скрытой логике</strong>
         <p>Поймите нестандартную логику в&nbsp;перечисленном списке слов или картинок и&nbsp;заполните пропуски.</p>
       </div>
     </div>
     <div class="corp-example">
-      <span class="corp-example__tag">Буквенные</span>
+      <span class="new-cell corp-example__tag">Буквенные</span>
       <div>
         <strong>Игры слов и&nbsp;буквенные головоломки</strong>
         <p>Игры слов, восстановление палиндромов, кроссворды, где надо догадаться, что&nbsp;ответы содержат одни и&nbsp;те&nbsp;же буквы.</p>
       </div>
     </div>
     <div class="corp-example">
-      <span class="corp-example__tag">Пазлхант</span>
+      <span class="new-cell corp-example__tag">Пазлхант</span>
       <div>
         <strong>Загадка без условия</strong>
         <p>Условие не&nbsp;дано, нужно заметить закономерность в&nbsp;каком-нибудь тексте, таблице или картинке и&nbsp;восстановить однозначно ответ.</p>
@@ -171,8 +169,7 @@
 </section>
 
 <section class="corp-section">
-  <p class="corp-section__title">Сообщество</p>
-  <h2>Игры, которые любят сильные решатели</h2>
+  <h2 class="new-cell-row"><span class="new-cell">Сообщество</span><span class="new-cell-row__text">Игры, которые любят сильные решатели</span></h2>
   <div class="corp-community">
     <p class="corp-community__names">
     Помимо корпоративных заказов, у&nbsp;нас живое турнирное сообщество:
@@ -189,8 +186,7 @@
 </section>
 
 <section class="corp-section">
-  <p class="corp-section__title">Стоимость</p>
-  <h2>Индивидуальный расчёт под ваш ивент</h2>
+  <h2 class="new-cell-row"><span class="new-cell">Стоимость</span><span class="new-cell-row__text">Индивидуальный расчёт под ваш ивент</span></h2>
   <div class="corp-price">
     <div class="corp-price__amount">
       ~100&nbsp;000&nbsp;₽
@@ -204,8 +200,7 @@
 </section>
 
 <section class="corp-section" id="order">
-  <p class="corp-section__title">Заявка</p>
-  <h2>Заказать корпоративную игру</h2>
+  <h2 class="new-cell-row"><span class="new-cell">Заявка</span><span class="new-cell-row__text">Заказать корпоративную игру</span></h2>
 
   {% if submitted %}
   <div class="corp-success" role="status">
