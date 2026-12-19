@@ -371,6 +371,14 @@ CLUSTERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ('sense:aristotle', (
         'аристотель', 'аристотелевский',
     )),
+    # Complaint 504 (Бритва Оккама, 2026-12-19): Платон did not open
+    # «платоновский». Платон is also a given name (Платоша) in
+    # GIVEN_NAME_VARIANTS, whose component never opens a lowercase article
+    # word, so the philosopher needs a cluster rather than a pair.
+    # Платонический (love) has drifted away from the name.
+    ('sense:plato', (
+        'платон', 'платоновский', 'платонизм',
+    )),
     ('sense:sappho', (
         'сапфо', 'сафо', 'сапфический',
     )),

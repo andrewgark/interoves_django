@@ -4001,3 +4001,5 @@ lemma	root_structure	note
 скорпенообразный	root:scorpionfish	Taxon: opens with the animal or plant it is named after, both ways (2026-12-14); not the compound with образ.
 ржанкообразный	fam:рж²|рож³	Taxon: opens with ржанка (2026-12-14); the plover sense comes from sense_assignments.tsv.
 знать²	fam:зна(j)	The collective noun знать (homonym_lemmas.tsv); the nobility sense comes from sense_assignments.tsv (2026-12-14).
+новость	fam:нов	Complaint 501 (Дональд Дак, 2026-12-19): news is what is new; was only a spelling fallback.
+новостной	fam:нов	Complaint 501 (Дональд Дак, 2026-12-19): adjective of новость; «Новости» did not open «Новостное».

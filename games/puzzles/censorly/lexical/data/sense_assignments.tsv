@@ -14835,8 +14835,8 @@ lemma	senses	note
 наступление	sense:step	
 неотступность	sense:step	
 неотступный	sense:step	
-неприступность	sense:step	
-неприступный	sense:step	
+неприступность	sense:review_assault	Complaint 503 (Кошмар на высоте 20 тысяч футов, 2026-12-19): an assault or a fit, not a step; выступать opened «приступа».
+неприступный	sense:review_assault	
 обступать	sense:step	
 обступить	sense:step	
 оступаться	sense:step	
@@ -14872,7 +14872,7 @@ lemma	senses	note
 поступление	sense:step	
 поступок	sense:review_act	Sense audit 2026-11-25: split from sense:step
 поступь	sense:step	
-приступ	sense:step	
+приступ	sense:review_assault	
 приступать	sense:step	
 приступаться	sense:step	
 приступить	sense:step	

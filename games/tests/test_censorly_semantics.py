@@ -1937,6 +1937,24 @@ class SemanticsTests(SimpleTestCase):
         self.assertTrue(opens('США', 'Америка'))
         self.assertTrue(opens('американский', 'США'))
 
+    def test_complaints_501_to_504(self):
+        # 504 (Бритва Оккама): Платон did not open «платоновский».
+        self.assertTrue(opens('Платон', 'платоновский'))
+        self.assertTrue(opens('платоновский', 'Платона'))
+        self.assertTrue(opens('Платоша', 'Платон'))
+        self.assertFalse(opens('Платон', 'платонический'))
+        # 503 (Кошмар на высоте 20 тысяч футов): выступать opened «приступа».
+        for guess in ('выступал', 'наступление', 'приступить', 'ступень'):
+            with self.subTest(guess=guess):
+                self.assertFalse(opens(guess, 'приступа'))
+        self.assertTrue(opens('приступ', 'неприступный'))
+        self.assertTrue(opens('приступать', 'вступать'))
+        # 502 (Дональд Дак): удалось → «неудачником» stays open, like неудача.
+        self.assertTrue(opens('удалось', 'неудачником'))
+        # 501 (Дональд Дак): Новости did not open «Новостное».
+        self.assertTrue(opens('Новости', 'Новостное'))
+        self.assertTrue(opens('новость', 'новый'))
+
     def test_sulfur_genitive_does_not_open_for_grey(self):
         # Complaint 474 (Сахар): the short plural of серый opened «серы».
         tokens = tokenize_text('Диоксид серы и сероводород.')
@@ -5623,8 +5641,9 @@ class NewConfirmedSingleTokenRelationTests(SimpleTestCase):
         for left, right in PAIR_RELATIONS:
             # пушкин is a legacy CLUSTERS member predating the explicit
             # eponym pair; its new derivative is tested for non-transitivity
-            # separately in test_censorly_eponyms.py.
-            if left in {'пушкин', 'российский', 'русь'} or left in legacy_cluster_bases:
+            # separately in test_censorly_eponyms.py. платон is the
+            # philosopher's cluster and also a given name (платоша).
+            if left in {'пушкин', 'российский', 'русь', 'платон'} or left in legacy_cluster_bases:
                 continue
             self.assertNotIn(left, clustered)
             self.assertNotIn(right, clustered)
