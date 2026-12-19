@@ -276,6 +276,40 @@ class CompletionInvariantTests(TestCase):
 
         self._complete_with_zero_timer(game, group, tasks[0]).assert_called_once()
 
+    def _move(self, game, task, ago):
+        attempt = Attempt.manager.create(
+            user=self.user, game=game, task=task, text='w', status='Partial', points=1,
+        )
+        Attempt.manager.filter(pk=attempt.pk).update(time=datetime.now(timezone.utc) - ago)
+
+    def test_zero_timer_after_burst_of_queued_moves_does_not_alert(self):
+        # The ladder was played on its offline pack; a later page sent the
+        # queued moves in one burst 21 minutes after the timer's start.
+        game = self._game('ladder')
+        group, tasks = self._group(game, [('0', 'raddle')])
+        self._timing_start_event(game, group, timedelta(minutes=21))
+        self._move(game, tasks[0], timedelta(seconds=3))
+        self._move(game, tasks[0], timedelta(seconds=1))
+
+        self._complete_with_zero_timer(game, group, tasks[0]).assert_not_called()
+
+    def test_zero_timer_with_moves_arriving_live_still_alerts(self):
+        # Moves kept reaching the server while the timer heard nothing.
+        game = self._game('ladder')
+        group, tasks = self._group(game, [('0', 'raddle')])
+        self._timing_start_event(game, group, timedelta(minutes=21))
+        self._move(game, tasks[0], timedelta(minutes=20))
+        self._move(game, tasks[0], timedelta(seconds=1))
+
+        self._complete_with_zero_timer(game, group, tasks[0]).assert_called_once()
+
+    def test_zero_timer_without_moves_after_silence_still_alerts(self):
+        game = self._game('ladder')
+        group, tasks = self._group(game, [('0', 'raddle')])
+        self._timing_start_event(game, group, timedelta(minutes=21))
+
+        self._complete_with_zero_timer(game, group, tasks[0]).assert_called_once()
+
     def test_zero_timer_on_draft_without_placement_does_not_alert(self):
         game = self._game('ladder')
         group, tasks = self._group(game, [('0', 'raddle')])
