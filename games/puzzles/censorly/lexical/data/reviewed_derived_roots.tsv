@@ -4003,3 +4003,20 @@ lemma	root_structure	note
 знать²	fam:зна(j)	The collective noun знать (homonym_lemmas.tsv); the nobility sense comes from sense_assignments.tsv (2026-12-14).
 новость	fam:нов	Complaint 501 (Дональд Дак, 2026-12-19): news is what is new; was only a spelling fallback.
 новостной	fam:нов	Complaint 501 (Дональд Дак, 2026-12-19): adjective of новость; «Новости» did not open «Новостное».
+стать²	fam:ста(j)|сто(j)	The noun стать (homonym_lemmas.tsv); the figure sense comes from sense_assignments.tsv (Audit 2026-12-19 (Мем)).
+меметика	root:meme	The study of memes, like вирусология (Audit 2026-12-19 (Мем)).
+меметический	root:meme	Adjective of меметика (Audit 2026-12-19 (Мем)).
+меметик	root:meme	A student of memes (Audit 2026-12-19 (Мем)).
+медиамем	root:media+root:meme	Compound медиа + мем; мем opens it through compound_heads.tsv (Audit 2026-12-19 (Мем)).
+медиавирус	root:media+root:virus	Compound медиа + вирус; вирус opens it through compound_heads.tsv (Audit 2026-12-19 (Мем)).
+пейджер	root:pager	Family outside the dictionaries (Audit 2026-12-19 (Мем)).
+пейджерный	root:pager	Adjective of пейджер (Audit 2026-12-19 (Мем)).
+видоизменить	fam:вид|вист+fam:мен¹	Compound вид + изменить; opens only with the full structure (Audit 2026-12-19 (Мем)).
+видоизмениться	fam:вид|вист+fam:мен¹	Compound вид + изменить; opens only with the full structure (Audit 2026-12-19 (Мем)).
+видоизменять	fam:вид|вист+fam:мен¹	Compound вид + изменить; opens only with the full structure (Audit 2026-12-19 (Мем)).
+видоизменяться	fam:вид|вист+fam:мен¹	Compound вид + изменить; opens only with the full structure (Audit 2026-12-19 (Мем)).
+видоизменение	fam:вид|вист+fam:мен¹	Compound вид + изменить; opens only with the full structure (Audit 2026-12-19 (Мем)).
+всеохватный	fam:вес⁴|вс+fam:хват	Compound весь + охватить; opens only with the full structure (Audit 2026-12-19 (Мем)).
+всеохватность	fam:вес⁴|вс+fam:хват	Compound весь + охватить; opens only with the full structure (Audit 2026-12-19 (Мем)).
+всеохватывающий	fam:вес⁴|вс+fam:хват	Compound весь + охватить; opens only with the full structure (Audit 2026-12-19 (Мем)).
+манипулирование	tikh:манипул	Noun of манипулировать, absent from Tikhonov (Audit 2026-12-19 (Мем)).

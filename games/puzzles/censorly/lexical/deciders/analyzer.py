@@ -154,7 +154,7 @@ class WordAnalyzer:
                 )
                 contextual = True
             else:
-                allowed = READINGS.article_filter(surface, article_lemma)
+                allowed = READINGS.article_filter(surface, article_lemma, attested)
                 if allowed is not None:
                     reads = tuple(item for item in reads if fold(item.lemma) in allowed)
                     contextual = True

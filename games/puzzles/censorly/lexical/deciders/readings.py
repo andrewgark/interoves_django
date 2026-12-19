@@ -198,7 +198,9 @@ class ReadingSelector:
             return ()
         return context.lemmas
 
-    def article_filter(self, surface: str, article_lemma: str) -> frozenset[str] | None:
+    def article_filter(
+        self, surface: str, article_lemma: str, attested: frozenset[str] = frozenset(),
+    ) -> frozenset[str] | None:
         """Lemmas an article occurrence keeps, or ``None`` when unrestricted."""
         context = context_of(article_lemma)
         if context is not None:
@@ -207,9 +209,21 @@ class ReadingSelector:
         if found:
             return frozenset(found[0]) if found[1] not in _SUBSTITUTE_MODES else None
         # The tokenizer already told the homonyms apart: «хотел знать» is
-        # the verb and does not take the nobility sense of знать².
-        if self.has_homonym(self.spelling(article_lemma)):
-            return frozenset({fold(article_lemma)})
+        # the verb and does not take the nobility sense of знать². Only the
+        # homonym is dropped; other readings compete as usual («стали» in an
+        # article on steel, «статей» as статья next to the noun стать²).
+        spelling = self.spelling(article_lemma)
+        if self.has_homonym(spelling):
+            chosen = fold(article_lemma)
+            lemmas = {fold(item.lemma) for item in self.all(surface)}
+            if chosen not in lemmas:
+                return frozenset({chosen})
+            likely = self.likely_lemmas(surface, article_lemma, attested)
+            if likely is not None:
+                lemmas &= likely
+            return frozenset(
+                lemma for lemma in lemmas if lemma == chosen or self.spelling(lemma) != spelling
+            )
         return None
 
     def likely_lemmas(

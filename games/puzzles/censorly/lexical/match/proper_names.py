@@ -935,6 +935,13 @@ PAIR_RELATIONS: tuple[tuple[str, str], ...] = (
     # Pymorphy has no nominative «Кир» (Cyrus): it parses «Кир» only as
     # genitive plural of «Кира». «Киром» does carry the lemma «кир».
     ('кир', 'киром'),
+    # Audit 2026-12-19 (Мем): pymorphy reads «Докинз», «Докинза», «Докинзу»,
+    # «Докинзе» as a feminine «докинза» and only «Докинзом» as «докинз»;
+    # link the singular paradigm, like Пропп.
+    ('докинз', 'докинза'),
+    ('докинз', 'докинзу'),
+    ('докинз', 'докинзом'),
+    ('докинз', 'докинзе'),
     # Wikidata P1549 geographic demonyms approved for the next gameplay batch.
     # Keep feminine and plural surfaces explicit; shared endpoints connect
     # the approved variants to one another at match time.

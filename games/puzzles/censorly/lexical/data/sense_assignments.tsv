@@ -18077,7 +18077,7 @@ lemma	senses	note
 сойти	sense:review_descent	
 разойтись	sense:review_divergence	
 расхождение	sense:review_divergence	
-расхожий	sense:review_divergence	
+расхожий	sense:review_commonplace	Audit 2026-12-19 (Мем): ходовой, избитый («расхожая фраза»); neither walking (идти, ходить) nor income and expense (доход) opens it.
 прийтись	sense:review_have_to	
 приходиться	sense:review_have_to	приходится / пришлось (have to, fall on), not приход as income
 прейти	sense:review_transient	
@@ -20869,3 +20869,4 @@ lemma	senses	note
 обвиняться	sense:review_accusation	
 повинность	sense:review_duty	Jev audit «Дональд Дак» 2026-12-17: an obligation (воинская повинность), not guilt.
 убежише	-	typo of убежище in the dictionary; убежище is a shelter, not running
+стать²	sense:figure	The noun стать (stature, «под стать»), apart from the verb (audit 2026-12-19, Мем): «статью» did not mean «стали».

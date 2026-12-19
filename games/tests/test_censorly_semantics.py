@@ -5186,7 +5186,10 @@ class ConfirmedSingleTokenRelationTests(SimpleTestCase):
 
         self.assertTrue(opens('стать', 'становиться'))
         self.assertFalse(opens('стать', 'статья'))
-        self.assertFalse(opens('стать', 'статный'))
+        # The guess «стать» is also the noun стать² (stature), like знать → знатный;
+        # the verb forms do not reach it (audit 2026-12-19, Мем).
+        self.assertTrue(opens('стать', 'статный'))
+        self.assertFalse(opens('стал', 'статный'))
 
     def test_operation_and_opera_families_are_separate(self):
         operation = (
@@ -5495,7 +5498,7 @@ class NewConfirmedSingleTokenRelationTests(SimpleTestCase):
     def test_confirmed_proper_pairs_are_bidirectional(self):
         from games.puzzles.censorly.lexical.match.proper_names import PAIR_RELATIONS
 
-        self.assertEqual(len(PAIR_RELATIONS), 644)
+        self.assertEqual(len(PAIR_RELATIONS), 648)
         def article(word):
             # Names are capitalized in article text; a lowercase word is not a name.
             return word[:1].upper() + word[1:]
@@ -5723,3 +5726,53 @@ class ComparativeAdverbGuessTests(SimpleTestCase):
         self.assertTrue(opens('больше', 'большинство'))
         self.assertTrue(opens('лучше', 'хороший'))
         self.assertTrue(opens('выше', 'высота'))
+
+
+class MemeAuditTests(SimpleTestCase):
+    # Audit 2026-12-19 (Цензурка №67 «Мем»).
+    def test_satisfaction_is_apart_from_will(self):
+        for guess, target in (('удовольствие', 'воле'), ('воля', 'удовольствие'), ('удовольствие', 'безволие')):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        for guess, target in (('довольный', 'удовольствие'), ('вдоволь', 'довольный'), ('воля', 'безволие')):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+
+    def test_hackneyed_is_neither_walking_nor_income(self):
+        for guess in ('идти', 'ходить', 'доход', 'расходиться'):
+            with self.subTest(guess=guess):
+                self.assertFalse(opens(guess, 'расхожую'))
+        self.assertTrue(opens('расхожий', 'расхожую'))
+
+    def test_meme_and_virus_compounds_and_new_roots(self):
+        for guess, target in (
+            ('мем', 'медиамемы'), ('мем', 'меметика'), ('меметика', 'меметический'),
+            ('вирус', 'медиавирусы'), ('пейджер', 'пейджерный'),
+            ('видоизмениться', 'видоизменяться'), ('всеохватный', 'всеохватности'),
+            ('манипулировать', 'манипулировании'), ('эгоист', 'эгоистичный'),
+            ('эгоизм', 'эгоистический'), ('публицист', 'публицистической'),
+            ('публицистический', 'публицистически'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+        for guess, target in (
+            ('медиамем', 'мем'), ('медиа', 'медиамем'), ('изменяться', 'видоизменяться'),
+            ('охватить', 'всеохватный'), ('эгоист', 'эгоцентризм'), ('публика', 'публицист'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+
+    def test_stature_noun_is_apart_from_the_verb(self):
+        tokens = tokenize_text('Она вспомнила названия статей. Они стали мемами.')
+        stored = {tok['surface']: tok['lemma'] for tok in tokens if tok.get('lemma')}
+        self.assertEqual(stored['статей'], 'стать²')
+        self.assertEqual(stored['стали'], 'стать')
+        self.assertNotIn('стать²', matching_lemmas(tokens, 'стал'))
+        self.assertNotIn('стать', matching_lemmas(tokens, 'статью'))
+        self.assertIn('стать²', matching_lemmas(tokens, 'статный'))
+
+    def test_dawkins_opens_every_case_form(self):
+        tokens = tokenize_text('Ричардом Докинзом. Докинз предложил. По мнению Докинза. Докинзу. О Докинзе.')
+        self.assertEqual(matching_lemmas(tokens, 'докинз'), {'докинз', 'докинза'})
+        self.assertEqual(matching_lemmas(tokens, 'докинзом'), {'докинз', 'докинза'})
+        self.assertFalse(matching_lemmas(tokens, 'кинза'))

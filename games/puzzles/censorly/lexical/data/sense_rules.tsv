@@ -327,7 +327,7 @@ family	pattern	sense	note
 и¹|ид|й|йд|ыд	(?:наитие|непревзойденный|предыдущий|пройдоха|пройдошничать|пройдошный|соитие)	-	
 и¹|ид|й|йд|ыд	.*	sense:review_walking	
 вел²|вл|вол¹	(?:вел|повел|велит).*	sense:review_command	
-вел²|вл|вол¹	(?:довол|доволь).*	sense:review_satisfaction	
+вел²|вл|вол¹	(?:не)?(?:в|у)?довол.*	sense:review_satisfaction	Audit 2026-12-19 (Мем): удовольствие, удовольствоваться and вдоволь are satisfaction, not воля.
 вел²|вл|вол¹	.*	sense:review_will_freedom	
 кров²|кры	(?:кровь|кровн|кровав|кровоп).*	sense:review_blood	
 кров²|кры	(?:откры|приоткры|вскры|раскры).*	sense:review_opening	
