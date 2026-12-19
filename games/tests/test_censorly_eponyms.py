@@ -6,7 +6,6 @@ from games.puzzles.censorly.lexical.semantics import explain, opens
 
 EPONYMS = (
     ('Ленин', 'ленинизм'),
-    ('Лоуренс', 'лоуренсий'),
     ('Менделеев', 'менделевий'),
     ('Нобель', 'нобелий'),
     ('Нобель', 'нобелевский'),
@@ -35,7 +34,6 @@ class ApprovedEponymPairTests(SimpleTestCase):
     def test_pairs_support_inflected_forms(self):
         cases = (
             ('Ленина', 'ленинизма'),
-            ('Лоуренса', 'лоуренсия'),
             ('Менделееву', 'менделевием'),
             ('Нобеля', 'нобелием'),
             ('Гёте', 'гётитом'),
@@ -53,6 +51,8 @@ class ApprovedEponymPairTests(SimpleTestCase):
             ('ленин', 'менделеев'),
             ('ленинизм', 'менделевий'),
             ('лоуренсий', 'нобелий'),
+            # Untied 2026-12-19: Лоуренс is a given name too (Лоренс Аравийский).
+            ('лоуренс', 'лоуренсий'),
             ('гётит', 'антоновский'),
         )
         for left, right in unrelated:

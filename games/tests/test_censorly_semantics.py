@@ -5498,7 +5498,7 @@ class NewConfirmedSingleTokenRelationTests(SimpleTestCase):
     def test_confirmed_proper_pairs_are_bidirectional(self):
         from games.puzzles.censorly.lexical.match.proper_names import PAIR_RELATIONS
 
-        self.assertEqual(len(PAIR_RELATIONS), 648)
+        self.assertEqual(len(PAIR_RELATIONS), 699)
         def article(word):
             # Names are capitalized in article text; a lowercase word is not a name.
             return word[:1].upper() + word[1:]
@@ -5776,3 +5776,32 @@ class MemeAuditTests(SimpleTestCase):
         self.assertEqual(matching_lemmas(tokens, 'докинз'), {'докинз', 'докинза'})
         self.assertEqual(matching_lemmas(tokens, 'докинзом'), {'докинз', 'докинза'})
         self.assertFalse(matching_lemmas(tokens, 'кинза'))
+
+    def test_spellings_of_one_foreign_name_open_each_other(self):
+        tokens = tokenize_text('Статья Сьюзан Блэкмор. Чарльза Дарвина. Аластера Крили. Дугласом Рашкоффым.')
+        for guess, lemma in (
+            ('сьюзен', 'сьюзан'), ('сюзан', 'сьюзан'), ('чарлз', 'чарльз'), ('чарльс', 'чарльз'),
+            ('аластэр', 'аластер'), ('даглас', 'дуглас'),
+        ):
+            with self.subTest(guess=guess):
+                self.assertIn(lemma, matching_lemmas(tokens, guess))
+        self.assertFalse(matching_lemmas(tokens, 'сюзанна'))
+
+    def test_mary_and_russell_read_only_as_names(self):
+        tokens = tokenize_text(
+            'Бертран Рассел. Труды Рассела, Расселу, с Расселом, о Расселе. Мери Шелли.'
+        )
+        russell = {tok['lemma'] for tok in tokens if tok['surface'].startswith('Рассел')}
+        for guess in ('рассел', 'расселл'):
+            with self.subTest(guess=guess):
+                self.assertTrue(russell <= matching_lemmas(tokens, guess))
+        self.assertFalse(matching_lemmas(tokens, 'рассесть'))
+        self.assertFalse(matching_lemmas(tokens, 'сесть'))
+        self.assertIn('мери', matching_lemmas(tokens, 'мэри'))
+        self.assertFalse(matching_lemmas(tokens, 'меря'))
+
+    def test_lawrence_spellings_without_lawrencium(self):
+        tokens = tokenize_text('Лоренс Аравийский и Лоуренса. Лоуренсий открыт.')
+        self.assertEqual(matching_lemmas(tokens, 'лоренс'), {'лоренс', 'лоуренс'})
+        self.assertEqual(matching_lemmas(tokens, 'лоуренс'), {'лоренс', 'лоуренс'})
+        self.assertEqual(matching_lemmas(tokens, 'лоуренсий'), {'лоуренсий'})

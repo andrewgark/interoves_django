@@ -123,3 +123,22 @@ surface	lemma	pos	note
 летах	лет	NOUN	лёт (flight) has no plural; keeps the stored lemma off лёт
 троя	троить	GRND	complaint #478: «троя» typed in lowercase is Troy; there is no gerund of троить in play
 им	имя	NOUN	the pronoun они; a guess «им» opened «именуются» through имя (Jev audit «Парус» 2026-12-17)
+мери	меря	NOUN	the name Мери (Мэри), not the Finnic tribe меря; audit 2026-12-19 (Мем): always the name
+рассел	рассело	NOUN	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+рассел	расселый	ADJS	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+рассел	рассесть	VERB	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+рассел	рассло	NOUN	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+рассел	расслый	ADJS	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+рассела	рассело	NOUN	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+рассела	расселый	ADJS	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+рассела	рассесть	VERB	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+расселу	рассело	NOUN	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+расселу	рассёл	NOUN	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+расселом	рассело	NOUN	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+расселом	расселом	NOUN	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+расселом	расселый	ADJF	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+расселом	рассёл	NOUN	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+расселом	рассёлый	ADJF	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+расселе	расселе	ADVB	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+расселе	рассело	NOUN	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
+расселе	рассель	NOUN	the surname Рассел (Bertrand Russell), not рассесть; audit 2026-12-19 (Мем): always the name
