@@ -492,6 +492,13 @@ body.is-daily-solve-paused .censorly__title-pin {
   background: color-mix(in srgb, var(--text, #222) 5%, transparent);
 }
 
+/* A formula on a line of its own, centered as in the article. */
+.censorly-display {
+  display: block;
+  margin: 0.5em 0;
+  text-align: center;
+}
+
 /* A hidden index letter in a formula: small, below or above the line. */
 .censorly-tok--mask.censorly-tok--sub,
 .censorly-tok--mask.censorly-tok--sup {

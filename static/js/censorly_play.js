@@ -574,6 +574,10 @@
         openBlock('code', el('pre', 'censorly-code'));
       } else if (block === 'code_end') {
         closeInside('code', true);
+      } else if (block === 'display_start') {
+        openBlock('display', el('div', 'censorly-display'));
+      } else if (block === 'display_end') {
+        closeInside('display', true);
       }
     }
     var i = 0;

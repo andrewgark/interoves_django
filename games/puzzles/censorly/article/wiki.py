@@ -23,6 +23,10 @@ from games.puzzles.censorly.text.tokenize import (
     DETAILS_END,
     DETAILS_START,
     DETAILS_SUMMARY_END,
+    DISPLAY_END,
+    DISPLAY_START,
+    FORMULA_END,
+    FORMULA_START,
     QUOTE_END,
     QUOTE_START,
     TABLE_CAPTION,
@@ -165,6 +169,36 @@ def _mathml_space(node: _MathNode) -> str:
     return r'\quad ' if em < 1.5 else r'\qquad '
 
 
+# The space after a list comma: a space in the formula, none in an index
+# («S₍m,n₎»), where it is dropped.
+_MATHML_LIST_SPACE = '\x1e'
+
+
+def _mathml_script(tex: str) -> str:
+    return tex.replace(_MATHML_LIST_SPACE, '')
+
+
+def _mathml_is_list_comma(elements: list[_MathNode], i: int) -> bool:
+    """A comma that MathJax spaces as a list separator: «a₁, a₂, a₃».
+
+    3{,}14 comes as one <mn>. An unbraced 0,81 is a bare comma between two
+    numbers, read as a decimal unless a number has commas on both sides
+    («1, 2, 3»).
+    """
+    def is_comma(index: int) -> bool:
+        return 0 <= index < len(elements) and elements[index].tag == 'mo' \
+            and _mathml_text(elements[index]) == ','
+
+    def is_number(index: int) -> bool:
+        return 0 <= index < len(elements) and elements[index].tag == 'mn'
+
+    if not is_comma(i) or i + 1 >= len(elements) or elements[i + 1].tag in {'mtext', 'mspace'}:
+        return False
+    if is_number(i - 1) and is_number(i + 1):
+        return is_comma(i - 2) or is_comma(i + 2)
+    return True
+
+
 def _mathml_row(elements: list[_MathNode]) -> str:
     parts: list[str] = []
     i = 0
@@ -183,6 +217,8 @@ def _mathml_row(elements: list[_MathNode]) -> str:
             i += 3
             continue
         parts.append(_mathml_to_tex(elements[i]))
+        if _mathml_is_list_comma(elements, i):
+            parts.append(_MATHML_LIST_SPACE)
         i += 1
     # A system of equations: { followed by a table and an empty closing fence.
     if (
@@ -260,7 +296,7 @@ def _mathml_to_tex(node: _MathNode) -> str:
         # mhchem's \ce{^3_2He} first prints a script made of phantoms only:
         # an empty index is no index, not «₍₎».
         scripts = [arg(1), ''] if tag == 'msub' else ['', arg(1)] if tag == 'msup' else [arg(1), arg(2)]
-        sub, sup = (script if script.strip() else '' for script in scripts)
+        sub, sup = (_mathml_script(script) if script.strip() else '' for script in scripts)
         sub = f'_{{{sub}}}' if sub else ''
         sup = f'^{{{sup}}}' if sup else ''
         if not base.strip('{}').strip():
@@ -288,10 +324,10 @@ def _mathml_to_tex(node: _MathNode) -> str:
             label = arg(1) if tag == 'mover' else ', '.join(filter(None, (arg(2), arg(1))))
             return f'\\overset{{{label}}}{{{base}}}'
         if tag == 'mover':
-            return f'{base}^{{{arg(1)}}}'
+            return f'{base}^{{{_mathml_script(arg(1))}}}'
         if tag == 'munder':
-            return f'{base}_{{{arg(1)}}}'
-        return f'{base}_{{{arg(1)}}}^{{{arg(2)}}}'
+            return f'{base}_{{{_mathml_script(arg(1))}}}'
+        return f'{base}_{{{_mathml_script(arg(1))}}}^{{{_mathml_script(arg(2))}}}'
     if tag == 'mtable':
         rows = [' & '.join(_mathml_to_tex(cell) for cell in row.children
                            if isinstance(cell, _MathNode) and cell.tag == 'mtd')
@@ -416,6 +452,16 @@ class _WikiExtractHTMLParser(HTMLParser):
         self.strip_leading_space = False
         # Open elements of a native MathML formula being collected.
         self.math_stack: list[_MathNode] = []
+        # A native formula written display="block".
+        self.math_block = False
+        # Formulas emitted so far, and the part index of the last one.
+        self.math_count = 0
+        self.math_part = -1
+        self.math_text = ''
+        # Open <center>/<p>/<dd> that may hold a formula on a line of its own:
+        # (tag, first part index, math_count at the start). None marks one
+        # that cannot (inside a data table).
+        self.display_candidates: list[tuple[str, int, int] | None] = []
 
     def _ensure_newlines(self, count: int) -> None:
         # HTML extracts can contain hundreds of list items and long tables.
@@ -511,12 +557,13 @@ class _WikiExtractHTMLParser(HTMLParser):
             # Older MathML carries the canonical TeX in alttext; keep that form
             # for the formula cleaner. Native MathML (ruwiki since 2026) has no
             # alttext, so its tree is collected and rebuilt as TeX on close.
+            block = (attrs.get('display') or '').strip() == 'block'
             if attrs.get('alttext'):
-                self.parts.append(attrs['alttext'])
-                self.strip_leading_space = False
+                self._append_formula(attrs['alttext'], block=block)
                 self.skip_depth = 1
             else:
                 self.math_stack = [_MathNode(tag, attrs)]
+                self.math_block = block
             return
         opens_quote = tag == 'blockquote' or (
             tag == 'div' and bool(classes & self._QUOTE_DIV_CLASSES)
@@ -602,6 +649,12 @@ class _WikiExtractHTMLParser(HTMLParser):
         )):
             # Inside a quotation a div is a poem or the attribution line.
             self._ensure_newlines(2)
+            if tag == 'p':
+                self._open_display_candidate(tag)
+        elif tag == 'center':
+            # A centered line: a formula alone in it is a display formula.
+            self._ensure_newlines(2)
+            self._open_display_candidate(tag)
         elif tag in {'ul', 'ol'}:
             self.list_markers.append('*' if tag == 'ul' else '#')
         elif tag == 'li':
@@ -622,6 +675,9 @@ class _WikiExtractHTMLParser(HTMLParser):
         elif tag == 'dd':
             self._ensure_newlines(1)
             self.item_starts.append(len(self.parts))
+            # Opened before the marker: a description of a term is not a
+            # display formula, its «: » is text before the formula.
+            self._open_display_candidate(tag)
             self.parts.append(': ' if self.definition_term_active else '')
             self.definition_term_active = False
         elif tag == 'br':
@@ -658,12 +714,10 @@ class _WikiExtractHTMLParser(HTMLParser):
                 return
             node = self.math_stack.pop()
             if not self.math_stack:
-                tex = _mathml_to_tex(node).strip()
+                tex = _mathml_to_tex(node).replace(_MATHML_LIST_SPACE, ' ').strip()
                 if tex:
-                    self.parts.append(f'{{\\displaystyle {tex}}}')
-                    # A formula opening a cell is its text: the space after
-                    # it stays («a и b — катеты»).
-                    self.strip_leading_space = False
+                    self._append_formula(f'{{\\displaystyle {tex}}}', block=self.math_block)
+                self.math_block = False
             return
         if tag in self._VOID_TAGS:
             return
@@ -727,14 +781,63 @@ class _WikiExtractHTMLParser(HTMLParser):
             self.parts.append(' ' + '=' * self.heading_level)
             self.heading_level = None
             self._ensure_newlines(2)
-        elif tag in {'p', 'div'}:
+        elif tag in {'p', 'div', 'center'}:
+            if tag != 'div':
+                self._close_display_candidate(tag)
             self._ensure_newlines(2)
         elif tag in {'li', 'dt', 'dd'}:
+            if tag == 'dd':
+                self._close_display_candidate(tag)
             self._drop_empty_item()
             self._ensure_newlines(1)
         elif tag in {'ul', 'ol'} and self.list_markers:
             self.list_markers.pop()
             self._ensure_newlines(1)
+
+    def _append_formula(self, tex: str, *, block: bool) -> None:
+        if block and 'data' not in self.tables:
+            self._ensure_newlines(2)
+            self.parts.append(DISPLAY_START + tex + DISPLAY_END)
+            self._ensure_newlines(2)
+        else:
+            self.parts.append(tex)
+        self.math_count += 1
+        self.math_part = len(self.parts) - 1
+        self.math_text = self.parts[-1]
+        # A formula opening a cell is its text: the space after it stays
+        # («a и b — катеты»).
+        self.strip_leading_space = False
+
+    def _open_display_candidate(self, tag: str) -> None:
+        if 'data' in self.tables:
+            self.display_candidates.append(None)
+        else:
+            self.display_candidates.append((tag, len(self.parts), self.math_count))
+
+    def _close_display_candidate(self, tag: str) -> None:
+        # Unclosed <p>s are common: an end tag closes the nearest open one of
+        # its kind and drops those opened inside it.
+        for depth in range(len(self.display_candidates) - 1, -1, -1):
+            candidate = self.display_candidates[depth]
+            if candidate is not None and candidate[0] == tag:
+                break
+        else:
+            return
+        del self.display_candidates[depth:]
+        _, start, count = candidate
+        if self.math_count != count + 1 or not start <= self.math_part < len(self.parts):
+            return
+        formula = self.parts[self.math_part]
+        if formula != self.math_text or DISPLAY_START in formula:
+            return
+        before = ''.join(self.parts[start:self.math_part])
+        after = ''.join(self.parts[self.math_part + 1:])
+        punctuation = after.strip(' \t\n\u00a0')
+        if before.strip(' \t\n\u00a0') or not re.fullmatch(r'[.,;:!?]?', punctuation):
+            return
+        self.parts[start:] = [before, DISPLAY_START + formula + punctuation + DISPLAY_END]
+        self.math_part = start + 1
+        self.math_text = self.parts[-1]
 
     def _drop_empty_item(self) -> None:
         # ru.wikipedia renders a stray `*` line as <li class="mw-empty-elt">
@@ -829,9 +932,35 @@ class _WikiExtractHTMLParser(HTMLParser):
 _CHECKED_ON_RE = re.compile(r'[ \t\u00a0]*Проверено[ \u00a0]\d{1,2}[ \u00a0][а-яё]+[ \u00a0]\d{4}\.')
 
 
+# A collapsible wikitable with one header cell over one content cell is a
+# hidden proof or note, as {{Скрытый блок}} is: «Доказательство» over the
+# proof's paragraphs. A real data table has more cells and stays a table.
+_COLLAPSIBLE_TABLE_RE = re.compile(
+    r'<table\b[^>]*\bclass="(?P<classes>[^"]*\b(?:mw-)?collapsible\b[^"]*)"[^>]*>\s*'
+    r'(?:<tbody>\s*)?<tr\b[^>]*>\s*<th\b[^>]*>(?P<title>(?:(?!<t[rdh]\b|</?table\b).)*?)</th>\s*</tr>\s*'
+    r'<tr\b[^>]*>\s*<td\b[^>]*>(?P<body>(?:(?!<t[rdh]\b|</?table\b).)*?)</td>\s*</tr>\s*'
+    r'(?:</tbody>\s*)?</table>',
+    re.DOTALL,
+)
+
+
+def _collapsible_table_to_block(match: re.Match[str]) -> str:
+    classes = match.group('classes').split()
+    if not set(classes) & _WikiExtractHTMLParser._DATA_TABLE_CLASSES:
+        # Navboxes and other collapsible frames are left out as before.
+        return match.group(0)
+    collapsed = ' mw-collapsed' if {'collapsed', 'mw-collapsed'} & set(classes) else ''
+    return (
+        f'<div class="ts-Скрытый_блок{collapsed}">'
+        f'<div class="ts-Скрытый_блок-title">{match.group("title")}</div>'
+        f'<div class="mw-collapsible-content"><p>{match.group("body")}</p></div></div>'
+    )
+
+
 def _html_extract_to_text(extract: str) -> str:
     parser = _WikiExtractHTMLParser()
-    parser.feed(extract or '')
+    extract = _COLLAPSIBLE_TABLE_RE.sub(_collapsible_table_to_block, extract or '')
+    parser.feed(extract)
     parser.close()
     text = parser.text()
     # {{Недоступная ссылка}} follows its ref-info note with a bare
@@ -1050,7 +1179,8 @@ _TEX_SYMBOLS = {
     'leftarrow': '←', 'longleftarrow': '⟵', 'leftrightarrow': '↔',
     'longleftrightarrow': '⟷', 'Rightarrow': '⇒', 'Longrightarrow': '⟹',
     'Leftarrow': '⇐', 'Longleftarrow': '⟸', 'Leftrightarrow': '⇔',
-    'Longleftrightarrow': '⟺', 'mapsto': '↦', 'langle': '⟨', 'rangle': '⟩',
+    'Longleftrightarrow': '⟺', 'iff': '⟺', 'implies': '⟹', 'impliedby': '⟸',
+    'mapsto': '↦', 'langle': '⟨', 'rangle': '⟩',
     'uparrow': '↑', 'downarrow': '↓', 'updownarrow': '↕',
     'Uparrow': '⇑', 'Downarrow': '⇓', 'Updownarrow': '⇕',
     'cup': '∪', 'cap': '∩', 'land': '∧',
@@ -1115,6 +1245,34 @@ _SINGLE_SCRIPT_ATOM_RE = re.compile(
 )
 
 
+# A numerator or denominator that needs no parentheses: a number or one
+# letter, with its indices: «1/3», «(a₁ + aₙ)/2», «Sₙ/n».
+_FRACTION_ATOM_RE = re.compile(
+    r'(?:\d+(?:[.,]\d+)?|[A-Za-zΑ-Ωα-ωϵϑϖϱςℏℓ\u2100-\u214F\U0001D400-\U0001D7FF])'
+    rf'[{re.escape(_SCRIPT_CHARS.replace("₍", "").replace("₎", ""))}]*'
+)
+
+
+def _fraction_part(value: str) -> str:
+    value = value.strip()
+    if _FRACTION_ATOM_RE.fullmatch(value):
+        return value
+    if value.startswith('(') and value.endswith(')'):
+        depth = 0
+        for index, char in enumerate(value):
+            depth += {'(': 1, ')': -1}.get(char, 0)
+            if depth == 0:
+                if index == len(value) - 1:
+                    return value
+                break
+    return f'({value})'
+
+
+def _is_rendered_fraction(value: str) -> bool:
+    part = rf'(?:{_FRACTION_ATOM_RE.pattern}|\(.+\))'
+    return bool(re.fullmatch(rf'{part}/{part}', value))
+
+
 def _compact_numeric_script(value: str) -> str:
     """Undo operator spacing only inside a signed numeric script."""
     plain = value.replace('−', '-')
@@ -1147,6 +1305,22 @@ def _tex_group(text: str, start: int) -> tuple[str, int] | None:
             if depth == 0:
                 return text[start + 1:index], index + 1
     return None
+
+
+def _after_fraction(text: str, start: int) -> str:
+    """What separates a fraction from the TeX after it: «·», a space or nothing.
+
+    «1/5 · (m − M)», «1/2 ∫ r² dθ»: written side by side, a bare
+    denominator would take what follows.
+    """
+    if _starts_tex_atom(text, start):
+        return ' · '
+    rest = text[start:].lstrip()
+    if rest.startswith(('(', '[', '\\left', '\\langle', '\\nabla', '\\partial')):
+        return ' · '
+    if re.match(r'\\(?:int|iint|iiint|oint|sum|prod)(?![A-Za-z])', rest):
+        return ' '
+    return ''
 
 
 def _starts_tex_atom(text: str, start: int) -> bool:
@@ -1186,6 +1360,17 @@ class _TexTextParser:
             return False
         # ∑ₖ₌₀^(∞) (a)/(b): the fraction is the summand, not a factor.
         return not _BIG_OPERATOR_WITH_LIMITS_RE.search(previous)
+
+    def _separate_fraction(self, previous: str, fraction: str, out: list[str]) -> str:
+        """A fraction after a factor gets «·»; after a function, parentheses."""
+        if self._needs_implicit_product(previous):
+            out.append(' · ')
+            return fraction
+        final_word = re.search(r'([A-Za-z]+)$', previous)
+        if final_word and final_word.group(1) in _TEX_FUNCTION_COMMANDS:
+            # «cos (a/R)»: the whole fraction is the argument.
+            return f'({fraction})'
+        return fraction
 
     def _argument(self, pos: int) -> tuple[str, int] | None:
         while pos < len(self.text) and self.text[pos].isspace():
@@ -1249,7 +1434,7 @@ class _TexTextParser:
             numerator = self._argument(j)
             denominator = self._argument(numerator[1]) if numerator else None
             if numerator and denominator:
-                return f'({numerator[0]})/({denominator[0]})', denominator[1]
+                return f'{_fraction_part(numerator[0])}/{_fraction_part(denominator[0])}', denominator[1]
             return name, j
         if name in ('binom', 'tbinom', 'dbinom'):
             top = self._argument(j)
@@ -1441,7 +1626,7 @@ class _TexTextParser:
             numerator = _TexTextParser(self.text[:over]).parse()
             denominator = _TexTextParser(self.text[over + len('\\over'):]).parse()
             if numerator and denominator:
-                return f'({numerator})/({denominator})'
+                return f'{_fraction_part(numerator)}/{_fraction_part(denominator)}'
         out: list[str] = []
         i = 0
         while i < len(self.text):
@@ -1470,15 +1655,15 @@ class _TexTextParser:
                 if tight_space:
                     while i < len(self.text) and self.text[i].isspace():
                         i += 1
-                if re.fullmatch(r'\(.+\)/\(.+\)', value) and self._needs_implicit_product(previous):
-                    out.append(' · ')
+                fraction = _is_rendered_fraction(value)
+                if fraction:
+                    value = self._separate_fraction(previous, value, out)
                 if is_closing_bar:
                     while out and out[-1].isspace():
                         out.pop()
                 out.append(value)
-                if re.fullmatch(r'\(.+\)/\(.+\)', value):
-                    if _starts_tex_atom(self.text, i):
-                        out.append(' · ')
+                if fraction:
+                    out.append(_after_fraction(self.text, i))
                 continue
             if ch == '{':
                 group = _tex_group(self.text, i)
@@ -1490,12 +1675,12 @@ class _TexTextParser:
                 value, i = group
                 rendered_group = _TexTextParser(value).parse()
                 previous = ''.join(out).rstrip()
-                if re.fullmatch(r'\(.+\)/\(.+\)', rendered_group) and self._needs_implicit_product(previous):
-                    out.append(' · ')
+                fraction = _is_rendered_fraction(rendered_group)
+                if fraction:
+                    rendered_group = self._separate_fraction(previous, rendered_group, out)
                 out.append(rendered_group)
-                if re.fullmatch(r'\(.+\)/\(.+\)', rendered_group):
-                    if _starts_tex_atom(self.text, i):
-                        out.append(' · ')
+                if fraction:
+                    out.append(_after_fraction(self.text, i))
                 continue
             if ch == '&':
                 out.append(' ')
@@ -1539,10 +1724,15 @@ class _TexTextParser:
         rendered = re.sub(r'\s*([=+−×·≤≥≠≈≡])\s*', r' \1 ', rendered)
         rendered = re.sub(r'\s*([<>])\s*', r' \1 ', rendered)
         rendered = re.sub(
-            r'\s*([∈∉∋∌⊂⊃⊄⊅⊆⊇⊈⊉∪∩→←↔⇒⇐⇔↦⟶⟵⟷⇌⇆∧∨∥∦∝])\s*',
+            r'\s*([∈∉∋∌⊂⊃⊄⊅⊆⊇⊈⊉∪∩→←↔⇒⇐⇔⟹⟸⟺↦⟶⟵⟷⇌⇆∧∨∥∦∝])\s*',
             r' \1 ', rendered,
         )
-        rendered = re.sub(r'= +− +(?=[(\d])', '= −', rendered)
+        # After a relation a minus is a sign: «x = −1», «ℰ = −L».
+        rendered = re.sub(r'([=<>≤≥≠≈≡]) +− +(?=[\w(√∞])', r'\1 −', rendered)
+        # A minus that opens the formula, a bracket or a list item is a sign:
+        # «1, −1, −3», «(−x)».
+        rendered = re.sub(r'(^|[(\[{]) *− +(?=[\w(√∞])', r'\1−', rendered)
+        rendered = re.sub(r', *− +(?=[\w(√∞])', ', −', rendered)
         rendered = re.sub(r'([⟨])\s+', r'\1', rendered)
         rendered = re.sub(r'\s+([⟩])', r'\1', rendered)
         rendered = re.sub(r'([⌈⌊])\s+', r'\1', rendered)
@@ -1556,6 +1746,15 @@ class _TexTextParser:
             rf'([=+−×·≤≥≠≈≡<>])\s+([{scripts}]+)(?![{scripts}A-Za-zА-Яа-яЁё])', r'\1\2', rendered,
         )
         rendered = re.sub(rf'([∫∬∭∮])\s+([{scripts}]+)', r'\1\2', rendered)
+        # A sum, product or limit and its limits stand apart from what they
+        # apply to: «∑ᵢ₌₁ⁿ aᵢ», «∏ᵢ₌₁^((n − 1)/2) (…)», «lim₍n → ∞₎ aₙ».
+        rendered = re.sub(
+            rf'((?:[∑∏]|\b(?:lim|max|min|sup|inf) ?)'
+            rf'(?:₍[^₎]+₎|[{scripts.replace("₍", "").replace("₎", "")}])+'
+            rf'(?:\^\([^()]*(?:\([^()]*\)[^()]*)*\))?)'
+            rf'(?=[A-Za-zА-Яа-яα-ωΑ-Ω0-9(√])',
+            r'\1 ', rendered,
+        )
         rendered = re.sub(rf'([∫∬∭∮][{scripts}]+)(?=[A-Za-zА-Яа-яα-ωΑ-Ω0-9])', r'\1 ', rendered)
         rendered = re.sub(
             rf'([∫∬∭∮][{scripts}]*₍[^₎]+₎)(?=[A-Za-zА-Яа-яα-ωΑ-Ω0-9])',
@@ -1610,8 +1809,6 @@ def _replace_tex_groups(text: str, *, mark_formulas: bool = False) -> str:
                 or r'\begin{cases}' in formula
             )
             if mark_formulas and is_display_math and has_operator:
-                from games.puzzles.censorly.text.tokenize import FORMULA_END, FORMULA_START
-
                 out.append(f'{FORMULA_START}{rendered}{FORMULA_END}')
             else:
                 out.append(rendered)
@@ -1675,6 +1872,12 @@ def _starts_paragraph_after(kept: list[str], line: str) -> bool:
     return bool(
         _SECTION_HEADING_RE.fullmatch(previous)
         or previous.rstrip(_CLOSING_MARKS).endswith(_SENTENCE_ENDS)
+        or previous.endswith(_BLOCK_CLOSERS)
+        # A paragraph ending in a formula, then a capitalized sentence.
+        or (
+            previous.endswith('}') and _TEX_MATH_START_RE.search(previous)
+            and line.lstrip()[:1].isupper()
+        )
     )
 
 
@@ -1802,7 +2005,7 @@ def _strip_indented_math_lines(text: str) -> str:
 
 _SENTENCE_ENDS = ('.', '!', '?', '…', ':')
 _CLOSING_MARKS = '»"”)]'
-_BLOCK_CLOSERS = (QUOTE_END, TABLE_END, DETAILS_SUMMARY_END, DETAILS_END, CODE_END)
+_BLOCK_CLOSERS = (QUOTE_END, TABLE_END, DETAILS_SUMMARY_END, DETAILS_END, CODE_END, DISPLAY_END)
 _CODE_BLOCK_RE = re.compile(
     re.escape(CODE_START) + r'.*?(?:' + re.escape(CODE_END) + r'|$)', re.DOTALL,
 )
@@ -1837,14 +2040,14 @@ def _collapse_extract_whitespace(text: str) -> str:
         ):
             return match.group(0)
         # The same for a paragraph that ends without a full stop: «(К. Харвуд,
-        # 1992)», a caption, a quoted reply. Only a comma, colon or dash leaves
-        # a sentence open across the break.
+        # 1992)», a caption, a quoted reply, a formula. Only a comma, colon or
+        # dash leaves a sentence open across the break.
         if (
             '\n\n' in match.group(0)
             and match.group(2).isupper()
             and (
                 previous_line.rstrip()[-1:].isalnum()
-                or previous_line.rstrip().endswith((')', '»', '"'))
+                or previous_line.rstrip().endswith((')', '»', '"', FORMULA_END))
             )
         ):
             return match.group(0)
@@ -1880,6 +2083,12 @@ def _collapse_extract_whitespace(text: str) -> str:
     # Punctuation that followed a removed display formula or a footnote on
     # its own source line; a "; " or ": " line is a definition list term or
     # description.
+    # After a display formula it ends the formula's own line.
+    text = re.sub(
+        re.escape(DISPLAY_END) + r'[ \t]*\n*[ \t]*([,.!?…]|[;:](?![ \t]))',
+        lambda match: match.group(1) + DISPLAY_END, text,
+    )
+    text = re.sub(re.escape(DISPLAY_END) + r'(\n+)[ \t]+', DISPLAY_END + r'\1', text)
     text = re.sub(r'\n+[ \t]*([,.!?…]|[;:](?![ \t]))', r'\1', text)
     # "в 1924 г.." and "года.." (a footnote between the dots): one full stop.
     # "!..", "?..", an ellipsis and a range "−25..−30" stay.

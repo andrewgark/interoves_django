@@ -75,6 +75,11 @@ DETAILS_END = '\ufdde'
 CODE_START = '\ufddf'
 CODE_END = '\ufde0'
 BLOCK_ATTR_SEP = '\ufde1'
+# A formula on a line of its own (a <center>, a «:» line or a paragraph with
+# nothing else, or display="block"), drawn centered. It holds the formula
+# with its FORMULA markers and the punctuation after it.
+DISPLAY_START = '\ufde2'
+DISPLAY_END = '\ufde3'
 BLOCK_MARKERS = {
     TABLE_START: 'table_start',
     TABLE_END: 'table_end',
@@ -87,6 +92,8 @@ BLOCK_MARKERS = {
     DETAILS_END: 'details_end',
     CODE_START: 'code_start',
     CODE_END: 'code_end',
+    DISPLAY_START: 'display_start',
+    DISPLAY_END: 'display_end',
 }
 
 _MATH_SERVICE_SYMBOLS = '°∫∬∭∮≤≥≠≈≡∈∉∑∏∂∇×·±∓→←↔⇌⟶⟵⟷⇒⇐⇔⟹⟸⟺↦⟨⟩₍₎∪∩∧∨√∞△⊥∥⊗∼⊆∣∠′˙¨¯ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ'

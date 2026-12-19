@@ -19,6 +19,10 @@ from games.puzzles.censorly.text.tokenize import (
     DETAILS_END,
     DETAILS_START,
     DETAILS_SUMMARY_END,
+    DISPLAY_END,
+    DISPLAY_START,
+    FORMULA_END,
+    FORMULA_START,
     HEADING_END,
     HEADING_LEVEL_SEP,
     HEADING_START,
@@ -45,15 +49,17 @@ BODY = (
     + QUOTE_START + 'Зверь любит окна,\u2028а люди — улицу.' + QUOTE_END
 )
 
-# A table, a collapsed block and a listing. «Сундук» occurs only inside the
-# collapsed block; every other word also occurs in plain text.
+# A table, a collapsed block, a listing and a display formula. «Сундук»
+# occurs only inside the collapsed block; every other word also occurs in
+# plain text.
 BLOCKS_BODY = (
     'Кот любит окна, улицу и людей.\n\n'
     + TABLE_START + TABLE_ROW + TABLE_HEADER_CELL + 'Кот' + TABLE_HEADER_CELL + 'Окна'
     + TABLE_ROW + TABLE_CELL + '2,1' + BLOCK_ATTR_SEP + 'Люди и улицу' + TABLE_END
     + '\n\n' + DETAILS_START + 'Окна кота' + DETAILS_SUMMARY_END + '\n\nКот и сундук.' + DETAILS_END
     + '\n\n' + CODE_START + 'кот = окна\u2028if кот:\u2028    людей()' + CODE_END
-    + '\n\nЛюди любят кота.'
+    + '\n\nЛюди любят кота:\n' + DISPLAY_START + FORMULA_START + 'кот = окна' + FORMULA_END + '.'
+    + DISPLAY_END + '\nгде кот любит людей.'
 )
 
 PAGE = '''<!doctype html><html><head><meta charset="utf-8"></head><body>
@@ -259,7 +265,11 @@ class CensorlyPatchBrowserTests(SimpleTestCase):
                 const table = document.querySelector('#censorly-body .censorly-table-wrap > table');
                 const details = document.querySelector('#censorly-body > details.censorly-details');
                 const code = document.querySelector('#censorly-body > pre.censorly-code');
+                const display = document.querySelector('#censorly-body > div.censorly-display');
                 return {
+                    displayWords: display.querySelectorAll('.censorly-tok').length,
+                    displayText: display.textContent,
+                    afterDisplay: display.nextSibling && display.nextSibling.textContent,
                     rows: table.querySelectorAll('tr').length,
                     headers: table.querySelectorAll('th').length,
                     colspan: table.querySelector('td').colSpan,
@@ -279,6 +289,11 @@ class CensorlyPatchBrowserTests(SimpleTestCase):
             # Masks stand in for the words; line breaks and indentation stay.
             self.assertIn('\n    ', shape['code'])
             self.assertEqual(shape['code'].count('\n'), 2)
+            # A display formula is a block of its own, its full stop inside.
+            self.assertGreater(shape['displayWords'], 0)
+            self.assertTrue(shape['displayText'].endswith('.'), shape['displayText'])
+            self.assertIn('=', shape['displayText'])
+            self.assertTrue(shape['afterDisplay'].startswith('где'), shape['afterDisplay'])
             # A block's margins replace the paragraph gaps around it.
             self.assertEqual(shape['paragraphs'], 0)
             # A word in the block's title acts on the word, not on the block.

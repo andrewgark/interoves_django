@@ -1351,7 +1351,7 @@ class CensorlyWikiHelperTests(TestCase):
         cleaned = clean_wiki_extract(_html_extract_to_text(raw), mark_formulas=True)
         self.assertIn('Катеты равны a и b, выполнено соотношение', cleaned)
         self.assertIn('a² + b² = c²', cleaned)
-        self.assertIn('√((x)/(2))', cleaned)
+        self.assertIn('√(x/2)', cleaned)
         self.assertIn('cos', cleaned)
         self.assertNotIn('\\', cleaned)
 
@@ -1396,7 +1396,7 @@ class CensorlyWikiHelperTests(TestCase):
             '<munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>0</mn></mrow><mi>n</mi></munderover>'
             '<mfrac><mn>1</mn><mi>k</mi></mfrac><mo>=</mo><mi>S</mi>'
         )
-        self.assertIn('ⁿ(1)/(k)', summed)
+        self.assertIn('ⁿ 1/k', summed)
         self.assertNotIn('·', summed)
         system = render(
             '<mrow><mo>{</mo><mtable><mtr><mtd><mi>x</mi><mo>=</mo><mn>1</mn></mtd></mtr>'
@@ -1406,6 +1406,7 @@ class CensorlyWikiHelperTests(TestCase):
 
     def test_paragraph_with_inline_formula_keeps_its_paragraph_break(self):
         from games.puzzles.censorly.article.wiki import _html_extract_to_text, clean_wiki_extract
+        from games.puzzles.censorly.text.tokenize import DISPLAY_END, DISPLAY_START
 
         def formula(name: str) -> str:
             return f'<math><mrow><mstyle displaystyle="true"><mi>{name}</mi></mstyle></mrow></math>'
@@ -1421,12 +1422,138 @@ class CensorlyWikiHelperTests(TestCase):
         cleaned = clean_wiki_extract(_html_extract_to_text(raw), mark_formulas=True)
         self.assertIn('== Формулировки ==\n\nКатеты равны a и b.', cleaned)
         self.assertIn('b.\n\nОбратная теорема', cleaned)
-        self.assertIn('d.\n\nМетодом', cleaned)
+        # A formula alone on its «:» line is a display formula, its full stop
+        # included; the next paragraph starts after it.
+        self.assertIn(f'так что:\n{DISPLAY_START}d.{DISPLAY_END}\n\nМетодом', cleaned)
         # TextExtracts padding around a formula inside a sentence still joins.
         joined = clean_wiki_extract(
             'Скорость\n\n{\\displaystyle v} соответствует норме.', mark_formulas=True,
         )
         self.assertEqual(joined, 'Скорость v соответствует норме.')
+
+    def test_formula_alone_on_its_line_is_a_centered_display_block(self):
+        from games.puzzles.censorly.article.wiki import _html_extract_to_text, clean_wiki_extract
+        from games.puzzles.censorly.text.tokenize import (
+            DISPLAY_END,
+            DISPLAY_START,
+            FORMULA_END,
+            FORMULA_START,
+            reconstruct_body_text,
+            tokenize_text,
+        )
+
+        def formula(tex_mathml: str, display: str = '') -> str:
+            return f'<math{display}><mrow><mstyle displaystyle="true">{tex_mathml}</mstyle></mrow></math>'
+
+        equation = formula('<mi>a</mi><mo>=</mo><mi>b</mi>')
+        raw = (
+            # «Арифметическая прогрессия»: <center> between two paragraphs, the
+            # sentence going on after it in lowercase.
+            '<p>Последовательность вида\n</p>\n'
+            f'<center>{equation}<sup class="reference"><a>[1]</a></sup></center>\n'
+            '<p>то есть числа.\n</p>'
+            # A formula alone in a paragraph, its full stop after it.
+            f'<p>Отсюда:\n</p><p>{equation}.\n</p><p>Итак, верно.</p>'
+            # display="block" in the middle of a paragraph.
+            f'<p>Причём {formula("<mi>c</mi><mo>=</mo><mi>d</mi>", ' display="block"')} всегда.</p>'
+            # A formula in a sentence stays inline.
+            f'<p>Если {equation}, то верно.</p>'
+        )
+
+        cleaned = clean_wiki_extract(_html_extract_to_text(raw), mark_formulas=True)
+        display = f'{DISPLAY_START}{FORMULA_START}a = b{FORMULA_END}'
+        self.assertIn(f'Последовательность вида\n{display}{DISPLAY_END}\n\nто есть числа.', cleaned)
+        self.assertIn(f'Отсюда:\n{display}.{DISPLAY_END}\n\nИтак, верно.', cleaned)
+        self.assertIn(f'Причём\n{DISPLAY_START}{FORMULA_START}c = d{FORMULA_END}{DISPLAY_END}\n\nвсегда.', cleaned)
+        self.assertIn(f'Если {FORMULA_START}a = b{FORMULA_END}, то верно.', cleaned)
+        self.assertEqual(cleaned.count(DISPLAY_START), 3)
+
+        tokens = tokenize_text(cleaned)
+        blocks = [tok['block'] for tok in tokens if tok['kind'] == 'block']
+        self.assertEqual(blocks, ['display_start', 'display_end'] * 3)
+        # Formula markers only steer tokenizing; the blocks are kept.
+        self.assertEqual(
+            reconstruct_body_text(tokens), cleaned.replace(FORMULA_START, '').replace(FORMULA_END, ''),
+        )
+
+    def test_formula_in_a_data_table_or_with_prose_is_not_a_display_block(self):
+        from games.puzzles.censorly.article.wiki import _html_extract_to_text
+        from games.puzzles.censorly.text.tokenize import DISPLAY_START
+
+        equation = '<math><mrow><mi>a</mi><mo>=</mo><mi>b</mi></mrow></math>'
+        raw = (
+            f'<table class="wikitable"><tr><td><center>{equation}</center></td><td>x</td></tr></table>'
+            f'<dl><dd>{equation}, где a — сторона.</dd></dl>'
+            f'<dl><dt>Термин</dt><dd>{equation}</dd></dl>'
+        )
+
+        self.assertNotIn(DISPLAY_START, _html_extract_to_text(raw))
+
+    def test_collapsible_table_with_one_cell_is_a_collapsed_block(self):
+        from games.puzzles.censorly.article.wiki import _html_extract_to_text, clean_wiki_extract
+        from games.puzzles.censorly.text.tokenize import (
+            DETAILS_END,
+            DETAILS_START,
+            DETAILS_SUMMARY_END,
+            DISPLAY_END,
+            DISPLAY_START,
+            TABLE_START,
+        )
+
+        equation = '<math><mrow><mi>a</mi><mo>=</mo><mi>b</mi></mrow></math>'
+        proof = (
+            '<table class="wikitable collapsible collapsed" width="100%">\n'
+            '<tbody><tr>\n<th>Доказательство\n</th></tr>\n<tr>\n'
+            f'<td>Запишем сумму:\n<p>{equation}\n</p><p>Что и требовалось.\n</p></td></tr></tbody></table>'
+        )
+        data = (
+            '<table class="wikitable mw-collapsible"><tr><th>Год</th><th>Число</th></tr>'
+            '<tr><td>1990</td><td>12</td></tr></table>'
+        )
+
+        cleaned = clean_wiki_extract(_html_extract_to_text(proof + data))
+        self.assertTrue(cleaned.startswith(f'{DETAILS_START}Доказательство{DETAILS_SUMMARY_END}'), cleaned)
+        self.assertIn(f'Запишем сумму:\n{DISPLAY_START}a = b{DISPLAY_END}\n\nЧто и требовалось.{DETAILS_END}', cleaned)
+        # More cells than a title and a body: a data table that folds.
+        self.assertIn(TABLE_START, cleaned)
+        open_proof = _html_extract_to_text(proof.replace(' collapsed', ''))
+        self.assertTrue(open_proof.startswith(f'{DETAILS_START}open'), open_proof)
+        # A collapsible frame that is not a wikitable stays out of the text.
+        self.assertEqual(_html_extract_to_text(proof.replace('wikitable ', 'navbox ')), '')
+
+    def test_formula_text_spacing_and_fractions(self):
+        from games.puzzles.censorly.article.wiki import _html_extract_to_text, clean_wiki_extract
+
+        def render(mathml: str) -> str:
+            text = clean_wiki_extract(_html_extract_to_text(f'<p>Ф <math>{mathml}</math> к</p>'))
+            return text.removeprefix('Ф ').removesuffix(' к')
+
+        def tex(source: str) -> str:
+            return clean_wiki_extract('{\\displaystyle ' + source + '}')
+
+        # A list comma is spaced as MathJax draws it; not inside an index.
+        self.assertEqual(
+            render('<msub><mi>a</mi><mn>1</mn></msub><mo>,</mo><msub><mi>a</mi><mn>2</mn></msub>'
+                   '<mo>,</mo><msub><mi>S</mi><mrow><mi>m</mi><mo>,</mo><mi>n</mi></mrow></msub>'),
+            'a₁, a₂, S₍m,n₎',
+        )
+        self.assertEqual(tex(r'a\iff b \Longleftrightarrow c'), 'a ⟺ b ⟺ c')
+        self.assertEqual(tex('1,-1,-3, (-x), a-b'), '1, −1, −3, (−x), a − b')
+        self.assertEqual(tex(r'\sum_{i=1}^{n}a_{i} + \prod_{i=1}^{n}(a_i)'), '∑ᵢ₌₁ⁿ aᵢ + ∏ᵢ₌₁ⁿ (aᵢ)')
+        self.assertEqual(tex(r'\lim_{n\to\infty}a_{n}'), 'lim₍n → ∞₎ aₙ')
+        # A number or a letter with its indices needs no parentheses.
+        self.assertEqual(
+            tex(r'\frac{1}{3}S_{3n} + \frac{a_1+a_n}{2} + \frac{S_{2n}}{2n} + a_{\frac{n+1}{2}}'),
+            '1/3 · S₃ₙ + (a₁ + aₙ)/2 + S₂ₙ/(2n) + a₍(n + 1)/2₎',
+        )
+        # A bare denominator does not take what follows it.
+        self.assertEqual(tex(r'10^{\frac{1}{5}(m-M)} + \frac{1}{2}\int r\,dr'), '10^(1/5 · (m − M)) + 1/2 ∫ r dr')
+        self.assertEqual(tex(r'E=-L\frac{dI}{dt}'), 'E = −L · (dI)/(dt)')
+        # An unbraced decimal comma between two numbers stays a decimal.
+        self.assertEqual(
+            render('<mn>0</mn><mo>,</mo><mn>81</mn><mo>+</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn>'),
+            '0,81 + 1, 2, 3',
+        )
 
     def test_fetch_article_parses_a_saved_revision(self):
         from games.puzzles.censorly.article import wiki
@@ -2143,7 +2270,9 @@ class CensorlyWikiHelperTests(TestCase):
         from games.puzzles.censorly.article.wiki import _html_extract_to_text, clean_wiki_extract
 
         def render(mathml):
-            return clean_wiki_extract(_html_extract_to_text(f'<p><math>{mathml}</math></p>'))
+            # In a sentence, so the formula is not a display formula of its own.
+            text = clean_wiki_extract(_html_extract_to_text(f'<p>Ф <math>{mathml}</math> к</p>'))
+            return text.removeprefix('Ф ').removesuffix(' к')
 
         # «=» with a combining long solidus overlay is «≠», not «=».
         self.assertEqual(render('<mrow><mi>a</mi><mo>=\u0338</mo><mn>0</mn></mrow>'), 'a ≠ 0')
@@ -2356,9 +2485,9 @@ class CensorlyWikiHelperTests(TestCase):
         cleaned = clean_wiki_extract(raw)
 
         expected_formula = (
-            '1 + (1)/(1 · 3) + (1)/(1 · 3 · 5) + (1)/(1 · 3 · 5 · 7) + '
-            '(1)/(1 · 3 · 5 · 7 · 9) +… + (1)/(1 + (1)/(1 + (2)/(1 + '
-            '(3)/(1 + (4)/(1 + (5)/(1 +…)))))) = √((e · π)/(2)).'
+            '1 + 1/(1 · 3) + 1/(1 · 3 · 5) + 1/(1 · 3 · 5 · 7) + '
+            '1/(1 · 3 · 5 · 7 · 9) +… + 1/(1 + 1/(1 + 2/(1 + '
+            '3/(1 + 4/(1 + 5/(1 +…)))))) = √((e · π)/2).'
         )
         self.assertIn(expected_formula, cleaned)
         self.assertNotIn('1\n +\n', cleaned)
@@ -2571,7 +2700,7 @@ class CensorlyWikiHelperTests(TestCase):
 
         self.assertEqual(
             clean_wiki_extract(raw),
-            '(a)/(b) · x + (c)/(d) · y',
+            'a/b · x + c/d · y',
         )
 
     def test_primitive_fraction_followed_by_an_atom_has_separator(self):
@@ -2579,7 +2708,7 @@ class CensorlyWikiHelperTests(TestCase):
 
         raw = r'{\displaystyle {a \over b}x}'
 
-        self.assertEqual(clean_wiki_extract(raw), '(a)/(b) · x')
+        self.assertEqual(clean_wiki_extract(raw), 'a/b · x')
 
     def test_fraction_followed_by_tex_symbol_or_formatted_atom_has_separator(self):
         from games.puzzles.censorly.article.wiki import clean_wiki_extract
@@ -2588,7 +2717,7 @@ class CensorlyWikiHelperTests(TestCase):
 
         self.assertEqual(
             clean_wiki_extract(raw),
-            '(a)/(b) · α + (c)/(d) · x',
+            'a/b · α + c/d · x',
         )
 
     def test_mathbb_styles_each_character_in_multi_character_groups(self):
@@ -2898,7 +3027,7 @@ class CensorlyRandomGameTests(TestCase):
         self.assertNotIn('\\', cleaned)
         # The duplicate glyph dump is removed; TeX is retained as raw formula text.
         self.assertIn('div h = 0', cleaned)
-        self.assertIn('rot h = (1)/(c)', cleaned)
+        self.assertIn('rot h = 1/c', cleaned)
         self.assertIn('(∂ e)/(∂ t)', cleaned)
         self.assertIn('h¯ = B', cleaned)
         self.assertIn('системой из двух уравнений (СГС):', cleaned)
@@ -2911,7 +3040,7 @@ class CensorlyRandomGameTests(TestCase):
         trimmed, truncated = _trim_extract(dirty)
         self.assertFalse(truncated)
         self.assertNotIn('displaystyle', trimmed)
-        self.assertIn('rot h = (1)/(c)', trimmed)
+        self.assertIn('rot h = 1/c', trimmed)
         self.assertIn('ρ v соответствует плотности тока', trimmed)
 
     def test_math_cleanup_keeps_short_ascii_prose_before_formula(self):
@@ -2960,7 +3089,7 @@ class CensorlyRandomGameTests(TestCase):
 
         self.assertEqual(
             clean_wiki_extract(raw),
-            '(1)/(2); (a + b)/(c); (x)/(y + z)',
+            '1/2; (a + b)/c; x/(y + z)',
         )
 
     def test_equation_tags_labels_and_number_suppression_are_removed(self):
@@ -3036,7 +3165,7 @@ class CensorlyRandomGameTests(TestCase):
             r'\Phi_{E,S}~\equiv~\oint_{ S}E; \hat{H}}'
         )
         cleaned = clean_wiki_extract(raw)
-        self.assertIn('(1)/(r²) + (a + b)/(c)', cleaned)
+        self.assertIn('1/r² + (a + b)/c', cleaned)
         self.assertIn('Φ₍E,S₎ ≡ ∮₍S₎ E', cleaned)
         self.assertIn('Ĥ', cleaned)
         self.assertNotIn('~', cleaned)
@@ -3145,7 +3274,7 @@ class CensorlyRandomGameTests(TestCase):
 
         raw = r'{\displaystyle p_i\log p_i + \sin x + \cos{\frac{a}{R}}}'
         cleaned = clean_wiki_extract(raw)
-        self.assertIn('pᵢ log pᵢ + sin x + cos (a)/(R)', cleaned)
+        self.assertIn('pᵢ log pᵢ + sin x + cos (a/R)', cleaned)
         self.assertNotIn('cos ·', cleaned)
 
         words = [
@@ -3160,7 +3289,7 @@ class CensorlyRandomGameTests(TestCase):
         entropy = clean_wiki_extract(_load_censorly_testdata('pool/entropy.txt'))
         self.assertIn('pᵢ log pᵢ', entropy)
         pythagoras = clean_wiki_extract(_load_censorly_testdata('pool/pythagoras.txt'))
-        self.assertIn('cos (c)/(R)', pythagoras)
+        self.assertIn('cos (c/R) = cos (a/R) · cos (b/R)', pythagoras)
 
     def test_latex_chemistry_and_text_wrappers_render_without_command_leaks(self):
         from games.puzzles.censorly.article.wiki import clean_wiki_extract
