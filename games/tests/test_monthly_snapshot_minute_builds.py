@@ -4,7 +4,7 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.utils import timezone
 
-from games.models import DailyAggregateSnapshot, Game, HTMLPage, Project
+from games.models import DailyAggregateSnapshot, DailyAggregateSnapshotVersion, Game, HTMLPage, Project
 from games.results.snapshots import aggregate_snapshots
 
 
@@ -60,3 +60,25 @@ class MinuteSnapshotBuildTests(TestCase):
             built = aggregate_snapshots.build_due_monthly_snapshots(budget_seconds=20)
 
         self.assertEqual(len(built), 1)
+
+    def test_minute_tick_drops_versions_past_retention_but_keeps_the_active_one(self):
+        snapshot = DailyAggregateSnapshot.objects.create(
+            game=self.game, month=date(2020, 1, 1), requested_revision=1, completed_revision=1,
+        )
+        old = timezone.now() - aggregate_snapshots.VERSION_RETENTION - timedelta(minutes=1)
+
+        def version(published_at):
+            return DailyAggregateSnapshotVersion.objects.create(
+                snapshot=snapshot, columns=[], source_versions={}, published_at=published_at,
+            )
+
+        active, stale, recent = version(old), version(old), version(timezone.now())
+        DailyAggregateSnapshot.objects.filter(pk=snapshot.pk).update(published_version=active)
+
+        aggregate_snapshots.build_due_monthly_snapshots()
+
+        self.assertEqual(
+            set(DailyAggregateSnapshotVersion.objects.filter(snapshot=snapshot).values_list('pk', flat=True)),
+            {active.pk, recent.pk},
+        )
+        self.assertFalse(DailyAggregateSnapshotVersion.objects.filter(pk=stale.pk).exists())

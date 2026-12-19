@@ -33,13 +33,18 @@ from games.models import (
 logger = logging.getLogger('application')
 LEASE_SECONDS = 120
 RETRY_SECONDS = 30
-VERSION_RETENTION = timedelta(days=1)
+# Old versions exist only so «Загрузить ещё» on an open page keeps appending
+# rows of the version it started with. Tables republish every minute, so a
+# day of them would be thousands of versions of a thousand rows each.
+VERSION_RETENTION = timedelta(hours=1)
 BUILD_PAGE_SIZE = 250
 # The minute tick publishes waiting tables, so a request that has waited this
 # long means the worker is behind, not that the next tick has yet to come.
 DELAYED_AFTER = timedelta(minutes=10)
 MINUTE_BUILD_LIMIT = 10
 MINUTE_BUILD_BUDGET_SECONDS = 20
+# Above the publication rate (a few tables a minute), so a backlog drains.
+STALE_VERSION_DELETE_LIMIT = 20
 
 
 def _requested_at_if_idle():
@@ -578,7 +583,20 @@ def build_due_monthly_snapshots(*, limit=MINUTE_BUILD_LIMIT, budget_seconds=MINU
         if time.monotonic() - started > budget_seconds:
             break
         result.append(refresh_monthly_snapshot(pk))
+    delete_stale_snapshot_versions()
     return result
+
+
+def delete_stale_snapshot_versions(*, limit=STALE_VERSION_DELETE_LIMIT):
+    """Drop versions past retention. Never the active one; also candidates
+    abandoned by killed workers."""
+    now = timezone.now()
+    active = DailyAggregateSnapshot.objects.exclude(published_version=None).values('published_version_id')
+    stale = DailyAggregateSnapshotVersion.objects.filter(
+        Q(published_at__lt=now - VERSION_RETENTION)
+        | Q(published_at__isnull=True, created_at__lt=now - timedelta(seconds=LEASE_SECONDS * 2)),
+    ).exclude(pk__in=active).order_by('created_at').values_list('pk', flat=True)[:limit]
+    DailyAggregateSnapshotVersion.objects.filter(pk__in=list(stale)).delete()
 
 
 def reconcile_monthly_snapshots(*, limit=2):
@@ -596,12 +614,5 @@ def reconcile_monthly_snapshots(*, limit=2):
         DailyAggregateSnapshot.objects.filter(pk=row.pk).update(checked_at=now)
     due = _due_snapshots(now).order_by('requested_at').values_list('pk', flat=True)[:limit]
     result = [refresh_monthly_snapshot(pk) for pk in list(due)]
-    # Keep one day's versions for pinned progressive requests. Never delete the
-    # active version; also collect candidates abandoned by killed workers.
-    active = DailyAggregateSnapshot.objects.exclude(published_version=None).values('published_version_id')
-    stale = DailyAggregateSnapshotVersion.objects.filter(
-        Q(published_at__lt=now - VERSION_RETENTION)
-        | Q(published_at__isnull=True, created_at__lt=now - timedelta(seconds=LEASE_SECONDS * 2)),
-    ).exclude(pk__in=active).order_by('created_at').values_list('pk', flat=True)[:10]
-    DailyAggregateSnapshotVersion.objects.filter(pk__in=list(stale)).delete()
+    delete_stale_snapshot_versions()
     return result
