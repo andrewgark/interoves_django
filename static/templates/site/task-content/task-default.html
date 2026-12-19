@@ -33,7 +33,7 @@
   {% simple_daily_share game task ai tg_number share_host share_path as daily_share %}
   {% if daily_share and daily_statistics_url %}
     {# Как у Алфавитки: «Ваш результат» и «Оцените игру», под ними статистика. #}
-    <div class="new-daily-results-layout">
+    <div class="new-daily-results-layout new-taskcard__results">
       {% include "site/partials/daily_finish.html" with result_template="site/partials/daily_result_card.html" share_template="task-content/simple_daily_result_share.html" share_card_json=daily_share.card_json share_text_only=daily_share.card_json|yesno:",1" %}
       <section class="new-daily-statistics" data-daily-statistics data-statistics-url="{{ daily_statistics_url }}" hidden aria-live="polite"></section>
     </div>
