@@ -34,6 +34,8 @@ from games.results.snapshots.snapshot import (
     snapshot_to_results_context,
 )
 from games.results.table.context import (
+    ACTOR_FILTER_KINDS,
+    actor_filter_items,
     results_actor_identity,
     viewer_friend_ids,
 )
@@ -267,24 +269,10 @@ def section_results_page(request, game_id):
         query = params.urlencode()
         return request.path + ('?' + query if query else '')
 
-    selected_actor_types = data.get('aggregate_actor_types', {'user', 'team', 'anon'})
-    actor_filter_defs = (
-        ('user', 'Пользователи', 'ph-user'),
-        ('team', 'Команды', 'ph-users'),
-        ('anon', 'Анонимы', 'ph-detective'),
+    actor_filter_urls = actor_filter_items(
+        data.get('aggregate_actor_types', ACTOR_FILTER_KINDS),
+        lambda actors: query_url(actors=actors, page=None),
     )
-    actor_filter_urls = []
-    for kind, label, icon in actor_filter_defs:
-        next_types = set(selected_actor_types)
-        if kind in next_types:
-            next_types.remove(kind)
-        else:
-            next_types.add(kind)
-        actor_filter_urls.append({
-            'label': label, 'icon': icon, 'active': kind in selected_actor_types,
-            'title': ('Скрыть ' if kind in selected_actor_types else 'Показать ') + label.lower(),
-            'url': query_url(actors=','.join(value for value in ('user', 'team', 'anon') if value in next_types), page=None),
-        })
 
     def month_url(month):
         return query_url(

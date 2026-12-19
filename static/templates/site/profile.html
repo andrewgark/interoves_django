@@ -51,13 +51,22 @@
           <h4 id="profile-avatar-title" class="new-profile-avatar__title">Фото</h4>
           <form method="post" action="{% url 'ui_profile_avatar' %}" enctype="multipart/form-data" class="new-profile-avatar__sources" data-profile-avatar-form>
             {% csrf_token %}
+            {# Источники — радио: одно из ряда. «Загрузить…» и «Убрать фото» — действия, не выбор. #}
+            {% if profile_avatar_current_source == 'upload' %}
+              <span class="new-profile-avatar__source new-profile-avatar__source--own is-current" aria-current="true">
+                <span class="new-choice-mark new-choice-mark--radio" aria-hidden="true"></span>
+                {% if profile_avatar_url %}<img src="{{ profile_avatar_url }}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
+                <span>Своё фото</span>
+              </span>
+            {% endif %}
             {% for source in profile_avatar_sources %}
               <button type="submit" name="action" value="source:{{ source.key }}" class="new-profile-avatar__source new-profile-avatar__source--{{ source.key }}{% if profile_avatar_current_source == source.key %} is-current{% endif %}"{% if profile_avatar_current_source == source.key %} aria-current="true"{% endif %}>
+                <span class="new-choice-mark new-choice-mark--radio" aria-hidden="true"></span>
                 {% if source.url %}<img src="{{ source.url }}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
                 <span>Из {{ source.label }}</span>
               </button>
             {% endfor %}
-            <label class="new-profile-avatar__source new-profile-avatar__source--upload{% if profile_avatar_current_source == 'upload' %} is-current{% endif %}">
+            <label class="new-profile-avatar__source new-profile-avatar__source--upload">
               <i class="ph ph-upload-simple" aria-hidden="true"></i>
               <span>Загрузить…</span>
               <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" data-profile-avatar-file>

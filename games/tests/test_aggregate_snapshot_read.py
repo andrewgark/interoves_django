@@ -128,10 +128,12 @@ class AggregateSnapshotReadTests(TestCase):
             with self.subTest(token=token), self.assertRaises(SnapshotVersionExpired):
                 self._saved_page(query)
 
-    def test_saved_page_with_every_actor_type_filtered_out(self):
+    def test_saved_page_with_empty_actor_filter_shows_everyone(self):
+        # The last «Показывать» checkbox cannot be unchecked; an empty list
+        # left in an old link means every actor type, not an empty table.
         request, data = self._saved_page({'actors': ''})
 
-        self.assertEqual(data['aggregate_page'].paginator.count, 0)
+        self.assertEqual(data['aggregate_page'].paginator.count, 3)
         self.assertEqual(len(request._aggregate_snapshot_view), 64)
 
     def test_saved_page_labels_legacy_totals_until_averages_are_published(self):

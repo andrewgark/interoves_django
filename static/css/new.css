@@ -2682,7 +2682,7 @@ body.new-modal-open { overflow: hidden; }
   gap: 0.4rem;
   min-width: 0;
   margin: 0;
-  padding: 0.28rem 0.55rem 0.28rem 0.35rem;
+  padding: 0.28rem 0.55rem 0.28rem 0.5rem;
   border: 1.5px solid var(--border);
   border-radius: 2px;
   background: transparent;
@@ -2693,21 +2693,24 @@ body.new-modal-open { overflow: hidden; }
   cursor: pointer;
 }
 .new-profile-avatar__source:hover,
-.new-profile-avatar__source:focus-within { border-color: var(--accent); }
-.new-profile-avatar__source.is-current {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--bg);
-}
+.new-profile-avatar__source:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+/* Текущий источник — кружок .new-choice-mark, рамка и тинт. */
+.new-profile-avatar__source.is-current,
 .new-profile-avatar__source.is-current:hover,
-.new-profile-avatar__source.is-current:focus-within { color: var(--bg); }
+.new-profile-avatar__source.is-current:focus-within {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  color: var(--text);
+}
+.new-profile-card__editor .new-profile-avatar__source--own { cursor: default; }
 .new-profile-avatar__source img {
   width: 1.6rem;
   height: 1.6rem;
   border-radius: 50%;
   object-fit: cover;
 }
-.new-profile-avatar__source--upload { position: relative; padding-left: 0.65rem; }
+.new-profile-card__editor .new-profile-avatar__source--upload { position: relative; padding-left: 0.65rem; border-style: dashed; color: var(--muted); }
+.new-profile-card__editor .new-profile-avatar__source--upload:hover { color: var(--text); }
 .new-profile-avatar__source--upload input[type=file] {
   position: absolute;
   width: 1px;
@@ -9666,8 +9669,8 @@ a.new-btn.new-hub-next-game-vote__btn {
   color: var(--text);
 }
 
-/* Выбранная капсула — рамка акцента и тинт; заливка только в отметке слева:
-   кружок у --radio (одно из ряда), клетка с галочкой у --check (любые). */
+/* Выбранная капсула — рамка акцента и тинт; заливка только в отметке
+   .new-choice-mark слева (см. ниже). */
 .results-filter-chip.is-active,
 .results-filter-chip.is-active:hover,
 .results-filter-chip.is-active:focus-visible {
@@ -9677,11 +9680,23 @@ a.new-btn.new-hub-next-game-vote__btn {
   font-weight: 700;
 }
 
+.results-filter-chip:not(.is-active):hover,
+.results-filter-chip:not(.is-active):focus-visible {
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+}
+
+.results-filter-chip.is-locked {
+  cursor: default;
+}
+
 .results-filter-chip .ph {
   color: var(--muted);
 }
 
-.results-filter-mark {
+/* Отметка выбора внутри капсулы: квадрат с галочкой — «любые из ряда»,
+   --radio кружок — «одно из ряда». Включена, когда у капсулы .is-active или
+   .is-current, у самой отметки .is-on, или перед ней отмеченный input. */
+.new-choice-mark {
   position: relative;
   flex: 0 0 auto;
   box-sizing: border-box;
@@ -9692,25 +9707,32 @@ a.new-btn.new-hub-next-game-vote__btn {
   background: var(--surface);
 }
 
-.results-filter-chip--radio .results-filter-mark {
+.new-choice-mark--radio {
   border-radius: 50%;
 }
 
-.results-filter-chip:hover .results-filter-mark,
-.results-filter-chip:focus-visible .results-filter-mark {
+:is(a, label, button):hover > .new-choice-mark,
+:is(a, label, button):focus-visible > .new-choice-mark,
+label:focus-within > .new-choice-mark {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
 }
 
-.results-filter-chip.is-active .results-filter-mark {
+:is(.is-active, .is-current) > .new-choice-mark,
+.new-choice-mark.is-on,
+input:checked ~ .new-choice-mark {
   border-color: var(--accent);
   background: var(--accent);
 }
 
-.results-filter-chip--radio.is-active .results-filter-mark {
+:is(.is-active, .is-current) > .new-choice-mark--radio,
+.new-choice-mark--radio.is-on,
+input:checked ~ .new-choice-mark--radio {
   box-shadow: inset 0 0 0 .16rem var(--surface);
 }
 
-.results-filter-chip--check.is-active .results-filter-mark::after {
+:is(.is-active, .is-current) > .new-choice-mark:not(.new-choice-mark--radio)::after,
+.new-choice-mark.is-on:not(.new-choice-mark--radio)::after,
+input:checked ~ .new-choice-mark:not(.new-choice-mark--radio)::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -14558,16 +14580,14 @@ button.new-word-salad__hint-btn:disabled {
 .censorly-difficulty-chip:nth-child(2) .censorly-difficulty-chip__dot { background: #d3a635; }
 .censorly-difficulty-chip:nth-child(3) .censorly-difficulty-chip__dot { background: #e47b45; }
 .censorly-difficulty-chip:nth-child(4) .censorly-difficulty-chip__dot { background: #cc5b68; }
-.censorly-difficulty-chip:has(input:checked) { border-color: var(--accent); background: var(--accent); color: var(--bg); box-shadow: none; }
-.censorly-difficulty-chip:has(input:checked) .censorly-difficulty-chip__dot { box-shadow: 0 0 0 1.5px var(--bg); }
+/* Чекбоксы с галочкой .new-choice-mark, как категории ниже: выбранная — рамка и тинт, не заливка. */
+.censorly-difficulty-chip:has(input:checked), .censorly-type-chip:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); color: var(--text); box-shadow: none; }
 .censorly-difficulty-chip:focus-within, .censorly-type-chip:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .censorly-type-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; max-height: 8rem; overflow: auto; padding: .1rem .15rem .1rem 0; }
 .censorly-type-chip { display: flex; align-items: center; gap: .35rem; min-width: 0; padding: .28rem .45rem; border: 1.5px solid var(--border); border-radius: 2px; background: transparent; color: var(--text); cursor: pointer; font-size: .76rem; font-weight: 650; line-height: 1.2; }
 .censorly-type-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .censorly-type-chip i { flex: 0 0 auto; color: var(--muted); font-size: 1rem; }
 .censorly-type-chip span { overflow-wrap: anywhere; }
-.censorly-type-chip:has(input:checked) { border-color: var(--accent); background: var(--accent); color: var(--bg); }
-.censorly-type-chip:has(input:checked) i { color: inherit; }
 .censorly-category-panel { min-height: 0; }
 .censorly-random-panel__hint { margin: -.3rem 0 .55rem; color: var(--muted); font-size: .74rem; }
 .censorly-category-search { display: flex; align-items: center; gap: .4rem; width: 100%; margin-bottom: .5rem; padding: .4rem .55rem; border: 1px solid var(--border); border-radius: var(--control-radius); color: var(--muted); }
@@ -16083,15 +16103,16 @@ a.abyss-hub__author:hover, a.abyss-hub__author:focus-visible { color: var(--acce
   font-weight: 600;
   text-decoration: none;
 }
-.abyss-chip:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
-.abyss-chip.is-active {
+.abyss-chip:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+/* Один вид из ряда: кружок .new-choice-mark, выбранная — рамка и тинт. */
+.abyss-chip.is-active,
+.abyss-chip.is-active:hover {
   border-color: var(--accent);
-  background: var(--accent);
-  color: var(--bg);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  color: var(--text);
 }
-.abyss-chip.is-active:hover { color: var(--bg); background: var(--accent); }
+.abyss-chip .ph { color: var(--muted); }
 .abyss-chip__count { color: var(--muted); font-weight: 500; }
-.abyss-chip.is-active .abyss-chip__count { color: inherit; }
 .abyss-chip.is-empty:not(.is-active) { opacity: 0.6; }
 .abyss-filters__row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.1rem; }
 .abyss-row.is-hidden { display: none; }

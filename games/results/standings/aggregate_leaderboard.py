@@ -329,12 +329,9 @@ def _actor_key(actor):
 
 def aggregate_actor_filter_types(request):
     """Return the actor kinds enabled by the aggregate-page filter."""
-    raw = request.GET.get('actors')
-    allowed = {'user', 'team', 'anon'}
-    if raw is None:
-        return allowed
-    selected = {value.strip() for value in str(raw).split(',') if value.strip()}
-    return selected & allowed
+    from games.results.table.context import results_actor_filter_types
+
+    return results_actor_filter_types(request)
 
 
 def _aggregate_cell(score, maximum):

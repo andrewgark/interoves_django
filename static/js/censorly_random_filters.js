@@ -172,8 +172,9 @@
     var input = document.createElement('input'); input.type = 'checkbox'; input.value = type;
     input.dataset.filterType = '1'; input.checked = selectedTypes.has(type);
     var icon = document.createElement('i'); icon.className = 'ph ' + (typeIcons[type] || 'ph-tag'); icon.setAttribute('aria-hidden', 'true');
+    var mark = document.createElement('span'); mark.className = 'new-choice-mark'; mark.setAttribute('aria-hidden', 'true');
     var name = document.createElement('span'); name.textContent = type;
-    label.append(input, icon, name); typeRoot.append(label);
+    label.append(input, mark, icon, name); typeRoot.append(label);
   });
   settings.querySelectorAll('[data-filter-difficulty]').forEach(function (input) {
     input.checked = selectedDifficulties.has(input.value);

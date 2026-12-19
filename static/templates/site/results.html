@@ -48,19 +48,14 @@
           {% include "site/partials/results_scope_chips.html" with options=results_scope_options %}
         {% endif %}
         {% if mode != 'tournament' %}
-          <div class="results-filter-group">
-            <span class="results-filter-label">{% ui "Показывать" %}</span>
-            <span class="results-filter-options">
-              {% for item in results_actor_filter_urls %}<a class="results-filter-chip results-filter-chip--check{% if item.active %} is-active{% endif %}" href="{{ item.url }}" aria-current="{% if item.active %}true{% else %}false{% endif %}" data-tooltip="{% ui item.title %}"><span class="results-filter-mark" aria-hidden="true"></span><i class="ph {{ item.icon }}" aria-hidden="true"></i><span>{% ui item.label %}</span></a>{% endfor %}
-            </span>
-          </div>
+          {% include "site/partials/results_actor_chips.html" with items=results_actor_filter_urls %}
         {% endif %}
         {% if show_alphabetty_detail %}
           <div class="results-filter-group">
             <span class="results-filter-label">{% ui "При равенстве баллов" %}</span>
             <span class="results-filter-options">
-              <a class="results-filter-chip results-filter-chip--radio{% if alphabetty_sort == 'attempts' %} is-active{% endif %}" href="{{ request.path }}?sort=attempts"><span class="results-filter-mark" aria-hidden="true"></span>{% ui "По попыткам" %}</a>
-              <a class="results-filter-chip results-filter-chip--radio{% if alphabetty_sort == 'time' %} is-active{% endif %}" href="{{ request.path }}?sort=time"><span class="results-filter-mark" aria-hidden="true"></span>{% ui "По времени" %}</a>
+              <a class="results-filter-chip{% if alphabetty_sort == 'attempts' %} is-active{% endif %}" href="{{ request.path }}?sort=attempts"{% if alphabetty_sort == 'attempts' %} aria-current="true"{% endif %}><span class="new-choice-mark new-choice-mark--radio" aria-hidden="true"></span>{% ui "По попыткам" %}</a>
+              <a class="results-filter-chip{% if alphabetty_sort == 'time' %} is-active{% endif %}" href="{{ request.path }}?sort=time"{% if alphabetty_sort == 'time' %} aria-current="true"{% endif %}><span class="new-choice-mark new-choice-mark--radio" aria-hidden="true"></span>{% ui "По времени" %}</a>
             </span>
           </div>
         {% endif %}

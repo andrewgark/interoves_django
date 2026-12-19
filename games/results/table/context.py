@@ -43,46 +43,68 @@ def empty_results_rows_context():
     }
 
 
+ACTOR_FILTER_KINDS = ('user', 'team', 'anon')
+# kind, label, icon, accusative for the «Скрыть …»/«Показать …» tooltip.
+ACTOR_FILTER_DEFS = (
+    ('user', 'Игроки', 'ph-user', 'игроков'),
+    ('team', 'Команды', 'ph-users', 'команды'),
+    ('anon', 'Анонимы', 'ph-detective', 'анонимов'),
+)
+
+
 def results_actor_filter_types(request):
+    """Actor kinds of the «Показывать» filter; an empty or unknown list means all."""
     raw = request.GET.get('actors')
     if raw is None:
-        return {'user', 'team', 'anon'}
-    return {
+        return set(ACTOR_FILTER_KINDS)
+    selected = {
         value.strip() for value in str(raw).split(',') if value.strip()
-    } & {'user', 'team', 'anon'}
+    } & set(ACTOR_FILTER_KINDS)
+    return selected or set(ACTOR_FILTER_KINDS)
+
+
+def actor_filter_items(selected, url_for_actors):
+    """Checkbox chips of «Показывать»; ``url_for_actors`` gets the next ``actors`` value.
+
+    The last checked kind is locked: an empty table is never one click away.
+    """
+    selected = set(selected) & set(ACTOR_FILTER_KINDS)
+    items = []
+    for kind, label, icon, accusative in ACTOR_FILTER_DEFS:
+        active = kind in selected
+        locked = active and len(selected) == 1
+        next_types = selected - {kind} if active else selected | {kind}
+        if locked:
+            title = 'Хотя бы один тип должен остаться'
+        else:
+            title = ('Скрыть ' if active else 'Показать ') + accusative
+        items.append({
+            'kind': kind,
+            'label': label,
+            'icon': icon,
+            'active': active,
+            'locked': locked,
+            'title': title,
+            'url': None if locked else url_for_actors(
+                ','.join(value for value in ACTOR_FILTER_KINDS if value in next_types)
+            ),
+        })
+    return items
 
 
 def results_actor_filter_urls(request):
     """Build links that toggle actor types while preserving other filters."""
-    selected = results_actor_filter_types(request)
-    definitions = (
-        ('team', 'Команды', 'ph-users'),
-        ('user', 'Игроки', 'ph-user'),
-        ('anon', 'Анонимы', 'ph-detective'),
-    )
-    result = []
-    for kind, label, icon in definitions:
-        next_types = set(selected)
-        if kind in next_types:
-            next_types.remove(kind)
-        else:
-            next_types.add(kind)
+
+    def url_for_actors(actors):
         params = request.GET.copy()
         params.pop('page', None)
         params.pop('partial', None)
         params.pop('loaded', None)
-        params['actors'] = ','.join(
-            value for value in ('user', 'team', 'anon') if value in next_types
-        )
+        params['actors'] = actors
         query = params.urlencode()
-        result.append({
-            'label': label,
-            'icon': icon,
-            'active': kind in selected,
-            'url': request.path + ('?' + query if query else ''),
-            'title': ('Скрыть ' if kind in selected else 'Показать ') + label.lower(),
-        })
-    return result
+        return request.path + ('?' + query if query else '')
+
+    return actor_filter_items(results_actor_filter_types(request), url_for_actors)
 
 
 def results_actor_kind(actor):

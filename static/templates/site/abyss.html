@@ -27,9 +27,9 @@
 <nav class="abyss-filters" aria-label="Фильтры Бездны">
   {# Виды игр в порядке главной: все вместе или только один. #}
   <ul class="abyss-chips">
-    <li><a class="abyss-chip{% if not kind %} is-active{% endif %}" href="{{ all_url }}"{% if not kind %} aria-current="true"{% endif %}>Все <span class="abyss-chip__count">{{ total }}</span></a></li>
+    <li><a class="abyss-chip{% if not kind %} is-active{% endif %}" href="{{ all_url }}"{% if not kind %} aria-current="true"{% endif %}><span class="new-choice-mark new-choice-mark--radio" aria-hidden="true"></span>Все <span class="abyss-chip__count">{{ total }}</span></a></li>
     {% for chip in chips %}
-    <li><a class="abyss-chip{% if chip.selected %} is-active{% endif %}{% if not chip.count %} is-empty{% endif %}" href="{{ chip.url }}"{% if chip.selected %} aria-current="true"{% endif %}><i class="ph ph-{{ chip.ph_icon }}" aria-hidden="true"></i>{{ chip.label }} <span class="abyss-chip__count">{{ chip.count }}</span></a></li>
+    <li><a class="abyss-chip{% if chip.selected %} is-active{% endif %}{% if not chip.count %} is-empty{% endif %}" href="{{ chip.url }}"{% if chip.selected %} aria-current="true"{% endif %}><span class="new-choice-mark new-choice-mark--radio" aria-hidden="true"></span><i class="ph ph-{{ chip.ph_icon }}" aria-hidden="true"></i>{{ chip.label }} <span class="abyss-chip__count">{{ chip.count }}</span></a></li>
     {% endfor %}
   </ul>
   {% if not few %}
