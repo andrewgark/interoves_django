@@ -2,7 +2,7 @@
 <div class="results-filter-group">
   <span class="results-filter-label">{% ui "Кого" %}</span>
   <span class="results-filter-options">
-    {% for item in options %}<a class="results-filter-chip{% if item.active %} is-active{% endif %}" href="{{ item.url }}" aria-current="{% if item.active %}true{% else %}false{% endif %}" data-results-scope="{{ item.value }}"><i class="ph {{ item.icon }}" aria-hidden="true"></i><span>{% ui item.label %}</span></a>{% endfor %}
+    {% for item in options %}<a class="results-filter-chip results-filter-chip--radio{% if item.active %} is-active{% endif %}" href="{{ item.url }}" aria-current="{% if item.active %}true{% else %}false{% endif %}" data-results-scope="{{ item.value }}"><span class="results-filter-mark" aria-hidden="true"></span><i class="ph {{ item.icon }}" aria-hidden="true"></i><span>{% ui item.label %}</span></a>{% endfor %}
   </span>
 </div>
 <script>

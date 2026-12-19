@@ -9666,16 +9666,60 @@ a.new-btn.new-hub-next-game-vote__btn {
   color: var(--text);
 }
 
-.results-filter-chip.is-active {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--bg);
-  font-weight: 700;
-}
+/* Выбранная капсула — рамка акцента и тинт; заливка только в отметке слева:
+   кружок у --radio (одно из ряда), клетка с галочкой у --check (любые). */
+.results-filter-chip.is-active,
 .results-filter-chip.is-active:hover,
 .results-filter-chip.is-active:focus-visible {
-  color: var(--bg);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  color: var(--text);
+  font-weight: 700;
+}
+
+.results-filter-chip .ph {
+  color: var(--muted);
+}
+
+.results-filter-mark {
+  position: relative;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: .9rem;
+  height: .9rem;
+  border: 1.5px solid color-mix(in srgb, var(--muted) 70%, var(--border));
+  border-radius: 2px;
+  background: var(--surface);
+}
+
+.results-filter-chip--radio .results-filter-mark {
+  border-radius: 50%;
+}
+
+.results-filter-chip:hover .results-filter-mark,
+.results-filter-chip:focus-visible .results-filter-mark {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+.results-filter-chip.is-active .results-filter-mark {
+  border-color: var(--accent);
   background: var(--accent);
+}
+
+.results-filter-chip--radio.is-active .results-filter-mark {
+  box-shadow: inset 0 0 0 .16rem var(--surface);
+}
+
+.results-filter-chip--check.is-active .results-filter-mark::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: .4rem;
+  height: .2rem;
+  border-left: 2px solid var(--bg);
+  border-bottom: 2px solid var(--bg);
+  transform: translate(-50%, -50%) rotate(-45deg);
 }
 
 .results-filter-chip.new-eye-toggle {

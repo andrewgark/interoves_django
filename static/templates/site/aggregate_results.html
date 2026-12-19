@@ -42,7 +42,7 @@
       <span class="results-filter-label">{% ui "Количество выпусков" %}</span>
       <span class="results-filter-options">
         {% for size, url in limit_urls.items %}
-          <a class="results-filter-chip{% if size == aggregate_limit %} is-active{% endif %}" href="{{ url }}"{% if size == aggregate_limit %} aria-current="true"{% endif %}>{% if ui_lang == 'en' %}{{ size }} puzzles{% else %}{{ size }} выпусков{% endif %}</a>
+          <a class="results-filter-chip results-filter-chip--radio{% if size == aggregate_limit %} is-active{% endif %}" href="{{ url }}"{% if size == aggregate_limit %} aria-current="true"{% endif %}><span class="results-filter-mark" aria-hidden="true"></span>{% if ui_lang == 'en' %}{{ size }} puzzles{% else %}{{ size }} выпусков{% endif %}</a>
         {% endfor %}
       </span>
     </div>
@@ -53,15 +53,15 @@
     <div class="results-filter-group">
       <span class="results-filter-label">{% ui "Показывать" %}</span>
       <span class="results-filter-options">
-        {% for item in aggregate_actor_filter_urls %}<a class="results-filter-chip{% if item.active %} is-active{% endif %}" href="{{ item.url }}" aria-pressed="{% if item.active %}true{% else %}false{% endif %}" data-tooltip="{% ui item.title %}"><i class="ph {{ item.icon }}" aria-hidden="true"></i><span>{% ui item.label %}</span></a>{% endfor %}
+        {% for item in aggregate_actor_filter_urls %}<a class="results-filter-chip results-filter-chip--check{% if item.active %} is-active{% endif %}" href="{{ item.url }}" aria-pressed="{% if item.active %}true{% else %}false{% endif %}" data-tooltip="{% ui item.title %}"><span class="results-filter-mark" aria-hidden="true"></span><i class="ph {{ item.icon }}" aria-hidden="true"></i><span>{% ui item.label %}</span></a>{% endfor %}
       </span>
     </div>
     {% if aggregate_show_attempts %}
     <div class="results-filter-group">
       <span class="results-filter-label">{% ui "При равенстве баллов" %}</span>
       <span class="results-filter-options">
-        <a class="results-filter-chip{% if aggregate_sort == 'attempts' %} is-active{% endif %}" href="{{ aggregate_sort_urls.attempts }}">{% ui "По попыткам" %}</a>
-        <a class="results-filter-chip{% if aggregate_sort == 'time' %} is-active{% endif %}" href="{{ aggregate_sort_urls.time }}">{% ui "По времени" %}</a>
+        <a class="results-filter-chip results-filter-chip--radio{% if aggregate_sort == 'attempts' %} is-active{% endif %}" href="{{ aggregate_sort_urls.attempts }}"><span class="results-filter-mark" aria-hidden="true"></span>{% ui "По попыткам" %}</a>
+        <a class="results-filter-chip results-filter-chip--radio{% if aggregate_sort == 'time' %} is-active{% endif %}" href="{{ aggregate_sort_urls.time }}"><span class="results-filter-mark" aria-hidden="true"></span>{% ui "По времени" %}</a>
       </span>
     </div>
     {% endif %}
