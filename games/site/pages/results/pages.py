@@ -329,7 +329,7 @@ def section_results_page(request, game_id):
             value: query_url(sort=value, page=None)
             for value in ('attempts', 'time')
         },
-        'aggregate_refresh_url': query_url(snapshot=None, page=None, loaded=None),
+        'aggregate_latest_url': query_url(snapshot=None, page=None, loaded=None),
         'older_url': query_url(anchor=data['aggregate_older_anchor'], page=None) if data['aggregate_older_anchor'] else None,
         'newer_url': query_url(anchor=data['aggregate_newer_anchor'], page=None) if data['aggregate_newer_anchor'] else None,
         'previous_page_url': query_url(page=data['aggregate_page'].previous_page_number()) if data['aggregate_page'].has_previous() else None,

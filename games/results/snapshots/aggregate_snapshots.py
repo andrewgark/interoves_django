@@ -3,6 +3,7 @@
 import hashlib
 import json
 import logging
+import time
 import uuid
 from collections import defaultdict
 from dataclasses import replace
@@ -34,6 +35,11 @@ LEASE_SECONDS = 120
 RETRY_SECONDS = 30
 VERSION_RETENTION = timedelta(days=1)
 BUILD_PAGE_SIZE = 250
+# The minute tick publishes waiting tables, so a request that has waited this
+# long means the worker is behind, not that the next tick has yet to come.
+DELAYED_AFTER = timedelta(minutes=10)
+MINUTE_BUILD_LIMIT = 10
+MINUTE_BUILD_BUDGET_SECONDS = 20
 
 
 def _requested_at_if_idle():
@@ -289,8 +295,8 @@ def build_saved_monthly_page(request, game, columns, month_context):
     dirty = dirty or outbox.exists()
     pending = snapshot.requested_revision > snapshot.completed_revision
     delayed = bool(snapshot.last_error) or (
-        pending and snapshot.requested_at < timezone.now() - timedelta(minutes=5)
-    ) or outbox.filter(created_at__lt=timezone.now() - timedelta(minutes=5)).exists()
+        pending and snapshot.requested_at < timezone.now() - DELAYED_AFTER
+    ) or outbox.filter(created_at__lt=timezone.now() - DELAYED_AFTER).exists()
     data.update({
         'aggregate_snapshot_id': str(version.pk) if version else '',
         'aggregate_snapshot_view': getattr(request, '_aggregate_snapshot_view', ''),
@@ -546,6 +552,35 @@ def refresh_monthly_snapshot(snapshot_id):
         return 'failed'
 
 
+def _due_snapshots(now):
+    return DailyAggregateSnapshot.objects.filter(
+        requested_revision__gt=F('completed_revision'),
+    ).filter(Q(next_attempt_at__isnull=True) | Q(next_attempt_at__lte=now)).filter(
+        Q(lease_until__isnull=True) | Q(lease_until__lte=now),
+    )
+
+
+def build_due_monthly_snapshots(*, limit=MINUTE_BUILD_LIMIT, budget_seconds=MINUTE_BUILD_BUDGET_SECONDS):
+    """Minute tick: publish tables that wait for a rebuild, the current month first.
+
+    A build takes about a second, so new results reach the table within a
+    minute or two. Signature checks and version cleanup stay on the
+    reconcile tick; leases keep the two ticks from building one month twice.
+    """
+    now = timezone.now()
+    current_month = timezone.localdate().replace(day=1)
+    due = list(_due_snapshots(now).annotate(
+        is_past=Case(When(month__gte=current_month, then=Value(0)), default=Value(1)),
+    ).order_by('is_past', 'requested_at').values_list('pk', flat=True)[:limit])
+    started = time.monotonic()
+    result = []
+    for pk in due:
+        if time.monotonic() - started > budget_seconds:
+            break
+        result.append(refresh_monthly_snapshot(pk))
+    return result
+
+
 def reconcile_monthly_snapshots(*, limit=2):
     """Called by the existing background reconcile queue; never by HTTP."""
     now = timezone.now()
@@ -559,11 +594,7 @@ def reconcile_monthly_snapshots(*, limit=2):
         columns, selected, *_ = _monthly_columns(row.game, row.month.strftime('%Y-%m'))
         request_monthly_snapshot(row.game, row.month, columns if selected == row.month else [])
         DailyAggregateSnapshot.objects.filter(pk=row.pk).update(checked_at=now)
-    due = DailyAggregateSnapshot.objects.filter(
-        requested_revision__gt=F('completed_revision'),
-    ).filter(Q(next_attempt_at__isnull=True) | Q(next_attempt_at__lte=now)).filter(
-        Q(lease_until__isnull=True) | Q(lease_until__lte=now),
-    ).order_by('requested_at').values_list('pk', flat=True)[:limit]
+    due = _due_snapshots(now).order_by('requested_at').values_list('pk', flat=True)[:limit]
     result = [refresh_monthly_snapshot(pk) for pk in list(due)]
     # Keep one day's versions for pinned progressive requests. Never delete the
     # active version; also collect candidates abandoned by killed workers.

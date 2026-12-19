@@ -133,17 +133,36 @@ class BackgroundWorkerTests(SimpleTestCase):
                 ), patch(
                     'games.ops.workers.handlers.background.run_minute_difficulty_refresh',
                     return_value=[{'game_id': 'salad'}, {'game_id': 'censorly'}],
-                ) as refresh, patch('games.abyss.difficulty.refresh_due', return_value=1) as abyss:
+                ) as refresh, patch('games.abyss.difficulty.refresh_due', return_value=1) as abyss, patch(
+                    'games.results.snapshots.aggregate_snapshots.build_due_monthly_snapshots',
+                    return_value=['published'],
+                ) as snapshots:
                     response = self._post(_body(type=message_type, scheduled_for=scheduled))
                 self.assertEqual(response.status_code, 200)
                 # YooKassa renewals and the Abyss difficulty ride on the same tick; recurring is off in tests.
                 self.assertEqual(response.json(), {
                     'status': 'ok', 'refreshed': 2, 'abyss_refreshed': 1,
                     'club_renewals': {'status': 'disabled'},
+                    'monthly_snapshots': ['published'],
                 })
                 abyss.assert_called_once_with()
+                snapshots.assert_called_once_with()
                 refresh.assert_called_once_with(worker='background:minute:message-1')
                 self.assertEqual(lock.calls, [('daily_difficulty_refresh', 600)])
+
+    def test_minute_tick_survives_a_failed_snapshot_build(self):
+        scheduled = timezone.now()
+        with _lock(True) as lock, patch(
+            'games.ops.workers.handlers.background.distributed_cron_lock', lock,
+        ), patch(
+            'games.ops.workers.handlers.background.run_minute_difficulty_refresh', return_value=[],
+        ), patch('games.abyss.difficulty.refresh_due', return_value=0), patch(
+            'games.results.snapshots.aggregate_snapshots.build_due_monthly_snapshots',
+            side_effect=RuntimeError('db down'),
+        ), patch('games.ops.reports.evening.queue_due_evening_reports', return_value=[]):
+            response = self._post(_body(type='difficulty.minute.refresh', scheduled_for=scheduled.isoformat()))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['monthly_snapshots'], 'failed')
 
     def test_minute_tick_queues_due_evening_reports(self):
         scheduled = timezone.now()
@@ -151,6 +170,8 @@ class BackgroundWorkerTests(SimpleTestCase):
             'games.ops.workers.handlers.background.distributed_cron_lock', lock,
         ), patch(
             'games.ops.workers.handlers.background.run_minute_difficulty_refresh', return_value=[],
+        ), patch(
+            'games.results.snapshots.aggregate_snapshots.build_due_monthly_snapshots', return_value=[],
         ), patch(
             'games.ops.reports.evening.queue_due_evening_reports', return_value=['censorly_match'],
         ) as queue:

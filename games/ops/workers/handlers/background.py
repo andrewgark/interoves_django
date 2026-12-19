@@ -129,6 +129,7 @@ def background_worker(request):
         response = {
             'status': 'ok', 'refreshed': len(results), 'abyss_refreshed': abyss_refreshed,
             'club_renewals': renewal,
+            'monthly_snapshots': _run_monthly_snapshot_builds(message_id),
         }
         queued_reports = _queue_evening_reports(message['scheduled_for'])
         if queued_reports:
@@ -187,6 +188,17 @@ def _queue_evening_reports(now):
     except Exception:
         logger.exception('background worker failed job=evening_report_queue')
         return []
+
+
+def _run_monthly_snapshot_builds(message_id):
+    """Monthly results tables waiting for new results. A failure must not fail the minute tick."""
+    from games.results.snapshots.aggregate_snapshots import build_due_monthly_snapshots
+
+    try:
+        return build_due_monthly_snapshots()
+    except Exception:
+        logger.exception('background worker failed job=monthly_snapshots message_id=%s', message_id)
+        return 'failed'
 
 
 def _run_abyss_difficulty_refresh(message_id):

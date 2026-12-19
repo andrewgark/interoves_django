@@ -66,7 +66,7 @@
       if (!status) return;
       status.hidden = !loadedMore && !nextPage && !loadError;
       status.textContent = reloadRequired
-        ? T('Версия таблицы больше не доступна. Обновите таблицу.')
+        ? T('Эта версия таблицы больше не доступна.')
         : loadError
         ? T('Не удалось загрузить следующую порцию.')
         : nextPage
@@ -135,7 +135,7 @@
         button.disabled = false;
         button.removeAttribute('aria-busy');
         root.removeAttribute('aria-busy');
-        button.textContent = reloadRequired ? T('Обновить таблицу') : loadError ? T('Повторить') : T('Загрузить ещё');
+        button.textContent = reloadRequired ? T('Показать новую версию') : loadError ? T('Повторить') : T('Загрузить ещё');
         updateState();
       }
     }
