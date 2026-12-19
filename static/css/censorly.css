@@ -270,6 +270,47 @@ html.new-ui-dark .censorly__dock {
   line-height: 1.4;
 }
 
+/* Slim copy of the title under the nav once the real one scrolls away
+   (syncTitlePin). Zero height: sticky within the article column without
+   moving the article; the card hangs below it. */
+.censorly__title-pin {
+  position: sticky;
+  top: calc(var(--new-ui-scroll-margin-top, 5.5rem) + 0.35rem);
+  z-index: 7;
+  height: 0;
+  pointer-events: none;
+}
+
+.censorly__title-pin-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--border, rgba(0, 0, 0, 0.12)) 80%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface, var(--bg, #fff)) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--text) 8%, transparent);
+  font-size: 1.05rem;
+  line-height: 1.35;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+}
+
+.censorly__title-pin.is-active .censorly__title-pin-inner {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.15s ease;
+}
+
+body.is-daily-solve-paused .censorly__title-pin {
+  display: none;
+}
+
 .censorly__body {
   margin: 0;
   /* redactle default --article-font-size: .909091em of text-lg (18px) ≈ 16.4px. */

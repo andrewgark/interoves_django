@@ -1157,6 +1157,78 @@
     window.addEventListener('resize', update);
   }
 
+  // Once the title scrolls away, a slim copy of it sticks above the article,
+  // so its letter count stays in sight. Root-wide token lookups go by
+  // data-id, data-lemma and the selection marks: the copy drops those, ids,
+  // tooltips and a11y attributes, and keeps what the CSS draws from (data-len,
+  // data-len-forced, data-title-lemma, --ch).
+  var PIN_DROP_ATTR = /^(id|role|tabindex|aria-.*|data-(id|lemma|surface|tooltip|lock-label|opened-by-guess|open-at-start))$/;
+
+  function syncTitlePin(root) {
+    var pin = root && root.querySelector('#censorly-title-pin');
+    var title = root && root.querySelector('#censorly-title');
+    var article = root && root.querySelector('.censorly__article');
+    var inner = pin && pin.querySelector('.censorly__title-pin-inner');
+    if (!pin || !title || !article || !inner) return;
+    var copyQueued = false;
+    var placeQueued = false;
+
+    var copy = function () {
+      copyQueued = false;
+      var clone = title.cloneNode(true);
+      clone.querySelectorAll('.censorly__wiki-link, .censorly__solved').forEach(function (node) {
+        node.remove();
+      });
+      clone.querySelectorAll('*').forEach(function (node) {
+        Array.prototype.slice.call(node.attributes).forEach(function (attr) {
+          if (PIN_DROP_ATTR.test(attr.name)) node.removeAttribute(attr.name);
+        });
+        node.classList.remove('censorly-tok--selected', 'censorly-tok--just');
+      });
+      inner.replaceChildren.apply(inner, Array.prototype.slice.call(clone.childNodes));
+      place();
+    };
+
+    var place = function () {
+      placeQueued = false;
+      var pinTop = pin.getBoundingClientRect().top;
+      // A soft keyboard pans the visual viewport past the sticky offset:
+      // the card follows the top of what is still visible, and the title
+      // counts as gone once it is above that line.
+      var top = Math.max(pinTop, Math.round(visibleAreaTop(root) + 6));
+      var height = inner.offsetHeight;
+      // Landscape phone with the keyboard up: a strip between the nav and the
+      // dock is all the article has left; the card would cover it.
+      var dock = mobileDockBounds(root);
+      var roomy = !dock || dock.bottom - top > height * 3;
+      var active = roomy && inner.childNodes.length > 0 &&
+        title.getBoundingClientRect().bottom < top &&
+        article.getBoundingClientRect().bottom > top + height;
+      pin.classList.toggle('is-active', active);
+      var shift = active ? top - pinTop : 0;
+      inner.style.transform = shift > 0 ? 'translateY(' + shift + 'px)' : '';
+    };
+
+    var queuePlace = function () {
+      if (placeQueued) return;
+      placeQueued = true;
+      window.requestAnimationFrame(place);
+    };
+
+    new MutationObserver(function () {
+      if (copyQueued) return;
+      copyQueued = true;
+      window.requestAnimationFrame(copy);
+    }).observe(title, { childList: true, subtree: true, characterData: true, attributes: true });
+    window.addEventListener('scroll', queuePlace, { passive: true });
+    window.addEventListener('resize', queuePlace);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', queuePlace);
+      window.visualViewport.addEventListener('scroll', queuePlace);
+    }
+    copy();
+  }
+
   function setShareCard(box, state) {
     if (state && state.share_card) {
       try {
@@ -1763,6 +1835,7 @@
       });
     }
     syncMobileKeyboardOffset(root);
+    syncTitlePin(root);
 
     if (stateUrl) {
       // A Track/visibility sync started meanwhile is newer than this snapshot.
