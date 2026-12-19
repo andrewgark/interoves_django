@@ -271,8 +271,9 @@ html.new-ui-dark .censorly__dock {
 }
 
 /* Slim copy of the title under the nav once the real one scrolls away
-   (syncTitlePin). Zero height: sticky within the article column without
-   moving the article; the card hangs below it. */
+   (syncTitlePin); a click scrolls back to the title. Zero height: sticky
+   within the article column without moving the article; the card hangs
+   below it. */
 .censorly__title-pin {
   position: sticky;
   top: calc(var(--new-ui-scroll-margin-top, 5.5rem) + 0.35rem);
@@ -298,13 +299,27 @@ html.new-ui-dark .censorly__dock {
   line-height: 1.35;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+  transition: opacity 0.15s ease, visibility 0s linear 0.15s, border-color 0.15s ease;
 }
 
 .censorly__title-pin.is-active .censorly__title-pin-inner {
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.15s ease;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+/* The card takes the click, never a copied token: the root's mask and
+   word-report handlers would act on a token without data-id. */
+.censorly__title-pin-inner * {
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .censorly__title-pin.is-active .censorly__title-pin-inner:hover {
+    border-color: color-mix(in srgb, var(--text) 30%, transparent);
+  }
 }
 
 body.is-daily-solve-paused .censorly__title-pin {

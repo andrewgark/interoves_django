@@ -1158,10 +1158,12 @@
   }
 
   // Once the title scrolls away, a slim copy of it sticks above the article,
-  // so its letter count stays in sight. Root-wide token lookups go by
-  // data-id, data-lemma and the selection marks: the copy drops those, ids,
-  // tooltips and a11y attributes, and keeps what the CSS draws from (data-len,
-  // data-len-forced, data-title-lemma, --ch).
+  // so its letter count stays in sight; a click on it scrolls back to the
+  // title. Root-wide token lookups go by data-id and data-lemma: the copy
+  // drops those, ids, tooltips and a11y attributes, and keeps what the CSS
+  // draws from (data-len, data-len-forced, data-title-lemma, --ch) and the
+  // highlight of the selected guess. Its tokens take no clicks (censorly.css),
+  // so the root's mask and word-report handlers never see them.
   var PIN_DROP_ATTR = /^(id|role|tabindex|aria-.*|data-(id|lemma|surface|tooltip|lock-label|opened-by-guess|open-at-start))$/;
 
   function syncTitlePin(root) {
@@ -1183,7 +1185,8 @@
         Array.prototype.slice.call(node.attributes).forEach(function (attr) {
           if (PIN_DROP_ATTR.test(attr.name)) node.removeAttribute(attr.name);
         });
-        node.classList.remove('censorly-tok--selected', 'censorly-tok--just');
+        // Every copy is a new node: the opening flash would replay.
+        node.classList.remove('censorly-tok--just');
       });
       inner.replaceChildren.apply(inner, Array.prototype.slice.call(clone.childNodes));
       place();
@@ -1220,6 +1223,14 @@
       copyQueued = true;
       window.requestAnimationFrame(copy);
     }).observe(title, { childList: true, subtree: true, characterData: true, attributes: true });
+    inner.addEventListener('click', function () {
+      var delta = title.getBoundingClientRect().top - visibleAreaTop(root) - 12;
+      try {
+        window.scrollBy({ top: delta, behavior: 'smooth' });
+      } catch (e) {
+        window.scrollBy(0, delta);
+      }
+    });
     window.addEventListener('scroll', queuePlace, { passive: true });
     window.addEventListener('resize', queuePlace);
     if (window.visualViewport) {
