@@ -178,6 +178,50 @@ class LanguageTests(SimpleTestCase):
         res = analyze(clue='Бессердечная сума сма', answer='СМА', markup='*Бессердечная* (сума) | {сма}',
                       formula='без_сер[Бессердечная](СУМА)')
         self.assertEqual((res.errors, res.steps[0].cut), ([], (1,)))
+        # без середины тоже бывает длиннее: ПЛОМБИР без середины — ПИР
+        res = analyze(clue='Бессердечный пломбир пир', answer='ПИР', markup='*Бессердечный* (пломбир) | {пир}',
+                      formula='без_сер[Бессердечный](ПЛОМБИР)')
+        self.assertEqual((res.errors, res.steps[0].cut), ([], (1, 2, 3, 4)))
+        self.assertTrue(_errors('без_сер[Бессердечный](ПЛОМБИР)', clue='Бессердечный пломбир пор',
+                                answer='ПОР', markup='*Бессердечный* (пломбир) | {пор}'))
+
+    def test_removed_letters_may_be_scattered(self):
+        # подряд, если так выходит (ОКНО − ОК), иначе по порядку вразбивку
+        clue, markup = 'Корысть потеряла рысь кот', '(Корысть) *потеряла* (рысь) | {кот}'
+        res = analyze(clue=clue, answer='КОТ', markup=markup, formula='убрать[потеряла](КОРЫСТЬ, РЫСЬ)')
+        self.assertEqual((res.errors, res.steps[-1].cut), ([], (2, 3, 4, 6)))
+        html = explanation_html(clue=clue, answer='КОТ', markup=markup, formula='убрать[потеряла](КОРЫСТЬ, РЫСЬ)')
+        self.assertIn('КО<span class="cx-cut">РЫС</span>Т<span class="cx-cut">Ь</span>', html)
+        # из нескольких способов берётся тот, что даёт ответ
+        res = analyze(clue='Сосна без сна со', answer='СО', markup='(Сосна) без (сна) | {со}', formula='СОСНА − СНА')
+        self.assertEqual((res.errors, res.steps[-1].cut), ([], (2, 3, 4)))
+        res = analyze(clue='Сосна без сна ос', answer='ОС', markup='(Сосна) без (сна) | {ос}', formula='СОСНА − СНА')
+        self.assertEqual((res.errors, res.steps[-1].cut), ([], (0, 3, 4)))
+        # порядок букв важен: СЫР из КОРЫСТИ не убрать
+        self.assertIn('Нельзя убрать: таких букв нет',
+                      analyze(clue='Корысть потеряла сыр кот', answer='КОТ',
+                              markup='(Корысть) *потеряла* (сыр) | {кот}',
+                              formula='убрать[потеряла](КОРЫСТЬ, СЫР)').errors[0])
+
+    def test_removed_letters_may_come_from_the_indicator(self):
+        res = analyze(clue='Безрогий порог — река', answer='ПО', markup='*Безрогий* (порог) — | {река}',
+                      formula='убрать[Безрогий](ПОРОГ, РОГ)')
+        self.assertEqual((res.errors, res.steps[-1].cut), ([], (2, 3, 4)))
+        # буквы индикатора берутся по порядку, но не обязательно подряд: деФОРМировАнная
+        res = analyze(clue='Деформированная платформа — платок', answer='ПЛАТ',
+                      markup='*Деформированная* (платформа) — | {платок}',
+                      formula='убрать[Деформированная](ПЛАТФОРМА, ФОРМА)')
+        self.assertEqual(res.errors, [])
+        # чего в индикаторе нет, того взять нельзя
+        self.assertIn('В формуле «ТОРФ», а в блоках (…) такого слова нет',
+                      _errors('убрать[Деформированная](ПЛАТФОРМА, ТОРФ)', clue='Деформированная платформа — платок',
+                              answer='ПЛАТ', markup='*Деформированная* (платформа) — | {платок}'))
+        # только у «убрать» с индикатором и только вычитаемое
+        self.assertIn('В формуле «РОГ», а в блоках (…) такого слова нет',
+                      _errors('ПОРОГ − РОГ', clue='Порог — река', answer='ПО', markup='(порог) — | {река}'))
+        self.assertIn('В формуле «ПОРОГ», а в блоках (…) такого слова нет',
+                      _errors('убрать[Безрогий](ПОРОГ, РОГ)', clue='Безрогий рог — река', answer='ПО',
+                              markup='*Безрогий* (рог) — | {река}'))
 
     def test_hover_links_steps_to_clue(self):
         html = explanation_html(clue=GOOD[3][0], answer=GOOD[3][1], markup=GOOD[3][2], formula=GOOD[3][3])

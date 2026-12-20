@@ -24,7 +24,8 @@
 Операция пишется как ``op[индикатор](аргументы)``; ``A + B`` и ``X − Y``
 без индикатора, с индикатором — ``склеить[…](A, B)`` и ``убрать[…](X, Y)``. Каждый индикатор
 разметки привязан ровно к одной операции, каждое слово блоков используется
-ровно один раз. ``=СЛОВО`` после шага задаёт или проверяет его результат;
+ровно один раз. Вычитаемое ``убрать`` можно взять из букв самого индикатора:
+``*Безрогий* (порог)`` → ``убрать[Безрогий](ПОРОГ, РОГ)``. ``=СЛОВО`` после шага задаёт или проверяет его результат;
 у созвучия и синонима (``РЕКА=ПО``) результат берётся на веру. Двойное
 определение: две ``{…}``, блоков нет, формула — сам ответ.
 
@@ -525,35 +526,63 @@ def _concat(items: list[FNode]) -> list[_Variant]:
     return acc
 
 
+def _removals(x: str, y: str) -> list[tuple[str, tuple[int, ...]]]:
+    """Способы убрать буквы Y из X: (что осталось, номера убранных букв).
+
+    Сначала Y куском подряд (ОКНО − ОК), потом вразбивку, но по порядку
+    (КОРЫСТЬ − РЫСЬ = КОТ). Какой способ нужен, решает ответ или «=»;
+    способы с одинаковым остатком считаются одним."""
+    out: list[tuple[str, tuple[int, ...]]] = []
+    if not y or len(y) > len(x):
+        return out
+    seen = set()
+
+    def add(cut: tuple[int, ...]) -> None:
+        dropped = set(cut)
+        rest = ''.join(ch for i, ch in enumerate(x) if i not in dropped)
+        if rest not in seen:
+            seen.add(rest)
+            out.append((rest, cut))
+
+    at = x.find(y)
+    while at >= 0:
+        add(tuple(range(at, at + len(y))))
+        at = x.find(y, at + 1)
+
+    def walk(i: int, j: int, cut: tuple[int, ...]) -> None:
+        if j == len(y):
+            add(cut)
+            return
+        for k in range(i, len(x) - (len(y) - j) + 1):
+            if len(out) >= _VARIANT_LIMIT:
+                return
+            _spend()
+            if x[k] == y[j]:
+                walk(k + 1, j + 1, cut + (k,))
+
+    walk(0, 0, ())
+    return out
+
+
 def _remove(node: FNode) -> list[_Variant]:
     out = []
     for a in _evaluate(node.args[0]):
         for b in _evaluate(node.args[1]):
             x, _ = _fixed(a, 'уменьшаемого')
             y, _ = _fixed(b, 'вычитаемого')
-            at = x.find(y)
-            if at >= 0 and y:
-                out.append(_fix(x[:at] + x[at + len(y):], {**a.picks, **b.picks}, node.id))
+            for rest, _cut in _removals(x, y):
+                out.append(_fix(rest, {**a.picks, **b.picks}, node.id))
     if not out:
-        raise ExplainError('Нельзя убрать: таких букв подряд нет')
-    return out
-
-
-def _middle_options(n: int) -> list[range]:
-    """Середина слова из n букв: у нечётного одна буква; у чётного обе средние
-    или одна из них (так тоже пишут; какая — решает ответ или «=»)."""
-    m = n // 2
-    if n % 2:
-        return [range(m, m + 1)]
-    if not n:
-        return [range(0)]
-    return [range(m - 1, m + 1), range(m - 1, m), range(m, m + 1)]
+        raise ExplainError('Нельзя убрать: таких букв нет')
+    return out[:_VARIANT_LIMIT]
 
 
 def _centered_options(n: int) -> list[range]:
-    """Середина для «сер»: кусок по центру, с краёв срезано поровну или с разницей
-    в одну букву (сердце МАДОННЫ — ДОН, О или ДО/ОН). Сначала самые короткие:
-    одна средняя буква — привычное чтение; какой кусок нужен, решает ответ или «=»."""
+    """Середина слова — кусок по центру, с краёв срезано поровну или с разницей
+    в одну букву (сердце МАДОННЫ — ДОН, О или ДО/ОН; ПЛОМБИР без середины — ПИР,
+    ПЛИР или ПЛОИР). Для «сер» это взятые буквы, для «без_сер» — выброшенные.
+    Сначала самые короткие: одна средняя буква — привычное чтение; какой кусок
+    нужен, решает ответ или «=»."""
     out = []
     for length in range(1, n):
         cut = n - length
@@ -605,7 +634,7 @@ def _evaluate_raw(node: FNode) -> list[_Variant]:
             for mid in _centered_options(len(text)):
                 out.append(_fix(''.join(text[i] for i in mid), picks, node.id))
         elif op == 'без_сер':
-            for mid in _middle_options(len(text)):
+            for mid in _centered_options(len(text)):
                 out.append(_fix(''.join(ch for i, ch in enumerate(text) if i not in mid), picks, node.id))
         elif op == 'замена':
             src, dst = node.swap
@@ -700,7 +729,11 @@ def _marks(node: FNode, picks: dict) -> tuple[tuple[int, ...], tuple[int, ...], 
     result = letters(picks.get(node.id, ''))
     if node.kind == 'minus' or node.op == 'убрать':
         x, y = (letters(_shown(arg, picks)) for arg in node.args)
-        return (), _span(x.find(y) if y else -1, len(y)), ()
+        options = _removals(x, y)
+        for rest, cut in options:
+            if rest == result:
+                return (), cut, ()
+        return (), options[0][1] if options else (), ()
     op = node.op
     if op == 'вокруг':
         outer, inner = (letters(_shown(arg, picks)) for arg in node.args)
@@ -742,7 +775,7 @@ def _marks(node: FNode, picks: dict) -> tuple[tuple[int, ...], tuple[int, ...], 
             if ''.join(text[i] for i in mid) == result:
                 return tuple(mid), (), ()
     if op == 'без_сер':
-        for mid in _middle_options(n):
+        for mid in _centered_options(n):
             if ''.join(ch for i, ch in enumerate(text) if i not in mid) == result:
                 return (), tuple(mid), ()
     return _NO_MARKS
@@ -836,6 +869,18 @@ def _latin_hint(word: str) -> str:
     return ' (в нём латинские буквы)' if re.search(r'[A-Z]', word) and re.search(r'[А-Я]', word) else ''
 
 
+def _from_indicator(word: str, parent: Optional[FNode], lit: FNode) -> bool:
+    """Вычитаемое «убрать[инд](X, Y)» взято из букв самого индикатора:
+    *Безрогий* (порог) — ПОРОГ без РОГ. Буквы идут в индикаторе по порядку,
+    но не обязательно подряд: деФОРМировАнная — без ФОРМА."""
+    if parent is None or parent.kind != 'op' or parent.op != 'убрать' or not parent.indicator:
+        return False
+    if len(parent.args) < 2 or parent.args[1] is not lit or not word:
+        return False
+    source = iter(letters(parent.indicator))
+    return all(ch in source for ch in word)
+
+
 def _analyze(*, clue: str, answer: str, markup: str, formula: str) -> Explanation:
     res = Explanation(answer=letters(answer))
     answer_shown = re.sub(r'\s+', ' ', shown_upper(answer)).strip()
@@ -900,6 +945,8 @@ def _analyze(*, clue: str, answer: str, markup: str, formula: str) -> Explanatio
     pool = [(w, index) for index, fod in enumerate(fods) for w in _words(fod.text)]
     for word, parent, lit in lit_words:
         at = next((i for i, (w, _b) in enumerate(pool) if w == word), None)
+        if at is None and _from_indicator(word, parent, lit):
+            continue
         if at is None:
             res.errors.append('В формуле «{}», а в блоках (…) такого слова нет{}'.format(word, _latin_hint(word)))
             continue
