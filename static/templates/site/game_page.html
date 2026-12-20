@@ -39,13 +39,16 @@
               </time>
             {% endtimezone %}
           </div>
-          {% if game.theme or game.author %}
+          {% if game.theme or game.author or game.note_id %}
             <div class="new-game-lead">
               {% if game.theme %}
                 <p class="new-game-lead__line"><span class="new-game-lead__label">Тема:</span> {{ game.theme }}</p>
               {% endif %}
               {% if game.author %}
                 <p class="new-game-lead__line"><span class="new-game-lead__label">Автор:</span> {{ game.author }}</p>
+              {% endif %}
+              {% if game.note_id and game.note.html %}
+                <p class="new-game-lead__line new-game-lead__note">{% autoescape off %}{{ game.note.html }}{% endautoescape %}</p>
               {% endif %}
             </div>
           {% endif %}

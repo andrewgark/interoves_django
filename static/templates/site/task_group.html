@@ -54,9 +54,12 @@
   <button type="button" class="new-rules-trigger" aria-label="Правила" data-tooltip="Правила" data-rules-open><i class="ph ph-question" aria-hidden="true"></i></button>
   {% endif %}
   {% include "site/partials/daily_solve_timer.html" %}
-  {% firstof tagline section_tagline game.theme as page_tagline %}
+  {# Тема игры видна на её странице; под заголовком задания — только примечание автора (Game.note). #}
+  {% firstof tagline section_tagline as page_tagline %}
   {% if page_tagline %}
   <p class="new-login-hint new-theme-line">{% ui page_tagline %}</p>
+  {% elif game.note_id and game.note.html %}
+  <p class="new-login-hint new-theme-line">{% autoescape off %}{{ game.note.html }}{% endautoescape %}</p>
   {% endif %}
 </div>
 {% if week_task_source_line %}

@@ -285,6 +285,24 @@ class AnnouncedGamePageTests(TestCase):
         self.assertContains(r2, 'data-track-game-id="des_live"')
         self.assertContains(r2, 'data-game-end-at=')
 
+    def test_task_page_shows_the_note_not_the_theme(self):
+        note = HTMLPage.objects.create(name='des_live: примечание', html='Перевод «Росмэн»')
+        self.live.theme = 'Гарри Поттер'
+        self.live.save(update_fields=['theme'])
+        self.assertTrue(self.client.login(username='user_reg_ann', password='pw'))
+
+        task_page = self.client.get('/games/des_live/1/')
+        self.assertNotContains(task_page, 'Гарри Поттер')
+        self.assertNotContains(task_page, 'Перевод «Росмэн»')
+
+        self.live.note = note
+        self.live.save(update_fields=['note'])
+        task_page = self.client.get('/games/des_live/1/')
+        self.assertContains(task_page, '<p class="new-login-hint new-theme-line">Перевод «Росмэн»</p>', html=False)
+        game_page = self.client.get('/games/des_live/')
+        self.assertContains(game_page, 'Тема:</span> Гарри Поттер', html=False)
+        self.assertContains(game_page, 'Перевод «Росмэн»')
+
     def test_finished_game_page_shows_general_results_link(self):
         self.assertTrue(self.client.login(username='user_reg_ann', password='pw'))
         self.live.end_time = timezone.now() - timedelta(minutes=1)
