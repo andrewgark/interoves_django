@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import random
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -42,7 +43,10 @@ from games.task_group.likes_meta import like_percent, like_totals_by_task_group_
 SORT_BEST = 'best'
 SORT_NEW = 'new'
 SORTS = (SORT_BEST, SORT_NEW)
-HUB_TEASER_SIZE = 3
+HUB_TEASER_SIZE = 5
+# Главная: столько самых новых нерешённых, остальное — случайные из лучших нерешённых.
+HUB_TEASER_NEWEST = 3
+HUB_TEASER_BEST_POOL = 6
 # «Новое» — задание, вышедшее за последние полтора дня (от голосов не зависит).
 NEW_HOURS = 36
 # Пока заданий меньше, порядок «Лучшие» и ссылка на конструктор вверху не нужны.
@@ -514,16 +518,34 @@ def _open_for(rows, user):
     ]
 
 
-def hub_teaser(*, user=None, anon_key=None, size: int = HUB_TEASER_SIZE) -> list[AbyssRow]:
-    """Строки для главной: лучшие нерешённые и одно самое свежее нерешённое (последней строкой)."""
+def hub_teaser(
+    *, user=None, anon_key=None, size: int = HUB_TEASER_SIZE, now: datetime | None = None,
+) -> list[AbyssRow]:
+    """Строки для главной: случайные из лучших нерешённых сверху, самые свежие нерешённые снизу.
+
+    Лучшие тянутся из верхних ``HUB_TEASER_BEST_POOL``, чтобы один и тот же человек не видел
+    всё время одни и те же. Выбор стабилен в пределах часа (сид — посетитель и час), так что
+    возврат на главную не перетасовывает строки.
+    """
     rows = _open_for(rows_for(user=user, anon_key=anon_key), user)
     if not rows:
         return []
-    best = sort_rows(rows, SORT_BEST)
-    newest = sort_rows(rows, SORT_NEW)[0]
-    picked = [row for row in best if row.entry_id != newest.entry_id][:size - 1]
-    picked.append(newest)
-    return with_author_urls(picked[:size], user)
+    newest = sort_rows(rows, SORT_NEW)[:min(HUB_TEASER_NEWEST, size)]
+    newest_ids = {row.entry_id for row in newest}
+    pool = [row for row in sort_rows(rows, SORT_BEST) if row.entry_id not in newest_ids]
+    best_count = min(size - len(newest), len(pool))
+    pool = pool[:max(HUB_TEASER_BEST_POOL, best_count)]
+    picked = _hub_rng(user, anon_key, now).sample(range(len(pool)), best_count)
+    best = [pool[index] for index in sorted(picked)]
+    return with_author_urls(best + newest, user)
+
+
+def _hub_rng(user, anon_key, now):
+    actor = getattr(user, 'pk', None) or anon_key
+    if not actor:
+        return random.Random()
+    hour = (now or timezone.now()).strftime('%Y%m%d%H')
+    return random.Random('abyss-hub:{}:{}'.format(actor, hour))
 
 
 def next_entry(current_entry_id: int, *, user=None, anon_key=None) -> AbyssRow | None:

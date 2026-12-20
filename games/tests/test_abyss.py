@@ -514,6 +514,27 @@ class CatalogTests(AbyssTestBase):
             self._complete(offer, user)
         self.assertEqual(offer_row('ladder', offer)['abyss']['hint'], 'Решили: 3. Лайков 100% из 3 голосов.')
 
+    def test_hub_teaser_mixes_random_best_with_three_newest(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        offers = [self._published(title='№{}'.format(n)) for n in range(10)]
+        start = timezone.now() - timedelta(hours=20)
+        for n, offer in enumerate(offers):
+            AbyssEntry.objects.filter(offer_id=offer.pk).update(published_at=start + timedelta(hours=n))
+        moment = timezone.now()
+        titles = [row.title for row in hub_teaser(user=self.player, now=moment)]
+        self.assertEqual(len(titles), 5)
+        self.assertEqual(titles[2:], ['№9', '№8', '№7'])
+        # Голосов нет — «лучшие» по свежести: №6…№1 в пуле, №0 за его краем.
+        self.assertTrue(set(titles[:2]) <= {'№{}'.format(n) for n in range(1, 7)})
+        self.assertEqual(titles, [row.title for row in hub_teaser(user=self.player, now=moment)])
+        seen = set()
+        for hour in range(48):
+            seen.update(row.title for row in hub_teaser(user=self.player, now=moment + timedelta(hours=hour))[:2])
+        self.assertGreater(len(seen), 2)
+
     def test_only_published_entries_are_listed(self):
         offer = self._published()
         publish_offer('ladder', self._sent(title='Приглашение'))
