@@ -6008,7 +6008,8 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
   text-decoration-thickness: 1.5px;
 }
 
-.new-sub-offer__off {
+/* Inside a price, so it must beat .new-sub-offer__price span (muted). */
+.new-sub-offer__price .new-sub-offer__off {
   display: inline-flex;
   align-items: center;
   padding: 0.05rem 0.4rem;
