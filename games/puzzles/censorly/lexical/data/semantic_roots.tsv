@@ -65,7 +65,8 @@ lemma	root_structure	note
 скончавшийся	root:сконч	
 путин	root:proper_putin	
 наприпринимать	root:принимать	
-удавшийся	root:удав	
+удавшийся	fam:да¹|даж	Participle of удаться (sense:review_success), not удав; complaint #502 (2026-12-20).
+неудавшийся	fam:да¹|даж	Negated participle of удаться (sense:review_success); complaint #502 (2026-12-20).
 показания	fam:каж¹|кажд¹|каз¹	
 поездочный	root:езд	
 троя	root:proper_troy	
@@ -457,3 +458,4 @@ lemma	root_structure	note
 заторжествовать	fam:торг²|торж²	The dictionary files заторжествовать under торг¹ (trade); it is торжествовать (2026-12-09).
 нарожать	fam:род|рож²|рожд	нарожать is рожать (to give birth); Kuznetsova files it under рож¹ (рожа).
 повинность	fam:вин¹	Jev audit «Дональд Дак» 2026-12-17: an obligation, not guilt. The nest anchor copied повинный and dropped sense:review_duty.
+дневниковый	fam:ден|дн¹	Adjective of дневник (sense:review_diary), missing from the dictionaries; complaint #506 (2026-12-20).

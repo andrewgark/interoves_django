@@ -7970,8 +7970,8 @@ lemma	senses	note
 счастливый	sense:luck	
 счастье	sense:luck	
 счастьице	sense:luck	
-удаваться	sense:luck	
-удаться	sense:luck	
+удаваться	sense:review_success	Удаться, удаваться (to manage to do): not удача (luck); complaint #502 удалось → неудачником (2026-12-20).
+удаться	sense:review_success	
 удача	sense:luck	
 удачливость	sense:luck	
 удачливый	sense:luck	
@@ -12196,6 +12196,7 @@ lemma	senses	note
 овеществлять	sense:review_substance	
 овеществляться	sense:review_substance	
 удавшийся	sense:review_success	
+неудавшийся	sense:review_success	
 преемник	sense:review_succession	
 преемница	sense:review_succession	
 преемственность	sense:review_succession	
@@ -20870,3 +20871,8 @@ lemma	senses	note
 повинность	sense:review_duty	Jev audit «Дональд Дак» 2026-12-17: an obligation (воинская повинность), not guilt.
 убежише	-	typo of убежище in the dictionary; убежище is a shelter, not running
 стать²	sense:figure	The noun стать (stature, «под стать»), apart from the verb (audit 2026-12-19, Мем): «статью» did not mean «стали».
+буквальный	sense:review_literal	Literal, word for word (буквальный, буквально): not буква (a letter); complaint #505 буква → буквальную (2026-12-20).
+буквальность	sense:review_literal	
+дневник	sense:review_diary	A diary (дневник, дневниковый): not день (a day); complaint #506 дневник → дней (2026-12-20).
+дневничок	sense:review_diary	
+дневниковый	sense:review_diary	

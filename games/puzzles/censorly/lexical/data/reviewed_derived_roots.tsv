@@ -4020,3 +4020,8 @@ lemma	root_structure	note
 всеохватность	fam:вес⁴|вс+fam:хват	Compound весь + охватить; opens only with the full structure (Audit 2026-12-19 (Мем)).
 всеохватывающий	fam:вес⁴|вс+fam:хват	Compound весь + охватить; opens only with the full structure (Audit 2026-12-19 (Мем)).
 манипулирование	tikh:манипул	Noun of манипулировать, absent from Tikhonov (Audit 2026-12-19 (Мем)).
+антивоенный	fam:во(j)²	Against war; joins война, военный (complaint #508, 2026-12-20).
+военизированный	fam:во(j)²	Participle of военизировать; joins война, военный (complaint #508, 2026-12-20).
+по-военному	fam:во(j)²	Adverb of военный; joins война, военный (complaint #508, 2026-12-20).
+послевоенный	fam:во(j)²	After the war; joins война, военный like довоенный (complaint #508, 2026-12-20).
+паучих	fam:паук|паут|пауч	pymorphy reads паучиха (female spider) as a masculine паучих; joins паук (complaint #491, 2026-12-20).

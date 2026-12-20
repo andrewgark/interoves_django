@@ -1949,11 +1949,34 @@ class SemanticsTests(SimpleTestCase):
                 self.assertFalse(opens(guess, 'приступа'))
         self.assertTrue(opens('приступ', 'неприступный'))
         self.assertTrue(opens('приступать', 'вступать'))
-        # 502 (Дональд Дак): удалось → «неудачником» stays open, like неудача.
-        self.assertTrue(opens('удалось', 'неудачником'))
+        # 502 (Дональд Дак): удалось opened «неудачником». Since 2026-12-20
+        # удаться (to manage to) is its own sense, apart from удача (luck).
+        self.assertFalse(opens('удалось', 'неудачником'))
+        self.assertFalse(opens('удача', 'удалось'))
+        self.assertTrue(opens('удача', 'неудачником'))
+        self.assertTrue(opens('удаваться', 'удалось'))
+        self.assertTrue(opens('удалось', 'неудавшийся'))
         # 501 (Дональд Дак): Новости did not open «Новостное».
         self.assertTrue(opens('Новости', 'Новостное'))
         self.assertTrue(opens('новость', 'новый'))
+
+    def test_complaints_491_to_508(self):
+        # 491 (Пауки): pymorphy reads паучиха as a masculine «паучих» without a root.
+        self.assertTrue(opens('пауки', 'паучихи'))
+        self.assertTrue(opens('паучиха', 'пауки'))
+        # 505 (Мем): буква opened «буквальную».
+        self.assertFalse(opens('буква', 'буквальную'))
+        self.assertTrue(opens('буквально', 'буквальность'))
+        self.assertTrue(opens('буква', 'букварь'))
+        # 506 (Омар Хайям): дневник opened «дней».
+        self.assertFalse(opens('дневник', 'дней'))
+        self.assertFalse(opens('день', 'дневник'))
+        self.assertTrue(opens('дневник', 'дневниковые'))
+        self.assertTrue(opens('день', 'дневной'))
+        # 508 (Дональд Дак): война did not open «Послевоенная».
+        self.assertTrue(opens('война', 'Послевоенная'))
+        self.assertTrue(opens('военный', 'антивоенный'))
+        self.assertFalse(opens('война', 'военно-морской'))
 
     def test_sulfur_genitive_does_not_open_for_grey(self):
         # Complaint 474 (Сахар): the short plural of серый opened «серы».
