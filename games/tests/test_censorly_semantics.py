@@ -1978,6 +1978,29 @@ class SemanticsTests(SimpleTestCase):
         self.assertTrue(opens('военный', 'антивоенный'))
         self.assertFalse(opens('война', 'военно-морской'))
 
+    def test_complaints_413_428_430(self):
+        # 428, 430 (Русалка): оберег (an amulet) opened «берегу».
+        self.assertFalse(opens('оберег', 'берегу'))
+        self.assertFalse(opens('оберег', 'беречь'))
+        self.assertTrue(opens('беречь', 'оберегать'))
+        # 413 (Онежское озеро): «Беломоро-» is the common variant of «Беломорско-».
+        tokens = tokenize_text('Беломорско-Балтийский канал соединяет моря.')
+        self.assertEqual(matching_lemmas(tokens, 'беломоро'), {'беломорско'})
+        self.assertEqual(matching_lemmas(tokens, 'беломорский'), {'беломорско'})
+
+    def test_evening_report_asks_suda_and_letu(self):
+        # 373, 407: the local rules for «суда» and «лету» can miss, so Jev rechecks them.
+        from games.puzzles.censorly.article.homonyms import options_for
+
+        for surface, lemma, ids in (
+            ('суда', 'судно', {'судно', 'суд'}),
+            ('суда', 'суд', {'судно', 'суд'}),
+            ('лету', 'лето', {'лето', 'лет'}),
+            ('лету', 'лет', {'лето', 'лет'}),
+        ):
+            with self.subTest(surface=surface, lemma=lemma):
+                self.assertEqual({item['id'] for item in options_for(surface, lemma)}, ids)
+
     def test_audit_omar_khayyam_and_arithmetic_progression(self):
         # Audit 2026-12-20 (Омар Хайям): бич is a scourge, not бить.
         for guess in ('бить', 'обить', 'бивень', 'сбой', 'забить'):
