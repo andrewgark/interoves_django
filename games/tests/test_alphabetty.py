@@ -830,7 +830,10 @@ class AlphabettyPlayApiTests(TestCase):
         attach_anon_cookie(anon, str(uuid4()))
         start = anon.post(
             timing_url,
-            data=json.dumps({'action': 'start', 'session_id': str(uuid4()), 'event_id': 'e1', 'seq': 1}),
+            data=json.dumps({
+                'action': 'start', 'session_id': str(uuid4()), 'event_id': 'e1', 'seq': 1,
+                'first_word': True,
+            }),
             content_type='application/json',
         )
         self.assertEqual(start.status_code, 200, start.content)

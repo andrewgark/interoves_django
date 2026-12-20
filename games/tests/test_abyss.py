@@ -2146,6 +2146,9 @@ class TimerByNumberTests(AbyssTestBase):
                 self.assertEqual(page.status_code, 200)
                 self.assertIn('data-timing-url="{}timing/"'.format(path), page.content.decode())
                 start = {'action': 'start', 'session_id': str(uuid4()), 'event_id': kind, 'seq': 1}
+                if kind == 'alphabetty':
+                    # Its clock starts with the first word, whose start says so.
+                    start['first_word'] = True
                 reply = client.post(path + 'timing/', data=json.dumps(start), content_type='application/json')
                 self.assertEqual(reply.status_code, 200, reply.content[:300])
                 self.assertEqual(reply.json()['status'], 'running')

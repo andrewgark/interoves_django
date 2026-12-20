@@ -1172,6 +1172,133 @@ asyncTest(async function testTiming503RetriesIdenticalEventAndHonorsRetryAfter()
   }
 });
 
+function rowLostTimer(options) {
+  var sent = [];
+  var ctrl = timer.create(Object.assign({
+    url: '/alphabetty/143/timing/',
+    document: { visibilityState: 'visible', addEventListener: function () {} },
+    getAnonKey: function () { return 'anon'; },
+    getCsrf: function () { return ''; },
+    storage: memoryStorage(),
+    localStorage: memoryStorage(),
+    listenDocument: false,
+    enableHeartbeat: false,
+    enableBroadcast: false,
+  }, options, {
+    fetch: function (url, init) {
+      var body = parsePostBody(init);
+      sent.push(body);
+      var answer = options.answer(body);
+      return Promise.resolve({
+        status: answer.status || 200,
+        headers: { get: function () { return null; } },
+        json: function () { return Promise.resolve(answer.data); },
+      });
+    },
+  }));
+  return { ctrl: ctrl, sent: sent };
+}
+
+asyncTest(async function testFirstWordStartMarksOnlyStartsBeforeTheServerRow() {
+  var originalSetTimeout = global.setTimeout;
+  global.setTimeout = function () { return 0; };
+  try {
+    var t = rowLostTimer({
+      firstWordStart: true,
+      bootstrap: { status: 'auto_paused', exists: false },
+      answer: function (body) {
+        return { data: { ok: true, exists: true, status: body.action === 'start' ? 'running' : 'auto_paused', is_authoritative: body.action === 'start', session_seq: 0 } };
+      },
+    });
+    t.ctrl.startIfAllowed();
+    await flush();
+    assert.strictEqual(t.sent[0].action, 'start');
+    assert.strictEqual(t.sent[0].first_word, true);
+    t.ctrl.onHidden();
+    await flush();
+    t.ctrl.onVisible();
+    await flush();
+    var later = t.sent.slice(1);
+    assert.ok(later.length >= 1);
+    later.forEach(function (body) { assert.ok(!body.first_word, body.action); });
+    t.ctrl.destroy();
+  } finally {
+    global.setTimeout = originalSetTimeout;
+  }
+});
+
+asyncTest(async function testRefusedStartOfLostRowStopsTheClockAndTellsThePage() {
+  var originalSetTimeout = global.setTimeout;
+  global.setTimeout = function () { return 0; };
+  try {
+    var lost = 0;
+    var t = rowLostTimer({
+      onRowLost: function () { lost += 1; },
+      bootstrap: { status: 'auto_paused', exists: true, accumulated_ms: 30000 },
+      answer: function () {
+        return { data: { ok: true, exists: false, status: 'auto_paused', accumulated_ms: 0 } };
+      },
+    });
+    t.ctrl.startIfAllowed();
+    await flush();
+    assert.strictEqual(t.sent.length, 1);
+    assert.ok(!t.sent[0].first_word);
+    assert.strictEqual(lost, 1);
+    t.ctrl.startIfAllowed();
+    t.ctrl.onVisible();
+    await flush();
+    assert.strictEqual(t.sent.length, 1, 'a destroyed clock sends nothing');
+  } finally {
+    global.setTimeout = originalSetTimeout;
+  }
+});
+
+asyncTest(async function testMissingRowOnPauseTellsThePage() {
+  var originalSetTimeout = global.setTimeout;
+  global.setTimeout = function () { return 0; };
+  try {
+    var lost = 0;
+    var t = rowLostTimer({
+      onRowLost: function () { lost += 1; },
+      bootstrap: { status: 'running', is_authoritative: true, exists: true, accumulated_ms: 30000 },
+      answer: function () {
+        return { status: 404, data: { ok: false, error: 'missing', exists: false } };
+      },
+    });
+    t.ctrl.onHidden();
+    await flush();
+    assert.strictEqual(t.sent[0].action, 'auto_pause');
+    assert.strictEqual(lost, 1);
+    t.ctrl.onVisible();
+    await flush();
+    assert.strictEqual(t.sent.length, 1);
+  } finally {
+    global.setTimeout = originalSetTimeout;
+  }
+});
+
+asyncTest(async function testLostRowWithoutPageHookKeepsRestarting() {
+  var originalSetTimeout = global.setTimeout;
+  global.setTimeout = function () { return 0; };
+  try {
+    var t = rowLostTimer({
+      bootstrap: { status: 'auto_paused', exists: true },
+      answer: function () {
+        return { data: { ok: true, exists: true, status: 'running', is_authoritative: true } };
+      },
+    });
+    t.ctrl.applySnapshot({ ok: true, exists: false, status: 'auto_paused' });
+    assert.strictEqual(t.ctrl.state().exists, false);
+    t.ctrl.startIfAllowed();
+    await flush();
+    assert.strictEqual(t.sent.length, 1);
+    assert.strictEqual(t.ctrl.state().exists, true);
+    t.ctrl.destroy();
+  } finally {
+    global.setTimeout = originalSetTimeout;
+  }
+});
+
 asyncTest(async function testNewClientRetriesOnlyLegacyBusy409WithoutCapability() {
   var oldSetTimeout = global.setTimeout;
   var oldRandom = Math.random;

@@ -104,6 +104,21 @@ def _offline_credit_cap(payload, *, action, game, task_group, team, user, anon_k
     return OFFLINE_CREDIT_MAX_MS if capabilities.offline_timing else None
 
 
+def _new_row_needs_activity(payload, *, game):
+    """May this event create a missing timing row only for a solve under way?
+
+    In a game whose clock starts with the first word the page marks that
+    word's start with ``first_word``; any other event (a tab left open
+    across a progress reset) must not start a fresh clock.
+    """
+    from games.daily.registry import get_daily_game
+
+    definition = get_daily_game(game.id)
+    if definition is None or not definition.capabilities.timer_starts_with_first_word:
+        return False
+    return str(payload.get('first_word')).lower() not in ('1', 'true')
+
+
 def _timing_int(payload, key, *, default=None):
     raw = payload.get(key)
     if raw in (None, ''):
@@ -545,6 +560,7 @@ def _daily_solve_timing_impl(
                 replay_slot=replay_slot,
                 timing_request=request,
                 credit_cap_ms=credit_cap_ms,
+                new_row_needs_activity=_new_row_needs_activity(payload, game=game),
             )
     except TimingEventConflict:
         return _json_error('event_id_conflict', 409)

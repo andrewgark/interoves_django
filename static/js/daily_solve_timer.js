@@ -257,6 +257,10 @@
     var resumeRequired = false;
     var authoritative = !!bootstrap.is_authoritative;
     var exists = !!bootstrap.exists;
+    // A clock that starts with the first word (Алфавитка): its start says so
+    // until the server has a row; only such a start may create one.
+    var firstWordStart = !!options.firstWordStart && !exists;
+    var onRowLost = typeof options.onRowLost === 'function' ? options.onRowLost : null;
     var runningSince = null;
     var heartbeatTimer = null;
     var startRetryTimer = null;
@@ -485,8 +489,10 @@
       var incomingRunning = snap.status === 'running' && !snap.completed && !snap.manually_paused;
       if (incomingRunning && manuallyPaused) return;
       if (incomingRunning && visibilityOf(doc) === 'hidden') return;
+      if (exists && snap.exists === false && noteRowLost()) return;
       advanceStateRevision();
       exists = snap.exists !== false;
+      if (exists) firstWordStart = false;
       completed = completed || !!snap.completed || snap.status === 'completed';
       if (completed) {
         status = 'completed';
@@ -570,6 +576,33 @@
       return claimed;
     }
 
+    // The server no longer has the timing row this page was using: the
+    // solve's progress was reset. A page that asked for onRowLost decides
+    // what follows; the clock stops here, without restarting itself.
+    function noteRowLost() {
+      if (!onRowLost || destroyed || completed) return false;
+      destroyController();
+      onRowLost();
+      return true;
+    }
+
+    function destroyController() {
+      destroyed = true;
+      awaitingServer = false;
+      if (watchdogTimer && root.clearTimeout) root.clearTimeout(watchdogTimer);
+      watchdogTimer = null;
+      if (startRetryTimer && root.clearTimeout) root.clearTimeout(startRetryTimer);
+      startRetryTimer = null;
+      if (recoveryTimer && root.clearTimeout) root.clearTimeout(recoveryTimer);
+      recoveryTimer = null;
+      if (heartbeatTimer && root.clearInterval) root.clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+      if (stoppedCheckTimer && root.clearInterval) root.clearInterval(stoppedCheckTimer);
+      stoppedCheckTimer = null;
+      if (raf && root.cancelAnimationFrame) root.cancelAnimationFrame(raf);
+      raf = null;
+    }
+
     function makeEvent(action, extra) {
       extra = extra || {};
       var eventSeq = nextSeq();
@@ -589,6 +622,7 @@
         anon_key: getAnonKey() || '',
       };
       if (offlineCredit && lostNetwork && (action === 'start' || action === 'resume')) event.offline = true;
+      if (firstWordStart && (action === 'start' || action === 'resume')) event.first_word = true;
       return event;
     }
 
@@ -826,6 +860,14 @@
             item.attempts += 1;
             result = await requestEventOnce(item.body, item.keepalive);
             if (result.data && result.data.reload_required) onReloadRequired();
+            if (
+              exists && result.status === 404 && result.data
+              && result.data.error === 'missing' && result.data.exists === false
+              && noteRowLost()
+            ) {
+              failQueuedEvents(result.data);
+              return;
+            }
             if (!(result.data && result.data.ok)) {
               lastFailure = {
                 action: item.body.action,
@@ -1706,22 +1748,7 @@
       // clock since: a claim for that stretch may still be on its way.
       offlineClaimPending: function () { return lostNetwork && !completed && !manuallyPaused; },
       boot: boot,
-      destroy: function () {
-        destroyed = true;
-        awaitingServer = false;
-        if (watchdogTimer && root.clearTimeout) root.clearTimeout(watchdogTimer);
-        watchdogTimer = null;
-        if (startRetryTimer && root.clearTimeout) root.clearTimeout(startRetryTimer);
-        startRetryTimer = null;
-        if (recoveryTimer && root.clearTimeout) root.clearTimeout(recoveryTimer);
-        recoveryTimer = null;
-        if (heartbeatTimer && root.clearInterval) root.clearInterval(heartbeatTimer);
-        heartbeatTimer = null;
-        if (stoppedCheckTimer && root.clearInterval) root.clearInterval(stoppedCheckTimer);
-        stoppedCheckTimer = null;
-        if (raf && root.cancelAnimationFrame) root.cancelAnimationFrame(raf);
-        raf = null;
-      },
+      destroy: destroyController,
     };
   }
 
@@ -1772,6 +1799,8 @@
       boardEl: board,
       reportProblems: true,
       probeUrl: '/meta/deploy-version/',
+      firstWordStart: !!extras.firstWordStart,
+      onRowLost: extras.onRowLost,
     });
     controller.boot();
     api.current = controller;

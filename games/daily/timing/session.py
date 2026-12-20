@@ -984,6 +984,7 @@ def apply_timing_event(
     replay_slot=None,
     timing_request=None,
     credit_cap_ms=None,
+    new_row_needs_activity: bool = False,
 ) -> dict:
     last_exc = None
     action_label = (action or '').strip()
@@ -1006,6 +1007,7 @@ def apply_timing_event(
                 client_occurred_at=client_occurred_at,
                 timing_request=timing_request,
                 credit_cap_ms=credit_cap_ms,
+                new_row_needs_activity=new_row_needs_activity,
             )
             return result
         except OperationalError as exc:
@@ -1085,6 +1087,7 @@ def _apply_timing_event_once(
     client_occurred_at=None,
     timing_request=None,
     credit_cap_ms=None,
+    new_row_needs_activity: bool = False,
 ) -> dict:
     now = now or timezone.now()
     action = (action or '').strip()
@@ -1104,6 +1107,14 @@ def _apply_timing_event_once(
     if row is None:
         if not create or action not in (
             ACTION_START, ACTION_RESUME, ACTION_PAUSE, ACTION_AUTO_PAUSE,
+        ):
+            return empty_snapshot()
+        # A game whose clock starts with the first word gets a new row only
+        # from that word's start or for a solve already under way. A tab that
+        # outlived a progress reset keeps sending its events and must not
+        # restart the clock before the player's new first word.
+        if new_row_needs_activity and replay_slot is None and not _has_prior_statistical_activity(
+            game=game, task_group=task_group, actor=filters, replay_slot=replay_slot,
         ):
             return empty_snapshot()
         # A missing timing row cannot itself be locked. Serialize first-row

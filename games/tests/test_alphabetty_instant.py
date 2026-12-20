@@ -110,8 +110,83 @@ class AlphabettyTimerNoteTests(TestCase):
 
         start = self.client.post(
             '/alphabetty/1/timing/',
-            data=json.dumps({'action': 'start', 'session_id': str(uuid4()), 'event_id': 'e1', 'seq': 1}),
+            data=json.dumps({
+                'action': 'start', 'session_id': str(uuid4()), 'event_id': 'e1', 'seq': 1,
+                'first_word': True,
+            }),
             content_type='application/json', HTTP_X_INTEROVES_ANON=ANON,
         )
         self.assertEqual(start.status_code, 200, start.content)
         self.assertNotContains(self.client.get('/alphabetty/1/'), self.NOTE)
+
+
+class AlphabettyFirstWordClockTests(TestCase):
+    """Only the first word's start (or a solve under way) creates the clock.
+
+    A tab left open across a progress reset kept its timer events going and
+    restarted the clock before the player's new first word (№143, 2026-12-21).
+    """
+
+    def setUp(self):
+        from uuid import uuid4
+
+        self.game = _ensure_alphabetty_game(**{ALPHABETTY_PUBLISH_START_TAG: '2020-01-01T00:00:00+03:00'})
+        checker = CheckerType.objects.get(id='alphabetty')
+        self.tg = TaskGroup.objects.create(label='alphabetty:1', checker=checker, points=10)
+        Task.objects.create(
+            task_group=self.tg, number='1', task_type='alphabetty', checker=checker,
+            checker_data='ЁЖИК', answer='ЁЖИК', points=10,
+        )
+        GameTaskGroup.objects.create(game=self.game, task_group=self.tg, number='1', name='Алфавитка #1')
+        self.client = Client()
+        attach_anon_cookie(self.client, ANON)
+        self.session_id = str(uuid4())
+        self.seq = 0
+
+    def _event(self, action, **extra):
+        self.seq += 1
+        return self.client.post(
+            '/alphabetty/1/timing/',
+            data=json.dumps({
+                'action': action, 'session_id': self.session_id,
+                'event_id': 'e{}'.format(self.seq), 'seq': self.seq, 'anon_key': ANON, **extra,
+            }),
+            content_type='application/json', HTTP_X_INTEROVES_ANON=ANON,
+        )
+
+    def _rows(self):
+        from games.models import DailySolveTiming
+
+        return DailySolveTiming.objects.filter(game=self.game, task_group=self.tg).count()
+
+    def test_unmarked_start_of_a_fresh_solve_creates_no_clock(self):
+        response = self._event('start')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertFalse(response.json()['exists'])
+        self.assertEqual(self._rows(), 0)
+
+    def test_unmarked_pause_of_a_fresh_solve_is_missing(self):
+        response = self._event('auto_pause', claimed_ms=10000)
+        self.assertEqual(response.status_code, 404, response.content)
+        self.assertEqual(response.json()['error'], 'missing')
+        self.assertEqual(self._rows(), 0)
+
+    def test_first_word_start_creates_the_clock(self):
+        response = self._event('start', first_word=True)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(response.json()['exists'])
+        self.assertEqual(response.json()['status'], 'running')
+        self.assertEqual(self._rows(), 1)
+        # The row exists now: later events need no mark.
+        self.assertEqual(self._event('heartbeat').status_code, 200)
+
+    def test_solve_under_way_gets_a_clock_without_the_mark(self):
+        guess = self.client.post(
+            '/alphabetty/1/guess/', data=json.dumps({'word': 'год', 'anon_key': ANON}),
+            content_type='application/json', HTTP_X_INTEROVES_ANON=ANON,
+        )
+        self.assertEqual(guess.status_code, 200, guess.content)
+        response = self._event('start')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(response.json()['exists'])
+        self.assertEqual(self._rows(), 1)

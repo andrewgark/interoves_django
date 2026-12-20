@@ -47,13 +47,17 @@
   // (alphabetty_timer_gate.js); one already under way binds at once.
   var TimerGate = window.AlphabettyTimerGate;
   var timerBound = false;
-  function bindSolveTimer() {
+  // `firstWord`: bound by the first word or hint of a fresh solve, whose start
+  // alone may create the server clock.
+  function bindSolveTimer(firstWord) {
     if (timerBound || !window.interovesDailySolveTimer) return false;
     timerBound = true;
     var note = document.getElementById('ab-timer-note');
     if (note) note.hidden = true;
     window.interovesDailySolveTimer.bindFromDocument(document, {
       teamMode: !!PAGE.dailyTimingTeamMode,
+      firstWordStart: !!firstWord,
+      onRowLost: onTimingRowLost,
       getAnonKey: function () {
         var root = document.getElementById('alphabetty-root');
         if (root && root.getAttribute('data-authenticated') === '1') return '';
@@ -62,6 +66,18 @@
       getCsrf: csrf
     });
     return true;
+  }
+  // The server clock of this solve is gone: its progress was reset while the
+  // page was open. Reload into the fresh board, whose clock again waits for
+  // the first word. Once a minute at most, should the server keep saying so.
+  var ROW_LOST_RELOAD_KEY = 'interoves_alphabetty_row_lost_reload';
+  function onTimingRowLost() {
+    var last = 0;
+    try { last = Number(sessionStorage.getItem(ROW_LOST_RELOAD_KEY)) || 0; } catch (e) {}
+    if (Date.now() - last < 60000) return;
+    try { sessionStorage.setItem(ROW_LOST_RELOAD_KEY, String(Date.now())); } catch (e) {}
+    showMsg('Прогресс этой Алфавитки сброшен. Игра будет перезагружена.');
+    window.setTimeout(function () { window.location.reload(); }, 1500);
   }
   function whenTimerStarted(done) {
     TimerGate.whenStarted(function () {
@@ -824,7 +840,7 @@
       focusInput();
       return;
     }
-    if (bindSolveTimer()) {
+    if (bindSolveTimer(true)) {
       busy = true;
       // The word the player sent, even if they keep typing while it waits.
       whenTimerStarted(function () {
@@ -998,7 +1014,7 @@
 
   function takeAlphabettyHint() {
     if (busy || state.won || !state.next_hint_letter || !hintUrl) return;
-    bindSolveTimer();
+    bindSolveTimer(true);
     busy = true;
     updateHintButton();
     showMsg('');

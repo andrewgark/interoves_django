@@ -38,6 +38,12 @@ class DailyGameCapabilities:
     aggregate_results: bool = True
     # Once a release is out, delete progress made before it (testers).
     release_reset: bool = True
+    # The clock starts with the first submitted word, not on page open: only a
+    # start the page marks as that word (or a solve with attempts) may create
+    # the timing row. A tab left open across a progress reset restarted the
+    # clock at once, and the player's idle time before the new first word
+    # counted (Алфавитка №143, 2026-12-21).
+    timer_starts_with_first_word: bool = False
 
 
 @dataclass(frozen=True)
@@ -227,7 +233,7 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         short_title='Алфавитка',
         pager_label='алфавитками',
         schedule=ALPHABETTY_SCHEDULE,
-        capabilities=DailyGameCapabilities(share_card=False),
+        capabilities=DailyGameCapabilities(share_card=False, timer_starts_with_first_word=True),
         statistics_adapter_key='alphabet',
         results_adapter_key='alphabetty',
         projection_adapter_key='attempts_info',
