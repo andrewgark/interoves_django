@@ -307,6 +307,19 @@ class WordSaladRecheckQueueTests(TestCase):
         from games.ops.workers.jobs.recheck import recheck_word_salad_actor
         recheck_word_salad_actor(self.task, anon_key=anon_key, game=self.game, notify=False)
 
+    def test_recheck_of_a_merged_guest_does_not_recreate_its_state_row(self):
+        # The batch listed the guest before login; the merge then moved its
+        # rows.  An empty guest row would block the merge's finalize check.
+        anon_key = 'salad-merged-guest'
+        actors = {(None, None, anon_key, None)}
+        with patch('games.ops.workers.jobs.salad._word_salad_actor_keys', return_value=actors):
+            job = enqueue_word_salad_recheck(task=self.task, game=self.game)
+        item = WordSaladRecheckItem.objects.get(job=job)
+
+        self.assertEqual(process_word_salad_recheck_item(job_id=job.pk, item_id=item.pk), 'completed')
+
+        self.assertFalse(ChainTaskState.objects.filter(anon_key=anon_key).exists())
+
     def _recheck_after_edit(self, edit):
         payload = json.loads(self.task.checker_data)
         edit(payload)

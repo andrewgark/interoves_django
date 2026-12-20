@@ -686,6 +686,7 @@ class RecheckChainTaskTests(_ChainFixture, TestCase):
 
     def test_recheck_creates_both_mode_rows(self):
         """recheck_chain_task creates ChainTaskState rows for both modes even if one is empty."""
+        _make_attempt(self.repl_task, self.team2, _repl_text(0, ['answer1'])).save()
         recheck_chain_task(task=self.repl_task, team=self.team2)
         rows = ChainTaskState.objects.filter(task=self.repl_task, team=self.team2)
         modes = set(rows.values_list('game_mode', flat=True))
@@ -936,13 +937,14 @@ class EdgeCaseTests(_ChainFixture, TestCase):
         row = ChainTaskState(task=self.repl_task, team=self.team, state=None)
         self.assertEqual(row.state_summary(), '—')
 
-    def test_recheck_chain_task_no_attempts_creates_empty_rows(self):
-        """Calling recheck on a task with zero attempts must not crash."""
+    def test_recheck_chain_task_no_attempts_creates_no_rows(self):
+        """Recheck of an actor with no history neither crashes nor creates rows.
+
+        Empty rows for an already merged guest blocked that merge's finalize.
+        """
         recheck_chain_task(task=self.repl_task, team=self.team2)
         rows = ChainTaskState.objects.filter(task=self.repl_task, team=self.team2)
-        self.assertEqual(rows.count(), 2)
-        for row in rows:
-            self.assertIsNone(row.state)
+        self.assertEqual(rows.count(), 0)
 
     def test_backfill_command_dry_run(self):
         """--dry-run prints what would be done without touching the DB."""

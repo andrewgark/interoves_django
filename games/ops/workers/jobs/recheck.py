@@ -200,6 +200,25 @@ def _chain_state_lookup(
     }
 
 
+def _actor_has_no_chain_history(task, *, game, team, user, anon_key, replay_slot):
+    """True when a recheck would only create empty ChainTaskState rows.
+
+    Batch rechecks list their actors up front.  By the time an item runs, a
+    guest may have been merged into a profile; recreating an empty row for the
+    old anon_key then blocks that merge's final "no guest rows left" check.
+    """
+    if ChainTaskState.objects.filter(
+        team=team, user=user, anon_key=anon_key,
+        task=task, game=game, replay_slot=replay_slot,
+    ).exists():
+        return False
+    attempts = Attempt.manager._filter_by_actor(
+        Attempt.manager.filter(task=task, game=game),
+        team=team, user=user, anon_key=anon_key,
+    )
+    return not attempts.filter(replay_slot=replay_slot).exists()
+
+
 def recheck_chain_task(
     task, team=None, user=None, anon_key=None, game=None, *, replay_slot=None,
     notify=True, pending_resolution=None,
@@ -222,6 +241,10 @@ def recheck_chain_task(
         game = GameTaskGroup.resolve_game_for_task(task)
     if game is None:
         raise ValueError('recheck_chain_task: pass game= for tasks in multiple games')
+    if _actor_has_no_chain_history(
+        task, game=game, team=team, user=user, anon_key=anon_key, replay_slot=replay_slot,
+    ):
+        return
 
     with transaction.atomic():
         # The actor-context key arbitrates first-row creation.  Do not lock the
@@ -718,6 +741,10 @@ def recheck_word_salad_actor(
         game = GameTaskGroup.resolve_game_for_task(task)
     if game is None:
         raise ValueError('recheck_word_salad_actor: pass game= for tasks in multiple games')
+    if _actor_has_no_chain_history(
+        task, game=game, team=team, user=user, anon_key=anon_key, replay_slot=replay_slot,
+    ):
+        return {'credited': 0, 'attempts': 0, 'changed': False}
 
     credited = 0
     replay_pending_resolution = dict(pending_resolution or {})

@@ -208,6 +208,46 @@ class AnonymousMergeQueueTests(TestCase):
             job = self._drain(job)
         self.assertEqual(job.status, AnonymousMergeJob.STATUS_COMPLETED)
 
+    def test_successful_batches_do_not_use_up_retry_budget(self):
+        # A long guest history needs dozens of claims; the first error after
+        # them must still be retried, not reported as exhausted.
+        key = self._key('budget')
+        Attempt.manager.create(anon_key=key, task=self.tasks[0], game=self.game, text='x', status='Wrong')
+        job = self._enqueue(key)
+        AnonymousMergeJob.objects.filter(pk=job.pk).update(attempt_count=40)
+
+        job = self._drain(job, max_operations=2)
+
+        self.assertEqual(job.status, AnonymousMergeJob.STATUS_RUNNING)
+        self.assertEqual(job.attempt_count, 0)
+
+    def test_finalize_moves_guest_rows_written_after_their_step(self):
+        key = self._key('late')
+        Attempt.manager.create(anon_key=key, task=self.tasks[0], game=self.game, text='x', status='Wrong')
+        job = self._enqueue(key)
+        claimed_job, token = claim_next_merge_job(worker='test')
+        while job.stage != AnonymousMergeJob.STAGE_FINALIZING:
+            process_merge_job(claimed_job, token, max_operations=1)
+            job.refresh_from_db()
+            self.assertEqual(job.status, AnonymousMergeJob.STATUS_RUNNING)
+        # A second guest tab answers while the merge is finishing.
+        Attempt.manager.create(anon_key=key, task=self.tasks[1], game=self.game, text='ok', status='Ok')
+
+        for _ in range(3):
+            process_merge_job(claimed_job, token, max_operations=100)
+            job.refresh_from_db()
+            if job.status != AnonymousMergeJob.STATUS_RUNNING:
+                break
+
+        self.assertEqual(job.status, AnonymousMergeJob.STATUS_COMPLETED, job.last_error)
+        self.assertFalse(Attempt.manager.filter(anon_key=key).exists())
+        self.assertEqual(Attempt.manager.filter(user=self.user, task=self.tasks[1]).count(), 1)
+        self.assertEqual(job.moved_submissions, 2)
+        self.assertEqual(job.total_reconciliation_units, 2)
+        self.assertEqual(
+            AnonymousMergeReconcileItem.objects.filter(job=job, status='completed').count(), 2,
+        )
+
     def test_retry_resets_exhausted_reconcile_items(self):
         key = self._key('retry-item')
         Attempt.manager.create(anon_key=key, task=self.tasks[0], game=self.game, text='x', status='Wrong')

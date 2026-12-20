@@ -27,7 +27,10 @@ from games.models import (
     AnonAccountClaim,
     AnonymousMergeJob,
     AnonymousMergeReconcileItem,
+    Attempt,
+    ChainTaskState,
     HiddenAnonKey,
+    PlayerCompletedGame,
     StatisticsEvent,
 )
 
@@ -38,6 +41,7 @@ RECONCILE_ITEM_LEASE = timedelta(minutes=2)
 MAX_JOB_ATTEMPTS = 8
 MAX_ITEM_ATTEMPTS = 5
 JOB_BATCH_SIZE = 5
+LATE_SWEEP_BATCHES_PER_STEP = 20
 MERGE_EVENT_RETRY_AFTER = timedelta(minutes=5)
 MOVE_STEPS = tuple(step for step in ANON_MIGRATION_STEPS if step not in ('prepare', 'reconcile', 'finish'))
 
@@ -334,6 +338,16 @@ def _analyze(job, token):
     return True
 
 
+def _add_moved_counts(locked, result):
+    if result.get('moved'):
+        locked.moved_submissions += int(result['moved'] or 0)
+    moved_counts = dict(locked.moved_counts or {})
+    for key, value in result.items():
+        if key.startswith('moved_') or key == 'moved':
+            moved_counts[key] = moved_counts.get(key, 0) + int(value or 0)
+    locked.moved_counts = moved_counts
+
+
 def _move_one_step(job, token):
     started = time.perf_counter()
     if not _renew_job(job, token):
@@ -343,13 +357,7 @@ def _move_one_step(job, token):
         locked = AnonymousMergeJob.objects.select_for_update().get(pk=job.pk)
         if locked.claim_token != token or locked.status != AnonymousMergeJob.STATUS_RUNNING:
             return False
-        if result.get('moved'):
-            locked.moved_submissions += int(result['moved'] or 0)
-        moved_counts = dict(locked.moved_counts or {})
-        for key, value in result.items():
-            if key.startswith('moved_') or key == 'moved':
-                moved_counts[key] = moved_counts.get(key, 0) + int(value or 0)
-        locked.moved_counts = moved_counts
+        _add_moved_counts(locked, result)
         if not result.get('complete', True):
             locked.claimed_until = timezone.now() + MERGE_LEASE
             locked.save(update_fields=['moved_submissions', 'moved_counts', 'claimed_until', 'updated_at'])
@@ -470,8 +478,90 @@ def _reconcile_one(job, job_token):
         return True
 
 
+def _late_guest_pairs(anon_key):
+    """Game/task-group pairs of guest rows that are still unmoved."""
+    actor = {'anon_key': anon_key, 'user__isnull': True, 'team__isnull': True}
+    pairs = set(Attempt.manager.filter(**actor).values_list('game_id', 'task__task_group_id'))
+    pairs.update(ChainTaskState.objects.filter(**actor).values_list('game_id', 'task__task_group_id'))
+    pairs.update(PlayerCompletedGame.objects.filter(**actor).values_list('game_id', 'task_group_id'))
+    return {(game_id, group_id) for game_id, group_id in pairs if game_id and group_id}
+
+
+def _sweep_late_guest_rows(job, token, remaining):
+    """Move guest rows that appeared after their move step had already run.
+
+    The guest key stays usable while the job runs: a second tab, a raddle
+    autosave or a batch recheck listed before the login can still write as
+    the guest.  Run the idempotent move steps once more instead of failing the
+    whole merge; their pairs are reconciled again before finalizing.
+
+    Returns False when the lease was lost.
+    """
+    started = time.perf_counter()
+    if not _renew_job(job, token):
+        return False
+    pairs = _late_guest_pairs(job.anon_key)
+    totals = {}
+    for step in MOVE_STEPS:
+        for _ in range(LATE_SWEEP_BATCHES_PER_STEP):
+            result = migrate_anon_history_step(job.user, job.anon_key, step)
+            for key, value in result.items():
+                if key.startswith('moved_') or key == 'moved':
+                    totals[key] = totals.get(key, 0) + int(value or 0)
+            if result.get('complete', True):
+                break
+    with transaction.atomic():
+        locked = AnonymousMergeJob.objects.select_for_update().get(pk=job.pk)
+        if locked.claim_token != token or locked.status != AnonymousMergeJob.STATUS_RUNNING:
+            return False
+        _add_moved_counts(locked, totals)
+        if pairs:
+            AnonymousMergeReconcileItem.objects.bulk_create([
+                AnonymousMergeReconcileItem(job=locked, game_id=game_id, task_group_id=task_group_id)
+                for game_id, task_group_id in sorted(pairs)
+            ], ignore_conflicts=True)
+            pair_filter = Q()
+            for game_id, task_group_id in pairs:
+                pair_filter |= Q(game_id=game_id, task_group_id=task_group_id)
+            AnonymousMergeReconcileItem.objects.filter(job=locked).filter(pair_filter).update(
+                status=AnonymousMergeReconcileItem.STATUS_PENDING,
+                attempt_count=0,
+                last_error='',
+                claim_token=None,
+                claimed_until=None,
+                next_attempt_at=None,
+                completed_at=None,
+                updated_at=timezone.now(),
+            )
+            locked.total_reconciliation_units = AnonymousMergeReconcileItem.objects.filter(job=locked).count()
+            locked.completed_reconciliation_units = AnonymousMergeReconcileItem.objects.filter(
+                job=locked, status=AnonymousMergeReconcileItem.STATUS_COMPLETED,
+            ).count()
+            locked.stage = AnonymousMergeJob.STAGE_RECONCILING
+        locked.claimed_until = timezone.now() + MERGE_LEASE
+        locked.save(update_fields=[
+            'moved_submissions', 'moved_counts', 'total_reconciliation_units',
+            'completed_reconciliation_units', 'stage', 'claimed_until', 'updated_at',
+        ])
+    logger.warning(
+        'profile merge late_guest_rows merge_kind=anonymous job_id=%s remaining=%s '
+        'moved=%s pairs=%s duration_ms=%.1f',
+        job.id, {key: value for key, value in remaining.items() if value}, totals,
+        len(pairs), (time.perf_counter() - started) * 1000,
+    )
+    return True
+
+
 def _finalize(job, token):
     started = time.perf_counter()
+    remaining = anon_migration_counts(job.anon_key)
+    if any(remaining.values()):
+        if not _sweep_late_guest_rows(job, token, remaining):
+            return False
+        job.refresh_from_db()
+        if job.stage != AnonymousMergeJob.STAGE_FINALIZING:
+            # Reconcile the late rows' pairs first; finalizing comes after.
+            return False
     with transaction.atomic():
         locked = AnonymousMergeJob.objects.select_for_update().get(pk=job.pk)
         if locked.claim_token != token or locked.status != AnonymousMergeJob.STATUS_RUNNING:
@@ -522,42 +612,53 @@ def process_merge_job(job, token, *, max_operations=JOB_BATCH_SIZE):
     """Advance one claimed job by bounded, independently committed units."""
     started = time.perf_counter()
     try:
-        operations = 0
-        while operations < max_operations:
-            job.refresh_from_db()
-            if job.claim_token != token or job.status != AnonymousMergeJob.STATUS_RUNNING:
-                return
-            if job.stage == AnonymousMergeJob.STAGE_ANALYZING:
-                _analyze(job, token)
-            elif job.stage == AnonymousMergeJob.STAGE_MOVING:
-                _move_one_step(job, token)
-            elif job.stage == AnonymousMergeJob.STAGE_RECONCILING:
-                if _reconcile_one(job, token):
-                    operations += 1
-                    continue
-                exhausted = job.reconcile_items.filter(
-                    status=AnonymousMergeReconcileItem.STATUS_FAILED,
-                    attempt_count__gte=MAX_ITEM_ATTEMPTS,
-                ).exists()
-                retryable = job.reconcile_items.filter(
-                    Q(status=AnonymousMergeReconcileItem.STATUS_PENDING)
-                    | Q(status=AnonymousMergeReconcileItem.STATUS_RUNNING, claimed_until__lte=timezone.now())
-                    | Q(status=AnonymousMergeReconcileItem.STATUS_FAILED, attempt_count__lt=MAX_ITEM_ATTEMPTS),
-                ).exists()
-                if exhausted:
-                    raise RuntimeError('reconciliation retry limit exhausted')
-                if retryable:
-                    return
-                with transaction.atomic():
-                    locked = AnonymousMergeJob.objects.select_for_update().get(pk=job.pk)
-                    locked.stage = AnonymousMergeJob.STAGE_FINALIZING
-                    locked.save(update_fields=['stage', 'updated_at'])
-            elif job.stage == AnonymousMergeJob.STAGE_FINALIZING:
-                _finalize(job, token)
-                return
-            operations += 1
+        _advance_merge_job(job, token, max_operations=max_operations)
     except Exception as exc:
         _record_job_failure(job, token, exc, duration_ms=(time.perf_counter() - started) * 1000)
+        return
+    # Every claim bumps attempt_count, and a guest with a long history needs
+    # dozens of claims.  Count only consecutive failed batches, otherwise the
+    # first error near the end of a big merge is already "exhausted".
+    AnonymousMergeJob.objects.filter(pk=job.pk, claim_token=token).exclude(
+        attempt_count=0,
+    ).update(attempt_count=0)
+
+
+def _advance_merge_job(job, token, *, max_operations):
+    operations = 0
+    while operations < max_operations:
+        job.refresh_from_db()
+        if job.claim_token != token or job.status != AnonymousMergeJob.STATUS_RUNNING:
+            return
+        if job.stage == AnonymousMergeJob.STAGE_ANALYZING:
+            _analyze(job, token)
+        elif job.stage == AnonymousMergeJob.STAGE_MOVING:
+            _move_one_step(job, token)
+        elif job.stage == AnonymousMergeJob.STAGE_RECONCILING:
+            if _reconcile_one(job, token):
+                operations += 1
+                continue
+            exhausted = job.reconcile_items.filter(
+                status=AnonymousMergeReconcileItem.STATUS_FAILED,
+                attempt_count__gte=MAX_ITEM_ATTEMPTS,
+            ).exists()
+            retryable = job.reconcile_items.filter(
+                Q(status=AnonymousMergeReconcileItem.STATUS_PENDING)
+                | Q(status=AnonymousMergeReconcileItem.STATUS_RUNNING, claimed_until__lte=timezone.now())
+                | Q(status=AnonymousMergeReconcileItem.STATUS_FAILED, attempt_count__lt=MAX_ITEM_ATTEMPTS),
+            ).exists()
+            if exhausted:
+                raise RuntimeError('reconciliation retry limit exhausted')
+            if retryable:
+                return
+            with transaction.atomic():
+                locked = AnonymousMergeJob.objects.select_for_update().get(pk=job.pk)
+                locked.stage = AnonymousMergeJob.STAGE_FINALIZING
+                locked.save(update_fields=['stage', 'updated_at'])
+        elif job.stage == AnonymousMergeJob.STAGE_FINALIZING:
+            _finalize(job, token)
+            return
+        operations += 1
 
 
 def run_named_merge_job(job_id, *, worker='identity'):
