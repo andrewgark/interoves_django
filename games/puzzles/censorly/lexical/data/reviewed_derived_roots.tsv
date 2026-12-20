@@ -4025,3 +4025,12 @@ lemma	root_structure	note
 по-военному	fam:во(j)²	Adverb of военный; joins война, военный (complaint #508, 2026-12-20).
 послевоенный	fam:во(j)²	After the war; joins война, военный like довоенный (complaint #508, 2026-12-20).
 паучих	fam:паук|паут|пауч	pymorphy reads паучиха (female spider) as a masculine паучих; joins паук (complaint #491, 2026-12-20).
+куща	tikh:кущ	A bower, «райские кущи»; its own root, not куст (Audit 2026-12-20 (Омар Хайям)).
+сельджук	root:сельджук	The Seljuks; joins сельджукский, сельджукид (Audit 2026-12-20 (Омар Хайям)).
+сельджукский	root:сельджук	Adjective of сельджук (Audit 2026-12-20 (Омар Хайям)).
+сельджукид	root:сельджук	The Seljuk dynasty, from сельджук (Audit 2026-12-20 (Омар Хайям)).
+нишапур	root:нишапур	The city Nishapur; joins the nisba нишапури (Audit 2026-12-20 (Омар Хайям)).
+нишапури	root:нишапур	The nisba «ан-Нишапури», from Нишапур (Audit 2026-12-20 (Омар Хайям)).
+тетраэдр	root:тетраэдр	Joins тетраэдральный (audit 2026-12-20, Арифметическая прогрессия).
+тетраэдральный	root:тетраэдр	Adjective of тетраэдр (audit 2026-12-20, Арифметическая прогрессия).
+балх	root:балх	The city Balkh; fixed_readings gives its forms this lemma (Audit 2026-12-20 (Омар Хайям)).

@@ -1978,6 +1978,32 @@ class SemanticsTests(SimpleTestCase):
         self.assertTrue(opens('военный', 'антивоенный'))
         self.assertFalse(opens('война', 'военно-морской'))
 
+    def test_audit_omar_khayyam_and_arithmetic_progression(self):
+        # Audit 2026-12-20 (Омар Хайям): бич is a scourge, not бить.
+        for guess in ('бить', 'обить', 'бивень', 'сбой', 'забить'):
+            with self.subTest(guess=guess):
+                self.assertFalse(opens(guess, 'бичом'))
+        self.assertTrue(opens('бич', 'бичевать'))
+        self.assertTrue(opens('бить', 'избивать'))
+        # Кущи (a bower) took куст's root only by spelling.
+        self.assertFalse(opens('куст', 'кущах'))
+        self.assertFalse(opens('кустарник', 'кущах'))
+        self.assertTrue(opens('кущи', 'кущах'))
+        self.assertTrue(opens('куст', 'кустарник'))
+        # The calendar «Малеки» is not малёк.
+        tokens = tokenize_text('Календарь стали называть «Джалали» или «Малеки».')
+        self.assertFalse(matching_lemmas(tokens, 'маленький'))
+        self.assertFalse(matching_lemmas(tokens, 'малёк'))
+        self.assertTrue(opens('малёк', 'мальки'))
+        # Balkh: pymorphy read «Балхе» as балха.
+        tokens = tokenize_text('Он родился в Балхе, а умер под Балхом.')
+        self.assertTrue(matching_lemmas(tokens, 'Балх'))
+        # Rootless words of the two articles.
+        self.assertTrue(opens('сельджук', 'сельджукского'))
+        self.assertTrue(opens('сельджуки', 'сельджукидов'))
+        self.assertTrue(opens('Нишапур', 'Нишапури'))
+        self.assertTrue(opens('тетраэдр', 'тетраэдральные'))
+
     def test_sulfur_genitive_does_not_open_for_grey(self):
         # Complaint 474 (Сахар): the short plural of серый opened «серы».
         tokens = tokenize_text('Диоксид серы и сероводород.')
