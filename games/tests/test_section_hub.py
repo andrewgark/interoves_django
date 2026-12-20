@@ -315,3 +315,12 @@ class DesyatochkiHubContextTests(SimpleTestCase):
         ]
         ctx = get_desyatochki_hub_context(games, now=now)
         self.assertEqual(ctx['announced_game'].id, 'future')
+
+
+class CountLabelTests(SimpleTestCase):
+    def test_russian_plural_forms(self):
+        from games.daily.page.section import count_label
+
+        cases = {1: '1 штука', 3: '3 штуки', 5: '5 штук', 11: '11 штук', 21: '21 штука', 112: '112 штук', 122: '122 штуки'}
+        for n, expected in cases.items():
+            self.assertEqual(count_label(n, 'salad'), expected)

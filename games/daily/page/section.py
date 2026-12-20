@@ -17,6 +17,16 @@ WORD_SALAD_GAME_ID = 'salad'
 MOSCOW = ZoneInfo('Europe/Moscow')
 
 
+def count_label(n: int, game_id: str) -> str:
+    """Бейдж на карточке раздела: «120 штук», «1 штука», «22 штуки»."""
+    from games.site.pages.shared import _ru_plural_form_int
+    from games.site.ui_copy import ui_lang_for_game, ui_ru_or_en
+
+    ru_word = _ru_plural_form_int(n, 'штука', 'штуки', 'штук')
+    en_word = 'puzzle' if n == 1 else 'puzzles'
+    return f'{n} {ui_ru_or_en(ui_lang_for_game(game_id), ru_word, en_word)}'
+
+
 def moscow_midnight(d: date) -> datetime:
     return datetime.combine(d, time.min, tzinfo=MOSCOW)
 
@@ -165,11 +175,8 @@ class DailySchedule:
 
         today_label = None
         if today_num is not None:
-            if self.today_label_when == 'today_only':
-                if is_today:
-                    today_label = f'№{today_num}'
-            else:
-                today_label = f'№{today_num}'
+            if self.today_label_when != 'today_only' or is_today:
+                today_label = count_label(today_num, self.game_id)
 
         prefix = self.game_id
         return {
