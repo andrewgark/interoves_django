@@ -723,6 +723,23 @@ class DailyResultProjectionTests(TestCase):
         self.assertEqual(client.return_value.send_message.call_count, 1)
         clear_projection_refresh_mark(self.game.pk, self.group.pk)
 
+    @patch.dict(os.environ, {
+        'PROJECTION_REFRESH_EVENTS': '',
+        'PROJECTION_REFRESH_SQS_QUEUE_URL': 'https://example/interoves-background',
+    }, clear=False)
+    @patch('games.realtime.projection.boto3.client')
+    def test_worker_repair_publishes_without_the_events_flag(self, client):
+        from games.realtime.projection import clear_projection_refresh_mark, publish_projection_refresh
+
+        clear_projection_refresh_mark(self.game.pk, self.group.pk)
+        self.assertFalse(publish_projection_refresh(self.game.pk, self.group.pk, mode='full'))
+        client.return_value.send_message.assert_not_called()
+        self.assertTrue(publish_projection_refresh(
+            self.game.pk, self.group.pk, mode='full', ignore_events_flag=True,
+        ))
+        self.assertEqual(client.return_value.send_message.call_count, 1)
+        clear_projection_refresh_mark(self.game.pk, self.group.pk)
+
     def test_actor_projection_skips_unlinked_group_without_breaking_commit(self):
         game = Game.objects.create(
             id='unlinked_projection_test', name='Unlinked projection test', author='test',

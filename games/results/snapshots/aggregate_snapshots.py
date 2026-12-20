@@ -332,7 +332,7 @@ def request_snapshots_for_release(game_id, group_id):
 
 def _queue_release_repairs(game, group_ids, states, incomplete):
     from games.daily.projection import projection_state_is_valid, scorer_adapter_version
-    from games.realtime.projection import events_enabled, publish_projection_refresh
+    from games.realtime.projection import publish_projection_refresh
 
     pending = []
     for group_id in group_ids:
@@ -342,8 +342,10 @@ def _queue_release_repairs(game, group_ids, states, incomplete):
         pending.append(group_id)
         full = (state is None or not state.coverage_complete or state.full_refresh_required
                 or state.adapter_version != scorer_adapter_version(game, group_id) or group_id in incomplete)
-        if not events_enabled() or not publish_projection_refresh(
-            game.pk, group_id, mode='full' if full else 'actor',
+        # Runs in the background worker, which keeps PROJECTION_REFRESH_EVENTS
+        # off for its inline outbox; it still has the queue URL for repairs.
+        if not publish_projection_refresh(
+            game.pk, group_id, mode='full' if full else 'actor', ignore_events_flag=True,
         ):
             raise RuntimeError('release refresh queue is unavailable')
     return pending

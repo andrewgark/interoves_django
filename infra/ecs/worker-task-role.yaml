@@ -74,6 +74,13 @@ Resources:
                   Action:
                     - sqs:SendMessage
                   Resource: !Sub arn:aws:sqs:${AWS::Region}:${AWS::AccountId}:interoves-integrations
+                # Monthly snapshot builds queue projection.refresh for releases
+                # that need a repair, on the worker's own queue.
+                - Sid: QueueReleaseProjectionRepairs
+                  Effect: Allow
+                  Action:
+                    - sqs:SendMessage
+                  Resource: !Ref QueueArn
           - !Ref AWS::NoValue
       Tags:
         - Key: Service

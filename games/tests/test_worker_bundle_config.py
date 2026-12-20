@@ -103,6 +103,16 @@ class RecheckWorkerBundleConfigTests(unittest.TestCase):
         self.assertIn('/media/social_queue/*', template)
         self.assertIn('SocialQueueS3Bucket="$SOCIAL_QUEUE_S3_BUCKET"', script)
 
+    def test_background_worker_can_queue_release_repairs_but_keeps_inline_outbox(self):
+        import json
+
+        config = json.loads((ROOT / 'infra/ecs/production-worker-config.json').read_text())['workers']['background']
+        self.assertTrue(config['PROJECTION_REFRESH_SQS_QUEUE_URL'].endswith('/interoves-background'))
+        # The flag would route the worker's outbox drain through SQS as well.
+        self.assertNotIn('PROJECTION_REFRESH_EVENTS', config)
+        template = (ROOT / 'infra/ecs/worker-task-role.yaml').read_text()
+        self.assertIn('QueueReleaseProjectionRepairs', template)
+
     def test_web_playwright_install_does_not_hide_install_failure(self):
         config = (ROOT / '.ebextensions' / 'playwright.config').read_text()
         install_line = next(

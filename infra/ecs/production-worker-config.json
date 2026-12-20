@@ -21,6 +21,7 @@
       "NUTRIMATIC_INDEX_S3_REGION": "eu-central-1",
       "NUTRIMATIC_INDEX_SYNC_ENABLED": "false",
       "NUTRIMATIC_ROOT": "/var/app/current/nutrimatic_bundle",
+      "PROJECTION_REFRESH_SQS_QUEUE_URL": "https://sqs.eu-central-1.amazonaws.com/916000456640/interoves-background",
       "RDS_DB_NAME": "ebdb",
       "RDS_HOSTNAME": "awseb-e-rkvpj3bv2a-stack-awsebrdsdatabase-xbcxyy6hynls.cxq0z1jeedcf.eu-central-1.rds.amazonaws.com",
       "RDS_PORT": "3306",

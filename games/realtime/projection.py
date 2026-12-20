@@ -61,9 +61,15 @@ def clear_projection_refresh_mark(game_id, task_group_id):
     _cache().delete(_mode_key(game_id, task_group_id))
 
 
-def publish_projection_refresh(game_id, task_group_id, *, mode, actor_filter=None, revision=None):
-    """Publish one release refresh. A live mark coalesces extra actors."""
-    if not events_enabled():
+def publish_projection_refresh(game_id, task_group_id, *, mode, actor_filter=None, revision=None,
+                               ignore_events_flag=False):
+    """Publish one release refresh. A live mark coalesces extra actors.
+
+    ``ignore_events_flag`` lets the background worker queue release repairs
+    while its own outbox keeps refreshing inline: the flag switches that hot
+    path too, so the worker runs without it and only needs the queue URL.
+    """
+    if not ignore_events_flag and not events_enabled():
         return False
     if actor_filter is not None:
         push_actor_refresh(game_id, task_group_id, actor_filter, revision)
