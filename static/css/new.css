@@ -703,6 +703,12 @@ html.new-ui-dark body.new-ui {
   letter-spacing: 0;
 }
 
+/* NEW на карточке раздела красный, чтобы не сливаться с зелёным «сегодня». */
+.new-cell.new-hub-section__badge-new {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
 /* max-width must stay one below --new-break-wide (lint: scripts/lint_new_ui_responsive.sh). */
 @media (max-width: 919px) {
   .new-hub-sections-grid--daily {
