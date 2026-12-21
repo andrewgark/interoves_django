@@ -1,9 +1,10 @@
 """Игроки предлагают другую категорию для слова в салатике.
 
 Слово приходит из выделения на сетке (дорожка) или по клику на плашку
-находки. Игрок выбирает: «Находка не по теме», «Почти ответ», «Находка
-вне зачёта» или «Ответ» и может коротко объяснить почему. Одно слово
-задания — одно ждущее решения предложение, голоса игроков копятся в нём.
+находки, а в решённом салатике и на плашку ответа. Игрок выбирает: «Находка
+не по теме», «Почти ответ», «Находка вне зачёта» или «Ответ» и может коротко
+объяснить почему. Одно слово задания — одно ждущее решения предложение,
+голоса игроков копятся в нём.
 
 Кто решает:
 
@@ -14,7 +15,11 @@
 Решение правит списки салатика (ответы, вне зачёта, почти ответы) и ставит
 перепроверку игроков. «Не по теме» убирает слово из списков и, если его
 нет в словаре находок, добавляет в общий словарь (``SaladDictWord``).
-Ответ разжаловать нельзя: от ответов зависит сама сетка.
+
+Ответ убирается из ответов, только если сетка сходится и без него: каждая
+буква нужна оставшимся ответам. Иначе предложение можно лишь отклонить.
+Сервер не проверяет, что игрок решил салатик: что слово — ответ, игрок и
+так узнаёт из «уже ответ», а без ответа на руках предлагать нечего.
 """
 
 from __future__ import annotations
@@ -45,6 +50,7 @@ from games.puzzles.salad.rules import (
     neighbours,
     normalize_word,
     parse_task_puzzle,
+    removable_cells,
     validate_puzzle,
 )
 
@@ -158,6 +164,29 @@ def _check_length(word: str) -> None:
         raise FindSuggestionError('Слишком длинное слово')
 
 
+def answer_removal_error(task: Task, word: str) -> str:
+    """Почему ответ не убрать из ответов; '' — можно (или слово не ответ)."""
+    try:
+        grid, words, rare_words, near_words = puzzle_lists(task)
+    except FindSuggestionError as exc:
+        return str(exc)
+    word = normalize_word(word)
+    remaining = [item for item in words if normalize_word(item) != word]
+    if len(remaining) == len(words):
+        return ''
+    if not remaining:
+        return '«{}» — единственный ответ: его не убрать'.format(word)
+    extra = removable_cells(grid, remaining, range(len(grid)))
+    if extra:
+        letters = ', '.join('{} (клетка {})'.format(grid[cell], cell + 1) for cell in extra)
+        return 'Без ответа «{}» лишними станут буквы {}: можно только отклонить'.format(word, letters)
+    try:
+        validate_puzzle(grid, remaining, rare_words, near_words)
+    except ValueError as exc:
+        return str(exc)
+    return ''
+
+
 def is_author(task: Task, user) -> bool:
     """Автор этого салатика (кроме ежедневных: там решает админ)."""
     if user is None or not getattr(user, 'is_authenticated', False) or not task.task_group_id:
@@ -204,8 +233,6 @@ def propose(
         word = traceable_word(grid, word or '')
     _check_length(word)
     current = category_of(word, words, rare_words, near_words)
-    if current == S.CATEGORY_ANSWER:
-        raise FindSuggestionError('«{}» уже ответ'.format(word))
     if current == category:
         raise FindSuggestionError('«{}» уже {}'.format(word, CATEGORY_LABELS[category].lower()))
     target = resolve_target(task)
@@ -324,9 +351,28 @@ def vote_tally(suggestion: SaladFindSuggestion) -> dict[str, int]:
     return {category: counts[category] for category in PROPOSABLE if counts[category]}
 
 
-def decision_options(suggestion: SaladFindSuggestion) -> list[str]:
-    """Категории, в которые слово можно перевести сейчас (без текущей)."""
+def decision_note(suggestion: SaladFindSuggestion) -> str:
+    """Предупреждение решающему: ответ не убрать, сетка без него не сходится."""
+    if suggestion.current_category != S.CATEGORY_ANSWER:
+        return ''
+    return answer_removal_error(suggestion.task, suggestion.word)
+
+
+def decision_options(suggestion: SaladFindSuggestion, *, note: str | None = None) -> list[str]:
+    """Категории, в которые слово можно перевести сейчас (без текущей).
+
+    Ответ, без которого сетка не сходится, — никуда: остаётся «Отклонить».
+    """
+    if note is None:
+        note = decision_note(suggestion)
+    if note:
+        return []
     return [category for category in PROPOSABLE if category != suggestion.current_category]
+
+
+def needs_confirmation(suggestion: SaladFindSuggestion, decision: str) -> bool:
+    """Новый ответ или разжалованный ответ меняет салатик у всех, кто его решил."""
+    return decision in PROPOSABLE and S.CATEGORY_ANSWER in (decision, suggestion.current_category)
 
 
 def can_decide(suggestion: SaladFindSuggestion, user, *, admin: bool = False) -> bool:
@@ -426,14 +472,18 @@ def apply_category(
     grid, words, rare_words, near_words = puzzle_lists(task)
     word = normalize_word(word)
     current = category_of(word, words, rare_words, near_words)
-    if current == S.CATEGORY_ANSWER:
-        raise FindSuggestionError('«{}» уже ответ: ответ так не поменять'.format(word))
     if current == category:
         return False
+    removed_index = None
+    if current == S.CATEGORY_ANSWER:
+        blocker = answer_removal_error(task, word)
+        if blocker:
+            raise FindSuggestionError(blocker)
+        removed_index = next(i for i, item in enumerate(words) if normalize_word(item) == word)
 
     new_rare = [item for item in rare_words if normalize_word(item) != word]
     new_near = [item for item in near_words if normalize_word(item) != word]
-    new_words = list(words)
+    new_words = [item for item in words if normalize_word(item) != word]
     if category == S.CATEGORY_ANSWER:
         new_words.append(_same_case(word, words))
     elif category == S.CATEGORY_RARE:
@@ -460,6 +510,8 @@ def apply_category(
         except ValueError as exc:
             raise FindSuggestionError(str(exc)) from exc
         _write_lists(task, new_words, new_rare, new_near)
+        if removed_index is not None:
+            _shift_hint_indices(task, removed_index)
         offer = WordSaladOffer.objects.filter(task_group_id=task.task_group_id).first() if task.task_group_id else None
         if offer is not None and offer.kind == WordSaladOffer.KIND_FULL:
             offer.words_text = format_words_text(new_words)
@@ -488,6 +540,30 @@ def _write_lists(task: Task, words, rare_words, near_words) -> None:
     task.answer = ''
     # The durable recheck job below rebuilds actor projections.
     task.save(update_fields=['checker_data', 'answer'], skip_semantics_reconciliation=True)
+
+
+def _shift_hint_indices(task: Task, removed_index: int) -> None:
+    """Подсказки ссылаются на номер ответа: после убранного ответа номера сдвигаются.
+
+    Подсказка к самому убранному ответу становится неверной, и перепроверка
+    снимает её штраф: слово больше не ответ.
+    """
+    from games.models import Attempt
+
+    changed = []
+    for attempt in Attempt.manager.filter(task=task, text__contains='"hint"').only('pk', 'text'):
+        try:
+            payload = json.loads(attempt.text)
+            index = int(payload.get('word_index'))
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if not isinstance(payload, dict) or payload.get('action') != 'hint' or index < removed_index:
+            continue
+        payload['word_index'] = index - 1 if index > removed_index else -1
+        attempt.text = json.dumps(payload)
+        changed.append(attempt)
+    if changed:
+        Attempt.manager.bulk_update(changed, ['text'], batch_size=500)
 
 
 def _enqueue_rechecks(task: Task) -> None:
@@ -560,6 +636,7 @@ def decision_text(suggestion: SaladFindSuggestion) -> str:
 
 def serialize(suggestion: SaladFindSuggestion) -> dict[str, Any]:
     tally = vote_tally(suggestion)
+    note = decision_note(suggestion)
     return {
         'id': suggestion.pk,
         'word': suggestion.word,
@@ -570,9 +647,10 @@ def serialize(suggestion: SaladFindSuggestion) -> dict[str, Any]:
         'votes': tally,
         'votes_text': tally_text(tally),
         'comments': vote_comments(suggestion),
+        'note': note,
         'options': [
             {'category': category, 'label': CATEGORY_LABELS[category]}
-            for category in decision_options(suggestion)
+            for category in decision_options(suggestion, note=note)
         ],
         'page_path': suggestion.page_path,
         'created_at': suggestion.created_at.isoformat() if suggestion.created_at else '',

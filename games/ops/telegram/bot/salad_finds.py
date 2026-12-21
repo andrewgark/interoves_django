@@ -6,8 +6,8 @@
 пропускает только для этого домена: здесь нажавший проверяется по
 привязанному Telegram — решать может только автор салатика.
 
-«Ответ» спрашивает подтверждение: новый ответ меняет салатик у всех, кто
-его уже решил.
+«Ответ», как и любая категория для слова-ответа, спрашивает подтверждение:
+новый или убранный ответ меняет салатик у всех, кто его уже решил.
 """
 
 from __future__ import annotations
@@ -18,10 +18,13 @@ import logging
 from games.models import SaladFindSuggestion
 from games.puzzles.salad.find_suggestions import (
     CATEGORY_LABELS,
+    PROPOSABLE,
     REJECT,
     FindSuggestionError,
     decide,
+    decision_note,
     decision_options,
+    needs_confirmation,
     salad_title,
     tally_text,
     vote_comments,
@@ -39,7 +42,8 @@ BUTTON_LABELS = {
     S.CATEGORY_RARE: '🟨 Вне зачёта',
     S.CATEGORY_ANSWER: '🟩 Ответ',
 }
-CONFIRM_ANSWER = 'answerok'
+# «<категория>ok» подтверждает категорию: «answerok» — сделать ответом.
+CONFIRM_SUFFIX = 'ok'
 BACK = 'back'
 
 
@@ -55,11 +59,23 @@ def keyboard(suggestion: SaladFindSuggestion) -> dict:
     return {'inline_keyboard': rows}
 
 
-def confirm_answer_keyboard(suggestion_id: int) -> dict:
+def confirm_keyboard(suggestion: SaladFindSuggestion, category: str) -> dict:
+    if category == S.CATEGORY_ANSWER:
+        text = '⚠️ Точно сделать ответом?'
+    else:
+        text = '⚠️ Точно убрать из ответов? ({})'.format(CATEGORY_LABELS[category].lower())
     return {'inline_keyboard': [[
-        _button('⚠️ Точно сделать ответом?', CONFIRM_ANSWER, suggestion_id),
-        _button('Отмена', BACK, suggestion_id),
+        _button(text, category + CONFIRM_SUFFIX, suggestion.pk),
+        _button('Отмена', BACK, suggestion.pk),
     ]]}
+
+
+def _confirmed_category(action: str) -> str:
+    """«rareok» → «rare»; '' для прочих действий."""
+    if not action.endswith(CONFIRM_SUFFIX):
+        return ''
+    category = action[:-len(CONFIRM_SUFFIX)]
+    return category if category in PROPOSABLE else ''
 
 
 def format_message(suggestion: SaladFindSuggestion, *, for_admin: bool) -> str:
@@ -75,6 +91,9 @@ def format_message(suggestion: SaladFindSuggestion, *, for_admin: bool) -> str:
     ]
     for item in vote_comments(suggestion):
         lines.append('💬 {}: <i>{}</i>'.format(html.escape(item['label']), html.escape(item['text'])))
+    note = decision_note(suggestion)
+    if note:
+        lines.append('⚠️ {}'.format(html.escape(note)))
     if for_admin:
         from games.ops.telegram.bot.people import actor_html
 
@@ -184,17 +203,17 @@ def handle_callback_query(callback_query: dict, *, is_admin: bool) -> None:
                 chat_id, message_id, reply_markup=resolved_keyboard(decided_label(suggestion), DOMAIN, suggestion.pk),
             )
         return
-    if action == S.CATEGORY_ANSWER:
-        answer_callback_query(callback_id, 'Подтвердите: ответ поменяет салатик у всех')
+    if needs_confirmation(suggestion, action):
+        answer_callback_query(callback_id, 'Подтвердите: салатик поменяется у всех, кто его решил')
         if chat_id and message_id:
-            edit_message_reply_markup(chat_id, message_id, reply_markup=confirm_answer_keyboard(suggestion.pk))
+            edit_message_reply_markup(chat_id, message_id, reply_markup=confirm_keyboard(suggestion, action))
         return
     if action == BACK:
         answer_callback_query(callback_id, 'Отменено')
         if chat_id and message_id:
             edit_message_reply_markup(chat_id, message_id, reply_markup=keyboard(suggestion))
         return
-    decision = S.CATEGORY_ANSWER if action == CONFIRM_ANSWER else action
+    decision = _confirmed_category(action) or action
     try:
         suggestion = decide(suggestion.pk, decision, by_user=user, admin=is_admin)
     except FindSuggestionError as exc:

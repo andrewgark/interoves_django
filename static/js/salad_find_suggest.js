@@ -1,7 +1,8 @@
 /* Салатик: «Предложить как находку».
  *
  * Кнопка у выделенного слова и клик по плашкам находок (не по теме, вне
- * зачёта, почти ответ) открывают один попап: игрок выбирает категорию и может
+ * зачёта, почти ответ), а в решённом салатике и по плашкам ответов,
+ * открывают один попап: игрок выбирает категорию и может
  * коротко объяснить почему, предложение уходит админу (ежедневные) или автору
  * салатика. «?» в попапе раскрывает гайд по категориям (тот же, что в правилах).
  *
@@ -56,6 +57,18 @@
       if (normalizeWord(pills[i].textContent) === word) return pillCategory(pills[i]);
     }
     return '';
+  }
+
+  // Все ответы открыты: только тогда плашку ответа можно предложить в другую категорию.
+  function boardComplete(root) {
+    if (root.getAttribute('data-word-salad-complete') === '1') return true;
+    var rows = root.querySelectorAll('.new-word-salad__word');
+    return rows.length > 0 && !root.querySelector('.new-word-salad__word:not(.is-solved)');
+  }
+
+  function answerRowWord(row) {
+    var mask = row.querySelector('.new-word-salad__mask');
+    return normalizeWord(row.getAttribute('data-word-normalized') || (mask ? mask.textContent : ''));
   }
 
   function categoryTooltip(root, item) {
@@ -264,6 +277,14 @@
         current: foundCategory(root, selection.word),
         fromPill: false
       });
+      return;
+    }
+    var answerRow = target.closest ? target.closest('.new-word-salad__word.is-solved') : null;
+    if (answerRow) {
+      var answerRoot = enabledRoot(answerRow);
+      var answer = answerRoot && boardComplete(answerRoot) ? answerRowWord(answerRow) : '';
+      if (!answer) return;
+      open(answerRoot, { word: answer, path: null, current: 'answer', fromPill: true });
       return;
     }
     var pill = target.closest ? target.closest('.new-word-salad__extra, .new-word-salad__rare') : null;

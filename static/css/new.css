@@ -16249,7 +16249,8 @@ a.abyss-hub__author:hover, a.abyss-hub__author:focus-visible { color: var(--acce
 }
 
 .new-word-salad[data-find-suggest-url] .new-word-salad__pills .new-word-salad__rare,
-.new-word-salad[data-find-suggest-url] .new-word-salad__pills .new-word-salad__extra {
+.new-word-salad[data-find-suggest-url] .new-word-salad__pills .new-word-salad__extra,
+.new-word-salad[data-find-suggest-url].is-complete .new-word-salad__word.is-solved .new-word-salad__pill {
   cursor: pointer;
 }
 

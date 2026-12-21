@@ -25,8 +25,10 @@ from games.models import (
 from games.notifications.models import Notification
 from games.puzzles.salad.find_suggestions import (
     FindSuggestionError,
+    answer_removal_error,
     category_of,
     decide,
+    decision_options,
     propose,
     resolve_target,
 )
@@ -111,9 +113,9 @@ class DailySaladSuggestionTests(TestCase):
             [S.CATEGORY_ANSWER, S.CATEGORY_NEAR],
         )
 
-    def test_answers_same_category_and_broken_paths_are_refused(self):
+    def test_same_category_and_broken_paths_are_refused(self):
         with self.assertRaisesMessage(FindSuggestionError, 'уже ответ'):
-            propose(self.task, category=S.CATEGORY_RARE, word=WORDS[0], user=self.player)
+            propose(self.task, category=S.CATEGORY_ANSWER, word=WORDS[0], user=self.player)
         with self.assertRaisesMessage(FindSuggestionError, 'уже находка вне зачёта'):
             propose(self.task, category=S.CATEGORY_RARE, word='FGH', user=self.player)
         with self.assertRaisesMessage(FindSuggestionError, 'Некорректная дорожка'):
@@ -164,6 +166,63 @@ class DailySaladSuggestionTests(TestCase):
         decide(SaladFindSuggestion.objects.get().pk, S.CATEGORY_ANSWER, by_user=self.admin, admin=True)
         self.task.refresh_from_db()
         self.assertEqual(parse_task_puzzle(self.task.checker_data, '')[1], WORDS + ['EFG'])
+
+    def test_an_answer_the_grid_needs_can_only_be_rejected(self):
+        from games.ops.telegram.bot.salad_finds import format_message, keyboard
+
+        self._propose(category=S.CATEGORY_RARE, word=WORDS[0].lower())
+        suggestion = SaladFindSuggestion.objects.get()
+        self.assertEqual(suggestion.current_category, S.CATEGORY_ANSWER)
+        self.assertEqual(decision_options(suggestion), [])
+        self.assertIn('единственный ответ', format_message(suggestion, for_admin=True))
+        callbacks = [b['callback_data'] for row in keyboard(suggestion)['inline_keyboard'] for b in row]
+        self.assertEqual(callbacks, ['saladfind:reject:{}'.format(suggestion.pk)])
+        with self.assertRaisesMessage(FindSuggestionError, 'единственный ответ'):
+            decide(suggestion.pk, S.CATEGORY_RARE, by_user=self.admin, admin=True)
+
+        # Without JKL the letters J, K, L would be needed by nothing but the long answer: still fine;
+        # without the long answer, most letters are spare.
+        _set_lists(self.task, words=WORDS + ['JKL'])
+        self.assertIn('лишними станут буквы B (клетка 1)', answer_removal_error(self.task, WORDS[0]))
+        self.assertEqual(answer_removal_error(self.task, 'JKL'), '')
+
+    def test_admin_moves_an_answer_and_hints_follow_the_answers(self):
+        from games.models import Attempt
+        from games.ops.telegram.bot.salad_finds import handle_callback_query
+
+        _set_lists(self.task, words=WORDS + ['EFG', 'JKL'], rare=['FGH'])
+        hints = {
+            index: Attempt.manager.create(
+                task=self.task, game=self.game, user=self.player, status='Partial',
+                text=json.dumps({'action': 'hint', 'word_index': index, 'hint_number': 1}),
+            )
+            for index in (0, 1, 2)
+        }
+        self._propose(category=S.CATEGORY_NEAR, word='EFG')
+        suggestion = SaladFindSuggestion.objects.get()
+        self.assertEqual(suggestion.current_category, S.CATEGORY_ANSWER)
+
+        callback = {'id': 'cb', 'from': {'id': 1}, 'message': {'message_id': 9, 'chat': {'id': -1}}}
+        with patch('games.ops.telegram.transport.api.answer_callback_query'), \
+                patch('games.ops.telegram.transport.api.edit_message_reply_markup') as edit:
+            handle_callback_query(dict(callback, data='saladfind:near:{}'.format(suggestion.pk)), is_admin=True)
+            confirm = edit.call_args.kwargs['reply_markup']['inline_keyboard'][0][0]
+            self.assertIn('убрать из ответов', confirm['text'])
+            self.assertEqual(confirm['callback_data'], 'saladfind:nearok:{}'.format(suggestion.pk))
+            suggestion.refresh_from_db()
+            self.assertEqual(suggestion.status, S.STATUS_PENDING)
+            handle_callback_query(dict(callback, data=confirm['callback_data']), is_admin=True)
+
+        suggestion.refresh_from_db()
+        self.assertEqual((suggestion.status, suggestion.decided_category), (S.STATUS_APPLIED, S.CATEGORY_NEAR))
+        self.task.refresh_from_db()
+        _grid, words, rare, near = parse_task_puzzle(self.task.checker_data, self.task.answer)
+        self.assertEqual((words, rare, near), (WORDS + ['JKL'], ['FGH'], ['EFG']))
+        self.assertEqual(
+            {index: json.loads(Attempt.manager.get(pk=hint.pk).text)['word_index'] for index, hint in hints.items()},
+            {0: 0, 1: -1, 2: 1},
+        )
+        self.assertTrue(WordSaladRecheckJob.objects.filter(task=self.task, game=self.game).exists())
 
     def test_reject_changes_nothing(self):
         self._propose(category=S.CATEGORY_ANSWER, path=EFG_PATH)

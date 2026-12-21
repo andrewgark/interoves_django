@@ -1142,6 +1142,23 @@
           (wordRows().length > 0 && wordRows('.new-word-salad__word:not(.is-solved)').length === 0);
         if (solvedEl) solvedEl.hidden = !complete;
         if (orientationEl) orientationEl.hidden = complete;
+        syncAnswerSuggestTips(complete);
+      }
+
+      // A solved salad lets answer pills open «suggest another category» too.
+      function syncAnswerSuggestTips(complete) {
+        root.classList.toggle('is-complete', !!complete);
+        if (!findSuggestTip) return;
+        wordRows().forEach(function (wordRow) {
+          var pill = wordRow.querySelector('.new-word-salad__pill');
+          if (!pill) return;
+          var clickable = complete && wordRow.classList.contains('is-solved');
+          if (clickable) {
+            pill.setAttribute('data-tooltip', findSuggestTip);
+          } else if (pill.getAttribute('data-tooltip') === findSuggestTip) {
+            pill.removeAttribute('data-tooltip');
+          }
+        });
       }
 
       function setCellActive(cell, active) {

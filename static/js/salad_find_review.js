@@ -63,8 +63,16 @@
         row.appendChild(note);
       });
 
+      if (item.note) {
+        var note = document.createElement('div');
+        note.className = 'salad-find-review__meta';
+        note.textContent = item.note + '.';
+        row.appendChild(note);
+      }
+
       var actions = document.createElement('div');
       actions.className = 'salad-find-review__actions';
+      row.setAttribute('data-find-current', String(item.current || ''));
       (item.options || []).forEach(function (option) {
         var button = document.createElement('button');
         button.type = 'button';
@@ -97,6 +105,10 @@
     var id = Number(row.getAttribute('data-find-suggestion'));
     var decision = button.getAttribute('data-decision');
     if (decision === 'answer' && !window.confirm('Сделать слово ответом? Салатик изменится у всех, кто его уже решил.')) {
+      return;
+    }
+    if (decision !== 'reject' && row.getAttribute('data-find-current') === 'answer' &&
+        !window.confirm('Убрать слово из ответов? Салатик изменится у всех, кто его уже решил.')) {
       return;
     }
     var buttons = row.querySelectorAll('[data-decision]');
