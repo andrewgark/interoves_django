@@ -43,10 +43,13 @@ from games.models import (
     WordSaladOffer,
 )
 from games.puzzles.salad.rules import (
+    append_unique_word,
+    dump_state,
     find_paths,
     format_words_text,
     grid_side,
     in_extra_dictionary,
+    load_state,
     neighbours,
     normalize_word,
     parse_task_puzzle,
@@ -351,9 +354,22 @@ def vote_tally(suggestion: SaladFindSuggestion) -> dict[str, int]:
     return {category: counts[category] for category in PROPOSABLE if counts[category]}
 
 
+def live_category(suggestion: SaladFindSuggestion) -> str:
+    """Категория слова в салатике сейчас: списки могли поменяться после предложения."""
+    cached = getattr(suggestion, '_live_category', None)
+    if cached is None:
+        try:
+            _grid, words, rare_words, near_words = puzzle_lists(suggestion.task)
+            cached = category_of(suggestion.word, words, rare_words, near_words)
+        except FindSuggestionError:
+            cached = suggestion.current_category
+        suggestion._live_category = cached
+    return cached
+
+
 def decision_note(suggestion: SaladFindSuggestion) -> str:
     """Предупреждение решающему: ответ не убрать, сетка без него не сходится."""
-    if suggestion.current_category != S.CATEGORY_ANSWER:
+    if live_category(suggestion) != S.CATEGORY_ANSWER:
         return ''
     return answer_removal_error(suggestion.task, suggestion.word)
 
@@ -367,12 +383,13 @@ def decision_options(suggestion: SaladFindSuggestion, *, note: str | None = None
         note = decision_note(suggestion)
     if note:
         return []
-    return [category for category in PROPOSABLE if category != suggestion.current_category]
+    current = live_category(suggestion)
+    return [category for category in PROPOSABLE if category != current]
 
 
 def needs_confirmation(suggestion: SaladFindSuggestion, decision: str) -> bool:
     """Новый ответ или разжалованный ответ меняет салатик у всех, кто его решил."""
-    return decision in PROPOSABLE and S.CATEGORY_ANSWER in (decision, suggestion.current_category)
+    return decision in PROPOSABLE and S.CATEGORY_ANSWER in (decision, live_category(suggestion))
 
 
 def can_decide(suggestion: SaladFindSuggestion, user, *, admin: bool = False) -> bool:
@@ -512,6 +529,7 @@ def apply_category(
         _write_lists(task, new_words, new_rare, new_near)
         if removed_index is not None:
             _shift_hint_indices(task, removed_index)
+            _shift_board_states(task, removed_index, word, category, cells=len(grid))
         offer = WordSaladOffer.objects.filter(task_group_id=task.task_group_id).first() if task.task_group_id else None
         if offer is not None and offer.kind == WordSaladOffer.KIND_FULL:
             offer.words_text = format_words_text(new_words)
@@ -564,6 +582,40 @@ def _shift_hint_indices(task: Task, removed_index: int) -> None:
         changed.append(attempt)
     if changed:
         Attempt.manager.bulk_update(changed, ['text'], batch_size=500)
+
+
+def _shift_board_states(task: Task, removed_index: int, word: str, category: str, *, cells: int) -> None:
+    """Доски игроков сразу без убранного ответа, не дожидаясь перепроверки.
+
+    Решённые слова и подсказки в состоянии записаны номерами ответов: без
+    сдвига до перепроверки (на ежедневном салатике — минуты) доска отмечала
+    бы решёнными соседние слова. Кто убранный ответ нашёл, видит его среди
+    находок новой категории. Счёт и попытки пересчитает перепроверка.
+    """
+    from games.models import ChainTaskState
+
+    def shifted(index):
+        return index - 1 if index > removed_index else index
+
+    changed = []
+    for row in ChainTaskState.objects.filter(task=task).only('pk', 'state'):
+        if not row.state:
+            continue
+        state = load_state(row.state, cells)
+        solved = state['solved_indices']
+        counts = state['hint_counts']
+        if not any(index >= removed_index for index in [*solved, *counts]):
+            continue
+        if removed_index in solved:
+            finds = state['found_extra'] if category == S.CATEGORY_EXTRA else state['found_rare_words']
+            append_unique_word(finds, word)
+        state['solved_indices'] = sorted(shifted(index) for index in solved if index != removed_index)
+        state['hint_counts'] = {shifted(index): count for index, count in counts.items() if index != removed_index}
+        state['hints'] = sorted(state['hint_counts'])
+        row.state = dump_state(state)
+        changed.append(row)
+    if changed:
+        ChainTaskState.objects.bulk_update(changed, ['state'], batch_size=500)
 
 
 def _enqueue_rechecks(task: Task) -> None:
@@ -642,8 +694,8 @@ def serialize(suggestion: SaladFindSuggestion) -> dict[str, Any]:
         'word': suggestion.word,
         'title': salad_title(suggestion),
         'offer_id': suggestion.offer_id,
-        'current': suggestion.current_category,
-        'current_label': CATEGORY_LABELS[suggestion.current_category],
+        'current': live_category(suggestion),
+        'current_label': CATEGORY_LABELS[live_category(suggestion)],
         'votes': tally,
         'votes_text': tally_text(tally),
         'comments': vote_comments(suggestion),

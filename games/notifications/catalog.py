@@ -707,6 +707,7 @@ def _salad_find_pending(notification) -> bool:
 def _salad_find_suggestion_render(notification):
     from games.puzzles.salad.find_suggestions import (
         CATEGORY_LABELS,
+        live_category,
         salad_title,
         tally_text,
         vote_comments,
@@ -718,7 +719,7 @@ def _salad_find_suggestion_render(notification):
         return None
     body = '«{}» (сейчас: {}). Предлагают: {}.'.format(
         suggestion.word,
-        CATEGORY_LABELS[suggestion.current_category].lower(),
+        CATEGORY_LABELS[live_category(suggestion)].lower(),
         tally_text(vote_tally(suggestion)).lower() or '—',
     )
     comments = ['«{}»'.format(item['text']) for item in vote_comments(suggestion)]

@@ -24,6 +24,7 @@ from games.puzzles.salad.find_suggestions import (
     decide,
     decision_note,
     decision_options,
+    live_category,
     needs_confirmation,
     salad_title,
     tally_text,
@@ -82,11 +83,12 @@ def format_message(suggestion: SaladFindSuggestion, *, for_admin: bool) -> str:
     from games.ops.telegram.links import site_base_url
 
     word = html.escape(suggestion.word)
+    current = live_category(suggestion)
     lines = [
-        '🥗 <b>Предложение находки</b>',
+        '🥗 <b>{}</b>'.format('Предложение убрать ответ' if current == S.CATEGORY_ANSWER else 'Предложение находки'),
         html.escape(salad_title(suggestion)),
         '',
-        'Слово <b>{}</b>, сейчас: {}'.format(word, html.escape(CATEGORY_LABELS[suggestion.current_category].lower())),
+        'Слово <b>{}</b>, сейчас: {}'.format(word, html.escape(CATEGORY_LABELS[current].lower())),
         'Предлагают: {}'.format(html.escape(tally_text(vote_tally(suggestion)) or '—')),
     ]
     for item in vote_comments(suggestion):

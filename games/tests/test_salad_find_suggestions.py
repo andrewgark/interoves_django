@@ -10,6 +10,7 @@ from django.urls import reverse
 from games.club.offers.salad import create_offer, update_offer_content
 from games.console.games.salad import create_word_salad
 from games.models import (
+    ChainTaskState,
     CheckerType,
     Game,
     HTMLPage,
@@ -29,6 +30,7 @@ from games.puzzles.salad.find_suggestions import (
     category_of,
     decide,
     decision_options,
+    needs_confirmation,
     propose,
     resolve_target,
 )
@@ -198,6 +200,11 @@ class DailySaladSuggestionTests(TestCase):
             )
             for index in (0, 1, 2)
         }
+        # The player found EFG and took a hint on JKL: their board, by answer numbers.
+        board = ChainTaskState.objects.create(
+            task=self.task, game=self.game, user=self.player, game_mode='general',
+            state=json.dumps({'solved_indices': [1], 'hint_counts': {'2': 1}, 'active': list(range(16))}),
+        )
         self._propose(category=S.CATEGORY_NEAR, word='EFG')
         suggestion = SaladFindSuggestion.objects.get()
         self.assertEqual(suggestion.current_category, S.CATEGORY_ANSWER)
@@ -222,7 +229,24 @@ class DailySaladSuggestionTests(TestCase):
             {index: json.loads(Attempt.manager.get(pk=hint.pk).text)['word_index'] for index, hint in hints.items()},
             {0: 0, 1: -1, 2: 1},
         )
+        board.refresh_from_db()
+        state = json.loads(board.state)
+        self.assertEqual(
+            (state['solved_indices'], state['hint_counts'], state['found_rare_words']), ([], {'1': 1}, ['EFG']),
+        )
         self.assertTrue(WordSaladRecheckJob.objects.filter(task=self.task, game=self.game).exists())
+
+    def test_decider_sees_the_category_the_word_has_now(self):
+        from games.ops.telegram.bot.salad_finds import format_message
+
+        self._propose(category=S.CATEGORY_NEAR, path=EFG_PATH)
+        # Before anyone decides, EFG becomes an answer by an edit of the lists.
+        _set_lists(self.task, words=WORDS + ['EFG'], rare=['FGH'])
+        suggestion = SaladFindSuggestion.objects.get()
+        self.assertEqual(suggestion.current_category, S.CATEGORY_WRONG)
+        self.assertEqual(decision_options(suggestion), [S.CATEGORY_EXTRA, S.CATEGORY_NEAR, S.CATEGORY_RARE])
+        self.assertTrue(needs_confirmation(suggestion, S.CATEGORY_NEAR))
+        self.assertIn('Предложение убрать ответ', format_message(suggestion, for_admin=True))
 
     def test_reject_changes_nothing(self):
         self._propose(category=S.CATEGORY_ANSWER, path=EFG_PATH)
