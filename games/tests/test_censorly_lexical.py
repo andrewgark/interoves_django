@@ -859,6 +859,20 @@ class LexicalResolverTests(SimpleTestCase):
         self.assertNotIn('вероятность', matching_lemmas(tokens, 'верить'))
         self.assertNotIn('треугольник', matching_lemmas(tokens, 'три'))
 
+    def test_instrumental_adverbs_open_their_noun(self):
+        # Bug #520: pymorphy's adverb «годами» is a citation form and hides the
+        # noun reading год, and the adverb itself had no root.
+        for lemma in ('годами', 'год'):
+            tokens = [{'kind': 'content', 'surface': 'годами', 'lemma': lemma}]
+            for guess in ('год', 'года', 'годы'):
+                self.assertIn(lemma, matching_lemmas(tokens, guess), (lemma, guess))
+        for guess, target in (
+            ('место', 'местами'), ('день', 'днями'), ('сила', 'силой'),
+            ('сторона', 'стороной'), ('случай', 'случаем'), ('дух', 'духом'),
+        ):
+            self.assertTrue(opens(guess, target), (guess, target))
+        self.assertTrue(opens('местами', 'место'))
+
     def test_corpus_batch_a1_families(self):
         tokens = [
             {'kind': 'content', 'surface': 'компании', 'lemma': 'компания'},
