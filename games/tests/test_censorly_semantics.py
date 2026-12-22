@@ -2027,6 +2027,39 @@ class SemanticsTests(SimpleTestCase):
         self.assertTrue(opens('Нишапур', 'Нишапури'))
         self.assertTrue(opens('тетраэдр', 'тетраэдральные'))
 
+    def test_complaints_509_to_519_and_audit_burj_khalifa(self):
+        # Audit 2026-12-21 (Бурдж-Халифа): обои, бивень, сбой opened «побив».
+        for guess in ('обои', 'бивень', 'сбой', 'бойкий', 'сбитень'):
+            with self.subTest(guess=guess):
+                self.assertFalse(opens(guess, 'побив'))
+        self.assertTrue(opens('бить', 'побив'))
+        self.assertTrue(opens('сбой', 'бесперебойный'))
+        self.assertTrue(opens('обои', 'обойщик'))
+        # Rootless words of the same audit: Дубай did not open «Дубайская».
+        self.assertTrue(opens('Дубай', 'дубайская'))
+        self.assertTrue(opens('дубайский', 'Дубае'))
+        self.assertTrue(opens('аромат', 'ароматизируется'))
+        self.assertTrue(opens('конфискация', 'конфискованы'))
+        # 509 (Парус): Термин did not open «терминология».
+        self.assertTrue(opens('Термин', 'терминология'))
+        # 511, 513 (Омар Хайям): the calendars.
+        self.assertTrue(opens('Юлий', 'юлианский'))
+        self.assertTrue(opens('юлиан', 'юлианский'))
+        self.assertTrue(opens('Григорий', 'григорианский'))
+        # 514 (Омар Хайям): Рим, римский did not open «древнеримский».
+        self.assertTrue(opens('римский', 'древнеримский'))
+        self.assertTrue(opens('Рим', 'древнеримский'))
+        self.assertFalse(opens('древнеримский', 'римский'))
+        # 518 (Дональд Дак): является did not open «появления».
+        self.assertTrue(opens('является', 'появления'))
+        self.assertTrue(opens('появиться', 'появления'))
+        # 519 (SPQR): новый did not open capitalized «Новое».
+        self.assertTrue(opens('новый', 'Новое'))
+        # 516, 517 (Дональд Дак) already behave.
+        tokens = tokenize_text('Дональд Дак — белая утка. Послевоенная Америка.')
+        self.assertFalse(matching_lemmas(tokens, 'ткань'))
+        self.assertEqual(matching_lemmas(tokens, 'война'), {'послевоенный'})
+
     def test_sulfur_genitive_does_not_open_for_grey(self):
         # Complaint 474 (Сахар): the short plural of серый opened «серы».
         tokens = tokenize_text('Диоксид серы и сероводород.')

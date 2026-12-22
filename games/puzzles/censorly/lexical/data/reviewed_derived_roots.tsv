@@ -4034,3 +4034,21 @@ lemma	root_structure	note
 тетраэдр	root:тетраэдр	Joins тетраэдральный (audit 2026-12-20, Арифметическая прогрессия).
 тетраэдральный	root:тетраэдр	Adjective of тетраэдр (audit 2026-12-20, Арифметическая прогрессия).
 балх	root:балх	The city Balkh; fixed_readings gives its forms this lemma (Audit 2026-12-20 (Омар Хайям)).
+терминология	tikh:термин	Complaint #509 (Парус, 2026-12-22): the body of terms joins термин like мифология joins миф; лог stays out.
+терминологический	tikh:термин	Adjective of терминология (complaint #509, 2026-12-22).
+новое	fam:нов	The noun «новое» (the new) is новый; capitalized «Новое» kept only this rootless reading (complaint #519, SPQR, 2026-12-22).
+юлий	root:proper_julius	Julius; the Julian calendar is his (complaints #511, #513, Омар Хайям, 2026-12-22).
+юлиан	root:proper_julius	The name Julian, from Julius; joins юлианский (complaint #513, 2026-12-22).
+юлианский	root:proper_julius	The Julian calendar, after Julius Caesar (complaint #513, 2026-12-22).
+григорий	root:proper_gregory	Gregory; the Gregorian calendar is Pope Gregory XIII's (complaint #511, 2026-12-22).
+григорианский	root:proper_gregory	The Gregorian calendar (complaint #511, 2026-12-22).
+древнеримский	fam:древ²+root:proper_rome	Compound древний + римский; opens only with the full structure (complaint #514, 2026-12-22).
+дубай	root:proper_dubai	Dubai; joins дубайский («Дубайская башня») (audit 2026-12-21 (Бурдж-Халифа)).
+дубайский	root:proper_dubai	Adjective of Дубай; Дубай did not open «Дубайская» (audit 2026-12-21 (Бурдж-Халифа)).
+ароматизировать	tikh:аромат	To scent, from аромат (audit 2026-12-21 (Бурдж-Халифа)).
+ароматизироваться	tikh:аромат	Passive of ароматизировать: «воздух ароматизируется» (audit 2026-12-21 (Бурдж-Халифа)).
+ароматизация	tikh:аромат	The scenting, from аромат (audit 2026-12-21 (Бурдж-Халифа)).
+конфисковать	root:конфиск	Confiscate; joins конфискация, конфисковывать (audit 2026-12-21 (Бурдж-Халифа)).
+конфисковывать	root:конфиск	Imperfective of конфисковать (audit 2026-12-21 (Бурдж-Халифа)).
+конфискация	root:конфиск	Confiscation; did not open «конфискованы» (audit 2026-12-21 (Бурдж-Халифа)).
+конфискат	root:конфиск	Confiscated goods, from конфисковать (audit 2026-12-21 (Бурдж-Халифа)).

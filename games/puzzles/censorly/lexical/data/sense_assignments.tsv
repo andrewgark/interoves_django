@@ -825,10 +825,10 @@ lemma	senses	note
 пребывать	sense:be	
 пребыть	sense:be	
 пробыть	sense:be	
-бесперебойность	sense:beat	
-бесперебойный	sense:beat	
+бесперебойность	sense:review_glitch	
+бесперебойный	sense:review_glitch	
 бивать	sense:beat	
-бивень	sense:beat	
+бивень	sense:review_tusk	A tusk: not бить (audit 2026-12-21 (Бурдж-Халифа)).
 биение	sense:beat	
 било	sense:beat	
 бита	sense:beat	
@@ -846,8 +846,8 @@ lemma	senses	note
 бичеваться	sense:review_scourge	
 боек	sense:beat	
 боенский	sense:beat	
-бойкий	sense:beat	
-бойкость	sense:beat	
+бойкий	sense:review_brisk	Brisk, lively (бойкий, разбитной): not бить (audit 2026-12-21 (Бурдж-Халифа)).
+бойкость	sense:review_brisk	
 бойщик	sense:beat	
 вбивание	sense:beat	
 вбивать	sense:beat	
@@ -942,10 +942,10 @@ lemma	senses	note
 обить	sense:beat	
 обиться	sense:beat	
 обоечный	sense:beat	
-обои	sense:beat	
+обои	sense:review_wallpaper	Wallpaper: not бить; обои, бивень, сбой opened «побив» (audit 2026-12-21 (Бурдж-Халифа)) and «бичом».
 обойка	sense:beat	
-обойный	sense:beat	
-обойщик	sense:beat	
+обойный	sense:review_wallpaper	
+обойщик	sense:review_wallpaper	
 отбив	sense:beat	
 отбивание	sense:beat	
 отбивать	sense:beat	
@@ -964,8 +964,8 @@ lemma	senses	note
 перебивщик	sense:beat	
 перебить	sense:beat	
 перебиться	sense:beat	
-перебой	sense:beat	
-перебойный	sense:beat	
+перебой	sense:review_glitch	
+перебойный	sense:review_glitch	
 побивать	sense:beat	
 побиваться	sense:beat	
 побитие	sense:beat	
@@ -1013,7 +1013,7 @@ lemma	senses	note
 разбивка	sense:beat	
 разбивной	sense:beat	
 разбитие	sense:beat	
-разбитной	sense:beat	
+разбитной	sense:review_brisk	
 разбитость	sense:beat	
 разбитый	sense:beat	
 разбить	sense:beat	
@@ -1028,16 +1028,16 @@ lemma	senses	note
 сбивочный	sense:beat	
 сбивчивость	sense:beat	
 сбивчивый	sense:beat	
-сбитенщик	sense:beat	
-сбитень	sense:beat	
+сбитенщик	sense:review_sbiten	
+сбитень	sense:review_sbiten	The honey drink сбитень: not бить (audit 2026-12-21 (Бурдж-Халифа)).
 сбитый	sense:beat	
 сбить	sense:beat	
 сбиться	sense:beat	
 сбоина	sense:beat	
-сбоить	sense:beat	
-сбой	sense:beat	
+сбоить	sense:review_glitch	
+сбой	sense:review_glitch	A failure or interruption (сбой, перебой, бесперебойный): not бить (audit 2026-12-21 (Бурдж-Халифа)).
 сбойка	sense:beat	
-сбойный	sense:beat	
+сбойный	sense:review_glitch	
 убиваться	sense:review_killed	
 убиение	sense:review_killed	
 убиенный	sense:review_killed	
@@ -20877,3 +20877,5 @@ lemma	senses	note
 дневничок	sense:review_diary	
 дневниковый	sense:review_diary	
 оберег	sense:review_amulet	An amulet, a charm: not беречь (to keep) nor берег (a shore); complaints #428, #430 оберег → берегу (2026-12-20).
+появление	sense:review_presence_reality|sense:review_revelation	Like появиться: «является» did not open «появления» (complaint #518 (Дональд Дак, 2026-12-22)).
+появляться	sense:review_presence_reality|sense:review_revelation	
