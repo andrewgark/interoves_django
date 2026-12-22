@@ -45,6 +45,9 @@ GOOD = [
     ('Слон без с — лон', 'ЛОН', '(Слон) *без* (с) — | {лон}', 'убрать[без](СЛОН, С)'),
     ('Слон, с — лон', 'ЛОН', '(Слон), (с) — | {лон}', 'СЛОН − С'),
     ('Река, затем рог — порог', 'ПОРОГ', '(Река), *затем* (рог) — | {порог}', 'склеить[затем](РЕКА=ПО, РОГ)'),
+    ('Катастрофа через две — наказание', 'КАРА',
+     '(Катастрофа) *через две* — | {наказание}', 'буквы[через две](КАТАСТРОФА, 1 4 7 10)'),
+    ('Ручка без третьей — кисть', 'РУКА', '(Ручка) *без третьей* — | {кисть}', 'без_букв[без третьей](РУЧКА, 3)'),
 ]
 
 CLUE = 'Пьяный мужчина же сокровище'
@@ -202,6 +205,36 @@ class LanguageTests(SimpleTestCase):
                       analyze(clue='Корысть потеряла сыр кот', answer='КОТ',
                               markup='(Корысть) *потеряла* (сыр) | {кот}',
                               formula='убрать[потеряла](КОРЫСТЬ, СЫР)').errors[0])
+
+    def test_letters_by_position(self):
+        clue, markup = 'Катастрофа через две — наказание', '(Катастрофа) *через две* — | {наказание}'
+        res = analyze(clue=clue, answer='КАРА', markup=markup, formula='буквы[через две](КАТАСТРОФА, 1, 4, 7, 10)')
+        self.assertEqual((res.errors, res.steps[-1].hit, res.steps[-1].name), ([], (0, 3, 6, 9), 'буквы 1, 4, 7, 10'))
+        self.assertEqual(res.tags, ['Без букв'])
+        self.assertEqual([n.op_name for n in res.surface.walk() if n.kind == 'ind'], ['буквы 1, 4, 7, 10'])
+        # номера считаются по буквам всего блока, через пробелы
+        res = analyze(clue='Через две ни за что — сон', answer='НЗО', markup='*Через две* (ни за что) — | {сон}',
+                      formula='буквы[Через две](НИ ЗА ЧТО, 1 3 7)')
+        self.assertEqual(res.errors, [])
+        clue, markup = 'Ручка без третьей — кисть', '(Ручка) *без третьей* — | {кисть}'
+        res = analyze(clue=clue, answer='РУКА', markup=markup, formula='без_букв[без третьей](РУЧКА, 3)')
+        self.assertEqual((res.errors, res.steps[-1].cut, res.steps[-1].name), ([], (2,), 'без буквы 3'))
+        html = explanation_html(clue=clue, answer='РУКА', markup=markup, formula='без_букв[без третьей](РУЧКА, 3)')
+        self.assertIn('РУ<span class="cx-cut">Ч</span>КА', html)
+
+    def test_letters_by_position_errors(self):
+        clue, markup = 'Ручка без третьей — кисть', '(Ручка) *без третьей* — | {кисть}'
+
+        def first_error(formula):
+            return analyze(clue=clue, answer='РУКА', markup=markup, formula=formula).errors[0]
+
+        self.assertIn('номер 7 больше', first_error('без_букв[без третьей](РУЧКА, 3 7)'))
+        self.assertIn('считаются с 1', first_error('без_букв[без третьей](РУЧКА, 0)'))
+        self.assertIn('повторяется', first_error('без_букв[без третьей](РУЧКА, 3 3)'))
+        self.assertIn('номера букв', first_error('без_букв[без третьей](РУЧКА)'))
+        self.assertIn('номера букв', first_error('без_букв[без третьей](РУЧКА, ЧК)'))
+        self.assertIn('все буквы', first_error('без_букв[без третьей](РУЧКА, 1 2 3 4 5)'))
+        self.assertIn('Формула даёт', first_error('без_букв[без третьей](РУЧКА, 2)'))
 
     def test_removed_letters_may_come_from_the_indicator(self):
         res = analyze(clue='Безрогий порог — река', answer='ПО', markup='*Безрогий* (порог) — | {река}',

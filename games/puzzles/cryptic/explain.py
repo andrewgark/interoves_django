@@ -25,7 +25,9 @@
 без индикатора, с индикатором — ``склеить[…](A, B)`` и ``убрать[…](X, Y)``. Каждый индикатор
 разметки привязан ровно к одной операции, каждое слово блоков используется
 ровно один раз. Вычитаемое ``убрать`` можно взять из букв самого индикатора:
-``*Безрогий* (порог)`` → ``убрать[Безрогий](ПОРОГ, РОГ)``. ``=СЛОВО`` после шага задаёт или проверяет его результат;
+``*Безрогий* (порог)`` → ``убрать[Безрогий](ПОРОГ, РОГ)``. Индикатор со своим правилом (*через две*,
+*без третьей*) — ``буквы[…](X, 1 4 7)`` и ``без_букв[…](X, 3)``: номера букв
+выписывает автор. ``=СЛОВО`` после шага задаёт или проверяет его результат;
 у созвучия и синонима (``РЕКА=ПО``) результат берётся на веру. Двойное
 определение: две ``{…}``, блоков нет, формула — сам ответ.
 
@@ -61,6 +63,10 @@ OPS: dict[str, Op] = {
     'без_нач': Op('без первой'),
     'без_кон': Op('без последней'),
     'без_сер': Op('без середины'),
+    # Буквы по номерам: правило индикатора своё (*непростые* — не на простых
+    # местах), а номера автор выписывает сам: ``без_букв[инд](X, 2 3 5 7)``.
+    'буквы': Op('буквы', arity=2),
+    'без_букв': Op('без букв', arity=2),
     'вокруг': Op('вставить внутрь', arity=2),
     'замена': Op('замена', arity=2),
     'звук': Op('звучит как', trusted=True),
@@ -93,6 +99,8 @@ _OP_TAGS = {
     'без_нач': 'Без букв',
     'без_кон': 'Без букв',
     'без_сер': 'Без букв',
+    'буквы': 'Без букв',
+    'без_букв': 'Без букв',
     'убрать': 'Без букв',
     'вокруг': 'Вставка',
     'звук': 'Созвучие',
@@ -328,6 +336,7 @@ class FNode:
     swap: tuple[str, str] = ('', '')
     result: str = ''
     count: int = 1  # нач2 / кон2: сколько букв с краю каждого слова
+    positions: tuple[int, ...] = ()  # буквы / без_букв: номера букв с единицы
 
 
 class _FormulaParser:
@@ -420,13 +429,15 @@ class _FormulaParser:
                 self.eat('→')
                 dst = self.eat('w')
                 node.swap = (letters(src), letters(dst))
+            elif name in _POSITION_OPS:
+                node.positions = self.positions(name)
             else:
                 while self.peek(','):
                     self.p += 1
                     node.args.append(self.expr())
             self.eat(')')
             expected = OPS[name].arity
-            got = len(node.args) + (1 if name == 'замена' else 0)
+            got = len(node.args) + (1 if name in ('замена',) + _POSITION_OPS else 0)
             if expected and got != expected:
                 raise ExplainError('У «{}» должно быть аргументов: {}'.format(name, expected))
             if not expected and got < 2:
@@ -436,6 +447,30 @@ class _FormulaParser:
         while self.peek('w'):
             words.append(self.eat('w'))
         return self._new('lit', words=words)
+
+    def positions(self, name: str) -> tuple[int, ...]:
+        """Номера букв после запятой: ``2 3 5 7`` или ``2, 3, 5, 7``."""
+        usage = 'У «{0}» после слова — номера букв: {0}[инд](СЛОВО, 1 3 4)'.format(name)
+        if not self.peek(','):
+            raise ExplainError(usage)
+        found = []
+        while self.peek(','):
+            self.p += 1
+            while self.peek('w'):
+                token = self.eat('w')
+                if not token.isdigit():
+                    raise ExplainError(usage)
+                found.append(int(token))
+        if not found:
+            raise ExplainError(usage)
+        if 0 in found:
+            raise ExplainError('Номера букв в «{}» считаются с 1'.format(name))
+        if len(set(found)) != len(found):
+            raise ExplainError('В «{}» номер повторяется'.format(name))
+        return tuple(sorted(found))
+
+
+_POSITION_OPS = ('буквы', 'без_букв')
 
 
 def parse_formula(src: str) -> FNode:
@@ -591,6 +626,20 @@ def _centered_options(n: int) -> list[range]:
     return out or [range(0)]
 
 
+def _letters_count(n: int) -> str:
+    if n % 10 == 1 and n % 100 != 11:
+        return '{} буква'.format(n)
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return '{} буквы'.format(n)
+    return '{} букв'.format(n)
+
+
+def _kept_positions(node: FNode, n: int) -> list[int]:
+    """Номера (с нуля) букв, что остаются после «буквы» / «без_букв»."""
+    chosen = {p - 1 for p in node.positions}
+    return [i for i in range(n) if (i in chosen) == (node.op == 'буквы')]
+
+
 def _evaluate_raw(node: FNode) -> list[_Variant]:
     if node.kind == 'op' and node.op == 'склеить':
         return _concat(node.args)
@@ -636,6 +685,15 @@ def _evaluate_raw(node: FNode) -> list[_Variant]:
         elif op == 'без_сер':
             for mid in _centered_options(len(text)):
                 out.append(_fix(''.join(ch for i, ch in enumerate(text) if i not in mid), picks, node.id))
+        elif op in _POSITION_OPS:
+            if node.positions[-1] > len(text):
+                raise ExplainError('В {} {}, а номер {} больше'.format(
+                    text, _letters_count(len(text)), node.positions[-1],
+                ))
+            keep = _kept_positions(node, len(text))
+            if not keep:
+                raise ExplainError('«{}» убирает из {} все буквы'.format(op, text))
+            out.append(_fix(''.join(text[i] for i in keep), picks, node.id))
         elif op == 'замена':
             src, dst = node.swap
             at = text.find(src)
@@ -686,6 +744,10 @@ def _op_name(node: FNode, picks: Optional[dict] = None) -> str:
         return 'первая буква' if node.op == 'нач' else 'последняя буква'
     if node.op == 'замена':
         return 'замена {}→{}'.format(*node.swap)
+    if node.op in _POSITION_OPS:
+        one = len(node.positions) == 1
+        noun = ('буква' if one else 'буквы') if node.op == 'буквы' else ('без буквы' if one else 'без букв')
+        return '{} {}'.format(noun, ', '.join(str(p) for p in node.positions))
     if node.op in ('нач', 'кон') and node.count > 1:
         n = node.count
         noun = 'буквы' if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else 'букв'
@@ -766,6 +828,9 @@ def _marks(node: FNode, picks: dict) -> tuple[tuple[int, ...], tuple[int, ...], 
         return tuple(range(1, n, 2)), (), ()
     if op == 'нечёт':
         return tuple(range(0, n, 2)), (), ()
+    if op in _POSITION_OPS:
+        picked = tuple(p - 1 for p in node.positions if p <= n)
+        return (picked, (), ()) if op == 'буквы' else ((), picked, ())
     if op == 'без_нач':
         return (), _span(0, min(n, 1)), ()
     if op == 'без_кон':
