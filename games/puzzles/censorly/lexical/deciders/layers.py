@@ -170,6 +170,45 @@ class AliasLayer(Layer):
         return tuple(self._members(word))
 
 
+class ServiceLinkLayer(Layer):
+    """An open function word that carries a content root (перед → передний).
+
+    One way, by the typed spelling: «перед» opens «переднюю»; «передний»
+    does not open «перед», which is open from the start anyway.
+    """
+
+    name = 'service_link'
+
+    @cached_property
+    def links(self) -> dict[str, frozenset[str]]:
+        found: dict[str, set[str]] = {}
+        for row in reviewed.SERVICE_LINKS.data:
+            lemmas = {fold(item) for item in row['lemmas'].split()}
+            for word in row['word'].split():
+                found.setdefault(fold(word), set()).update(lemmas)
+        return {word: frozenset(lemmas) for word, lemmas in found.items()}
+
+    @cached_property
+    def _linked_lemmas(self) -> frozenset[str]:
+        return frozenset(lemma for lemmas in self.links.values() for lemma in lemmas)
+
+    def linked_lemmas(self, spelling: str) -> frozenset[str]:
+        """Content lemmas a typed function word opens."""
+        return self.links.get(fold(spelling), frozenset())
+
+    def opens(self, guess, target) -> bool:
+        if target.service:
+            return False
+        lemmas = self.links.get(guess.fold)
+        return bool(lemmas and any(item.lemma in lemmas for item in target.reads))
+
+    def guess_keys(self, word):
+        return tuple(self.links.get(word.fold, ()))
+
+    def target_keys(self, word):
+        return tuple({item.lemma for item in word.reads if item.lemma in self._linked_lemmas})
+
+
 class GrammarLayer(Layer):
     """Suppletive and ordinal groups the dictionaries do not join (два/второй)."""
 
@@ -378,6 +417,7 @@ class RootLayer(Layer):
 
 EXACT = ExactLayer()
 ALIAS = AliasLayer()
+SERVICE_LINK = ServiceLinkLayer()
 GRAMMAR = GrammarLayer()
 PROPER = ProperLayer()
 LEXEME = LexemeLayer()

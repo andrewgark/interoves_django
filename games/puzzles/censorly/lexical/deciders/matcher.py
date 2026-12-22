@@ -7,8 +7,9 @@ layers:
 ```
 exact spelling        (the token is open from the start, or the context refuses
                        its own spelling → nothing to reveal)
-function-word gate    (an open function word opens only its own spelling;
-                       pronouns and numerals go on)
+function-word gate    (an open function word opens only its own spelling and
+                       reviewed links (перед → передний); pronouns and
+                       numerals go on)
 context gate          (the token's context accepts only some guesses)
 alias
 digit gate            (a digit opens only its cardinal word)
@@ -35,6 +36,7 @@ from games.puzzles.censorly.lexical.deciders.layers import (
     PROPER,
     REVERSE_LEXEME,
     ROOT,
+    SERVICE_LINK,
 )
 from games.puzzles.censorly.lexical.deciders.visibility import VISIBILITY
 
@@ -73,7 +75,7 @@ class Matcher:
                 return ''
             return EXACT.name if context is None or context.exact_opens else ''
         if guess.service and not self.carries_meaning(guess):
-            return ''
+            return SERVICE_LINK.name if SERVICE_LINK.opens(guess, target) else ''
         if context is not None and (context.guess_lemmas is not None or context.guess_folds):
             if guess.fold in context.guess_folds:
                 return LEXEME.name
@@ -142,7 +144,7 @@ class Matcher:
     def guess_layers(self, guess):
         """Layers that can open something for this guess; the index looks up their keys."""
         if guess.service and not self.carries_meaning(guess):
-            return (EXACT,)
+            return (EXACT, SERVICE_LINK) if SERVICE_LINK.links.get(guess.fold) else (EXACT,)
         layers = [EXACT, ALIAS, PROPER]
         if guess.russian:
             layers += [LEXEME, REVERSE_LEXEME, ROOT, GRAMMAR]

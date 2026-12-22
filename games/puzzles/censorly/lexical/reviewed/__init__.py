@@ -105,6 +105,10 @@ HALF_COMPOUNDS = AnchorTable(
 # тур, порт) are not aliases: they read as a language only in label
 # position (``labels.tsv``, kind language_label).
 ALIASES = ReviewedTable('aliases.tsv', ('full', 'short', 'note'))
+# open function word spellings → content lemmas of its root that it opens
+# (перед → передний). One way: the content word does not open the function
+# word, which stays open from the start.
+SERVICE_LINKS = ReviewedTable('service_links.tsv', ('word', 'lemmas', 'note'))
 # compound → its meaningful part. A guess that opens the part by root opens
 # the article compound (сериал → телесериал, год → ежегодный); never back.
 COMPOUND_HEADS = CompoundHeadTable('compound_heads.tsv', ('compound', 'head', 'note'))
@@ -128,6 +132,7 @@ __all__ = [
     'OPAQUE_ROOTS',
     'REJECTED_FALLBACK',
     'REJECTED_READINGS',
+    'SERVICE_LINKS',
     'SEMANTIC_ROOTS',
     'SENSE_ASSIGNMENTS',
     'SENSE_ROOTS',

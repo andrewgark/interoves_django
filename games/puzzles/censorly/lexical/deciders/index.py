@@ -24,11 +24,12 @@ from games.puzzles.censorly.lexical.deciders.layers import (
     LEXEME,
     PROPER,
     ROOT,
+    SERVICE_LINK,
 )
 from games.puzzles.censorly.lexical.deciders.matcher import MATCHER
 from games.puzzles.censorly.lexical.deciders.readings import READINGS
 
-_INDEXED_LAYERS = (EXACT, ALIAS, PROPER, LEXEME, ROOT, GRAMMAR)
+_INDEXED_LAYERS = (EXACT, ALIAS, PROPER, LEXEME, ROOT, GRAMMAR, SERVICE_LINK)
 _PACKED_POSTING = 64
 _REJECT_CAP = 200
 _CACHE_MAX_ARTICLES = 4

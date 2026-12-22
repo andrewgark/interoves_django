@@ -501,6 +501,45 @@ class CensorlyEngineTests(TestCase):
         result = apply_guess(game=other_game, task=other_task, word='нашей', user=user)
         self.assertEqual(result['status'], 'initially_open')
 
+    def test_open_preposition_pered_opens_peredniy(self):
+        # Complaint 512 (Парус): «Перед» was refused as an open word, so it
+        # could not open «Переднюю». «перед» stays open from the start.
+        game, task, _hash, puzzle = _make_puzzle_task(
+            title='Парус',
+            body='Переднюю шкаторину крепят к мачте. Перед подъёмом паруса проверяют снасти.',
+        )
+        tokens = puzzle['title_tokens'] + puzzle['body_tokens']
+        front_ids = {t['id'] for t in tokens if t['surface'] == 'Переднюю'}
+        pered = [t for t in tokens if t['surface'] == 'Перед']
+        self.assertEqual(len(front_ids), 1)
+        self.assertTrue(all(t.get('initially_open', True) for t in pered))
+
+        user = User.objects.create_user('cz_pered', password='x')
+        result = apply_guess(game=game, task=task, word='Перед', user=user)
+        self.assertIn(result['status'], {'hit', 'won'})
+        self.assertLessEqual(front_ids, set(result['guesses'][-1]['token_ids']))
+        # One way: передний does not open the preposition, and without a
+        # передний token the open word is still refused.
+        from games.puzzles.censorly.lexical.match import matching_lemmas
+        from games.puzzles.censorly.text.tokenize import tokenize_text
+
+        self.assertNotIn('перед', matching_lemmas(tokenize_text('Перед боем.'), 'передний'))
+        other_game, other_task, _h, _p = _make_puzzle_task(title='Кот', body='Перед домом сидит кот.')
+        result = apply_guess(game=other_game, task=other_task, word='перед', user=user)
+        self.assertEqual(result['status'], 'initially_open')
+
+    def test_duck_is_not_the_weft_thread(self):
+        # Complaint 516 (Дональд Дак): «утке» also reads as уток (the weft of
+        # a fabric), so «ткань» opened the duck.
+        from games.puzzles.censorly.lexical.match import matching_lemmas
+        from games.puzzles.censorly.text.tokenize import tokenize_text
+
+        tokens = tokenize_text('Дональд — утка. Он подарил утке шарф из ткани.')
+        self.assertNotIn('утка', matching_lemmas(tokens, 'ткань'))
+        self.assertNotIn('утка', matching_lemmas(tokens, 'ткать'))
+        self.assertIn('утка', matching_lemmas(tokens, 'утки'))
+        self.assertIn('ткань', matching_lemmas(tokens, 'ткать'))
+
     def test_capitalized_li_is_a_closed_name_not_the_particle(self):
         game, task, _hash, puzzle = _make_puzzle_task(
             title='Ли Чжэ Мён',

@@ -144,16 +144,29 @@ def _is_open_guess(surface: str) -> bool:
 def _has_closed_exact_target(payload: dict[str, Any], guess: str) -> bool:
     """An open spelling may also name a closed, explicitly parsed reading.
 
-    That is a closed token spelled like the guess, or a closed context token
-    that reads as one of the guess's lemmas: «нашей» (наш) for the «н» of
-    «н. э.».
+    That is a closed token spelled like the guess, a closed context token
+    that reads as one of the guess's lemmas («нашей» (наш) for the «н» of
+    «н. э.»), or a closed token with a lemma the open word is linked to in
+    ``service_links.tsv`` («перед» for «переднюю»).
     """
     from games.puzzles.censorly.lexical.context import context_of
+    from games.puzzles.censorly.lexical.core import fold
+    from games.puzzles.censorly.lexical.deciders.layers import SERVICE_LINK
+    from games.puzzles.censorly.text.tokenize import content_token_open_at_start
 
     normalized = normalize_surface(guess)
+    linked = SERVICE_LINK.linked_lemmas(normalized)
     guess_lemmas: set[str] | None = None
     for tok in all_tokens(payload):
-        if tok.get('kind') != 'content' or tok.get('initially_open') is not False:
+        if tok.get('kind') != 'content':
+            continue
+        if (
+            linked
+            and fold(tok.get('base_lemma') or tok.get('lemma') or '') in linked
+            and not content_token_open_at_start(tok)
+        ):
+            return True
+        if tok.get('initially_open') is not False:
             continue
         if normalize_surface(tok.get('surface') or '') == normalized:
             return True
