@@ -50,6 +50,26 @@ def checker_for_task(task, last_attempt_state=None):
     return CheckerFactory().create_checker(checker_type, checker_data, last_attempt_state)
 
 
+def _catch_up_salad_lists(task):
+    """Re-read the salad lists once the actor's board row is locked; True if they changed.
+
+    An edit of the answers renumbers every board in its own transaction
+    (salad/reindex.py), and ``task`` was read before this move waited for the
+    lock. Checking the renumbered board against the old lists would credit
+    other words. The locking reads above take no snapshot, so this read sees
+    the committed edit.
+    """
+    tasks = Task.objects.filter(pk=task.pk)
+    # Every move asks: only the revision, the lists only when it moved.
+    if tasks.values_list('attempt_revision', flat=True).first() in (None, task.attempt_revision):
+        return False
+    fresh = tasks.values_list('checker_data', 'answer', 'attempt_revision').first()
+    if fresh is None:
+        return False
+    task.checker_data, task.answer, task.attempt_revision = fresh
+    return True
+
+
 def client_spec_for_task(task):
     """The browser-side check of ``task``, or None when only the server can check it."""
     return checker_for_task(task).client_spec(task)
@@ -103,6 +123,7 @@ def check_attempt(
     puzzle = get_puzzle(task.task_type)
 
     def _run():
+        nonlocal attempt_revision
         last_attempt_state = None
         chain_state_row = None
 
@@ -150,6 +171,11 @@ def check_attempt(
                 # phase for timing compatibility with existing observability.
                 chain_state_row = ChainTaskState.objects.select_for_update().get(pk=chain_state_row.pk)
             last_attempt_state = chain_state_row.state
+            if task.task_type == 'word_salad':
+                previous_revision = task.attempt_revision
+                if _catch_up_salad_lists(task) and attempt.task_revision == previous_revision:
+                    # The move is judged against the new lists: it belongs to them.
+                    attempt.task_revision = attempt_revision = task.attempt_revision
 
         if client_event_id is not None:
             replayed = receipt_attempt(client_event_id, attempt)

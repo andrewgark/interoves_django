@@ -317,6 +317,91 @@ class DailySaladSuggestionTests(TestCase):
         self.assertEqual(SaladFindVote.objects.get().comment, 'по теме')
 
 
+class AnswerRenumberingTests(TestCase):
+    """Any edit of the answers renumbers boards and hints at once (salad/reindex.py)."""
+
+    def setUp(self):
+        _reference_rows()
+        with patch('games.realtime.track_compat.track_task_change'):
+            detail = create_word_salad()
+        self.task = _set_lists(Task.objects.get(pk=detail['task_id']), words=WORDS + ['EFG', 'JKL'])
+        self.game = Game.objects.get(pk='salad')
+        self.player = _user('renumber-player')
+
+    def _hint(self, index):
+        from games.models import Attempt
+
+        return Attempt.manager.create(
+            task=self.task, game=self.game, user=self.player, status='Partial',
+            text=json.dumps({'action': 'hint', 'word_index': index, 'hint_number': 1}),
+        )
+
+    def _save_words(self, words, task=None):
+        task = task or Task.objects.get(pk=self.task.pk)
+        task.checker_data = json.dumps({'grid': GRID, 'words': words})
+        task.answer = ''
+        task.save(update_fields=['checker_data', 'answer'], skip_semantics_reconciliation=True)
+        return task
+
+    def test_reordered_answers_carry_boards_and_hints(self):
+        from games.models import Attempt
+
+        hint = self._hint(2)
+        board = ChainTaskState.objects.create(
+            task=self.task, game=self.game, user=self.player, game_mode='general',
+            state=json.dumps({'solved_indices': [0, 2], 'hint_counts': {'1': 1}}),
+        )
+        self._save_words(['JKL', WORDS[0], 'EFG'])
+        state = json.loads(ChainTaskState.objects.get(pk=board.pk).state)
+        # LONG 0→1, EFG 1→2, JKL 2→0.
+        self.assertEqual((state['solved_indices'], state['hint_counts']), ([0, 1], {'2': 1}))
+        self.assertEqual(json.loads(Attempt.manager.get(pk=hint.pk).text)['word_index'], 0)
+
+    def test_same_order_touches_nothing(self):
+        board = ChainTaskState.objects.create(
+            task=self.task, game=self.game, user=self.player, game_mode='general',
+            state=json.dumps({'solved_indices': [2]}),
+        )
+        before = ChainTaskState.objects.get(pk=board.pk).state
+        self._save_words(WORDS + ['EFG', 'JKL', 'FGH'])
+        self.assertEqual(ChainTaskState.objects.get(pk=board.pk).state, before)
+
+    def test_a_move_from_before_the_edit_is_judged_by_the_new_lists(self):
+        from games.gameplay.attempts import check_attempt
+        from games.models import Attempt
+
+        stale = Task.objects.get(pk=self.task.pk)
+        self._save_words(WORDS + ['JKL'])
+        attempt = Attempt(
+            task=stale, game=self.game, user=self.player,
+            text=json.dumps({'action': 'solve', 'path': [8, 9, 10]}),
+        )
+        with patch('games.realtime.track_compat.track_actor_task_change'):
+            check_attempt(attempt)
+        attempt.refresh_from_db()
+        # JKL is answer 1 now, not 2 as the stale task object listed it.
+        self.assertEqual(json.loads(attempt.state)['solved_indices'], [1])
+        self.assertEqual(attempt.task_revision, Task.objects.get(pk=self.task.pk).attempt_revision)
+
+    def test_a_hint_from_a_page_before_the_edit_asks_for_a_reload(self):
+        from django.http import QueryDict
+
+        from games.puzzles.salad.puzzle import read_post
+        from games.puzzles.salad.rules import hint_word_key
+
+        post = QueryDict(mutable=True)
+        post.update({'action': 'hint', 'word_index': '2', 'word_key': hint_word_key('JKL')})
+        self.assertEqual(getattr(read_post(post, self.task), 'action', None), 'hint')
+        task = self._save_words(WORDS + ['JKL'])
+        self.assertEqual(read_post(post, task).status, 'stale_board')
+        post['word_index'] = '1'
+        self.assertEqual(getattr(read_post(post, task), 'action', None), 'hint')
+        # A page from before the key: taken as it is.
+        del post['word_key']
+        post['word_index'] = '2'
+        self.assertEqual(getattr(read_post(post, task), 'action', None), 'hint')
+
+
 class AuthorSaladSuggestionTests(TestCase):
     def setUp(self):
         _reference_rows()

@@ -22,6 +22,7 @@ from games.puzzles.salad.rules import (
     words_keep_order,
 )
 from games.puzzles.salad.submission import (
+    SaladMoveRefusal,
     attempt_limit_message,
     blocks_duplicate,
     client_verdict_of,
@@ -233,9 +234,9 @@ def pretty_text(attempt):
 
 
 def capture_before_save(task):
-    """The checker payload from before this save, used to detect a new grid."""
+    """The payload from before this save: a new grid, or answers that moved."""
     return type(task).objects.filter(pk=task.pk).values_list(
-        'checker_data', 'task_type',
+        'checker_data', 'task_type', 'answer',
     ).first()
 
 
@@ -252,9 +253,29 @@ def _grid_changed(task, previous):
     return old_grid != new_grid
 
 
+def _reindex_moved_answers(task, previous):
+    """Answers removed or reordered: boards and hints follow the words."""
+    if previous is None or (previous[0], previous[2]) == (task.checker_data, task.answer):
+        return
+    from games.puzzles.salad.reindex import answer_index_map, reindex_answers
+    try:
+        _old_grid, old_words, _old_rare, _old_near = parse_word_salad_task_puzzle(previous[0], previous[2])
+        grid, words, rare_words, near_words = parse_word_salad_task_puzzle(task.checker_data, task.answer)
+    except (TypeError, ValueError, IndexError):
+        return
+    mapping = answer_index_map(old_words, words)
+    if mapping is not None:
+        reindex_answers(
+            task, old_words, mapping, cells=len(grid), rare_words=rare_words, near_words=near_words,
+        )
+
+
 def after_save(task, *, is_existing, previous):
     """A changed grid starts a new chain. Answer-only edits keep the old chain."""
-    if not is_existing or not _grid_changed(task, previous):
+    if not is_existing:
+        return
+    if not _grid_changed(task, previous):
+        _reindex_moved_answers(task, previous)
         return
     from games.models import ChainTaskState
     from games.puzzles.salad.rules import default_state, dump_state
@@ -298,9 +319,27 @@ def attempt_advanced(attempt, last_state):
 
 
 def read_post(post, task):
-    """Read a salad POST. Sync of side finds is still answered by the view."""
-    del task
-    return parse_move(post)
+    """Read a salad POST. Sync of side finds is still answered by the view.
+
+    A hint names its answer by number and by ``word_key``: when the answers
+    were edited since the page was drawn, the number may name another word,
+    and the page has to be reloaded (``stale_board``). A form without the key
+    (a page from before it) is taken as it is.
+    """
+    move = parse_move(post)
+    word_key = post.get('word_key')
+    if not word_key or getattr(move, 'action', None) != 'hint':
+        return move
+    from games.puzzles.salad.rules import hint_word_key
+    try:
+        index = json.loads(move.text)['word_index']
+        words = parse_word_salad_task_puzzle(task.checker_data, task.answer)[1]
+        current = words[index] if 0 <= index < len(words) else None
+    except (TypeError, ValueError, KeyError):
+        return move
+    if current is None or hint_word_key(current) != word_key:
+        return SaladMoveRefusal('stale_board')
+    return move
 
 
 def persist_wrong(post, action):

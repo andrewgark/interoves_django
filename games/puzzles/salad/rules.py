@@ -838,6 +838,17 @@ def classify_side_finds(state, words, rare_words=None, near_words=None):
     return found_pills(rare_words), found_pills(near_words), extra_ui
 
 
+def hint_word_key(word):
+    """A key of an answer for its hint form: a page from before an edit of the
+    answers asks for a hint by a number that now names another word.
+
+    Keyed with the site secret: the key itself does not spell the word.
+    """
+    from django.utils.crypto import salted_hmac
+
+    return salted_hmac('interoves.salad.hint-word', normalize_word(word)).hexdigest()[:16]
+
+
 def board_key(grid):
     """A short key that changes only with the letters on the board.
 
@@ -895,6 +906,7 @@ def build_ui_context(
             'hint_count': hint_count,
             'next_hint_number': hint_count + 1,
             'can_hint': index not in solved and hint_count < len(normalized),
+            'hint_key': hint_word_key(normalized),
         })
 
     return {

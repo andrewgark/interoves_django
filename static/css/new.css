@@ -16254,6 +16254,11 @@ a.abyss-hub__author:hover, a.abyss-hub__author:focus-visible { color: var(--acce
   cursor: pointer;
 }
 
+.new-word-salad[data-find-suggest-url] .new-word-salad__pill[tabindex="0"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
 .salad-find-modal__box {
   width: min(26rem, calc(100vw - 2rem));
 }

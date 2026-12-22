@@ -77,6 +77,7 @@
               <input type="hidden" name="anon_key" class="new-anon-key-field" value="">
               <input type="hidden" name="action" value="hint">
               <input type="hidden" name="word_index" value="{{ word.index }}">
+              <input type="hidden" name="word_key" value="{{ word.hint_key }}">
               <input type="hidden" name="hint_number" value="{{ word.next_hint_number }}">
               <input type="hidden" name="__ui_hint_penalty" value="{{ ws.hint_penalty|minimize_digits }}">
               <input type="hidden" name="__ui_hint_points_word" value="{{ ws.hint_penalty|ru_points_word }}">
@@ -124,7 +125,7 @@
       <h3 class="new-word-salad__band-title" data-tooltip="{{ ws.rare_tooltip }}">Находки вне зачёта</h3>
       <ul class="new-word-salad__pills" data-word-salad-rares-list aria-live="polite">
         {% for word in ws.rare_words %}
-          <li class="new-word-salad__pill new-word-salad__rare" data-tooltip="{{ ws.rare_tooltip }}">{{ word.normalized }}</li>
+          <li class="new-word-salad__pill new-word-salad__rare" data-tooltip="{{ ws.rare_tooltip }}"{% if ws.find_suggest and not support_preview %} tabindex="0" aria-haspopup="dialog"{% endif %}>{{ word.normalized }}</li>
         {% endfor %}
       </ul>
     </section>
@@ -133,7 +134,7 @@
       <h3 class="new-word-salad__band-title" data-tooltip="{{ ws.near_tooltip }}">Почти ответ</h3>
       <ul class="new-word-salad__pills" data-word-salad-nears-list aria-live="polite">
         {% for word in ws.near_words %}
-          <li class="new-word-salad__pill new-word-salad__rare is-near" data-tooltip="{{ ws.near_tooltip }}">{{ word.normalized }}</li>
+          <li class="new-word-salad__pill new-word-salad__rare is-near" data-tooltip="{{ ws.near_tooltip }}"{% if ws.find_suggest and not support_preview %} tabindex="0" aria-haspopup="dialog"{% endif %}>{{ word.normalized }}</li>
         {% endfor %}
       </ul>
     </section>
@@ -142,7 +143,7 @@
       <h3 class="new-word-salad__band-title" data-tooltip="{{ ws.extra_tooltip }}">Находки не по теме</h3>
       <ul class="new-word-salad__pills" data-word-salad-extras-list aria-live="polite">
         {% for word in ws.extra_words %}
-          <li class="new-word-salad__pill new-word-salad__extra" data-tooltip="{{ ws.extra_tooltip }}">{{ word }}</li>
+          <li class="new-word-salad__pill new-word-salad__extra" data-tooltip="{{ ws.extra_tooltip }}"{% if ws.find_suggest and not support_preview %} tabindex="0" aria-haspopup="dialog"{% endif %}>{{ word }}</li>
         {% endfor %}
       </ul>
     </section>

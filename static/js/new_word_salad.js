@@ -1001,6 +1001,16 @@
       function pillTooltip(tooltip) {
         return [tooltip, findSuggestTip].filter(Boolean).join(' ');
       }
+      // A pill that opens the suggestion is reachable from the keyboard too.
+      function setPillSuggestable(pill, on) {
+        if (on) {
+          pill.setAttribute('tabindex', '0');
+          pill.setAttribute('aria-haspopup', 'dialog');
+        } else {
+          pill.removeAttribute('tabindex');
+          pill.removeAttribute('aria-haspopup');
+        }
+      }
       var storageKey = isPreview ? previewStorageKey(root) : '';
       // Live play shows the server's finds only. Every extra is an attempt on
       // the server, so a copy in the browser could add nothing but finds that
@@ -1158,6 +1168,8 @@
           } else if (pill.getAttribute('data-tooltip') === findSuggestTip) {
             pill.removeAttribute('data-tooltip');
           }
+          setPillSuggestable(pill, clickable);
+          if (clickable) pill.setAttribute('role', 'button'); else pill.removeAttribute('role');
         });
       }
 
@@ -1445,6 +1457,7 @@
           item.className = 'new-word-salad__pill new-word-salad__extra';
           item.textContent = word;
           if (pillTooltip(extraTooltip)) item.setAttribute('data-tooltip', pillTooltip(extraTooltip));
+          if (findSuggestTip) setPillSuggestable(item, true);
           extrasListEl.appendChild(item);
         });
         extrasListEl.classList.toggle(
@@ -1498,6 +1511,7 @@
           item.className = className;
           item.textContent = word;
           if (pillTooltip(tooltip)) item.setAttribute('data-tooltip', pillTooltip(tooltip));
+          if (findSuggestTip) setPillSuggestable(item, true);
           listEl.appendChild(item);
         });
       }

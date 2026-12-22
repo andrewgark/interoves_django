@@ -43,13 +43,10 @@ from games.models import (
     WordSaladOffer,
 )
 from games.puzzles.salad.rules import (
-    append_unique_word,
-    dump_state,
     find_paths,
     format_words_text,
     grid_side,
     in_extra_dictionary,
-    load_state,
     neighbours,
     normalize_word,
     parse_task_puzzle,
@@ -491,12 +488,11 @@ def apply_category(
     current = category_of(word, words, rare_words, near_words)
     if current == category:
         return False
-    removed_index = None
     if current == S.CATEGORY_ANSWER:
+        # Номера ответов на досках и в подсказках сдвигает сохранение задания (salad/reindex.py).
         blocker = answer_removal_error(task, word)
         if blocker:
             raise FindSuggestionError(blocker)
-        removed_index = next(i for i, item in enumerate(words) if normalize_word(item) == word)
 
     new_rare = [item for item in rare_words if normalize_word(item) != word]
     new_near = [item for item in near_words if normalize_word(item) != word]
@@ -527,9 +523,6 @@ def apply_category(
         except ValueError as exc:
             raise FindSuggestionError(str(exc)) from exc
         _write_lists(task, new_words, new_rare, new_near)
-        if removed_index is not None:
-            _shift_hint_indices(task, removed_index)
-            _shift_board_states(task, removed_index, word, category, cells=len(grid))
         offer = WordSaladOffer.objects.filter(task_group_id=task.task_group_id).first() if task.task_group_id else None
         if offer is not None and offer.kind == WordSaladOffer.KIND_FULL:
             offer.words_text = format_words_text(new_words)
@@ -558,64 +551,6 @@ def _write_lists(task: Task, words, rare_words, near_words) -> None:
     task.answer = ''
     # The durable recheck job below rebuilds actor projections.
     task.save(update_fields=['checker_data', 'answer'], skip_semantics_reconciliation=True)
-
-
-def _shift_hint_indices(task: Task, removed_index: int) -> None:
-    """Подсказки ссылаются на номер ответа: после убранного ответа номера сдвигаются.
-
-    Подсказка к самому убранному ответу становится неверной, и перепроверка
-    снимает её штраф: слово больше не ответ.
-    """
-    from games.models import Attempt
-
-    changed = []
-    for attempt in Attempt.manager.filter(task=task, text__contains='"hint"').only('pk', 'text'):
-        try:
-            payload = json.loads(attempt.text)
-            index = int(payload.get('word_index'))
-        except (TypeError, ValueError, AttributeError):
-            continue
-        if not isinstance(payload, dict) or payload.get('action') != 'hint' or index < removed_index:
-            continue
-        payload['word_index'] = index - 1 if index > removed_index else -1
-        attempt.text = json.dumps(payload)
-        changed.append(attempt)
-    if changed:
-        Attempt.manager.bulk_update(changed, ['text'], batch_size=500)
-
-
-def _shift_board_states(task: Task, removed_index: int, word: str, category: str, *, cells: int) -> None:
-    """Доски игроков сразу без убранного ответа, не дожидаясь перепроверки.
-
-    Решённые слова и подсказки в состоянии записаны номерами ответов: без
-    сдвига до перепроверки (на ежедневном салатике — минуты) доска отмечала
-    бы решёнными соседние слова. Кто убранный ответ нашёл, видит его среди
-    находок новой категории. Счёт и попытки пересчитает перепроверка.
-    """
-    from games.models import ChainTaskState
-
-    def shifted(index):
-        return index - 1 if index > removed_index else index
-
-    changed = []
-    for row in ChainTaskState.objects.filter(task=task).only('pk', 'state'):
-        if not row.state:
-            continue
-        state = load_state(row.state, cells)
-        solved = state['solved_indices']
-        counts = state['hint_counts']
-        if not any(index >= removed_index for index in [*solved, *counts]):
-            continue
-        if removed_index in solved:
-            finds = state['found_extra'] if category == S.CATEGORY_EXTRA else state['found_rare_words']
-            append_unique_word(finds, word)
-        state['solved_indices'] = sorted(shifted(index) for index in solved if index != removed_index)
-        state['hint_counts'] = {shifted(index): count for index, count in counts.items() if index != removed_index}
-        state['hints'] = sorted(state['hint_counts'])
-        row.state = dump_state(state)
-        changed.append(row)
-    if changed:
-        ChainTaskState.objects.bulk_update(changed, ['state'], batch_size=500)
 
 
 def _enqueue_rechecks(task: Task) -> None:

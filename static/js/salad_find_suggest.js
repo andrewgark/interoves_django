@@ -190,7 +190,12 @@
     modal.classList.remove('is-open');
     modal.hidden = true;
     var root = state && state.root;
+    var opener = state && state.request && state.request.opener;
     state = null;
+    if (opener && opener.isConnected) {
+      opener.focus();
+      return;
+    }
     var button = root && root.querySelector('[data-salad-find-suggest]');
     if (button && !button.hidden) button.focus();
   }
@@ -279,25 +284,46 @@
       });
       return;
     }
-    var answerRow = target.closest ? target.closest('.new-word-salad__word.is-solved') : null;
+    if (openFromPill(target)) event.preventDefault();
+  }
+
+  // A found pill, or an answer of a solved salad: open the popup; true if opened.
+  function openFromPill(target) {
+    if (!target || !target.closest) return false;
+    var answerRow = target.closest('.new-word-salad__word.is-solved');
     if (answerRow) {
       var answerRoot = enabledRoot(answerRow);
       var answer = answerRoot && boardComplete(answerRoot) ? answerRowWord(answerRow) : '';
-      if (!answer) return;
-      open(answerRoot, { word: answer, path: null, current: 'answer', fromPill: true });
-      return;
+      if (!answer) return false;
+      open(answerRoot, {
+        word: answer, path: null, current: 'answer', fromPill: true,
+        opener: answerRow.querySelector('.new-word-salad__pill')
+      });
+      return true;
     }
-    var pill = target.closest ? target.closest('.new-word-salad__extra, .new-word-salad__rare') : null;
-    if (!pill || !pill.closest('[data-word-salad-extras-list], [data-word-salad-rares-list], [data-word-salad-nears-list]')) return;
+    var pill = target.closest('.new-word-salad__extra, .new-word-salad__rare');
+    if (!pill || !pill.closest('[data-word-salad-extras-list], [data-word-salad-rares-list], [data-word-salad-nears-list]')) return false;
     var pillRoot = enabledRoot(pill);
     var word = normalizeWord(pill.textContent);
-    if (!pillRoot || !word) return;
-    open(pillRoot, { word: word, path: null, current: pillCategory(pill), fromPill: true });
+    if (!pillRoot || !word) return false;
+    open(pillRoot, { word: word, path: null, current: pillCategory(pill), fromPill: true, opener: pill });
+    return true;
+  }
+
+  // Enter or Space on a focused pill opens the popup, as a click does.
+  function onKeydown(event) {
+    if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    var target = event.target;
+    if (!target || !target.getAttribute || target.getAttribute('tabindex') !== '0') return;
+    if (modal && modal.contains(target)) return;
+    if (openFromPill(target)) event.preventDefault();
   }
 
   function init() {
     global.document.addEventListener('wordsalad:selection', onSelection);
     global.document.addEventListener('click', onClick);
+    global.document.addEventListener('keydown', onKeydown);
   }
 
   if (global.document) {

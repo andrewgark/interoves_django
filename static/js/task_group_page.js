@@ -447,6 +447,13 @@
           window.setTimeout(function () { window.location.reload(); }, 250);
           return;
         }
+        // Салатик: ответы поменяли, пока страница была открыта, и номер слова
+        // в подсказке устарел. Подсказка не взята: страница обновится.
+        if (data.status === 'stale_board') {
+          if (msg) msg.textContent = 'Ответы в салатике изменились. Страница будет обновлена.';
+          window.setTimeout(function () { window.location.reload(); }, 250);
+          return;
+        }
         flushAnalyticsEvents(data);
         // Лесенка (турнирная кнопка / Enter) идёт через ту же матрицу ответов,
         // что и авто-режим: второй набор условий здесь расходился с контрактом
