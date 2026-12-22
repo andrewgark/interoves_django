@@ -37,6 +37,10 @@ SHOW_LEMMA = 12
 SHOW_TITLE = 8
 SHOW_READING = 10
 SHOW_ROOTLESS = 15
+# Causes of the stored rows that are not root groups: no buttons, kept so the
+# whole report can be read later (``article_audit --stored``).
+ROOTLESS_CAUSE = 'rootless'
+READING_CAUSE = 'reading:'
 TELEGRAM_LIMIT = 4000
 
 
@@ -167,6 +171,7 @@ def run_audit(payload: dict) -> bool:
             judged = False
         groups, decided = open_groups(audit) if judged else ([], 0)
         stored = store_groups(task, audit.title, groups[:SHOW_GROUPS])
+        store_findings(task, audit, judged=judged)
         text = report_text(
             audit, number=str(payload.get('number') or ''), reason=str(payload.get('reason') or ''),
             judged=judged, seconds=time.monotonic() - started, groups=groups, decided=decided,
@@ -193,7 +198,11 @@ def decided_pairs() -> set[tuple[str, str]]:
     from games.models import CensorlyAuditGroup
 
     out: set[tuple[str, str]] = set()
-    for pairs in CensorlyAuditGroup.objects.exclude(decision='').values_list('pairs', flat=True):
+    decided = (
+        CensorlyAuditGroup.objects.exclude(decision='')
+        .exclude(cause=ROOTLESS_CAUSE).exclude(cause__startswith=READING_CAUSE)
+    )
+    for pairs in decided.values_list('pairs', flat=True):
         for pair in pairs or ():
             if len(pair) >= 2:
                 out.add((pair[0], pair[1]))
@@ -225,6 +234,34 @@ def store_groups(task, title: str, groups: list[dict]) -> list[tuple[int, int]]:
         )
         stored.append((number, row.pk))
     return stored
+
+
+def store_findings(task, audit, *, judged: bool) -> None:
+    """Save the sections without buttons too, so the message is not their only record.
+
+    A word without a root that Jev says should open: cause ``rootless``, pairs
+    [candidate, article lemma, '', surface]. A second reading that opens the
+    whole lemma: cause ``reading:<lemma>``, pairs [guess, lemma, lemma, surface].
+    """
+    from games.models import CensorlyAuditGroup
+    from games.puzzles.censorly.offline.tools.review import article_audit
+
+    title = audit.title[:255]
+    rows = []
+    for row in audit.rootless if judged else ():
+        missed = article_audit._should_open(row)
+        if missed:
+            surface = row['surfaces'].split()[0]
+            rows.append(CensorlyAuditGroup(
+                task=task, title=title, cause=ROOTLESS_CAUSE,
+                pairs=[[c['word'], row['lemma'], '', surface] for c in missed],
+            ))
+    for row in audit.reading:
+        rows.append(CensorlyAuditGroup(
+            task=task, title=title, cause=(READING_CAUSE + row['lemma'])[:255],
+            pairs=[[guess, row['lemma'], row['lemma'], row['surface']] for guess in row['guesses'].split()],
+        ))
+    CensorlyAuditGroup.objects.bulk_create(rows)
 
 
 def groups_keyboard(stored: list[tuple[int, int]]) -> dict | None:

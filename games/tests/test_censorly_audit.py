@@ -186,9 +186,16 @@ class RunTests(TestCase):
         self.assertIsInstance(kwargs['root_cache'], job.DbVerdictCache)
         self.assertIn('часто → чащу', sent.args[0])
         groups = list(CensorlyAuditGroup.objects.order_by('pk'))
-        self.assertEqual([group.cause for group in groups], ['sense:frequency', 'sense:review_laying'])
+        self.assertEqual(
+            [group.cause for group in groups],
+            ['sense:frequency', 'sense:review_laying', 'rootless', 'reading:берег'],
+        )
         self.assertEqual(groups[0].pairs, [['часто', 'чаща', 'чаща', 'чащу'], ['частый', 'чаща', 'чаща', 'чащу']])
+        # The sections without buttons are stored too: only Jev's «should open» candidates.
+        self.assertEqual(groups[2].pairs, [['курск', 'курский', '', 'курской']])
+        self.assertEqual(groups[3].pairs, [['оберег', 'берег', 'берег', 'берегу'], ['беречь', 'берег', 'берег', 'берегу']])
         keyboard = sent.kwargs['reply_markup']['inline_keyboard']
+        self.assertEqual(len(keyboard), 2)
         self.assertEqual(keyboard[1][0], {'text': '2 ✅ норм', 'callback_data': 'czaudit:keep:{}'.format(groups[1].pk)})
         self.assertEqual(keyboard[0][1], {'text': '1 🔧 чинить', 'callback_data': 'czaudit:fix:{}'.format(groups[0].pk)})
 

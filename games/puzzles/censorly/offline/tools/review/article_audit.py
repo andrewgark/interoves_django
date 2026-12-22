@@ -1106,6 +1106,24 @@ def print_decisions(decision: str) -> None:
         print(f'#{group.pk} {group.decided_at:%Y-%m-%d} «{group.title}» {group.cause}: {pairs}')
 
 
+def print_stored(days: int) -> None:
+    """Everything the evening reports of the last ``days`` days stored, article by article."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from games.models import CensorlyAuditGroup
+
+    since = timezone.now() - timedelta(days=days)
+    title = None
+    for group in CensorlyAuditGroup.objects.filter(created_at__gte=since).order_by('created_at', 'pk'):
+        if group.title != title:
+            title = group.title
+            print(f'== «{title}» {group.created_at:%Y-%m-%d}')
+        pairs = ', '.join(f'{pair[0]} → {pair[3] if len(pair) > 3 else pair[1]}' for pair in group.pairs or ())
+        print(f'#{group.pk} [{group.decision or "-"}] {group.cause}: {pairs}')
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     source = parser.add_mutually_exclusive_group()
@@ -1129,7 +1147,15 @@ def main() -> None:
         '--decisions', choices=('fix', 'keep'),
         help='list audit groups the admin marked in Telegram (production: through scripts/with_rds.sh)',
     )
+    parser.add_argument(
+        '--stored', type=int, metavar='DAYS',
+        help='list what the evening reports stored in the last DAYS days: root groups, '
+             'rootless words (cause rootless) and second readings (cause reading:LEMMA)',
+    )
     args = parser.parse_args()
+    if args.stored:
+        print_stored(args.stored)
+        return
     if args.decisions:
         print_decisions(args.decisions)
         return
