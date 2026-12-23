@@ -5777,12 +5777,28 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
   }
 }
 
-/* Payment cards float light on the green, a touch of shadow. */
+/* Payment cards float light on the green, a touch of shadow. Elsewhere a
+   provider is a bare column without padding; here it is a card of its own,
+   so it gets the inner padding and rounded corners, and the narrow-screen
+   divider between providers is not needed. */
 .new-sub-gift-offer--new-year .new-sub-gift-method {
   position: relative;
+  padding: 0.95rem 1rem 1rem;
+  border-radius: var(--card-radius);
   background: var(--surface);
   color: var(--text);
   box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* No badge here, so the icon stays beside the name on a narrow phone. */
+.new-sub-gift-offer--new-year .new-sub-provider__header {
+  flex-wrap: nowrap;
+}
+
+.new-sub-gift-offer--new-year .new-sub-providers > .new-sub-gift-method + .new-sub-gift-method {
+  margin-top: 0;
+  padding-top: 0.95rem;
+  border-top: 0;
 }
 
 /* Gift activation page (where a gift card's QR code leads). */
