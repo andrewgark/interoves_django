@@ -26,8 +26,9 @@ class Reading:
     """One dictionary parse: lemma, paradigm, coarse part of speech, score.
 
     ``person_name`` marks a given name, surname or patronymic reading
-    (OpenCorpora Name/Surn/Patr). ``parenthetical`` marks a parenthetical
-    word (OpenCorpora Prnt: может, кажется, скажем).
+    (OpenCorpora Name/Surn/Patr); ``place_name`` a toponym (Geox: Ковров).
+    ``parenthetical`` marks a parenthetical word (OpenCorpora Prnt: может,
+    кажется, скажем).
     """
 
     lemma: str
@@ -36,6 +37,7 @@ class Reading:
     score: float
     person_name: bool = False
     parenthetical: bool = False
+    place_name: bool = False
 
 
 class Morphology(ExternalDictionary):
@@ -49,7 +51,9 @@ class Morphology(ExternalDictionary):
     def readings(self, surface: str) -> tuple[Reading, ...]:
         """Dictionary readings in analyzer order, one per (paradigm, lemma, POS).
 
-        Predicted (out-of-dictionary) parses are not readings.
+        Predicted (out-of-dictionary) parses are not readings, except the
+        short form of a dictionary adjective whose paradigm lists none:
+        «трехдольна» reads as трехдольный when the word has no other reading.
         """
         return _readings(fold(surface))
 
@@ -81,8 +85,46 @@ def _readings(folded: str) -> tuple[Reading, ...]:
             lemma, int(para_id), pos, float(parse.score),
             person_name=bool(grams & _PERSON_NAME),
             parenthetical='Prnt' in grams,
+            place_name='Geox' in grams,
         ))
+    if not parsed:
+        parsed.extend(_short_adjective_readings(folded))
     return tuple(parsed)
+
+
+# A prefixed adjective counts when its dictionary part is this long: трех +
+# дольный, not a typo cut into a guessed prefix and алый, ячий, манный.
+_MIN_PREFIXED_ADJECTIVE_BASE = 7
+
+
+def _short_adjective_readings(folded: str) -> list[Reading]:
+    """A predicted short adjective (трехдольна) of an adjective the dictionary has."""
+    found = []
+    for parse in MORPHOLOGY.data.parse(folded):
+        if 'ADJS' not in parse.tag.grammemes:
+            continue
+        lemma = fold(parse.normal_form)
+        if lemma == folded or not _dictionary_adjective(lemma):
+            continue
+        for item in _readings(lemma):
+            if item.pos == 'ADJF' and item.lemma == lemma:
+                reading = Reading(lemma, item.para_id, 'ADJS', float(parse.score))
+                if reading not in found:
+                    found.append(reading)
+    return found
+
+
+def _dictionary_adjective(lemma: str) -> bool:
+    """A full adjective in the dictionary, or a long dictionary one under a prefix."""
+    for parse in MORPHOLOGY.data.parse(lemma):
+        if 'ADJF' not in parse.tag.grammemes or fold(parse.normal_form) != lemma:
+            continue
+        stack = parse.methods_stack
+        if not stack or type(stack[0][0]).__name__ != 'DictionaryAnalyzer':
+            continue
+        if len(stack) == 1 or len(fold(stack[0][1])) >= _MIN_PREFIXED_ADJECTIVE_BASE:
+            return True
+    return False
 
 
 @lru_cache(maxsize=WORD_CACHE_SIZE)

@@ -296,7 +296,8 @@ TRUE_CASES = (
     ('юг', 'юго', 'root'),
     ('южный', 'юго', 'root'),
     ('север', 'северо', 'root'),
-    ('русский', 'русско', 'root'),
+    # русско has no dictionary parse; its predicted short form is русский's.
+    ('русский', 'русско', 'lexeme'),
     ('политика', 'политико', 'root'),
     ('история', 'историко', 'root'),
     ('английский', 'англо', 'root'),
@@ -2086,6 +2087,67 @@ class SemanticsTests(SimpleTestCase):
         # 522 (Симулякр): Мандела did not open «Манделы».
         tokens = tokenize_text('Эффект Манделы назван по имени Нельсона Манделы.')
         self.assertTrue(matching_lemmas(tokens, 'Мандела'))
+
+    def test_complaints_524_530_and_audit_sagittarius(self):
+        # 524 (Армстронг, Нил): жена did not open «женат»; женщина stays apart.
+        self.assertTrue(opens('жена', 'женат'))
+        self.assertTrue(opens('жениться', 'женатый'))
+        self.assertTrue(opens('жена', 'жениться'))
+        self.assertFalse(opens('женщина', 'женатый'))
+        self.assertFalse(opens('жена', 'жених'))
+        # 530 (Стрелец): зодиак did not open «зодиакальное».
+        self.assertTrue(opens('зодиак', 'зодиакальное'))
+        # Audit 2026-12-23 (Стрелец): taking opened «Изборнике», shelter opened «крышка».
+        for guess in ('брать', 'забрать', 'перебор'):
+            with self.subTest(guess=guess):
+                self.assertFalse(opens(guess, 'изборнике'))
+        self.assertTrue(opens('избранное', 'изборнике'))
+        self.assertTrue(opens('избрать', 'изборнике'))
+        self.assertFalse(opens('кров', 'крышка'))
+        self.assertTrue(opens('крыть', 'крышка'))
+        self.assertTrue(opens('накрыть', 'крышкой'))
+        self.assertTrue(opens('кров', 'крыша'))
+        # Rootless words of the article.
+        self.assertTrue(opens('компиляция', 'компилятивный'))
+        self.assertTrue(opens('компиляционный', 'компилятивный'))
+        self.assertTrue(opens('диапазон', 'радиодиапазоне'))
+        tokens = tokenize_text('Созвездие связывают с кентавром Кротосом.')
+        self.assertTrue(matching_lemmas(tokens, 'Кротос'))
+
+    def test_surname_or_town_citation_keeps_the_common_plural(self):
+        # Audit 2026-12-23 (Стрелец): атласов is the surname Атласов and the
+        # plural of атлас; only the surname was read, so «атласах» stayed closed.
+        tokens = tokenize_text('Созвездие изображалось во всех небесных атласах. Мы сидели на коврах.')
+        self.assertEqual(matching_lemmas(tokens, 'атласов'), {'атлас'})
+        self.assertEqual(matching_lemmas(tokens, 'Атласов'), {'атлас'})
+        self.assertEqual(matching_lemmas(tokens, 'ковров'), {'ковер'})
+        self.assertTrue(opens('атласов', 'Атласова'))
+        self.assertTrue(opens('ковров', 'Коврове'))
+        self.assertTrue(opens('соколов', 'соколах'))
+        # Another name does not join (Иванов is not Иван), nor a rare reading:
+        # белов is also the plural of the unit бел.
+        self.assertFalse(opens('Иванов', 'Ивана'))
+        self.assertFalse(opens('белов', 'белый'))
+
+    def test_predicted_short_form_of_a_dictionary_adjective(self):
+        # Audit 2026-12-23 (Стрелец): «трехдольна» had only a predicted parse.
+        self.assertTrue(opens('трехдольна', 'трехдольная'))
+        self.assertTrue(opens('трехдольный', 'трехдольна'))
+        # A typo cut into a guessed prefix and a short dictionary word is not one.
+        from games.puzzles.censorly.lexical.sources.morphology import MORPHOLOGY
+        self.assertEqual(MORPHOLOGY.readings('запрщал'), ())
+        self.assertEqual(MORPHOLOGY.readings('ньюман'), ())
+
+    def test_pre_reform_spelling_reads_as_today(self):
+        # Audit 2026-12-23 (Стрелец): «Святославъ» did not open «Святослава».
+        self.assertEqual(fold('Святославъ'), 'святослав')
+        self.assertEqual(fold('Стрѣлецъ'), 'стрелец')
+        self.assertEqual(fold('міръ'), 'мир')
+        self.assertEqual(fold('ъ'), 'ъ')
+        self.assertEqual(fold('объём'), 'объем')
+        tokens = tokenize_text('в 1073 году в «Изборнике Святослава».')
+        self.assertEqual(matching_lemmas(tokens, 'святославъ'), {'святослав'})
+        self.assertTrue(opens('міръ', 'мира'))
 
     def test_sulfur_genitive_does_not_open_for_grey(self):
         # Complaint 474 (Сахар): the short plural of серый opened «серы».

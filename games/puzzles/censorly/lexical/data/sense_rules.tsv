@@ -44,7 +44,6 @@ family	pattern	sense	note
 жен	(?:женщин|женск|женствен|женк|женуш).*	sense:review_female	
 жен	(?:жених|жениш).*	sense:review_betrothal	
 жен	женат.*	sense:review_married_state	
-жен	(?:жена|женин)	sense:review_wife	
 жен	.*	sense:review_marriage_action	
 мен¹	вмен.*	sense:review_imputation	
 мен¹	примен.*	sense:review_application	

@@ -4079,4 +4079,14 @@ lemma	root_structure	note
 тернополь	root:proper_ternopil	The city Ternopil; joins тернопольский (audit 2026-12-22 (Борщ)).
 тернопольский	root:proper_ternopil	Adjective of Тернополь (audit 2026-12-22 (Борщ)).
 мандела	root:proper_mandela	Nelson Mandela; fixed_readings gives his forms this lemma (complaint #522, Симулякр, 2026-12-23).
+зодиак	root:zodiac	The zodiac; joins зодиакальный (complaint #530 (Стрелец), 2026-12-23).
+зодиакальный	root:zodiac	Adjective of зодиак: «зодиакальное созвездие» (complaint #530).
+компиляция	root:компил	Compilation; the family was rootless (audit 2026-12-23 (Стрелец)).
+компилятивный	root:компил	Like компиляция: «компилятивный» (audit 2026-12-23 (Стрелец)).
+компиляционный	root:компил	Like компиляция (audit 2026-12-23 (Стрелец)).
+компилировать	root:компил	Like компиляция (audit 2026-12-23 (Стрелец)).
+компилятор	root:компил	Like компиляция (audit 2026-12-23 (Стрелец)).
+кротос	root:proper_krotos	The centaur Krotos (audit 2026-12-23 (Стрелец)).
+кротосом	root:proper_krotos	pymorphy keeps «Кротосом» as its own lemma; joins кротос (audit 2026-12-23 (Стрелец)).
+радиодиапазон	tikh:диапазон+root:radio	Compound радио + диапазон; opens only with the full structure, like радиоволна (audit 2026-12-23 (Стрелец)).
 фонтлерой	root:proper_fauntleroy	Lord Fauntleroy, Donald Duck's middle name; fixed_readings gives «Фонтлерой» this lemma (complaint #523, Дональд Дак, 2026-12-24).

@@ -37,6 +37,11 @@ _COMBINING_SUFFIXES = (('ико', 'ический'), ('ско', 'ский'), ('�
 _LINKING_O_BASES = (('ADJF', ('ый', 'ий', 'ой')), ('NOUN', ('а', 'я')), ('NOUN', ('',)))
 
 
+# A surname's or town's common homograph counts from this analyzer score:
+# атлас (0.5) in атласов, сокол (0.22) in соколов, not бел (0.11) in белов.
+_COMMON_UNDER_NAME_SCORE = 0.15
+
+
 class ReadingSelector:
     # ── tables ─────────────────────────────────────────────────────────────
 
@@ -145,6 +150,11 @@ class ReadingSelector:
         A spelling whose only citation reading is a parenthetical word is a
         frozen form of its source, so it keeps every reading (может reaches
         мочь, словом reaches слово); право, also a noun, does not reach правый.
+        A spelling that is the citation form only of a surname or a place
+        also keeps its common readings: атласов is the surname Атласов and
+        the plural of атлас, ковров the town Ковров and the plural of ковер.
+        Other names stay out (Иванов does not reach Иван), and so does a
+        rare reading (белов as the plural of the unit бел).
         Otherwise keep every reading (прибыли).
         """
         found = self._letters(surface)
@@ -154,6 +164,17 @@ class ReadingSelector:
         citation = tuple(item for item in found if self.spelling(item.lemma) == folded)
         if citation and all(item.parenthetical for item in citation):
             return found
+        if citation and all(item.person_name or item.place_name for item in citation):
+            common = [
+                item for item in found
+                if item not in citation and not (item.person_name or item.place_name)
+            ]
+            weight: dict[str, float] = {}
+            for item in common:
+                weight[item.lemma] = weight.get(item.lemma, 0.0) + item.score
+            citation += tuple(
+                item for item in common if weight[item.lemma] >= _COMMON_UNDER_NAME_SCORE
+            )
         if any(item.pos in ('ADVB', 'PRCL') for item in citation):
             kept = ('ADJS', 'COMP') if any(item.pos == 'ADVB' for item in citation) else ('COMP',)
             citation += tuple(

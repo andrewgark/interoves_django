@@ -24,9 +24,11 @@ def strip_combining_marks(text: str) -> str:
 
 
 def normalize_surface(text: str) -> str:
-    """Lowercase, ё→е, strip accents; keep letters/digits/hyphens for matching."""
+    """Lowercase, ё→е, strip accents, today's spelling of pre-reform letters (святославъ)."""
+    from games.puzzles.censorly.lexical.core import modern_spelling
+
     s = strip_combining_marks(text or '').strip().lower().replace('ё', 'е').replace('Ё', 'е')
-    return s
+    return modern_spelling(s)
 
 
 _NAME_GRAMMEMES = frozenset({'Surn', 'Name', 'Patr'})

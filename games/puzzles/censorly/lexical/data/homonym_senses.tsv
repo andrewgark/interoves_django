@@ -381,6 +381,10 @@ lemma	option	gloss_ru	example	note	surface
 положение	sense:review_document	положение, документ	положение о премии	
 появиться	sense:review_presence_reality	появление, явь	появиться на пороге	
 появиться	sense:review_revelation	обнаружение	тайна появилась	
+появление	sense:review_presence_reality	появление, явь	появление на пороге	
+появление	sense:review_revelation	обнаружение	появление улик	
+появляться	sense:review_presence_reality	появление, явь	появляться на пороге	
+появляться	sense:review_revelation	обнаружение	появляются улики	
 печать	sense:review_print	печать, печатание	распечатать письмо	
 печать	sense:seal	печать, оттиск	сургучная печать	
 распечатать	sense:review_print	печать, печатание	распечатать письмо	
