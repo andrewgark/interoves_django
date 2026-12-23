@@ -528,6 +528,26 @@ class CensorlyEngineTests(TestCase):
         result = apply_guess(game=other_game, task=other_task, word='перед', user=user)
         self.assertEqual(result['status'], 'initially_open')
 
+    def test_open_comparative_nizhe_opens_nizkiy(self):
+        # Complaint 525 (Бензин): «ниже» was refused as an open word, so it
+        # could not open «низкое». «ниже» stays open from the start.
+        game, task, _hash, puzzle = _make_puzzle_task(
+            title='Бензин',
+            body='Октановое число ниже нормы. Низкое качество топлива вредит мотору.',
+        )
+        tokens = puzzle['title_tokens'] + puzzle['body_tokens']
+        low_ids = {t['id'] for t in tokens if t['surface'] == 'Низкое'}
+        self.assertEqual(len(low_ids), 1)
+
+        user = User.objects.create_user('cz_nizhe', password='x')
+        result = apply_guess(game=game, task=task, word='ниже', user=user)
+        self.assertIn(result['status'], {'hit', 'won'})
+        self.assertLessEqual(low_ids, set(result['guesses'][-1]['token_ids']))
+        # Without a низкий token the open word is still refused.
+        other_game, other_task, _h, _p = _make_puzzle_task(title='Кот', body='Кот сидит ниже стола.')
+        result = apply_guess(game=other_game, task=other_task, word='ниже', user=user)
+        self.assertEqual(result['status'], 'initially_open')
+
     def test_duck_is_not_the_weft_thread(self):
         # Complaint 516 (Дональд Дак): «утке» also reads as уток (the weft of
         # a fabric), so «ткань» opened the duck.

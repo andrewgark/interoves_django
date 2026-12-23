@@ -44,6 +44,9 @@ _ENDING_OVERRIDES: dict[str, str] = {
     'нотрдам': '',
     # Indeclinable lake name; pymorphy guesses the genitive of «оний».
     'онего': '',
+    # Lord Fauntleroy, a nominative masculine name; pymorphy guesses the
+    # instrumental of «фонтлера» (жалоба #523, Дональд Дак).
+    'фонтлерой': '',
 }
 
 # (number, case) → overt endings, longest match wins.

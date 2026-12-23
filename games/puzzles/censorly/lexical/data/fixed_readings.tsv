@@ -68,3 +68,5 @@ surface	lemma	capitalized	note
 манделе	мандела	yes	Nelson Mandela; pymorphy reads «Мандела» as мандеть, «Манделы» as мандела (complaint #522, 2026-12-23)
 манделу	мандела	yes	Nelson Mandela; pymorphy reads «Мандела» as мандеть, «Манделы» as мандела (complaint #522, 2026-12-23)
 манделой	мандела	yes	Nelson Mandela; pymorphy reads «Мандела» as мандеть, «Манделы» as мандела (complaint #522, 2026-12-23)
+фонтлерой	фонтлерой	yes	Lord Fauntleroy (Дональд Фонтлерой Дак); pymorphy reads «Фонтлерой» and «Фонтлерою» as forms of фонтлера (complaint #523, 2026-12-24)
+фонтлерою	фонтлерой	yes	Lord Fauntleroy (Дональд Фонтлерой Дак); pymorphy reads «Фонтлерой» and «Фонтлерою» as forms of фонтлера (complaint #523, 2026-12-24)

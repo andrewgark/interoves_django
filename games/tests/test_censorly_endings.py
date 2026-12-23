@@ -744,6 +744,19 @@ class GrammaticalEndingTests(SimpleTestCase):
         # Жалоба #408: pymorphy reads «Онего» as the genitive of «оний».
         self.assertEqual(split_stem_ending('Оне́го'), ('онего', ''))
 
+    def test_fauntleroy_is_a_nominative_name(self):
+        # Жалоба #523 (Дональд Дак): «Фонтлерой» was masked as «фонтлер+ой»,
+        # pymorphy's guess of the instrumental of «фонтлера».
+        self.assertEqual(split_stem_ending('Фо́нтлерой'), ('фонтлерой', ''))
+        self.assertEqual(split_stem_ending('Фонтлероя'), ('фонтлеро', 'я'))
+        from games.puzzles.censorly.lexical.match import matching_lemmas
+        from games.puzzles.censorly.text.tokenize import tokenize_text
+
+        tokens = tokenize_text('До́нальд Фо́нтлерой Дак — герой мультфильмов.')
+        (tok,) = [t for t in tokens if t['surface'] == 'Фонтлерой']
+        self.assertNotIn('ending', tok)
+        self.assertTrue(matching_lemmas(tokens, 'Фонтлероя'))
+
     def test_first_half_of_a_compound_shows_no_linking_vowel(self):
         from games.puzzles.censorly.text.tokenize import tokenize_text
 
