@@ -4052,3 +4052,30 @@ lemma	root_structure	note
 конфисковывать	root:конфиск	Imperfective of конфисковать (audit 2026-12-21 (Бурдж-Халифа)).
 конфискация	root:конфиск	Confiscation; did not open «конфискованы» (audit 2026-12-21 (Бурдж-Халифа)).
 конфискат	root:конфиск	Confiscated goods, from конфисковать (audit 2026-12-21 (Бурдж-Халифа)).
+суеверие	fam:вер¹	Compound суе + вера; a superstition, with поверье (audit 2026-12-22 (Борщ)).
+суеверный	fam:вер¹	Adjective of суеверие (audit 2026-12-22 (Борщ)).
+гренка	fam:гре	Feminine of гренок; the crouton sense keeps it apart from греть (audit 2026-12-22 (Борщ)).
+тестяной	fam:тест¹	Adjective of тесто; pymorphy only predicts «тестяные», so it had no reading (audit 2026-12-22 (Борщ)).
+копченость	fam:капч|копот|копт|копч	Smoked food, from копчёный (audit 2026-12-22 (Борщ)).
+томат	root:томат	A tomato; joins томатный (audit 2026-12-22 (Борщ)).
+томатный	root:томат	Adjective of томат (audit 2026-12-22 (Борщ)).
+винегрет	root:винегрет	The salad; joins винегретный (audit 2026-12-22 (Борщ)).
+винегретный	root:винегрет	Adjective of винегрет (audit 2026-12-22 (Борщ)).
+пельмень	fam:пельмен|пельмеш	Joins пельмешек, пельменный (audit 2026-12-22 (Борщ)).
+пельменный	fam:пельмен|пельмеш	Adjective of пельмень (audit 2026-12-22 (Борщ)).
+борша	fam:барщ|борщ	pymorphy's predicted lemma of «борш», a spelling of борщ the article cites (audit 2026-12-22 (Борщ)).
+боршча	fam:барщ|борщ	pymorphy's predicted lemma of «боршч», a spelling of борщ the article cites (audit 2026-12-22 (Борщ)).
+бурак	root:бурак	Beetroot (dialect); joins буряк (audit 2026-12-22 (Борщ)).
+буряк	root:бурак	Beetroot (Ukrainian, southern Russian); joins бурак (audit 2026-12-22 (Борщ)).
+ашкеназ	root:ashkenaz	Ashkenazi Jews; joins ашкенази, ашкеназский (audit 2026-12-22 (Борщ)).
+ашкенази	root:ashkenaz	Ashkenazi (audit 2026-12-22 (Борщ)).
+ашкеназов	root:ashkenaz	pymorphy's predicted lemma of the plural «ашкеназов» (audit 2026-12-22 (Борщ)).
+ашкеназский	root:ashkenaz	Adjective of ашкеназ (audit 2026-12-22 (Борщ)).
+идиш	root:yiddish	Yiddish; joins идишский (audit 2026-12-22 (Борщ)).
+идишский	root:yiddish	Adjective of идиш (audit 2026-12-22 (Борщ)).
+пассеровать	root:пассер	To sauté; joins пассероваться, пассеровка (audit 2026-12-22 (Борщ)).
+пассероваться	root:пассер	Passive of пассеровать: «пассеруются» (audit 2026-12-22 (Борщ)).
+пассеровка	root:пассер	Sautéing, from пассеровать (audit 2026-12-22 (Борщ)).
+тернополь	root:proper_ternopil	The city Ternopil; joins тернопольский (audit 2026-12-22 (Борщ)).
+тернопольский	root:proper_ternopil	Adjective of Тернополь (audit 2026-12-22 (Борщ)).
+мандела	root:proper_mandela	Nelson Mandela; fixed_readings gives his forms this lemma (complaint #522, Симулякр, 2026-12-23).

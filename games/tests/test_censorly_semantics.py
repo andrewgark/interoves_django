@@ -2060,6 +2060,33 @@ class SemanticsTests(SimpleTestCase):
         self.assertFalse(matching_lemmas(tokens, 'ткань'))
         self.assertEqual(matching_lemmas(tokens, 'война'), {'послевоенный'})
 
+    def test_complaints_521_522_and_audit_borscht(self):
+        # Audit 2026-12-22 (Борщ): heating opened «гренками».
+        for guess in ('нагрев', 'обогрев', 'согреть'):
+            with self.subTest(guess=guess):
+                self.assertFalse(opens(guess, 'гренками'))
+        self.assertTrue(opens('гренок', 'гренками'))
+        self.assertTrue(opens('греть', 'нагрев'))
+        # A folk belief is not reliability.
+        self.assertFalse(opens('достоверный', 'поверий'))
+        self.assertFalse(opens('верность', 'поверий'))
+        self.assertTrue(opens('суеверие', 'поверье'))
+        # Rootless words of the article; тестяные is only a predicted parse.
+        for guess, target in (
+            ('тесто', 'тестяные'), ('томат', 'томатной'), ('винегрет', 'винегретный'),
+            ('копченый', 'копченостей'), ('пельмешек', 'пельменей'), ('бурак', 'буряк'),
+            ('ашкеназ', 'ашкеназов'), ('ашкенази', 'ашкеназскую'), ('идиш', 'идишский'),
+            ('пассеровать', 'пассеруются'), ('Тернополь', 'тернопольской'), ('борщ', 'борш'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+        # 521 (Кремация): Язычник did not open «язычества»; язык stays apart.
+        self.assertTrue(opens('Язычник', 'язычества'))
+        self.assertFalse(opens('язык', 'язычника'))
+        # 522 (Симулякр): Мандела did not open «Манделы».
+        tokens = tokenize_text('Эффект Манделы назван по имени Нельсона Манделы.')
+        self.assertTrue(matching_lemmas(tokens, 'Мандела'))
+
     def test_sulfur_genitive_does_not_open_for_grey(self):
         # Complaint 474 (Сахар): the short plural of серый opened «серы».
         tokens = tokenize_text('Диоксид серы и сероводород.')

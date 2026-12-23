@@ -1200,7 +1200,7 @@ lemma	senses	note
 наверняка	sense:believe	
 неверие	sense:believe	
 поверить	sense:believe	
-поверье	sense:believe	
+поверье	sense:review_superstition	A folk belief, a superstition (поверье, суеверие): достоверный, верность opened «поверий» (audit 2026-12-22 (Борщ)).
 уверовать	sense:believe	
 вгиб	sense:bend	
 вгибание	sense:bend	
@@ -20879,3 +20879,8 @@ lemma	senses	note
 оберег	sense:review_amulet	An amulet, a charm: not беречь (to keep) nor берег (a shore); complaints #428, #430 оберег → берегу (2026-12-20).
 появление	sense:review_presence_reality|sense:review_revelation	Like появиться: «является» did not open «появления» (complaint #518 (Дональд Дак, 2026-12-22)).
 появляться	sense:review_presence_reality|sense:review_revelation	
+суеверие	sense:review_superstition	
+суеверный	sense:review_superstition	
+гренок	sense:review_crouton	A crouton (гренки к борщу): not heating; нагрев, обогрев, согреть opened «гренками» (audit 2026-12-22 (Борщ)).
+гренка	sense:review_crouton	
+язычник	sense:paganism	A pagan, like язычество; язык (tongue) does not open it (complaint #521, Кремация, 2026-12-23).
