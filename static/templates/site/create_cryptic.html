@@ -69,6 +69,14 @@
       <strong>Разбор</strong>
       <button type="button" class="support-cx-help-link" data-help-open><i class="ph ph-book-open-text" aria-hidden="true"></i> Как записывать разбор</button>
     </div>
+    <p class="support-hint">
+      Подробный разбор по желанию: можно просто описать словами, как получается ответ.
+      Из подробного разбора игроки получат подсказки 💡, а после решения увидят, как устроен Криптик.{% if abyss_enabled %} В Бездну без него не выложить.{% endif %}
+    </p>
+    <label class="support-ladders-field">
+      <span>Разбор словами и комментарий для редакторов</span>
+      <textarea id="offer-edit-comment" rows="3" maxlength="4000" placeholder="Анаграмма слова «полк», определение — «кровопийца в постели»"></textarea>
+    </label>
     <label class="support-ladders-field">
       <span>Разметка</span>
       <textarea id="offer-edit-markup" rows="2" maxlength="1200" class="support-cx-mono" spellcheck="false" placeholder="*Разбитый* (полк) — | {кровопийца в постели}"></textarea>
@@ -82,10 +90,6 @@
       <div id="offer-preview"></div>
       <div id="offer-preview-check" class="cx-check" role="status" aria-live="polite"></div>
     </div>
-    <label class="support-ladders-field">
-      <span>Комментарий для редакторов</span>
-      <textarea id="offer-edit-comment" rows="2" maxlength="4000"></textarea>
-    </label>
     <p class="support-hint support-ladder-edit-error" id="offer-edit-error" hidden></p>
     <div class="support-autosave" id="offer-autosave-status" role="status" aria-live="polite">
       <span class="support-autosave__icon" aria-hidden="true"><i class="ph ph-cloud-check"></i></span>
@@ -257,7 +261,7 @@
         if (seq !== previewSeq) return;
         el('offer-preview').innerHTML = data.html || '';
         window.CrypticPreviewCheck.render(
-          el('offer-preview-check'), data, 'Разбор не заполнен. Без него Криптик не получится предложить.'
+          el('offer-preview-check'), data, 'Подробного разбора нет: подсказок 💡 не будет, а после решения покажем только ответ. Предложить Криптик можно и с разбором словами.'
         );
       }).catch(function () {});
     }, now ? 0 : 350);

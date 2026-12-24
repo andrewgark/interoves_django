@@ -157,6 +157,21 @@ class CrypticOfferFlowTests(TestCase):
         # On review the author can no longer edit.
         self.assertEqual(_json(self.client, 'ui_create_cryptic_detail', FIELDS, offer.pk).status_code, 400)
 
+    def test_a_breakdown_in_words_is_enough_to_send(self):
+        bare = self._draft(markup='', formula='', comment='')
+        self.assertIn('опишите словами', _json(self.client, 'ui_create_cryptic_send', {}, bare.pk).json()['error'])
+        half = self._draft(formula='', comment='анаграмма ПОЛК')
+        self.assertIn('Допишите подробный разбор', _json(self.client, 'ui_create_cryptic_send', {}, half.pk).json()['error'])
+        offer = self._draft(markup='', formula='', comment='анаграмма ПОЛК, определение в конце')
+        with patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True) as admin, \
+                self.captureOnCommitCallbacks(execute=True):
+            sent = _json(self.client, 'ui_create_cryptic_send', {}, offer.pk).json()
+        self.assertEqual(sent['offer']['status'], CrypticOffer.STATUS_SENT)
+        self.assertNotIn('Разбор:', admin.call_args.args[0])
+        self.assertIn('анаграмма ПОЛК', admin.call_args.args[0])
+        _cryptic_game(start='2099-12-04T00:00:00+03:00')
+        self.assertEqual(accept_offer(offer).status, CrypticOffer.STATUS_ACCEPTED)
+
     def _fix_formula(self, offer):
         _json(self.client, 'ui_create_cryptic_detail', FIELDS, offer.pk)
 

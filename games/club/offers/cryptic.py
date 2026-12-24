@@ -189,7 +189,7 @@ def update_offer_content(offer: CrypticOffer, *, clue='', answer='', enumeration
     if played and letters(offer.answer) != letters(puzzle_before[1]):
         raise CrypticOfferError(ANSWER_LOCKED_ERROR)
     if offer.status != CrypticOffer.STATUS_DRAFT:
-        check_offer(offer)
+        check_offer(offer, for_players=offer.status == CrypticOffer.STATUS_ABYSS)
     offer.save(update_fields=['clue', 'answer', 'enumeration', 'markup', 'formula', 'comment', 'updated_at'])
     # The comment is for editors only: the task is rebuilt when what players see changes.
     if offer.status == CrypticOffer.STATUS_ABYSS and _puzzle_fields(offer) != puzzle_before:
@@ -201,8 +201,13 @@ def _puzzle_fields(offer: CrypticOffer) -> tuple:
     return (offer.clue, offer.answer, offer.enumeration, offer.markup, offer.formula)
 
 
-def check_offer(offer: CrypticOffer) -> None:
-    """Готов ли криптик к отправке: подсказка, ответ, маска и сошедшийся разбор."""
+def check_offer(offer: CrypticOffer, *, for_players: bool = False) -> None:
+    """Готов ли криптик к отправке: подсказка, ответ, маска и разбор.
+
+    Редакторам хватает разбора словами в комментарии: подробный (разметка и
+    формула) необязателен, но если начат — должен сойтись. ``for_players`` —
+    Бездна: там решают без редакторов, и подсказки строятся из подробного разбора.
+    """
     if not offer.clue:
         raise CrypticOfferError('Напишите подсказку')
     if not offer.answer:
@@ -211,14 +216,19 @@ def check_offer(offer: CrypticOffer) -> None:
     error = answer_error(offer.answer, offer.enumeration)
     if error:
         raise CrypticOfferError(error)
-    # Unlike a console day, a player's cryptic needs a breakdown; the rest is
-    # the console's own check.
-    if not offer.markup or not offer.formula:
-        raise CrypticOfferError('Добавьте разбор: разметку и формулу')
-    try:
-        validate_explanation(clue=offer.clue, answer=offer.answer, markup=offer.markup, formula=offer.formula)
-    except ExplainError as exc:
-        raise CrypticOfferError(str(exc)) from exc
+    if offer.markup or offer.formula:
+        if not offer.markup or not offer.formula:
+            raise CrypticOfferError(
+                'Допишите подробный разбор: нужны и разметка, и формула. Или сотрите его и опишите разбор словами'
+            )
+        try:
+            validate_explanation(clue=offer.clue, answer=offer.answer, markup=offer.markup, formula=offer.formula)
+        except ExplainError as exc:
+            raise CrypticOfferError(str(exc)) from exc
+    elif for_players:
+        raise CrypticOfferError('В Бездну — только с подробным разбором: допишите разметку и формулу')
+    elif not offer.comment:
+        raise CrypticOfferError('Добавьте разбор: опишите словами, как получается ответ, или запишите подробно')
 
 
 def preview(*, clue='', answer='', enumeration='', markup='', formula='') -> dict[str, Any]:
@@ -295,8 +305,8 @@ def accept_offer(offer: CrypticOffer, *, reviewer: User | None = None) -> Crypti
 
 
 def prepare_for_publication(offer: CrypticOffer) -> None:
-    """Перед Бездной: тот же черновик, что можно отправить в ежедневные."""
-    check_offer(offer)
+    """Перед Бездной: черновик, который можно отправить, и с подробным разбором."""
+    check_offer(offer, for_players=True)
 
 
 def _day_fields(offer: CrypticOffer) -> dict[str, str]:

@@ -926,8 +926,10 @@ def format_cryptic_offer_message(offer) -> str:
         '',
         '<b>{}</b> ({})'.format(_escape(offer.clue), _escape(enum)),
         'Ответ: <b>{}</b>'.format(_escape(offer.answer)),
-        'Разбор: <code>{}</code>'.format(_escape(offer.formula)),
     ]
+    # Without a formula the breakdown is in words, in the author's comment.
+    if offer.formula:
+        body.append('Разбор: <code>{}</code>'.format(_escape(offer.formula)))
     return _offer_message(
         title='🔑 <b>Новый криптик на проверку</b>',
         offer=offer,

@@ -1285,8 +1285,9 @@ class CrypticTests(AbyssTestBase):
         from games.models import TaskGroup
 
         before = TaskGroup.objects.count()
-        with self.assertRaisesMessage(AbyssError, 'разбор'):
-            request_publication('cryptic', self._offer(markup='', formula=''), self.author)
+        # A breakdown in words is enough for the editors, not for the Abyss: hints need the formula.
+        with self.assertRaisesMessage(AbyssError, 'подробным разбором'):
+            request_publication('cryptic', self._offer(markup='', formula='', comment='анаграмма'), self.author)
         self.assertEqual(TaskGroup.objects.count(), before)
 
     def test_sent_with_consent_moderator_publishes(self):
