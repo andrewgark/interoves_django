@@ -12,6 +12,17 @@ A scheduled ``ru_proxy.health_check`` message (EventBridge Scheduler,
 FAILS_TO_ALERT failed probes in a row the admin chat gets one message, and one
 more when a probe succeeds again, with the outage length. State lives in the
 cache: losing it costs at most a repeated or a missing recovery message.
+
+A timeout does not prove the VPS is down. RU-side filtering sometimes drops
+the replies to one AWS address: after a deploy the integrations task got a new
+public IP, and from it only a third of the probes got through (2026-12-23),
+while users and the tunnel were fine. So UltraVDS reports in the other way
+too: its ts-health-monitor GETs /health/live/ through the tunnel every 30 s
+with VPS_USER_AGENT, and that view records the time in the shared cache
+(``record_vps_beat``). When the probe times out but the VPS was heard from
+recently, the alert names the blocked path and this task's IP instead of
+blaming the VPS. Anyone can send that User-Agent; the worst it does is change
+the alert's wording, never suppress it.
 """
 
 from __future__ import annotations
@@ -25,7 +36,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from django.conf import settings
-from django.core.cache import cache
+from django.core.cache import cache, caches
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +46,13 @@ TIMEOUT_SECONDS = 15
 STATE_KEY = 'ru_proxy:health:v1'
 STATE_TTL_SECONDS = 7 * 24 * 60 * 60
 USER_AGENT = 'interoves-ru-proxy-health/1'
+
+# Sent by infra/ru-proxy/ultravds/ts-health-monitor.sh every 30 s.
+VPS_USER_AGENT = 'interoves-ru-vps-health/1'
+VPS_BEAT_KEY = 'ru_proxy:vps_beat:v1'
+VPS_BEAT_TTL_SECONDS = 60 * 60
+VPS_BEAT_FRESH_SECONDS = 120
+EGRESS_IP_URL = 'https://checkip.amazonaws.com/'
 
 
 @dataclass(frozen=True)
@@ -67,10 +85,45 @@ def probe(url: str, timeout: float = TIMEOUT_SECONDS) -> ProbeResult:
     return ProbeResult(False, 'http {}'.format(status), seconds)
 
 
-def _likely_cause(detail: str) -> str:
+def record_vps_beat(now: datetime) -> None:
+    """UltraVDS reached this app through the tunnel (see the module docstring)."""
+    try:
+        caches['shared'].set(VPS_BEAT_KEY, now.isoformat(), timeout=VPS_BEAT_TTL_SECONDS)
+    except Exception:
+        logger.warning('ru proxy health: could not record the VPS beat', exc_info=True)
+
+
+def vps_beat_age_seconds(now: datetime) -> int | None:
+    try:
+        raw = caches['shared'].get(VPS_BEAT_KEY)
+        if not raw:
+            return None
+        return max(0, int((now - datetime.fromisoformat(raw)).total_seconds()))
+    except Exception:
+        logger.warning('ru proxy health: could not read the VPS beat', exc_info=True)
+        return None
+
+
+def egress_ip() -> str:
+    """This task's public IP, the address UltraVDS sees the probe come from."""
+    try:
+        with urllib.request.urlopen(EGRESS_IP_URL, timeout=3) as response:  # noqa: S310 (fixed https URL)
+            return response.read(64).decode('ascii', 'replace').strip() or '?'
+    except Exception:
+        return '?'
+
+
+def _likely_cause(detail: str, *, beat_age: int | None = None, ip_fn=egress_ip) -> str:
     if detail in ('http 502', 'http 504'):
         return 'UltraVDS отвечает, но не достаёт до AWS: скорее всего, завис канал Tailscale.'
     if detail == 'timeout' or detail.startswith('connect:'):
+        if beat_age is not None and beat_age <= VPS_BEAT_FRESH_SECONDS:
+            return (
+                'Но UltraVDS жив: {} с назад сам достучался до AWS через Tailscale, '
+                'пользователи, скорее всего, не задеты. Режется путь AWS → UltraVDS '
+                'для IP задачи integrations ({}). Обычно помогает перезапуск '
+                'interoves-integrations-ecs (новый IP); если нет, блок шире и пройдёт сам.'
+            ).format(beat_age, ip_fn())
         return 'UltraVDS не отвечает: сервер, сеть или баланс UltraVDS.'
     return 'Ответ пришёл, но не 200: проверьте nginx на UltraVDS и сам сайт.'
 
@@ -93,7 +146,7 @@ def _minutes_between(start_iso: str, end: datetime) -> int:
     return max(1, round((end - start).total_seconds() / 60))
 
 
-def run_ru_proxy_health_check(*, now: datetime, probe_fn=probe) -> dict:
+def run_ru_proxy_health_check(*, now: datetime, probe_fn=probe, ip_fn=egress_ip) -> dict:
     url = getattr(settings, 'RU_PROXY_HEALTH_URL', '') or DEFAULT_URL
     result = probe_fn(url)
     state = cache.get(STATE_KEY) or {}
@@ -116,7 +169,8 @@ def run_ru_proxy_health_check(*, now: datetime, probe_fn=probe) -> dict:
         if fails >= FAILS_TO_ALERT and not state.get('alerted'):
             state['alerted'] = _send(
                 'ru.interoves.com недоступен из AWS: {} проверки подряд, последняя — {}.\n{}'.format(
-                    fails, result.detail, _likely_cause(result.detail),
+                    fails, result.detail,
+                    _likely_cause(result.detail, beat_age=vps_beat_age_seconds(now), ip_fn=ip_fn),
                 )
             )
     cache.set(STATE_KEY, state, timeout=STATE_TTL_SECONDS)

@@ -5,7 +5,10 @@
 #   2026-12-03T14:00:00Z home=hel peer_relay=fra via=DERP(fra) ping_ms=48 http=200 t=0.118 fails=0
 # home       this node's home DERP region; peer_relay the gateway's
 # via        path of a fresh `tailscale ping` (DERP(xxx) or a direct ip:port)
-# http/t     GET /health/live/ through the tunnel, status and seconds
+# http/t     GET /health/live/ through the tunnel, status and seconds. Its
+#            User-Agent tells the app the VPS is alive, so the AWS-side probe
+#            can tell a blocked AWS → UltraVDS path from a dark VPS
+#            (games/ops/health/ru_proxy.py, VPS_USER_AGENT).
 # fails      consecutive failed runs
 #
 # After $FAILS_TO_ALERT failed runs in a row it can send one Telegram message,
@@ -50,7 +53,7 @@ ping_line="$(grep -m 1 '^pong' <<<"$ping_out" || tail -n 1 <<<"$ping_out")"
 via="$(grep -oE 'via [^ ]+' <<<"$ping_line" | head -n 1 | cut -d' ' -f2)"
 ping_ms="$(grep -oE 'in [0-9.]+ms' <<<"$ping_line" | grep -oE '[0-9.]+' | head -n 1)"
 
-http="$(curl -s -o /dev/null -m "$HTTP_TIMEOUT" -H 'Host: ru.interoves.com' \
+http="$(curl -s -o /dev/null -m "$HTTP_TIMEOUT" -H 'Host: ru.interoves.com' -A 'interoves-ru-vps-health/1' \
     -w '%{http_code} %{time_total}' "http://$gw/health/live/" 2>/dev/null || true)"
 code="${http%% *}"
 took="${http##* }"

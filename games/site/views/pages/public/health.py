@@ -1,13 +1,22 @@
 from django.db import DatabaseError, connection
 from django.http import HttpResponse
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
+
+from games.ops.health import ru_proxy
 
 
 @require_GET
 @never_cache
-def live(_request):
-    """ALB liveness: prove Django/Daphne responds, without external dependencies."""
+def live(request):
+    """ALB liveness: prove Django/Daphne responds, without external dependencies.
+
+    The one exception is UltraVDS's own tunnel check, which leaves a mark in
+    the shared cache for the ru.interoves.com probe (games/ops/health/ru_proxy.py).
+    """
+    if request.META.get('HTTP_USER_AGENT') == ru_proxy.VPS_USER_AGENT:
+        ru_proxy.record_vps_beat(timezone.now())
     return HttpResponse('ok', content_type='text/plain')
 
 

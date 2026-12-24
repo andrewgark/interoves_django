@@ -3,12 +3,19 @@ import json
 from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest.mock import patch
 
-from django.core.cache import cache
+from django.core.cache import cache, caches
 from django.test import Client, SimpleTestCase, override_settings
 from django.utils import timezone
 
 from games.ops.health import ru_proxy
-from games.ops.health.ru_proxy import STATE_KEY, ProbeResult, run_ru_proxy_health_check
+from games.ops.health.ru_proxy import (
+    STATE_KEY,
+    VPS_BEAT_KEY,
+    VPS_USER_AGENT,
+    ProbeResult,
+    record_vps_beat,
+    run_ru_proxy_health_check,
+)
 from games.ops.workers.contract import WORKER_REGISTRY
 
 T0 = datetime(2026, 12, 3, 19, 5, tzinfo=dt_timezone.utc)
@@ -17,16 +24,25 @@ STALL = ProbeResult(False, 'http 504', 5.0)
 DARK = ProbeResult(False, 'timeout', 15.0)
 
 
-@override_settings(CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}})
+LOCMEM_CACHES = {
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'ru-proxy-default'},
+    'shared': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'ru-proxy-shared'},
+}
+
+
+@override_settings(CACHES=LOCMEM_CACHES)
 class RuProxyHealthTests(SimpleTestCase):
     def setUp(self):
         cache.delete(STATE_KEY)
+        caches['shared'].delete(VPS_BEAT_KEY)
         sender = patch.object(ru_proxy, '_send', return_value=True)
         self.send = sender.start()
         self.addCleanup(sender.stop)
 
     def run_at(self, minute, result):
-        return run_ru_proxy_health_check(now=T0 + timedelta(minutes=minute), probe_fn=lambda url: result)
+        return run_ru_proxy_health_check(
+            now=T0 + timedelta(minutes=minute), probe_fn=lambda url: result, ip_fn=lambda: '18.199.101.175',
+        )
 
     def test_healthy_sends_nothing(self):
         for minute in range(3):
@@ -59,6 +75,27 @@ class RuProxyHealthTests(SimpleTestCase):
         self.run_at(1, DARK)
         self.assertIn('UltraVDS не отвечает', self.send.call_args.args[0])
 
+    def test_dark_probe_with_fresh_vps_beat_blames_the_path(self):
+        record_vps_beat(T0 + timedelta(seconds=30))
+        self.run_at(0, DARK)
+        self.run_at(1, DARK)
+        alert = self.send.call_args.args[0]
+        self.assertIn('UltraVDS жив: 30 с назад', alert)
+        self.assertIn('18.199.101.175', alert)
+        self.assertNotIn('баланс', alert)
+
+    def test_stale_vps_beat_still_names_ultravds(self):
+        record_vps_beat(T0 - timedelta(minutes=5))
+        self.run_at(0, DARK)
+        self.run_at(1, DARK)
+        self.assertIn('UltraVDS не отвечает', self.send.call_args.args[0])
+
+    def test_vps_beat_does_not_change_a_tailscale_stall(self):
+        record_vps_beat(T0)
+        self.run_at(0, STALL)
+        self.run_at(1, STALL)
+        self.assertIn('Tailscale', self.send.call_args.args[0])
+
     def test_failed_delivery_is_retried_next_minute(self):
         self.send.return_value = False
         self.run_at(0, STALL)
@@ -79,6 +116,27 @@ class RuProxyHealthTests(SimpleTestCase):
             self.assertEqual(ru_proxy.probe('https://ru.interoves.com/health/live/').detail, 'timeout')
         with patch('urllib.request.urlopen', side_effect=urllib.error.URLError(ConnectionRefusedError())):
             self.assertTrue(ru_proxy.probe('https://ru.interoves.com/health/live/').detail.startswith('connect:'))
+
+
+@override_settings(ROOT_URLCONF='interoves_django.urls', CACHES=LOCMEM_CACHES)
+class VpsBeatViewTests(SimpleTestCase):
+    def setUp(self):
+        caches['shared'].delete(VPS_BEAT_KEY)
+
+    def test_vps_tunnel_check_records_a_beat(self):
+        response = Client().get('/health/live/', HTTP_USER_AGENT=VPS_USER_AGENT)
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNotNone(caches['shared'].get(VPS_BEAT_KEY))
+
+    def test_other_liveness_checks_leave_no_beat(self):
+        Client().get('/health/live/', HTTP_USER_AGENT='ELB-HealthChecker/2.0')
+        Client().get('/health/live/', HTTP_USER_AGENT=ru_proxy.USER_AGENT)
+        self.assertIsNone(caches['shared'].get(VPS_BEAT_KEY))
+
+    def test_cache_failure_keeps_liveness_ok(self):
+        with patch.object(caches['shared'], 'set', side_effect=ConnectionError('redis down')):
+            response = Client().get('/health/live/', HTTP_USER_AGENT=VPS_USER_AGENT)
+        self.assertEqual(response.status_code, 200)
 
 
 @override_settings(ROOT_URLCONF='interoves_django.urls')
