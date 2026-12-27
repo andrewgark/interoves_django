@@ -12,6 +12,7 @@ from games.daily.registry import DAILY_GAME_REGISTRY
 from games.models import Game, GameTaskGroup
 from games.ops.telegram.bot.notify import send_admin_message
 from games.ops.telegram.channels.puzzle_text import (
+    GAME_LINES,
     PUZZLE_LINES,
     author_html,
     escape,
@@ -90,7 +91,8 @@ def edition_section(definition, number: int, link: GameTaskGroup) -> tuple[list[
     task = first_task(link.task_group_id, definition.task_type or '')
     if task is None:
         return [header, '⚠️ Нет задания в выпуске.'], False
-    body, ready = PUZZLE_LINES.get(definition.task_type, single_answer_lines)(task)
+    lines_for = GAME_LINES.get(definition.game_id) or PUZZLE_LINES.get(definition.task_type, single_answer_lines)
+    body, ready = lines_for(task)
     lines = [
         header,
         'Автор: {}'.format(author_html(task_group_id=link.task_group_id, link_id=link.pk, task=task)),

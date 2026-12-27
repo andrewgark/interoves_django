@@ -60,6 +60,7 @@ def daily_board_task_data(
     board_data_by_context = {
         'word_salad': {},
         'raddle': {},
+        'poroshki': {},
     }
     word_salad_offer_share = _word_salad_offer_share_hash(game, task_group)
     for t in tasks:

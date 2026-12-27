@@ -117,11 +117,39 @@ def single_answer_lines(task) -> tuple[list[str], bool]:
     return lines, bool(text and answer)
 
 
+def poroshok_lines(task) -> tuple[list[str], bool]:
+    """Три строки, ответ под спойлером и чей порошок: без автора и источника не готов."""
+    from games.daily.catalog import poroshki as P
+
+    poem = P.task_lines(task)
+    answer = (task.answer or '').strip()
+    tags = task.tags or {}
+    author = P.author_byline(task)['name']
+    source = str(tags.get(P.SOURCE_TAG) or '').strip()
+    external = bool(str(tags.get(AUTHOR_TAG) or '').strip())
+    lines = [escape(line) for line in poem] or ['⚠️ Нет строк порошка.']
+    lines.append('Ответ: {}'.format(spoiler(answer) if answer else '⚠️ не заполнен'))
+    attribution_ok = bool(author) and (bool(source) or not external)
+    if not author:
+        lines.append('⚠️ Не указан автор.')
+    elif external and not source:
+        lines.append('⚠️ Чужой порошок без ссылки на источник.')
+    elif source:
+        lines.append('Источник: {}'.format(escape(source)))
+    if not P.syllable_check_on(task):
+        lines.append('Проверка двух слогов выключена.')
+    return lines, bool(len(poem) == P.POEM_LINES and answer and attribution_ok)
+
+
 PUZZLE_LINES = {
     'raddle': ladder_lines,
     'alphabetty': alphabetty_lines,
     'word_salad': salad_lines,
     'censorly': censorly_lines,
+}
+# Games whose days are ordinary tasks but read differently from single_answer_lines.
+GAME_LINES = {
+    'poroshki': poroshok_lines,
 }
 
 

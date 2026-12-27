@@ -15694,6 +15694,51 @@ html.new-ui-dark .new-pay-hub__inline-icon {
   color: var(--muted);
 }
 
+/* Порошки: три строки стиха, четвёртая — поле ответа в духе строки, после
+   решения — ответ акцентом. Подпись © автора справа; ссылка на источник
+   появляется после решения (games.daily.catalog.poroshki). */
+.poroshok {
+  margin: 0.15rem 0 0.85rem;
+}
+.poroshok__line {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+.poroshok__line--answer {
+  color: var(--accent);
+  font-weight: 700;
+}
+.poroshok__author {
+  margin: 0.55rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: right;
+}
+.poroshok__author a {
+  color: inherit;
+}
+.poroshok__author a:hover,
+.poroshok__author a:focus-visible {
+  color: var(--accent);
+}
+.new-attempt-form--poem .new-attempt-row:not(.new-attempt-row--masked) input[type="text"] {
+  flex: 1 1 7rem;
+  max-width: 12rem;
+  padding: 0.25rem 0.1rem;
+  border: 0;
+  border-bottom: 2px dashed var(--border);
+  border-radius: 0;
+  background: transparent;
+  font-size: 1.25rem;
+}
+.new-attempt-form--poem .new-attempt-row:not(.new-attempt-row--masked) input[type="text"]:focus {
+  border-bottom-style: solid;
+  border-bottom-color: var(--accent);
+  box-shadow: none;
+}
+
 /* Криптики: подсказка, маска ответа «(6)» и поле в духе маски. */
 .cryptic-clue {
   font-size: 1.2rem;
@@ -16086,6 +16131,12 @@ html.new-ui-dark {
   background: linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, #3b2f7a 12%, var(--surface)) 100%);
 }
 .abyss-hub__list { margin: 0.35rem 0 0.9rem; padding: 0; list-style: none; }
+/* В полширины, рядом с карточкой игры дня: авторы уходят, когда названию тесно. */
+.new-hub-sections-grid--abyss-pair { margin-top: 0.75rem; }
+.abyss-hub--half { container-type: inline-size; }
+@container (max-width: 26rem) {
+  .abyss-hub--half .abyss-hub__author { display: none; }
+}
 /* Вся строка ведёт в задание (растянутая ссылка названия), имя автора — в его профиль. */
 .abyss-hub__row {
   position: relative;

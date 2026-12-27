@@ -16,6 +16,7 @@ from games.daily.page.share.card import (
     KIND_CENSORLY,
     KIND_CRYPTIC,
     KIND_LADDER,
+    KIND_POROSHKI,
     KIND_SALAD,
     build_advent_share_payload,
     build_alphabetty_share_payload,
@@ -248,7 +249,9 @@ class DailyShareCardPayloadTests(SimpleTestCase):
         items = synthetic_preview_payloads()
         self.assertGreaterEqual(len(items), 6)
         kinds = {item['kind'] for item in items}
-        self.assertEqual(kinds, {KIND_LADDER, KIND_SALAD, KIND_ALPHABETTY, KIND_CENSORLY, KIND_CRYPTIC, KIND_ADVENT})
+        self.assertEqual(kinds, {
+            KIND_LADDER, KIND_SALAD, KIND_ALPHABETTY, KIND_CENSORLY, KIND_CRYPTIC, KIND_POROSHKI, KIND_ADVENT,
+        })
         locales = {item['locale'] for item in items}
         self.assertEqual(locales, {'ru', 'en'})
         self.assertTrue(all(item.get('synthetic') for item in items))

@@ -16,6 +16,7 @@ from games.daily.page.section import (
     CENSORLY_SCHEDULE,
     CRYPTIC_SCHEDULE,
     LADDER_SCHEDULE,
+    POROSHKI_SCHEDULE,
     WORD_SALAD_SCHEDULE,
     DailySchedule,
 )
@@ -152,7 +153,8 @@ class DailyGameRegistry:
 
 
 # In the order of the home page cards: reports, reminders and reviews list
-# the games in this order. Криптик is fourth, ahead of Алфавитка.
+# the games in this order. Криптик is fourth, ahead of Алфавитка; Порошки
+# take the advent's place next to Алфавитка, the advent goes last.
 DAILY_GAME_REGISTRY = DailyGameRegistry((
     DailyGameDefinition(
         game_id=LADDER_SCHEDULE.game_id,
@@ -252,6 +254,29 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         recheck_adapter_key='chain',
         difficulty_adapter_key='alphabetty',
         leaderboard_metric='attempts',
+        archive_shows_answers=True,
+    ),
+    DailyGameDefinition(
+        game_id=POROSHKI_SCHEDULE.game_id,
+        task_type=None,
+        mechanics=MECHANICS_SINGLE_ANSWER,
+        title='Порошок',
+        short_title='Порошок',
+        edition_title='Порошок',
+        pager_label='порошками',
+        schedule=POROSHKI_SCHEDULE,
+        capabilities=DailyGameCapabilities(release_reset=False),
+        # The 4th line under the three: games.daily.catalog.poroshki.prepare_board.
+        board_adapter_key='poroshki',
+        bulb_hints_key='poroshki',
+        statistics_guesses_title='Как ещё заканчивали',
+        statistics_adapter_key='cryptic',
+        results_adapter_key='cryptic',
+        projection_adapter_key='attempts_info',
+        completion_adapter_key='standard',
+        recheck_adapter_key='chain',
+        difficulty_adapter_key='cryptic',
+        channel_post_key='poroshki',
         archive_shows_answers=True,
     ),
     DailyGameDefinition(

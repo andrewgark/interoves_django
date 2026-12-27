@@ -1,0 +1,257 @@
+"""Порошки: стишок из четырёх строк, последнюю (два слога) угадывает игрок.
+
+Порошок — четыре строки по 9, 8, 9 и 2 слога, без заглавных букв и знаков
+препинания; вторая и четвёртая рифмуются. Игрок видит три строки и пишет
+четвёртую. Проверка — чекер ``puzzlehunt``: ответ задания, другие правильные
+ответы и «почти»-ответы с «Продолжайте!».
+
+Порошки часто чужие, поэтому у каждого дня есть автор: свой (автор раздела
+по умолчанию, отметка «Мой порошок») или внешний — имя и ссылка на
+источник. Ссылку игрок видит только после решения: на странице источника
+порошок целиком, с ответом.
+
+Данные дня лежат в ``Task.tags``: строки (``LINES_TAG``), ссылка на источник
+(``SOURCE_TAG``), проверка двух слогов (``SYLLABLE_CHECK_TAG``); автор — в
+общем ``tags['author']`` консоли простых игр.
+"""
+
+from __future__ import annotations
+
+import re
+from urllib.parse import urlparse
+
+from django.utils.html import escape
+
+from games.daily.page.section import POROSHKI_SCHEDULE
+
+POROSHKI_GAME_ID = POROSHKI_SCHEDULE.game_id
+POROSHKI_PUBLISH_START_TAG = POROSHKI_SCHEDULE.publish_start_tag
+
+LINES_TAG = 'poroshok_lines'
+SOURCE_TAG = 'source_url'
+SYLLABLE_CHECK_TAG = 'poroshok_syllable_check'
+AUTHOR_TAG = 'author'
+
+POEM_LINES = 3
+SYLLABLES = 2
+VOWELS = 'аеёиоуыэюя'
+
+# Порошок стоит 3 балла; две подсказки по −1, «Сдаться» снимает всё.
+POROSHKI_POINTS = 3
+HINT_PENALTY = 1
+# desc — ключ строки Hint (games.daily.bulb_hints).
+HINT_DESCS = ('сколько букв', 'первая буква')
+HINT_BUTTONS = ('Сколько букв в последней строке', 'Первая буква')
+HINT_TITLES = ('Подсказка', 'Подсказки')
+
+_LETTER_RE = re.compile(r'[а-яё]', re.I)
+_WORD_RE = re.compile(r'[а-яё]+', re.I)
+
+
+class PoroshokError(Exception):
+    """Порошок нельзя сохранить: текст показывается редактору."""
+
+
+# --- текст -------------------------------------------------------------------
+
+def clean_line(text) -> str:
+    return ' '.join(str(text or '').split())
+
+
+def split_lines(raw) -> list[str]:
+    """Непустые строки поля «Первые три строки»."""
+    return [clean_line(line) for line in str(raw or '').replace('\r', '').split('\n') if clean_line(line)]
+
+
+def syllable_count(text) -> int:
+    """Слоги по гласным, как их считает и страница перед отправкой."""
+    return sum(1 for ch in str(text or '').lower() if ch in VOWELS)
+
+
+def letter_groups(answer) -> list[int]:
+    """«я из» → [1, 2], «врачи» → [5]."""
+    return [len(word) for word in _WORD_RE.findall(str(answer or ''))]
+
+
+def mask_format(answer) -> str:
+    """«я из» → «# ##»: клетки в поле ответа после первой подсказки."""
+    return ' '.join('#' * n for n in letter_groups(answer))
+
+
+def source_label(url) -> str:
+    """«https://www.poetory.ru/123» → «poetory.ru», «https://t.me/igraporoshki/9» → «t.me/igraporoshki»."""
+    parsed = urlparse(str(url or '').strip())
+    host = (parsed.hostname or '').lower()
+    if host.startswith('www.'):
+        host = host[4:]
+    if host == 't.me':
+        channel = [part for part in parsed.path.split('/') if part][:1]
+        return '/'.join([host, *channel])
+    return host
+
+
+def source_url_error(url) -> str | None:
+    parsed = urlparse(str(url or '').strip())
+    if parsed.scheme not in ('http', 'https') or not parsed.hostname or '.' not in parsed.hostname:
+        return 'Ссылка на источник — адрес страницы, начиная с https://'
+    return None
+
+
+def poem_html(lines) -> str:
+    """Три строки дня в ``Task.text``: их же видят пост в канале, архив и /support."""
+    return '<div class="poroshok-poem">{}</div>'.format(''.join(
+        '<p class="poroshok-poem__line">{}</p>'.format(escape(line)) for line in lines
+    ))
+
+
+def task_lines(task) -> list[str]:
+    return split_lines((getattr(task, 'tags', None) or {}).get(LINES_TAG))
+
+
+def syllable_check_on(task) -> bool:
+    return (getattr(task, 'tags', None) or {}).get(SYLLABLE_CHECK_TAG) is not False
+
+
+# --- автор -------------------------------------------------------------------
+
+def attribution_error(*, own: bool, author: str, source_url: str) -> str | None:
+    """Свой порошок — без чужого автора; чужой — с автором и ссылкой на источник."""
+    author = clean_line(author)
+    source_url = str(source_url or '').strip()
+    if own:
+        if author:
+            return 'Отмечено «Мой порошок», а в поле «Автор» стоит {}: оставьте что-то одно'.format(author)
+        return source_url_error(source_url) if source_url else None
+    if not author:
+        return 'Укажите автора порошка или отметьте «Мой порошок»'
+    if not source_url:
+        return 'У чужого порошка нужна ссылка на источник'
+    return source_url_error(source_url)
+
+
+# --- подсказки ---------------------------------------------------------------
+
+def _letters_word(n: int) -> str:
+    if n % 10 == 1 and n % 100 != 11:
+        return 'буква'
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return 'буквы'
+    return 'букв'
+
+
+def letters_hint_text(answer) -> str:
+    """«5 букв», «2 слова: 1 и 2 буквы»."""
+    groups = letter_groups(answer)
+    if not groups:
+        return ''
+    if len(groups) == 1:
+        return '{} {}'.format(groups[0], _letters_word(groups[0]))
+    return '{} слова: {} {}'.format(
+        len(groups),
+        ' и '.join(str(n) for n in groups),
+        _letters_word(groups[-1]),
+    )
+
+
+def first_letter(answer) -> str:
+    match = _LETTER_RE.search(str(answer or ''))
+    return match.group(0).upper() if match else ''
+
+
+def hint_htmls(task) -> list[str] | None:
+    """Тексты 💡 и 💡💡: сколько букв (и клетки в поле), затем первая буква."""
+    answer = getattr(task, 'answer', '') or ''
+    letters = letters_hint_text(answer)
+    first = first_letter(answer)
+    if not letters or not first:
+        return None
+    return [
+        '<p class="poroshok-hint">В последней строке {}.</p>'.format(escape(letters)),
+        '<p class="poroshok-hint">Первая буква — <b>{}</b>.</p>'.format(escape(first)),
+    ]
+
+
+def sync_poroshok_hints(task) -> None:
+    """Две строки ``Hint`` по −1, вторая открывается после первой; «Сдаться» не трогаем."""
+    from games.gameplay.give_up import GIVE_UP_DESC
+    from games.models import Hint
+
+    rows = list(Hint.objects.filter(task=task).exclude(desc=GIVE_UP_DESC).order_by('pk'))
+    htmls = hint_htmls(task)
+    if htmls is None:
+        for hint in rows:
+            hint.delete()
+        return
+    by_desc = {}
+    for hint in rows:
+        by_desc.setdefault(hint.desc, hint)
+    saved = []
+    for index, (desc, html) in enumerate(zip(HINT_DESCS, htmls), start=1):
+        number = str(index)
+        hint = by_desc.pop(desc, None) or Hint(task=task)
+        if (hint.pk is None or hint.number != number or hint.text != html
+                or hint.points_penalty != HINT_PENALTY):
+            hint.desc, hint.number, hint.text, hint.points_penalty = desc, number, html, HINT_PENALTY
+            hint.save()
+        saved.append(hint)
+    kept = {hint.pk for hint in saved}
+    for hint in rows:
+        if hint.pk not in kept:
+            hint.delete()
+    for previous, hint in zip(saved, saved[1:]):
+        if set(hint.required_hints.values_list('pk', flat=True)) != {previous.pk}:
+            hint.required_hints.set([previous])
+
+
+def _taken_letters_hint(task, info) -> bool:
+    from games.gameplay.give_up import taken_hint_numbers
+
+    taken = set(taken_hint_numbers(info))
+    return any(hint.desc == HINT_DESCS[0] and hint.number in taken for hint in task.get_hints())
+
+
+def answer_mask(task, info=None) -> dict | None:
+    """Клетки букв в поле ответа — после первой подсказки (``collect_answer_masks``)."""
+    if info is None or not _taken_letters_hint(task, info):
+        return None
+    fmt = mask_format(getattr(task, 'answer', '') or '')
+    return {'format': fmt, 'script': 'cyrillic'} if fmt else None
+
+
+# --- страница дня ------------------------------------------------------------
+
+def author_byline(task, *, viewer=None) -> dict:
+    """``{'name', 'url'}``: внешний автор из тега, иначе авторы дня с сайта."""
+    name = clean_line((getattr(task, 'tags', None) or {}).get(AUTHOR_TAG))
+    if name:
+        return {'name': name, 'url': ''}
+    from games.club.offers.profiles import profile_display_name
+    from games.community.visibility import player_urls_for_users
+
+    group = getattr(task, 'task_group', None)
+    profiles = list(group.authors.select_related('user')) if group is not None else []
+    if not profiles:
+        return {'name': '', 'url': ''}
+    urls = player_urls_for_users([profile.user_id for profile in profiles], viewer=viewer)
+    first = profiles[0]
+    return {
+        'name': ', '.join(filter(None, (profile_display_name(p) for p in profiles))),
+        'url': urls.get(first.user_id, '') if len(profiles) == 1 else '',
+    }
+
+
+def prepare_board(*, task, attempts_info=None, user=None, **_kwargs) -> dict:
+    """Стих для страницы дня (``task-default.html``); ответ и источник — после решения."""
+    tags = getattr(task, 'tags', None) or {}
+    solved = attempts_info is not None and attempts_info.is_solved()
+    source_url = str(tags.get(SOURCE_TAG) or '').strip()
+    return {
+        'poem': True,
+        'lines': task_lines(task),
+        'syllable_check': syllable_check_on(task),
+        'solved': solved,
+        'answer': (getattr(task, 'answer', '') or '') if solved else '',
+        'source_url': source_url if solved else '',
+        'source_label': source_label(source_url) if solved and source_url else '',
+        'author': author_byline(task, viewer=user),
+    }

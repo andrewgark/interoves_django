@@ -51,6 +51,8 @@ def _endpoints(section):
         'defer': url('defer', True),
         'restore': url('restore', True),
     }
+    if console_for(section).section.has_bulk:
+        endpoints['bulk'] = url('bulk')
     return endpoints
 
 
@@ -163,6 +165,27 @@ def preview(request, *, section):
 
 @section_console_required
 @require_POST
+def bulk(request, *, section):
+    """«Добавить пачкой»: ``dry_run`` показывает дни, иначе добавляет их в конец."""
+    console = console_for(section)
+    body = parse_json_object_body(request)
+    if body is None:
+        return _error('Некорректный JSON')
+    text = str(body.get('text') or '')
+    try:
+        if body.get('dry_run') is True:
+            days = console.bulk_preview(text)
+            return JsonResponse({'ok': True, 'days': [
+                {key: day[key] for key in ('label', 'answer', 'author')} for day in days
+            ]})
+        rows = console.bulk_create(text)
+    except SimpleDailyError as exc:
+        return _error(exc)
+    return JsonResponse({'ok': True, 'rows': [row.to_dict() for row in rows]})
+
+
+@section_console_required
+@require_POST
 def reorder(request, *, section):
     body = parse_json_object_body(request)
     order = body.get('order') if body else None
@@ -268,6 +291,7 @@ def urlpatterns_for(section):
         path(f'{section}/reorder/', reorder, kw, name=f'{section}_reorder'),
         path(f'{section}/upload/', upload, kw, name=f'{section}_upload'),
         path(f'{section}/preview/', preview, kw, name=f'{section}_preview'),
+        *([path(f'{section}/bulk/', bulk, kw, name=f'{section}_bulk')] if console_for(section).section.has_bulk else []),
         *([
             path(f'{section}/offers/<int:offer_id>/accept/', offer_accept, kw, name=f'{section}_offer_accept'),
             path(f'{section}/offers/<int:offer_id>/revise/', offer_revise, kw, name=f'{section}_offer_revise'),

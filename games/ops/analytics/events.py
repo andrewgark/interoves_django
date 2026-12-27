@@ -131,6 +131,7 @@ GAME_KIND_BY_ID = {
     # own id; listing them lets a recheck reconcile the completion too.
     'advent': 'advent',
     'cryptic': 'cryptic',
+    'poroshki': 'poroshki',
 }
 
 

@@ -35,11 +35,18 @@
       {% endfor %}
     </div>
   {% endif %}
+  {% if daily_hub_abyss_pair_card %}
+    {# Нечётная последняя игра и Бездна в одной строке (games.site.pages.hub.pages). #}
+    <div class="new-hub-sections-grid new-hub-sections-grid--daily new-hub-sections-grid--abyss-pair">
+      {% include "site/partials/hub_section_card.html" with card=daily_hub_abyss_pair_card highlight_daily_cta=True %}
+      {% include "site/partials/hub_abyss.html" %}
+    </div>
+  {% endif %}
   {% if hub_friends_today %}{% include "site/partials/hub_friends_today.html" with rows=hub_friends_today %}{% endif %}
 </section>
 {% endif %}
 
-{% if show_abyss %}{% include "site/partials/hub_abyss.html" %}{% endif %}
+{% if show_abyss and not daily_hub_abyss_pair_card %}{% include "site/partials/hub_abyss.html" %}{% endif %}
 
 {% if show_next_game_vote_cta %}
 <p class="new-hub-next-game-vote">

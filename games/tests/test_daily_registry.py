@@ -15,20 +15,21 @@ class DailyGameRegistryTests(TestCase):
     def test_existing_daily_games_are_registered(self):
         self.assertEqual(
             [definition.game_id for definition in DAILY_GAME_REGISTRY.all()],
-            ['ladder', 'salad', 'censorly', 'cryptic', 'alphabetty', 'advent'],
+            ['ladder', 'salad', 'censorly', 'cryptic', 'alphabetty', 'poroshki', 'advent'],
         )
 
     def test_single_answer_games_have_no_task_type_or_own_adapters(self):
         from games.daily.catalog.simple_daily import SIMPLE_DAILY_SCHEDULES
 
-        self.assertEqual([d.game_id for d in DAILY_GAME_REGISTRY.single_answer()], ['cryptic', 'advent'])
-        self.assertEqual(set(SIMPLE_DAILY_SCHEDULES), {'advent', 'cryptic'})
+        self.assertEqual([d.game_id for d in DAILY_GAME_REGISTRY.single_answer()], ['cryptic', 'poroshki', 'advent'])
+        self.assertEqual(set(SIMPLE_DAILY_SCHEDULES), {'advent', 'cryptic', 'poroshki'})
         for definition in DAILY_GAME_REGISTRY.single_answer():
             self.assertIsNone(definition.task_type)
             self.assertFalse(definition.capabilities.release_reset)
         # The advent has no monthly top; cryptics do (and the profile month view).
         self.assertFalse(get_daily_game('advent').capabilities.aggregate_results)
         self.assertTrue(get_daily_game('cryptic').capabilities.aggregate_results)
+        self.assertTrue(get_daily_game('poroshki').capabilities.aggregate_results)
 
     def test_definition_connects_identity_to_schedule(self):
         salad = get_daily_game('salad')

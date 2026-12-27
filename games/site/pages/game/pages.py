@@ -358,6 +358,8 @@ def project_task_group_page(request, project_id, game_id, task_group_number):
         'html_forms_data': ctx_dicts['html_forms_data'],
         'word_salad_data': ctx_dicts['word_salad_data'],
         'raddle_data': ctx_dicts['raddle_data'],
+        # task_card.html: ``daily_board`` of a game's own board adapter (Порошки).
+        'daily_board_contexts': ctx_dicts.get('daily_board_contexts') or {},
         'proportions_chips': ctx_dicts['proportions_chips'],
         'wall_max_points_meta_by_task_id': ctx_dicts['wall_max_points_meta_by_task_id'],
         'likes_meta_by_task_id': ctx_dicts['likes_meta_by_task_id'],
@@ -457,7 +459,7 @@ def _render_section_game_page(request, game_id):
     numbered_label = (
         definition.title
         # Rows «Криптик №3» with the date; the advent's days have names of their own.
-        if definition is not None and game_id in (LADDER_GAME_ID, WORD_SALAD_GAME_ID, 'cryptic')
+        if definition is not None and game_id in (LADDER_GAME_ID, WORD_SALAD_GAME_ID, 'cryptic', 'poroshki')
         else ''
     )
     today_number = current_number_for(game)

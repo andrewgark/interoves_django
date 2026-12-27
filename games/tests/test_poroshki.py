@@ -1,0 +1,246 @@
+"""Порошки: консоль (автор, источник, слоги, пачка), страница дня, подсказки, пост и картинка."""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime
+
+from django.test import Client, SimpleTestCase, TestCase
+
+from games.console.games.simple_daily import SimpleDailyError
+from games.console.games.simple_daily_sections import console_for, parse_poroshki_bulk
+from games.daily.catalog import poroshki as P
+from games.daily.page.section import MOSCOW
+from games.models import Game, GameTaskGroup, Hint, Profile, Project, Task
+from games.tests.test_advent import _user
+
+LINES = 'мы шли в поход на три недели\nи каждый вечер был привал\nа утром долго собирали'
+EXTERNAL = {
+    'lines': LINES, 'answer': 'устал', 'author': 'H_N muzz Бартос',
+    'source_url': 'https://poetory.ru/content/1', 'syllable_check': '1',
+}
+
+
+def _poroshki_game(start='2020-12-04'):
+    project, _ = Project.objects.get_or_create(id='sections')
+    game, _ = Game.objects.update_or_create(
+        id=P.POROSHKI_GAME_ID,
+        defaults={
+            'name': 'Порошки', 'outside_name': 'Порошки', 'project': project, 'author': 'Interoves',
+            'is_ready': True, 'is_playable': True, 'is_tournament': False, 'requires_ticket': False,
+            'tags': {P.POROSHKI_PUBLISH_START_TAG: start} if start else {},
+        },
+    )
+    GameTaskGroup.objects.filter(game=game).delete()
+    return game
+
+
+class TextTests(SimpleTestCase):
+    def test_syllables_and_letters(self):
+        self.assertEqual(P.syllable_count('Е Ё'), 2)
+        self.assertEqual(P.letters_hint_text('врачи'), '5 букв')
+        self.assertEqual(P.letters_hint_text('я из'), '2 слова: 1 и 2 буквы')
+        self.assertEqual(P.letters_hint_text('рот в рот'), '3 слова: 3 и 1 и 3 буквы')
+        self.assertEqual(P.mask_format('я из'), '# ##')
+        self.assertEqual(P.first_letter('ёлка'), 'Ё')
+
+    def test_source_label(self):
+        self.assertEqual(P.source_label('https://www.poetory.ru/content/1'), 'poetory.ru')
+        self.assertEqual(P.source_label('https://t.me/igraporoshki/304'), 't.me/igraporoshki')
+
+    def test_attribution(self):
+        self.assertIsNone(P.attribution_error(own=True, author='', source_url=''))
+        self.assertIn('Мой порошок', P.attribution_error(own=True, author='Кто-то', source_url=''))
+        self.assertIn('автора', P.attribution_error(own=False, author='', source_url=''))
+        self.assertIn('ссылка', P.attribution_error(own=False, author='Кто-то', source_url=''))
+        self.assertIn('https', P.attribution_error(own=False, author='Кто-то', source_url='poetory'))
+        self.assertIsNone(P.attribution_error(own=False, author='Кто-то', source_url='https://t.me/x/1'))
+
+
+class BulkParseTests(SimpleTestCase):
+    SHEET = (
+        '1\tя думал что врачи\n1\tвторая\n1\tтретья\n1\tврачи\n1\t© H_N muzz Бартос\n'
+        '1\thttps://poetory.ru/content/1\n'
+        '2\tраз\n2\tдва\n2\tтри\n2\tя из\n2\t© ЮГ\n2\thttps://t.me/igraporoshki/9\n'
+    )
+
+    def test_sheet_rows_group_by_number(self):
+        days = parse_poroshki_bulk(self.SHEET)
+        self.assertEqual(len(days), 2)
+        self.assertEqual(days[0]['lines'], 'я думал что врачи\nвторая\nтретья')
+        self.assertEqual(days[0]['answer'], 'врачи')
+        self.assertEqual(days[0]['author'], 'H_N muzz Бартос')
+        self.assertEqual(days[1]['source_url'], 'https://t.me/igraporoshki/9')
+
+    def test_blank_lines_split_blocks_without_numbers(self):
+        text = 'а\nб\nв\nгд\n© А\nhttps://a.ru/1\n\nе\nж\nз\nик\n© Б\nhttps://b.ru/2'
+        self.assertEqual([d['answer'] for d in parse_poroshki_bulk(text)], ['гд', 'ик'])
+
+    def test_a_short_block_names_itself(self):
+        with self.assertRaisesMessage(SimpleDailyError, 'Блок 1 («а»): нужно 4 строки стиха, а их 3'):
+            parse_poroshki_bulk('а\nб\nв\n© А\nhttps://a.ru/1')
+
+
+class ConsoleTests(TestCase):
+    def setUp(self):
+        _poroshki_game()
+        self.console = console_for(P.POROSHKI_GAME_ID)
+        self.default_author = _user('andrei')
+        Profile.objects.filter(user=self.default_author).update(first_name='Андрей', last_name='Гаркавый')
+
+    def test_external_poroshok_keeps_author_source_and_hints(self):
+        item = self.console.create(at_number=1, fields={**EXTERNAL, 'answers': 'провал', 'keep_going': 'провалы => Почти'})
+        task = Task.objects.get(task_group_id=item['task_group_id'])
+        self.assertEqual(task.tags['author'], 'H_N muzz Бартос')
+        self.assertEqual(task.tags[P.SOURCE_TAG], 'https://poetory.ru/content/1')
+        self.assertEqual(P.task_lines(task), LINES.split('\n'))
+        self.assertEqual(task.checker_data, 'устал\nпровал\n? провалы => Почти')
+        self.assertEqual(task.points, 3)
+        hints = sorted(Hint.objects.filter(task=task), key=lambda h: h.number)
+        self.assertEqual([h.desc for h in hints], list(P.HINT_DESCS))
+        self.assertEqual(list(hints[1].required_hints.all()), [hints[0]])
+        self.assertEqual(self.console.detail(item['link_id'])['fields']['answers'], 'провал')
+        # Чужой автор: автор раздела днём не записан.
+        self.assertFalse(task.task_group.authors.exists())
+
+    def test_author_or_own_is_required(self):
+        with self.assertRaisesMessage(SimpleDailyError, 'Укажите автора'):
+            self.console.create(at_number=1, fields={**EXTERNAL, 'author': ''})
+        with self.assertRaisesMessage(SimpleDailyError, 'ссылка на источник'):
+            self.console.create(at_number=1, fields={**EXTERNAL, 'source_url': ''})
+        item = self.console.create(at_number=1, fields={
+            **EXTERNAL, 'author': '', 'source_url': '', 'own': '1',
+        })
+        task = Task.objects.get(task_group_id=item['task_group_id'])
+        self.assertEqual(P.author_byline(task)['name'], 'Андрей Гаркавый')
+
+    def test_syllable_check_can_be_switched_off(self):
+        with self.assertRaisesMessage(SimpleDailyError, 'выключите проверку двух слогов'):
+            self.console.create(at_number=1, fields={**EXTERNAL, 'answer': 'устали'})
+        item = self.console.create(at_number=1, fields={**EXTERNAL, 'answer': 'устали', 'syllable_check': ''})
+        task = Task.objects.get(task_group_id=item['task_group_id'])
+        self.assertFalse(P.syllable_check_on(task))
+        self.assertEqual(self.console.detail(item['link_id'])['fields']['syllable_check'], '')
+
+    def test_bulk_appends_all_or_nothing(self):
+        text = BulkParseTests.SHEET
+        self.console.create(at_number=1, fields=EXTERNAL)
+        rows = self.console.bulk_create(text)
+        self.assertEqual([r.number for r in rows], [1, 2, 3])
+        bad = text.replace('1\tврачи', '1\tбольница')
+        with self.assertRaisesMessage(SimpleDailyError, 'Блок 1: В «больница» гласных 3'):
+            self.console.bulk_create(bad)
+        self.assertEqual(len(self.console.rows()), 3)
+
+
+class PlayPageTests(TestCase):
+    def setUp(self):
+        _poroshki_game()
+        item = console_for(P.POROSHKI_GAME_ID).create(at_number=1, fields=EXTERNAL)
+        self.task = Task.objects.get(task_group_id=item['task_group_id'])
+        self.client = Client()
+        self.client.force_login(_user('poroshok_player'))
+
+    def _send(self, text):
+        return self.client.post('/send_attempt/{}/'.format(self.task.pk), {'text': text, 'game_id': 'poroshki'})
+
+    def test_poem_with_the_answer_field_and_source_only_after_solving(self):
+        page = self.client.get('/poroshki/1/')
+        self.assertContains(page, 'class="poroshok__line">и каждый вечер был привал<')
+        self.assertContains(page, 'new-attempt-form--poem')
+        self.assertContains(page, 'data-poroshok-syllables="2"')
+        self.assertContains(page, '<p class="poroshok__author">©&nbsp;H_N muzz Бартос</p>')
+        self.assertNotContains(page, 'poetory.ru/content/1')
+        self.assertNotContains(page, 'poroshok__line--answer">устал<')
+        self.assertContains(page, 'js/poroshok.js')
+        self._send('устал')
+        page = self.client.get('/poroshki/1/')
+        self.assertContains(page, 'poroshok__line poroshok__line--answer">устал<')
+        self.assertContains(page, 'href="https://poetory.ru/content/1"')
+        self.assertContains(page, '>poetory.ru</a>')
+
+    def test_letter_hint_turns_the_field_into_cells(self):
+        page = self.client.get('/poroshki/1/')
+        self.assertContains(page, 'Сколько букв в последней строке')
+        self.assertNotContains(page, 'data-answer-format="#####"')
+        self.client.post('/send_hint_attempt/{}/'.format(self.task.pk), {'hint_number': '1', 'game_id': 'poroshki'})
+        page = self.client.get('/poroshki/1/')
+        self.assertContains(page, 'В последней строке 5 букв.')
+        self.assertContains(page, 'data-answer-format="#####"')
+        self.assertContains(page, 'Первая буква')
+
+    def test_share_card_has_the_lines_and_no_answer(self):
+        self._send('устал')
+        page = self.client.get('/poroshki/1/').content.decode()
+        self.assertIn('🍚', page)
+        self.assertIn('Порошок №1', page)
+        start = page.index('data-share-card="') + len('data-share-card="')
+        import html as html_lib
+
+        payload = json.loads(html_lib.unescape(page[start:page.index('"', start)]))
+        self.assertEqual(payload['kind'], 'poroshki')
+        self.assertEqual(payload['lines'][1], 'и каждый вечер был привал')
+        self.assertEqual(payload['author'], 'H_N muzz Бартос')
+        self.assertNotIn('устал', json.dumps(payload, ensure_ascii=False))
+
+
+class ChannelPostTests(TestCase):
+    def setUp(self):
+        _poroshki_game(start='2026-12-30')
+        console_for(P.POROSHKI_GAME_ID).create(at_number=1, fields={**EXTERNAL, 'lines': LINES.replace('недели', 'недели <b>')})
+
+    def test_caption_and_time(self):
+        from games.notifications.daily import channel_clock
+        from games.ops.telegram.channels import poroshki
+        from games.ops.telegram.channels.daily_post import load_channel_post
+
+        edition = poroshki.resolve_today_poroshok(datetime(2026, 12, 30, 0, 15, tzinfo=MOSCOW))
+        self.assertEqual(edition.number, 1)
+        caption = poroshki.build_caption(edition)
+        self.assertIn('🍚 <b>Порошок №1</b>', caption)
+        self.assertIn('<i>мы шли в поход на три недели &lt;b&gt;\nи каждый вечер был привал\n', caption)
+        self.assertIn('© H_N muzz Бартос', caption)
+        self.assertNotIn('poetory', caption)
+        self.assertNotIn('устал', caption)
+        self.assertTrue(caption.endswith('/poroshki/1/'))
+        spec = load_channel_post('poroshki')
+        self.assertTrue(spec.other_networks)
+        at = poroshki.publish_at_for_date(edition.edition_date)
+        self.assertEqual(at.astimezone(MOSCOW).strftime('%H:%M'), '12:30')
+        self.assertEqual(channel_clock('poroshki').strftime('%H:%M'), '12:30')
+
+    def test_review_flags_a_missing_source(self):
+        from games.ops.telegram.channels.puzzle_text import poroshok_lines
+
+        task = Task.objects.get(task_group=GameTaskGroup.objects.get(game_id=P.POROSHKI_GAME_ID).task_group)
+        lines, ready = poroshok_lines(task)
+        self.assertTrue(ready)
+        self.assertIn('Источник: https://poetory.ru/content/1', lines)
+        task.tags = {**task.tags, P.SOURCE_TAG: ''}
+        lines, ready = poroshok_lines(task)
+        self.assertFalse(ready)
+        self.assertIn('⚠️ Чужой порошок без ссылки на источник.', lines)
+
+
+class HubAbyssPairTests(SimpleTestCase):
+    def test_odd_last_card_shares_a_row_with_the_abyss(self):
+        from games.site.pages.hub.pages import ABYSS_HALF_TEASER_SIZE, _pair_odd_daily_card_with_abyss
+
+        cards = [{'id': 'a'}, {'id': 'b'}, {'id': 'advent', 'wide': True}]
+        groups, abyss = _pair_odd_daily_card_with_abyss(
+            {'daily_hub_grid_cards': cards}, {'show_abyss': True, 'abyss_teaser': list(range(5))},
+        )
+        self.assertEqual([c['id'] for c in groups['daily_hub_grid_cards']], ['a', 'b'])
+        self.assertEqual(groups['daily_hub_abyss_pair_card'], {'id': 'advent', 'wide': False})
+        self.assertTrue(abyss['abyss_half'])
+        self.assertEqual(len(abyss['abyss_teaser']), ABYSS_HALF_TEASER_SIZE)
+        # The card dicts are not changed for the other hub blocks.
+        self.assertTrue(cards[-1]['wide'])
+
+    def test_without_the_abyss_or_with_an_even_count_nothing_moves(self):
+        from games.site.pages.hub.pages import _pair_odd_daily_card_with_abyss
+
+        odd = {'daily_hub_grid_cards': [{'id': 'a'}, {'id': 'b'}, {'id': 'c', 'wide': True}]}
+        self.assertEqual(_pair_odd_daily_card_with_abyss(odd, {'show_abyss': False})[0], odd)
+        even = {'daily_hub_grid_cards': [{'id': 'a'}, {'id': 'b'}]}
+        self.assertEqual(_pair_odd_daily_card_with_abyss(even, {'show_abyss': True})[0], even)

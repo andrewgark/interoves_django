@@ -49,7 +49,34 @@
 </section>
 {% endblock %}
 
+{% block schedule_after_list %}
+{% if section.has_bulk %}
+<div class="support-ladder-insert support-ladder-insert--end">
+  <button type="button" class="new-btn new-btn--mini new-btn--ghost" id="sd-bulk-open"><i class="ph ph-list-plus" aria-hidden="true"></i> Добавить пачкой</button>
+</div>
+{% endif %}
+{% endblock %}
+
 {% block schedule_modals %}
+{% if section.has_bulk %}
+<div id="sd-bulk-modal" class="new-rules-modal" role="dialog" aria-labelledby="sd-bulk-title" aria-modal="true" hidden>
+  <div class="new-rules-overlay" data-bulk-close></div>
+  <div class="new-rules-modal__box pal-card">
+    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-bulk-close>×</button>
+    <h2 class="support-card__title" id="sd-bulk-title">Добавить пачкой</h2>
+    <p class="support-hint">{{ section.bulk_help }}</p>
+    <label class="support-ladders-field">
+      <span>Текст</span>
+      <textarea id="sd-bulk-text" rows="12" class="support-cx-mono" spellcheck="false"></textarea>
+    </label>
+    <div id="sd-bulk-result" class="cx-check" role="status" aria-live="polite"></div>
+    <div class="support-ladders-toolbar__row">
+      <button type="button" class="new-btn new-btn--mini new-btn--ghost" id="sd-bulk-check" data-dc-busy>Проверить</button>
+      <button type="button" class="new-btn new-btn--mini" id="sd-bulk-add" data-dc-busy disabled>Добавить в конец</button>
+    </div>
+  </div>
+</div>
+{% endif %}
 {% include "support/partials/daily_edit_modal.html" with fields="support/partials/simple_daily_fields.html" modal_class="support-advent-modal" %}
 {% if section.help_template %}
 <div id="sd-help-modal" class="new-rules-modal support-cx-help-modal" role="dialog" aria-labelledby="cx-help-title" aria-modal="true" hidden>

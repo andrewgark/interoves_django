@@ -51,7 +51,7 @@ class _DifficultyObservation:
 
 # Adapter keys match DailyGameDefinition.difficulty_adapter_key.
 # The order is the historical placement sort and minute-refresh batch order.
-_DIFFICULTY_ORDER = ('ladder', 'alphabetty', 'salad', 'censorly', 'cryptic', 'advent')
+_DIFFICULTY_ORDER = ('ladder', 'alphabetty', 'salad', 'censorly', 'cryptic', 'poroshki', 'advent')
 _DIFFICULTY_OBSERVATIONS = {
     'ladder': _DifficultyObservation(help='hint_rows', errors='raddle'),
     'alphabetty': _DifficultyObservation(help='chain_hints', errors='non_ok'),
@@ -82,7 +82,7 @@ SUPPORTED_GAME_IDS = tuple(
 ) + tuple(
     game_id for game_id in _DIFFICULTY_DEFINITIONS if game_id not in _DIFFICULTY_ORDER
 )
-# A single-answer game (Криптики, New Year Hunt) has no task type of its own:
+# A single-answer game (Криптики, Порошки, New Year Hunt) has no task type of its own:
 # its days are ordinary 'default' tasks. Games sharing an adapter key share how
 # they are observed and weighted, but each keeps its own norm and star cutoffs.
 TASK_TYPE_BY_GAME_ID = {

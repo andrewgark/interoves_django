@@ -240,6 +240,8 @@ def build_preview_task_group_context(game_id: str, task_group_number: str, spec:
         'replacements_lines_data': ctx_dicts['replacements_lines_data'],
         'word_salad_data': ctx_dicts['word_salad_data'],
         'raddle_data': ctx_dicts['raddle_data'],
+        # task_card.html: ``daily_board`` of a game's own board adapter (Порошки).
+        'daily_board_contexts': ctx_dicts.get('daily_board_contexts') or {},
         'proportions_chips': ctx_dicts['proportions_chips'],
         'wall_max_points_meta_by_task_id': ctx_dicts['wall_max_points_meta_by_task_id'],
         'likes_meta_by_task_id': ctx_dicts['likes_meta_by_task_id'],

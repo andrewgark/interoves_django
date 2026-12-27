@@ -1,13 +1,13 @@
 {% comment %}Бездна на главной, между ежедневными и командными. Context: abyss_teaser (games.abyss.catalog.hub_teaser).{% endcomment %}
 {% load filters %}
-<section class="new-hub-section new-hub-section--wide abyss-hub" aria-labelledby="abyss-hub-heading" data-abyss-hub>
+<section class="new-hub-section {% if abyss_half %}abyss-hub--half{% else %}new-hub-section--wide{% endif %} abyss-hub" aria-labelledby="abyss-hub-heading" data-abyss-hub>
   <div class="new-hub-section__head">
     <h2 id="abyss-hub-heading" class="new-hub-section__title">
       <a class="new-hub-section__title-link" href="{% url 'ui_abyss' %}"><i class="ph ph-spiral new-section-icon new-hub-section__icon" aria-hidden="true"></i>Бездна</a>
     </h2>
     <button type="button" class="new-btn new-btn--ghost new-btn--mini new-hub-section__rules-cta" data-abyss-about-open>Что это?</button>
   </div>
-  <p class="new-hub-section__desc">Задания от игроков без редактуры. Бывает гениально, бывает странно.</p>
+  <p class="new-hub-section__desc">Задания от игроков без редактуры.{% if not abyss_half %} Бывает гениально, бывает странно.{% endif %}</p>
   {% if abyss_teaser %}
   <ul class="abyss-hub__list">
     {% for row in abyss_teaser %}

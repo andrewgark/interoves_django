@@ -79,6 +79,7 @@ def hub(request):
         games_list_context = _games_list_card_context(request)
     with timing_phase(request, 'hub_gift_banner'):
         gift_banner = _hub_gift_banner_context()
+    hub_groups, abyss_context = _pair_odd_daily_card_with_abyss(hub_groups, abyss_context)
     with timing_phase(request, 'hub_render'):
         response = render(request, 'ui/hub.html', {
             'project': project,
@@ -144,6 +145,29 @@ def _hub_abyss_context(request):
     # Всё решено — карточка остаётся (без строк), пока в Бездне есть задания.
     show = bool(teaser) or not abyss_public() or bool(shared_rows())
     return {'show_abyss': show, 'abyss_teaser': teaser}
+
+
+# Бездна рядом с карточкой игры: столько строк, сколько помещается по высоте.
+ABYSS_HALF_TEASER_SIZE = 3
+
+
+def _pair_odd_daily_card_with_abyss(hub_groups, abyss_context):
+    """Нечётная последняя карточка игр дня встаёт в одну строку с Бездной.
+
+    Без Бездны она на всю ширину (``wide``), как раньше. Рядом с карточкой
+    Бездна в полширины и с тремя строками: так обе одной высоты.
+    """
+    grid = hub_groups.get('daily_hub_grid_cards') or []
+    if not abyss_context.get('show_abyss') or not grid or not grid[-1].get('wide'):
+        return hub_groups, abyss_context
+    return (
+        {**hub_groups, 'daily_hub_grid_cards': grid[:-1], 'daily_hub_abyss_pair_card': {**grid[-1], 'wide': False}},
+        {
+            **abyss_context,
+            'abyss_half': True,
+            'abyss_teaser': list(abyss_context.get('abyss_teaser') or [])[:ABYSS_HALF_TEASER_SIZE],
+        },
+    )
 
 
 def _countdown_label(moment):

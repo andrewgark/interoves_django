@@ -1,4 +1,4 @@
-/* Support console: простые ежедневные разделы, адвент и криптики (see support_daily_console.js). */
+/* Support console: простые ежедневные разделы — адвент, Криптики, Порошки (see support_daily_console.js). */
 (function () {
   'use strict';
 
@@ -42,9 +42,19 @@
   // The cryptic offers block accepts into this schedule.
   DC.current = dc;
 
+  // A checkbox field is '1' when ticked, '' otherwise (DayField kind 'checkbox').
+  function fieldValue(input) {
+    if (input.type === 'checkbox') return input.checked ? '1' : '';
+    return input.value;
+  }
+  function setFieldValue(input, value) {
+    if (input.type === 'checkbox') input.checked = value === '1' || value === true;
+    else input.value = value || '';
+  }
+
   function currentFields() {
     var fields = {};
-    dayFields.forEach(function (input) { fields[input.getAttribute('data-day-field')] = input.value; });
+    dayFields.forEach(function (input) { fields[input.getAttribute('data-day-field')] = fieldValue(input); });
     return fields;
   }
 
@@ -53,6 +63,14 @@
       var source = modalEl.querySelector('[data-day-field="' + box.getAttribute('data-day-preview') + '"]');
       box.innerHTML = source ? source.value : '';
     });
+  }
+
+  // A section preview without its own check (Порошки): what stops saving, or ``okText``.
+  function renderProblems(check, problems, okText) {
+    check.className = 'cx-check ' + (problems.length ? 'cx-check--err' : 'cx-check--ok');
+    check.innerHTML = problems.length
+      ? '<i class="ph ph-warning-circle" aria-hidden="true"></i> ' + problems.map(esc).join('<br>')
+      : '<i class="ph ph-check-circle" aria-hidden="true"></i> ' + esc(okText);
   }
 
   // Server-side preview (cryptic explanation): debounced, the latest reply wins.
@@ -67,7 +85,8 @@
       dc.post('preview', null, { fields: currentFields() }).then(function (data) {
         if (seq !== previewSeq) return;
         $('sd-preview').innerHTML = data.html || '';
-        window.CrypticPreviewCheck.render(
+        if (data.problems) renderProblems($('sd-preview-check'), data.problems, 'День можно сохранить.');
+        else window.CrypticPreviewCheck.render(
           $('sd-preview-check'), data, 'Разбор не заполнен: подсказок 💡 не будет, а после решения покажем только ответ.'
         );
       }).catch(function () {});
@@ -81,7 +100,7 @@
     fill: function (item) {
       var values = item.fields || {};
       $('sd-edit-name').value = item.name || '';
-      dayFields.forEach(function (input) { input.value = values[input.getAttribute('data-day-field')] || ''; });
+      dayFields.forEach(function (input) { setFieldValue(input, values[input.getAttribute('data-day-field')]); });
       modalEl.querySelectorAll('[data-media-status]').forEach(function (el) { el.textContent = ''; });
       updatePreviews();
       refreshServerPreview(true);
@@ -95,8 +114,53 @@
   });
 
   dayFields.forEach(function (input) {
-    input.addEventListener('input', function () { updatePreviews(); refreshServerPreview(false); });
+    input.addEventListener(input.type === 'checkbox' ? 'change' : 'input', function () {
+      updatePreviews();
+      refreshServerPreview(false);
+    });
   });
+
+  // «Добавить пачкой»: «Проверить» shows the days, «Добавить в конец» appends them all.
+  var bulkEl = $('sd-bulk-modal');
+  if (bulkEl) {
+    var bulkModal = U.mountModal(bulkEl, { closeSelector: '[data-bulk-close]', initialFocus: '#sd-bulk-text' });
+    var bulkText = $('sd-bulk-text');
+    var bulkResult = $('sd-bulk-result');
+    var bulkAdd = $('sd-bulk-add');
+    var bulkChecked = null;
+    var bulkShow = function (ok, html) {
+      bulkResult.className = 'cx-check ' + (ok ? 'cx-check--ok' : 'cx-check--err');
+      bulkResult.innerHTML = html;
+    };
+    var bulkFail = function (err) {
+      bulkShow(false, '<i class="ph ph-warning-circle" aria-hidden="true"></i> ' + esc(err.message || String(err)));
+    };
+    $('sd-bulk-open').addEventListener('click', function (event) { bulkModal.open(event.currentTarget); });
+    bulkText.addEventListener('input', function () { bulkChecked = null; bulkAdd.disabled = true; });
+    $('sd-bulk-check').addEventListener('click', function () {
+      var text = bulkText.value;
+      dc.post('bulk', null, { text: text, dry_run: true }).then(function (data) {
+        bulkChecked = text;
+        bulkAdd.disabled = false;
+        bulkShow(true, '<i class="ph ph-check-circle" aria-hidden="true"></i> Дней: ' + data.days.length +
+          '<ol>' + data.days.map(function (day) {
+            return '<li>' + esc(day.label) + ' → <b>' + esc(day.answer) + '</b> (© ' + esc(day.author) + ')</li>';
+          }).join('') + '</ol>');
+      }).catch(bulkFail);
+    });
+    bulkAdd.addEventListener('click', function () {
+      if (bulkChecked === null) return;
+      bulkAdd.disabled = true;
+      dc.post('bulk', null, { text: bulkChecked }).then(function (data) {
+        dc.setRows(data.rows);
+        bulkModal.close();
+        bulkText.value = '';
+        bulkResult.innerHTML = '';
+        bulkChecked = null;
+        dc.notify('Дни добавлены в конец.');
+      }).catch(function (err) { bulkAdd.disabled = false; bulkFail(err); });
+    });
+  }
 
   // Media: upload to Images / Audio and insert the HTML at the cursor.
   var mediaInput = $('sd-media-input');

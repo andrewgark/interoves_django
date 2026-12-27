@@ -179,6 +179,10 @@
     <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
     <h2 id="rules-modal-title" class="pal-title new-cell-row"><span class="new-cell">Криптики</span><span class="new-cell-row__text">как решать</span></h2>
     {% include "site/_cryptic_rules_body.html" %}
+    {% elif section_rules_type == 'poroshki' %}
+    <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <h2 id="rules-modal-title" class="pal-title new-cell-row"><span class="new-cell">Порошки</span><span class="new-cell-row__text">как играть</span></h2>
+    {% include "site/_poroshki_rules_body.html" %}
     {% elif section_rules_type == 'walls' %}
     <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
     <h2 id="rules-modal-title" class="pal-title new-cell-row"><span class="new-cell">Стены</span><span class="new-cell-row__text">как играть</span></h2>
@@ -351,6 +355,7 @@ window.interovesTaskGroupPage = {
 };
 </script>
 <script src="{% static 'js/task_group_page.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
+{% if game|single_answer_game %}<script src="{% static 'js/poroshok.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>{% endif %}
 
 {% if custom_reset_enabled and custom_reset_url %}
 <script>

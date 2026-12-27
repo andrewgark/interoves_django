@@ -20,6 +20,8 @@ if command -v node >/dev/null 2>&1; then
   # Masked answer fields (Ladder, Cryptics) and the page's own answer check.
   node static/js/raddle_masked_input.test.js
   node static/js/answer_mask.test.js
+  # Порошки: two syllables before the attempt is sent.
+  node static/js/poroshok.test.js
   node static/js/offline_normalize.test.js
   node static/js/offline_verify.test.js
   # Gift subscription card picture (subscription page).

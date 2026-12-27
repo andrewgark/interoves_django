@@ -1,0 +1,4 @@
+{# Подпись порошка. Ссылка на источник — только после решения: там порошок целиком. #}
+{% with author=daily_board.author %}{% if author.name %}
+<p class="poroshok__author">©&nbsp;{% if author.url %}<a href="{{ author.url }}#author">{{ author.name }}</a>{% else %}{{ author.name }}{% endif %}{% if daily_board.source_url %}, <a class="poroshok__source" href="{{ daily_board.source_url }}" target="_blank" rel="noopener noreferrer">{{ daily_board.source_label }}</a>{% endif %}</p>
+{% endif %}{% endwith %}

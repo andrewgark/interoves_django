@@ -54,7 +54,7 @@ class DayField:
 
     key: str
     label: str
-    kind: str = 'input'  # input | textarea | html
+    kind: str = 'input'  # input | textarea | html | checkbox ('1' — отмечено)
     rows: int = 3
     hint: str = ''
     placeholder: str = ''
@@ -118,6 +118,14 @@ class SimpleDailySection:
     hint_default_penalty: str = '0.5'
     # Метки дня в списке рядом с номером (теги криптика по разбору): name и about.
     row_tags: Optional[Callable[[Task], list[dict[str, str]]]] = None
+    # «Добавить пачкой»: текст → поля дней по порядку или SimpleDailyError
+    # с номером блока; без него кнопки нет.
+    parse_bulk: Optional[Callable[[str], list[dict[str, str]]]] = None
+    bulk_help: str = ''
+
+    @property
+    def has_bulk(self) -> bool:
+        return self.parse_bulk is not None
 
     @property
     def has_preview(self) -> bool:
@@ -303,7 +311,9 @@ class SimpleDailyConsole:
         return name or self.section.auto_name(number)
 
     def day_fields(self) -> tuple[DayField, ...]:
-        """Поля раздела и общее поле текстового автора."""
+        """Поля раздела и общее поле текстового автора, если раздел не поставил его сам."""
+        if any(day_field.key == AUTHOR_FIELD for day_field in self.section.fields):
+            return self.section.fields
         return (*self.section.fields, DayField(
             AUTHOR_FIELD, 'Автор, если не {}'.format(self.section.default_author_label),
             placeholder='Пусто: {}'.format(self.section.default_author_label),
@@ -410,6 +420,37 @@ class SimpleDailyConsole:
             name=self._clean_name(name, at_number),
         )
         return self.detail(link.pk)
+
+    def bulk_preview(self, text: str) -> list[dict[str, Any]]:
+        """Дни из текста «Добавить пачкой», уже проверенные, как при сохранении."""
+        if self.section.parse_bulk is None:
+            raise SimpleDailyError('У раздела нет добавления пачкой')
+        days = self.section.parse_bulk(text)
+        if not days:
+            raise SimpleDailyError('Не нашлось ни одного дня')
+        out = []
+        for index, fields in enumerate(days, start=1):
+            try:
+                content = self._content(fields)
+            except SimpleDailyError as exc:
+                raise SimpleDailyError('Блок {}: {}'.format(index, exc)) from exc
+            out.append({
+                'fields': fields,
+                'label': _first_text_line(content.text),
+                'answer': content.answer,
+                'author': self._author_text(fields) or self.section.default_author_label,
+            })
+        return out
+
+    @transaction.atomic
+    def bulk_create(self, text: str, *, now: datetime | None = None) -> list[DayRow]:
+        """Добавить дни из текста в конец расписания, все или ни одного."""
+        days = self.bulk_preview(text)
+        rows = self.rows(now=now)
+        next_number = max((row.number for row in rows), default=0) + 1
+        for offset, day in enumerate(days):
+            self.create(at_number=next_number + offset, fields=day['fields'], now=now)
+        return self.rows(now=now)
 
     @transaction.atomic
     def standalone_task_group(self, fields: dict[str, str], *, label: str,
@@ -675,6 +716,19 @@ class SimpleDailyConsole:
             'section_settings': settings,
         })
         return ctx
+
+
+def _first_text_line(html_text: str) -> str:
+    """Первая строка текста дня без разметки: подпись в «Добавить пачкой»."""
+    import re
+
+    from django.utils.html import strip_tags
+
+    text = re.sub(r'</p>|<br\s*/?>', '\n', str(html_text or ''))
+    for line in strip_tags(text).split('\n'):
+        if line.strip():
+            return ' '.join(line.split())[:120]
+    return ''
 
 
 def _attr(value: str) -> str:

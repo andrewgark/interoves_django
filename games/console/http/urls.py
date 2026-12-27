@@ -42,6 +42,7 @@ urlpatterns = [
     *daily_views.urlpatterns_for('week_tasks'),
     *simple_daily_views.urlpatterns_for('advent'),
     *simple_daily_views.urlpatterns_for('cryptic'),
+    *simple_daily_views.urlpatterns_for('poroshki'),
     path('social/', views.social_dashboard, name='social'),
     path('social/create/', views.social_create, name='social_create'),
     path('social/<int:post_id>/', views.social_update, name='social_update'),

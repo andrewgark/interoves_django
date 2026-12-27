@@ -52,6 +52,12 @@ def prepare_raddle_board_data(**kwargs):
     return _raddle_puzzle().prepare_board(**kwargs)
 
 
+def _prepare_poroshok(**kwargs):
+    from games.daily.catalog.poroshki import prepare_board
+
+    return prepare_board(**kwargs)
+
+
 def _daily_board_adapters():
     WordSaladPuzzle = _word_salad_puzzle()
     RaddlePuzzle = _raddle_puzzle()
@@ -77,6 +83,17 @@ def _daily_board_adapters():
                 True,
                 True,
                 False,
+            ),
+            # Порошок: an ordinary answer form, the poem around it.
+            DailyBoardAdapter(
+                'poroshki',
+                _prepare_poroshok,
+                _prepare_poroshok,
+                'poroshki',
+                'site/task-content/task-default.html',
+                False,
+                None,
+                None,
             ),
         )
     }

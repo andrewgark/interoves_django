@@ -56,9 +56,9 @@ HUB_FROM_DESYATOCHKI_SECTION_IDS = tuple(
 WEEK_TASK_HUB_ID = WEEK_TASK_GAME_ID
 
 # Навигация повторяет порядок карточек на главной (порядок реестра):
-# Лесенка, Салатик, Цензурка, Криптик, Алфавитка, адвент.
+# Лесенка, Салатик, Цензурка, Криптик, Алфавитка, Порошки, адвент.
 DAILY_NAV_SECTION_IDS = (
-    LADDER_GAME_ID, WORD_SALAD_GAME_ID, 'censorly', 'cryptic', ALPHABETTY_GAME_ID, 'advent',
+    LADDER_GAME_ID, WORD_SALAD_GAME_ID, 'censorly', 'cryptic', ALPHABETTY_GAME_ID, 'poroshki', 'advent',
 )
 
 # Порядок и короткие формулировки именно для первого знакомства. Навигация
@@ -245,7 +245,6 @@ SECTION_HUB_META = {
         # Карточка «Скоро!» появляется с этой даты (МСК), запуск — по расписанию.
         'visible_from': '2026-12-01',
         'title_from_game': True,
-        'new_label': 'NEW',
         # Своя подпись вместо «Автор формата — …»: у криптиков автор — не сайт.
         'format_credit_html': (
             'Криптики были придуманы 100 лет назад '
@@ -260,6 +259,29 @@ SECTION_HUB_META = {
         # Ссылку «Создать» показываем только после выхода первого криптика.
         'create_after_start': True,
         # Карточка «Скоро!» на главной — с visible_from, а в меню — с выхода №1.
+        'nav_after_start': True,
+    },
+    'poroshki': {
+        'icon': '🍚',
+        'ph_icon': 'feather',
+        'title': 'Порошки',
+        'description': 'Закончите стишок-порошок: последняя строка из двух слогов рифмуется со второй.',
+        'cta_today': 'Сегодняшний порошок',
+        'cta_latest': 'Последний порошок',
+        'all_link_label': 'Все порошки →',
+        'soon_text': 'Скоро!',
+        'soon_emphasis': True,
+        'archive_empty_text': 'Скоро!',
+        'visible_from': '2026-12-28',
+        'title_from_game': True,
+        'new_label': 'NEW',
+        # Порошки чаще чужие: автор подписан у каждого, здесь — где их искать.
+        'format_credit_html': (
+            'Порошки — сетевой стихотворный жанр: четыре строки по 9, 8, 9 и 2 слога. '
+            'Ещё больше порошков на <a href="https://poetory.ru" target="_blank" '
+            'rel="noopener noreferrer">poetory.ru</a> и в телеграм-канале '
+            '<a href="https://t.me/igraporoshki" target="_blank" rel="noopener noreferrer">igraporoshki</a>'
+        ),
         'nav_after_start': True,
     },
 }

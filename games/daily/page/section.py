@@ -285,6 +285,17 @@ CRYPTIC_SCHEDULE = BoundedDailySchedule(
     cta_latest='Последний криптик',
 )
 
+POROSHKI_SCHEDULE = BoundedDailySchedule(
+    game_id='poroshki',
+    publish_start_tag='poroshki_publish_start',
+    end_date_tag='poroshki_end_date',
+    empty_hub_status='empty',
+    coming_soon_before_first=True,
+    today_label_when='today_only',
+    cta_today='Сегодняшний порошок',
+    cta_latest='Последний порошок',
+)
+
 SCHEDULES: dict[str, DailySchedule] = {
     LADDER_SCHEDULE.game_id: LADDER_SCHEDULE,
     ALPHABETTY_SCHEDULE.game_id: ALPHABETTY_SCHEDULE,
@@ -293,6 +304,7 @@ SCHEDULES: dict[str, DailySchedule] = {
     WEEK_TASK_SCHEDULE.game_id: WEEK_TASK_SCHEDULE,
     ADVENT_SCHEDULE.game_id: ADVENT_SCHEDULE,
     CRYPTIC_SCHEDULE.game_id: CRYPTIC_SCHEDULE,
+    POROSHKI_SCHEDULE.game_id: POROSHKI_SCHEDULE,
 }
 
 

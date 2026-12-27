@@ -139,10 +139,15 @@ ORDINARY_ANSWER_TASK_TYPES = ('default',)
 
 
 def _answer_mask_providers():
-    """Games whose ordinary answer field is a letter mask: game id → ``task → mask``."""
+    """Games whose ordinary answer field is a letter mask: game id → ``(task, info) → mask``."""
     from games.daily.catalog.cryptic import CRYPTIC_GAME_ID, answer_mask as cryptic_answer_mask
+    from games.daily.catalog.poroshki import POROSHKI_GAME_ID, answer_mask as poroshok_answer_mask
 
-    return {CRYPTIC_GAME_ID: cryptic_answer_mask}
+    return {
+        CRYPTIC_GAME_ID: lambda task, info: cryptic_answer_mask(task),
+        # After the first hint: «сколько букв».
+        POROSHKI_GAME_ID: poroshok_answer_mask,
+    }
 
 
 def collect_answer_masks(game, tasks, attempts_info_by_task_id):
@@ -161,7 +166,7 @@ def collect_answer_masks(game, tasks, attempts_info_by_task_id):
         info = attempts_info_by_task_id.get(task.id)
         if info is not None and info.is_solved():
             continue
-        mask = provider(task)
+        mask = provider(task, info)
         if mask:
             masks[task.id] = mask
     return masks

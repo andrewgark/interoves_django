@@ -3,6 +3,12 @@
   <input type="text" id="sd-edit-name" autocomplete="off" maxlength="200" placeholder="Номер дня, если пусто">
 </label>
 {% for f in day_fields %}
+  {% if f.kind == 'checkbox' %}
+  <label class="support-ladders-field--check">
+    <input type="checkbox" data-day-field="{{ f.key }}">
+    <span>{{ f.label }}</span>
+  </label>
+  {% else %}
   <label class="support-ladders-field">
     <span>{{ f.label }}{% if f.required %} *{% endif %}</span>
     {% if f.kind == 'input' %}
@@ -11,6 +17,7 @@
       <textarea data-day-field="{{ f.key }}" rows="{{ f.rows }}" placeholder="{{ f.placeholder }}"{% if f.kind == 'html' %} class="support-advent-code" spellcheck="false"{% elif f.mono %} class="support-cx-mono" spellcheck="false"{% endif %}></textarea>
     {% endif %}
   </label>
+  {% endif %}
   {% if f.media %}
     <div class="support-advent-media">
       <button type="button" class="new-btn new-btn--mini new-btn--ghost" data-media-pick="{{ f.key }}" data-media-accept="image/*"><i class="ph ph-image-square" aria-hidden="true"></i> Картинка</button>

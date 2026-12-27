@@ -36,6 +36,7 @@
     alphabetty: '#3B6EA5',
     censorly: '#6B5424',
     cryptic: '#6B45B5',
+    poroshki: '#8A4F7D',
     advent: '#1F6B4A',
   };
 
@@ -144,6 +145,8 @@
       censorlyDecor(parts, rng);
     } else if (kind === 'cryptic') {
       crypticDecor(parts, rng, accent);
+    } else if (kind === 'poroshki') {
+      poroshkiDecor(parts, rng, accent);
     } else if (kind === 'advent') {
       adventDecor(parts, rng, accent);
     } else {
@@ -190,6 +193,23 @@
         }
       }
     });
+  }
+
+  // Grains of rice scattered off the edges: short rounded strokes at random angles.
+  function poroshkiDecor(parts, rng, accent) {
+    var i;
+    for (i = 0; i < 34; i += 1) {
+      var left = rng() < 0.5;
+      var x = left ? rng() * 150 - 20 : WIDTH - rng() * 150 + 20;
+      var y = 240 + rng() * 1320;
+      var len = 26 + rng() * 18;
+      var angle = Math.round(rng() * 180);
+      parts.push(
+        '<rect x="' + (x - len / 2).toFixed(1) + '" y="' + (y - 7).toFixed(1) + '" width="' + len.toFixed(1) +
+        '" height="14" rx="7" fill="' + accent + '" opacity="0.09" transform="rotate(' + angle + ' ' +
+        x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>'
+      );
+    }
   }
 
   // Snow and a few fir trees along the edges; a red stripe under the green one.
@@ -977,6 +997,78 @@
     return parts.join('');
   }
 
+  // Порошок: three lines on a sheet and two syllable pills for the hidden fourth,
+  // green without hints, yellow or red with them, grey after «Сдаться».
+  function poroshkiVisual(payload, top, bottom) {
+    var accent = kindAccent('poroshki');
+    var poem = Array.isArray(payload.lines) ? payload.lines.filter(Boolean) : [];
+    if (!poem.length) return '';
+    var marginX = 72;
+    var cardW = WIDTH - marginX * 2;
+    var padX = 72;
+    var innerW = cardW - padX * 2;
+    var areaTop = top + 8;
+    var maxCardH = Math.max(420, bottom - areaTop - 8);
+    var fontSize = 60;
+    // serifWidth runs a little short for lowercase Cyrillic; left-aligned lines
+    // show it at the right edge, so they wrap with a margin to spare.
+    var wrapW = innerW * 0.88;
+    var wrapped = function (size) {
+      var out = [];
+      poem.forEach(function (line) {
+        wrapByWidth(String(line).split(/\s+/).filter(Boolean), wrapW, size).forEach(function (words, i) {
+          out.push({ text: words.join(' '), cont: i > 0 });
+        });
+      });
+      return out;
+    };
+    var rows = wrapped(fontSize);
+    while (fontSize > 40 && rows.length > poem.length) {
+      fontSize -= 4;
+      rows = wrapped(fontSize);
+    }
+    var lh = Math.round(fontSize * 1.45);
+    var markSize = 30;
+    var markBlock = markSize + 48;
+    var pillH = Math.round(fontSize * 1.05);
+    var pillW = Math.round(fontSize * 1.9);
+    var pillGap = Math.round(fontSize * 0.3);
+    var padY = 64;
+    var contentH = markBlock + rows.length * lh + 18 + pillH;
+    var cardH = Math.min(maxCardH, contentH + padY * 2);
+    var cardX = marginX;
+    var cardY = areaTop + Math.max(0, Math.floor((maxCardH - cardH) / 2));
+    var textX = cardX + padX;
+    var parts = [
+      '<defs><filter id="poroshok-sheet" x="-15%" y="-15%" width="130%" height="130%">' +
+      '<feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#1A1A1A" flood-opacity="0.10"/>' +
+      '</filter></defs>',
+      roundedRect(cardX + 18, cardY + 18, cardW, cardH, 28, PALETTE.empty, ''),
+      roundedRect(
+        cardX, cardY, cardW, cardH, 28, '#FFFFFF',
+        'stroke="' + PALETTE.line + '" stroke-width="2" filter="url(#poroshok-sheet)"'
+      ),
+      roundedRect(cardX, cardY + 48, 10, cardH - 96, 5, accent, ''),
+    ];
+    var y = cardY + padY;
+    parts.push(
+      '<text x="' + textX + '" y="' + (y + markSize * 0.8) + '" font-family="' + FONT +
+      '" font-size="' + markSize + '" font-weight="700" letter-spacing="6" fill="' + accent + '">ПОРОШОК</text>'
+    );
+    y += markBlock;
+    rows.forEach(function (row, i) {
+      parts.push(
+        '<text x="' + (textX + (row.cont ? fontSize : 0)) + '" y="' + (y + i * lh + fontSize * 0.95).toFixed(1) +
+        '" font-family="' + SERIF + '" font-size="' + fontSize + '" fill="' + PALETTE.ink + '">' + esc(row.text) + '</text>'
+      );
+    });
+    y += rows.length * lh + 18;
+    var fill = crypticCellFill(payload.hint_count, payload.gave_up);
+    parts.push(roundedRect(textX, y, pillW, pillH, pillH / 2, fill, ''));
+    parts.push(roundedRect(textX + pillW + pillGap, y, pillW, pillH, pillH / 2, fill, ''));
+    return parts.join('');
+  }
+
   function alphabettyVisual(payload, top, bottom) {
     var accent = kindAccent(payload.kind || 'alphabetty');
     var cy = (top + bottom) / 2;
@@ -1011,6 +1103,7 @@
     else if (kind === 'salad') visual = saladVisual(payload, visualTop, visualBottom);
     else if (kind === 'censorly') visual = censorlyVisual(payload, visualTop, visualBottom);
     else if (kind === 'cryptic') visual = crypticVisual(payload, visualTop, visualBottom);
+    else if (kind === 'poroshki') visual = poroshkiVisual(payload, visualTop, visualBottom);
     else visual = alphabettyVisual(payload, visualTop, visualBottom);
     return (
       '<svg xmlns="http://www.w3.org/2000/svg" width="' + WIDTH + '" height="' + HEIGHT +

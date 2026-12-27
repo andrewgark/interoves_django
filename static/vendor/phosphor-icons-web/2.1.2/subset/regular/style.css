@@ -212,6 +212,9 @@
 .ph.ph-eye-slash:before {
   content: "\e224";
 }
+.ph.ph-feather:before {
+  content: "\e9c0";
+}
 .ph.ph-fire:before {
   content: "\e242";
 }
@@ -310,6 +313,9 @@
 }
 .ph.ph-list-numbers:before {
   content: "\e2f6";
+}
+.ph.ph-list-plus:before {
+  content: "\e2f8";
 }
 .ph.ph-lock:before {
   content: "\e2fa";

@@ -22,6 +22,7 @@ CLUB_ARCHIVE_GAME_IDS = frozenset({
     'walls',
     'palindromes',
     'cryptic',
+    'poroshki',
 })
 # Without a club subscription, the newest this many published numbers stay free.
 FREE_ARCHIVE_COUNT = 7
@@ -291,6 +292,7 @@ LOCKED_EDITION_NAMES = {
     'walls': ('Стена', 'Все Стены', 'grid'),
     'palindromes': ('Палиндромы', 'Все Палиндромы', 'lines'),
     'cryptic': ('Криптик', 'Все Криптики', 'lines'),
+    'poroshki': ('Порошок', 'Все порошки', 'lines'),
 }
 
 

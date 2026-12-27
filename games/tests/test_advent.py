@@ -799,13 +799,15 @@ class TextAuthorTests(TestCase):
 
 class NewLabelTests(TestCase):
     def test_advent_card_has_no_new_label(self):
-        # NEW moved from the advent to the cryptics on 9 December 2026.
+        # NEW moved from the advent to the cryptics on 9 December 2026, then to the poroshki.
         _advent_game(start='2020-12-01T00:00:00+03:00')
         _advent_day(1)
         cards = HubAndNavTests._cards(self)
         self.assertNotIn('new_label', cards[ADVENT_GAME_ID])
         if 'cryptic' in cards:
-            self.assertEqual(cards['cryptic'].get('new_label'), 'NEW')
+            self.assertNotIn('new_label', cards['cryptic'])
+        if 'poroshki' in cards:
+            self.assertEqual(cards['poroshki'].get('new_label'), 'NEW')
 
 
 class AdventStaysOutOfClubArchiveTests(TestCase):

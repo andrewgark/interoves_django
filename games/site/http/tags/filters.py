@@ -734,7 +734,7 @@ def get_available_referents(game, team):
 
 @register.simple_tag
 def simple_daily_share(game, task, ai, tg_number, share_host, share_path=''):
-    """«Ваш результат» для адвента и криптиков, строки как у Алфавитки.
+    """«Ваш результат» для адвента, криптиков и порошков, строки как у Алфавитки.
 
     🔑 Криптик №14, 🔄 попытки, 💡 подсказки (только взятые), ⏱️ время, 🔗 ссылка.
     ``share_path`` — номерной адрес задания из Бездны (tg_number «b-7»): «Криптик №Б-7».
@@ -804,7 +804,8 @@ def simple_daily_share(game, task, ai, tg_number, share_host, share_path=''):
 def _simple_daily_share_card_json(game, task, attempts, tg_number, share_host, *,
                                   attempt_count, hints, hint_total, gave_up=False,
                                   play_path=None, scheduled=True):
-    """Картинка «Ваш результат»: у криптика загадка и пустые клетки, у адвента попытки.
+    """Картинка «Ваш результат»: у криптика загадка и пустые клетки, у порошка
+    три строки и два слога вместо четвёртой, у адвента попытки.
 
     ``scheduled`` False — задание вне расписания (Бездна): без даты выпуска.
     """
@@ -833,7 +834,18 @@ def _simple_daily_share_card_json(game, task, attempts, tg_number, share_host, *
             'brand_host': share_host or 'interoves.com',
             'play_path': play_path or '{}/{}'.format(game.id, tg_number),
         }
-        if game.id == 'cryptic':
+        if game.id == 'poroshki':
+            from games.daily.catalog.poroshki import author_byline, task_lines
+            from games.daily.page.share.card import build_poroshki_share_payload
+
+            payload = build_poroshki_share_payload(
+                hints=hints,
+                hint_total=hint_total,
+                gave_up=gave_up,
+                lines=task_lines(task),
+                **{**common, 'author': author_byline(task)['name']},
+            )
+        elif game.id == 'cryptic':
             payload = build_cryptic_share_payload(
                 hints=hints,
                 hint_total=hint_total,
@@ -880,7 +892,9 @@ def single_answer_game(game):
     """Ежедневная игра с одним заданием и одним ответом (адвент, Криптики…)."""
     from games.daily.catalog.simple_daily import is_simple_daily_game
 
-    return is_simple_daily_game(getattr(game, 'id', None))
+    # A Game, or a dict with its id where templates are rendered on their own.
+    game_id = game.get('id') if isinstance(game, dict) else getattr(game, 'id', None)
+    return is_simple_daily_game(game_id)
 
 
 @register.filter

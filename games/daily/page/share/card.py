@@ -28,6 +28,7 @@ KIND_ALPHABETTY = 'alphabetty'
 KIND_CENSORLY = 'censorly'
 KIND_CRYPTIC = 'cryptic'
 KIND_ADVENT = 'advent'
+KIND_POROSHKI = 'poroshki'
 
 HEADLINE_COMPACT = 'compact'
 HEADLINE_SOLVED_IN = 'solved_in'
@@ -50,6 +51,7 @@ _SOLVED_VERB = {
     KIND_CENSORLY: {'ru': 'решена за', 'en': 'solved in'},
     KIND_CRYPTIC: {'ru': 'решён за', 'en': 'solved in'},
     KIND_ADVENT: {'ru': 'решено за', 'en': 'solved in'},
+    KIND_POROSHKI: {'ru': 'решён за', 'en': 'solved in'},
 }
 
 
@@ -657,6 +659,61 @@ def build_cryptic_share_payload(
     return payload
 
 
+def build_poroshki_share_payload(
+    *,
+    number: int | str | None = None,
+    date_value: date | datetime | str | None = None,
+    elapsed_seconds: int | None = None,
+    attempts: int = 0,
+    hints: int = 0,
+    hint_total: int = 0,
+    gave_up: bool = False,
+    lines: list[str] | tuple[str, ...] = (),
+    author: str = '',
+    locale: str = 'ru',
+    headline_style: str = HEADLINE_SOLVED_IN,
+    brand_host: str = BRAND_HOST,
+    play_path: str | None = None,
+) -> dict[str, Any]:
+    """Story card: three lines of the poroshok and two pills for the hidden fourth.
+
+    The pills are coloured like cryptic cells: green without hints, yellow
+    with one, red with both, grey after «Сдаться». The answer stays hidden.
+    """
+    loc = normalize_locale(locale)
+    attempt_count = max(0, int(attempts or 0))
+    hint_count = max(0, int(hints or 0))
+    stats = [_attempts_label(attempt_count, loc)]
+    if hint_total and hint_count:
+        stats.append(_hints_label(hint_count, loc))
+    display_number = str(number or '').strip()
+    payload = _base_payload(
+        kind=KIND_POROSHKI,
+        number=number,
+        locale=locale,
+        date_value=date_value,
+        elapsed_seconds=elapsed_seconds,
+        headline_style=headline_style,
+        brand_host=brand_host,
+        extra_stats=stats,
+        seed=number,
+        title_override='Порошок №{}'.format(display_number) if display_number else 'Порошок',
+        play_path=play_path,
+    )
+    payload['attempts'] = attempt_count
+    payload['hint_count'] = hint_count
+    payload['hint_total'] = max(0, int(hint_total or 0))
+    if gave_up:
+        _mark_gave_up(payload, loc)
+    poem = [text for text in (_share_text(line) for line in lines) if text]
+    if poem:
+        payload['lines'] = poem
+    author_text = _share_text(author)
+    if author_text:
+        payload['author'] = author_text
+    return payload
+
+
 def build_advent_share_payload(
     *,
     title: str,
@@ -954,6 +1011,30 @@ def synthetic_preview_payloads() -> list[dict[str, Any]]:
             clue='Длинная подсказка, чтобы проверить перенос строк: старый моряк, '
                  'потерявший голову, возвращается к началу пути без компаса',
             enumeration='5, 4-6',
+            locale='ru',
+        ),
+        build_poroshki_share_payload(
+            number=4,
+            date_value=date_value,
+            elapsed_seconds=48,
+            attempts=1,
+            hint_total=2,
+            lines=('я в детстве так любил варенье', 'что прятали его в подвал', 'но я нашёл его и часто'),
+            author='Синтетический автор',
+            locale='ru',
+        ),
+        build_poroshki_share_payload(
+            number=5,
+            date_value=date_value,
+            elapsed_seconds=380,
+            attempts=6,
+            hints=2,
+            hint_total=2,
+            gave_up=True,
+            lines=(
+                'длинная строка чтобы проверить перенос на узкой карточке',
+                'вторая строка', 'и третья строка порошка',
+            ),
             locale='ru',
         ),
         build_advent_share_payload(

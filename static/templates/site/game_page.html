@@ -300,6 +300,15 @@
             {% include "site/_cryptic_rules_body.html" %}
           </div>
         </div>
+      {% elif section_rules_type == 'poroshki' %}
+        <div id="rules-modal" data-storage-key="section_rules_seen_{{ game.id|escapejs }}" class="new-rules-modal" role="dialog" aria-labelledby="rules-modal-title" aria-modal="true" hidden>
+          <div class="new-rules-overlay" data-rules-close></div>
+          <div class="new-rules-modal__box pal-card">
+            <button type="button" class="new-rules-modal__close" aria-label="{% ui "Закрыть" %}" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+            <h2 id="rules-modal-title" class="pal-title new-cell-row"><span class="new-cell">Порошки</span><span class="new-cell-row__text">как играть</span></h2>
+            {% include "site/_poroshki_rules_body.html" %}
+          </div>
+        </div>
       {% endif %}
     {% endif %}
 

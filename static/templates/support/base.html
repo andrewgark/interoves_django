@@ -28,6 +28,7 @@
     <a href="{% url 'support:week_tasks' %}" {% if request.resolver_match.url_name == 'week_tasks' %}aria-current="page"{% endif %}>Задания недели</a>
     <a href="{% url 'support:advent' %}" {% if request.resolver_match.url_name == 'advent' %}aria-current="page"{% endif %}>Адвент</a>
     <a href="{% url 'support:cryptic' %}" {% if request.resolver_match.url_name == 'cryptic' %}aria-current="page"{% endif %}>Криптики</a>
+    <a href="{% url 'support:poroshki' %}" {% if request.resolver_match.url_name == 'poroshki' %}aria-current="page"{% endif %}>Порошки</a>
     <a href="{% url 'support:social' %}" {% if request.resolver_match.url_name == 'social' %}aria-current="page"{% endif %}>Посты</a>
     <a href="{% url 'support:stats' %}" {% if request.resolver_match.url_name == 'stats' %}aria-current="page"{% endif %}>Статистика</a>
     <a href="{% url 'support:queues' %}" {% if request.resolver_match.url_name == 'queues' %}aria-current="page"{% endif %}>Очереди</a>

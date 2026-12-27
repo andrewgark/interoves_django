@@ -207,7 +207,7 @@ def statistics_response(request, game, task_group, *, published_at=None):
             personal_perfect = personal_censorly_perfect(
                 game, task_group, actor_key=actor_key, attempts=personal_attempts,
             )
-        elif in_cohort and payload.get('kind') in ('cryptic', 'advent'):
+        elif in_cohort and payload.get('single_answer'):
             personal_perfect = personal_cryptic_perfect(
                 game, task_group, actor_key=actor_key, attempts=personal_attempts,
             )
@@ -798,6 +798,8 @@ def task_group_page(
         'html_forms_data': ctx_dicts['html_forms_data'],
         'word_salad_data': ctx_dicts['word_salad_data'],
         'raddle_data': ctx_dicts['raddle_data'],
+        # task_card.html: ``daily_board`` of a game's own board adapter (Порошки).
+        'daily_board_contexts': ctx_dicts.get('daily_board_contexts') or {},
         **{
             '{}_data'.format(context_key): data
             for context_key, data in ctx_dicts['daily_board_contexts'].items()
