@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import logging
 from dataclasses import asdict, dataclass
-from typing import Optional
+from typing import Iterable, Optional
 
 from django.contrib.auth.models import User
 from django.db import transaction
 
+from games.club.offers.duplicates import CENSORLY, author_note, find_duplicates
 from games.club.offers.profiles import profile_ready_for_offers
 from games.models import CensorlyOffer, RandomCensorlyGame
 
@@ -47,7 +48,10 @@ class CensorlyOfferRow:
 
 
 @transaction.atomic
-def create_offer(user: User, party: RandomCensorlyGame, *, comment: str = '') -> CensorlyOffer:
+def create_offer(
+    user: User, party: RandomCensorlyGame, *, comment: str = '', other_titles: Iterable[str] = (),
+) -> CensorlyOffer:
+    """``other_titles`` — прежние названия статьи: выпуск мог выйти до переименования."""
     if not hasattr(user, 'profile'):
         raise ValueError('Нужен профиль')
     ready, _missing = profile_ready_for_offers(user.profile)
@@ -61,6 +65,10 @@ def create_offer(user: User, party: RandomCensorlyGame, *, comment: str = '') ->
     ).order_by('-updated_at').first()
     if existing is not None:
         return existing
+    found = find_duplicates(CENSORLY, [party.wiki_title, *other_titles])
+    note = author_note(CENSORLY, [match for matches in found.values() for match in matches], user)
+    if note is not None and note.blocks:
+        raise CensorlyOfferError(note.text)
     offer = CensorlyOffer.objects.create(user=user, party=party, comment=(comment or '').strip()[:4000])
     offer_id = offer.pk
 

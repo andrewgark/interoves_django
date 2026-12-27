@@ -1116,9 +1116,10 @@ class CensorlyTests(AbyssTestBase):
         from games.console.games.censorly import CensorlySupportError, accept_censorly_offer
 
         party = self._party()
+        other = self._offer(party, user=self.player)
         publish_offer('censorly', self._offer(party))
         with self.assertRaisesMessage(CensorlySupportError, 'уже в Бездне'):
-            accept_censorly_offer(self._offer(party, user=self.player).pk)
+            accept_censorly_offer(other.pk)
 
     def test_moderator_cannot_put_in_an_article_from_the_schedule(self):
         from games.models import GameTaskGroup
@@ -1148,7 +1149,8 @@ class CensorlyTests(AbyssTestBase):
     def test_create_with_consent_and_the_play_page(self):
         party = self._party()
         self.client.force_login(self.staff)
-        with patch('games.site.views.offers.censorly.create_from_title', return_value=party):
+        with patch('games.site.views.offers.censorly.create_from_title', return_value=party), \
+                patch('games.site.views.offers.censorly.article_redirect_titles', return_value=[]):
             response = self.client.post(
                 '/create_censorly/create/', data=json.dumps({'title': 'Москва', 'abyss_fallback': True}),
                 content_type='application/json',

@@ -51,8 +51,9 @@
     <p class="support-hint" id="offer-edit-sub"></p>
     <label class="support-ladders-field">
       <span>Загаданное слово</span>
-      <input type="text" id="offer-edit-word" class="support-input--upper" autocomplete="off">
+      <input type="text" id="offer-edit-word" class="support-input--upper" autocomplete="off" aria-describedby="offer-word-note">
     </label>
+    <p class="support-hint" id="offer-word-note" role="status" aria-live="polite" hidden></p>
     <label class="support-ladders-field">
       <span>Комментарий для Андрея</span>
       <textarea id="offer-edit-comment" rows="2"></textarea>
@@ -88,6 +89,7 @@
   var endpoints = {
     create: "{% url 'new_create_alphabetty_create' %}",
     detailTpl: "{% url 'new_create_alphabetty_detail' 0 %}".replace('/0/', '/{id}/'),
+    checkTpl: "{% url 'new_create_alphabetty_check' 0 %}".replace('/0/', '/{id}/'),
     sendTpl: "{% url 'new_create_alphabetty_send' 0 %}".replace('/0/', '/{id}/')
   };
 
@@ -176,6 +178,8 @@
     modal.hidden = true;
     document.body.style.overflow = '';
     editId = null;
+    clearTimeout(noteTimer);
+    noteRequest += 1;
   }
   modal.querySelectorAll('[data-offer-close]').forEach(function (el) {
     el.addEventListener('click', closeModal);
@@ -249,6 +253,36 @@
     if (e.target.matches('input, textarea')) autosave.changed();
   });
 
+  // Была ли уже такая Алфавитка: подсказка под полем слова.
+  var noteEl = document.getElementById('offer-word-note');
+  var noteTimer = null;
+  var noteRequest = 0;
+  function showWordNote(note) {
+    noteEl.hidden = !(note && note.text);
+    noteEl.textContent = note ? note.text : '';
+    noteEl.classList.toggle('new-field-error', !!(note && note.blocks));
+    if (note && note.url) {
+      noteEl.insertAdjacentHTML('beforeend', ' <a href="' + escapeHtml(note.url) + '" target="_blank" rel="noopener">Открыть</a>');
+    }
+    document.getElementById('offer-edit-send').disabled = wordLocked || !!(note && note.blocks);
+  }
+  var wordLocked = false;
+  function checkWord(delay) {
+    clearTimeout(noteTimer);
+    var request = ++noteRequest;
+    showWordNote(null);
+    if (wordLocked || !editId) return;
+    var url = endpoints.checkTpl.replace('{id}', String(editId)) +
+      '?word=' + encodeURIComponent(document.getElementById('offer-edit-word').value.trim());
+    noteTimer = setTimeout(function () {
+      fetch(url, { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (data) { if (request === noteRequest && data.ok) showWordNote(data.note); })
+        .catch(function () { /* подсказка необязательна: отправку проверит сервер */ });
+    }, delay);
+  }
+  document.getElementById('offer-edit-word').addEventListener('input', function () { checkWord(500); });
+
   function openEdit(offer) {
     editId = offer.id;
     document.getElementById('offer-edit-error').hidden = true;
@@ -271,6 +305,8 @@
     if (abyssEditBtn) abyssEditBtn.hidden = !abyss.canPublishDraft(offer);
     document.getElementById('offer-autosave-status').hidden = !canEdit;
     if (canEdit) autosave.open(offer.id, readEditorPayload());
+    wordLocked = !canEdit;
+    checkWord(0);
     openModal();
   }
 

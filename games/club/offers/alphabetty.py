@@ -10,6 +10,14 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 
+from games.club.offers.duplicates import (
+    ALPHABETTY,
+    NOTHING_FOUND,
+    author_note,
+    editor_duplicates,
+    find_duplicates,
+    without_offer,
+)
 from games.club.offers.profiles import (
     normalize_telegram_handle,
     profile_display_name,
@@ -133,6 +141,8 @@ class OfferRow:
     user_name: str
     telegram_handle: str
     task_id: Optional[int]
+    # Дубли для редактора; в строках автора всегда None (games.club.offers.duplicates).
+    duplicates: Optional[list[dict]] = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -238,6 +248,22 @@ def update_offer_content(
     return offer
 
 
+def check_word(offer: AlphabettyOffer, word: str) -> dict[str, Any]:
+    """Подсказка автору под полем слова: была ли уже такая Алфавитка."""
+    key = normalize_word(word)
+    if not re.match(r'^[А-Я]{2,40}$', key) or key == _DEFAULT_PLACEHOLDER:
+        return {'text': '', 'short': '', 'url': '', 'blocks': False}
+    note = _author_note(offer, key)
+    if note is None:
+        return {'text': NOTHING_FOUND, 'short': '', 'url': '', 'blocks': False}
+    return note.to_dict()
+
+
+def _author_note(offer: AlphabettyOffer, word: str):
+    matches = find_duplicates(ALPHABETTY, [word]).get(word, ())
+    return author_note(ALPHABETTY, without_offer(matches, offer), offer.user)
+
+
 def prepare_for_publication(offer: AlphabettyOffer) -> None:
     """Проверить черновик перед публикацией: в ежедневные или в Бездну."""
     task = _task_for_offer(offer)
@@ -253,6 +279,9 @@ def send_offer(offer: AlphabettyOffer) -> AlphabettyOffer:
     if offer.status != AlphabettyOffer.STATUS_DRAFT:
         raise AlphabettyOfferError('Отправить можно только черновик')
     prepare_for_publication(offer)
+    note = _author_note(offer, normalize_word(offer.word))
+    if note is not None and note.blocks:
+        raise AlphabettyOfferError(note.text)
     offer.status = AlphabettyOffer.STATUS_SENT
     offer.sent_at = timezone.now()
     offer.admin_note = ''
@@ -351,13 +380,22 @@ def list_user_offers(user: User) -> list[OfferRow]:
     return [serialize_offer(o) for o in qs]
 
 
+def _editor_rows(offers) -> list[OfferRow]:
+    offers = list(offers)
+    duplicates = editor_duplicates(ALPHABETTY, offers)
+    rows = [serialize_offer(offer) for offer in offers]
+    for row in rows:
+        row.duplicates = duplicates[row.id]
+    return rows
+
+
 def list_sent_offers() -> list[OfferRow]:
     qs = (
         _offers_queryset_base()
         .filter(status=AlphabettyOffer.STATUS_SENT)
         .order_by('-sent_at', '-updated_at')
     )
-    return [serialize_offer(o) for o in qs]
+    return _editor_rows(qs)
 
 
 def list_revision_offers() -> list[OfferRow]:
@@ -367,7 +405,7 @@ def list_revision_offers() -> list[OfferRow]:
         .filter(status=AlphabettyOffer.STATUS_DRAFT, sent_at__isnull=False)
         .order_by('-updated_at')
     )
-    return [serialize_offer(o) for o in qs]
+    return _editor_rows(qs)
 
 
 def offer_for_link(link_id: int) -> Optional[AlphabettyOffer]:

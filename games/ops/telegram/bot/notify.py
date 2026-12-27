@@ -776,11 +776,20 @@ def _offer_puzzle_lines(task_group_id, task_type: str) -> list[str]:
     return lines
 
 
+def _duplicate_lines(game_id: str, offer) -> list[str]:
+    from games.club.offers.duplicates import editor_duplicates
+
+    return [
+        '⚠️ Дубль: {}'.format(_escape(row['text']))
+        for row in editor_duplicates(game_id, [offer])[offer.pk]
+    ]
+
+
 def format_alphabetty_offer_message(offer: AlphabettyOffer) -> str:
     return _offer_message(
         title='🔤 <b>Новая алфавитка на проверку</b>',
         offer=offer,
-        body=_offer_puzzle_lines(offer.task_group_id, 'alphabetty'),
+        body=_offer_puzzle_lines(offer.task_group_id, 'alphabetty') + _duplicate_lines('alphabetty', offer),
         comment=offer.comment,
         support_path='/support/alphabetty/',
         play_path='/alphabetty/{}/'.format(offer.share_hash) if offer.share_hash else '',
@@ -906,7 +915,7 @@ def format_censorly_offer_message(offer: CensorlyOffer) -> str:
     return _offer_message(
         title='📰 <b>Новая цензурка на проверку</b>',
         offer=offer,
-        body=_offer_puzzle_lines(party.task_group_id, 'censorly'),
+        body=_offer_puzzle_lines(party.task_group_id, 'censorly') + _duplicate_lines('censorly', offer),
         comment=offer.comment,
         support_path='/support/censorly/',
         play_path=party.play_url() or '',

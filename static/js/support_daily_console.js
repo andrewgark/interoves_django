@@ -559,6 +559,15 @@
     };
   }
 
+  /* Дубли предложения: [{text, url}] из games.club.offers.duplicates. */
+  function duplicatesHtml(rows) {
+    return (rows || []).map(function (row) {
+      var text = esc(row.text);
+      return '<div class="support-hint"><span class="support-flag support-flag--warn">дубль</span> ' +
+        (row.url ? '<a href="' + esc(row.url) + '" target="_blank" rel="noopener">' + text + '</a>' : text) + '</div>';
+    }).join('');
+  }
+
   function resetSummary(reset) {
     reset = reset || {};
     var parts = [];
@@ -660,6 +669,7 @@
         var notes = '';
         if (isRevision && offer.admin_note) notes += '<div class="support-hint">Заметка: ' + esc(offer.admin_note) + '</div>';
         if (offer.comment) notes += '<div class="support-hint">Комментарий автора: ' + esc(offer.comment) + '</div>';
+        notes += duplicatesHtml(offer.duplicates);
         var flags = (opts.flags ? opts.flags(offer) : []).concat(
           '<span class="support-flag support-flag--warn">' + esc(offer.status_label || (isRevision ? 'на доработке' : 'отправлено')) + '</span>'
         );
@@ -796,6 +806,7 @@
     mount: mount,
     mountEditor: mountEditor,
     mountOffers: mountOffers,
+    duplicatesHtml: duplicatesHtml,
     mountBanned: mountBanned,
     esc: esc,
     rowHtml: rowHtml,

@@ -150,6 +150,7 @@ def censorly_hint_random(request, share_hash):
     return censorly_hint(request, share_hash=share_hash)
 
 from games.site.views.offers.alphabetty import (  # noqa: E402
+    offer_alphabetty_check,
     offer_alphabetty_create as alphabetty_create_submit,
     offer_alphabetty_detail,
     offer_alphabetty_page as alphabetty_create_page,

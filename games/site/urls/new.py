@@ -63,6 +63,7 @@ urlpatterns = [
     path('create_alphabetty/', ui.alphabetty_create_page, name='new_create_alphabetty'),
     path('create_alphabetty/create/', ui.alphabetty_create_submit, name='new_create_alphabetty_create'),
     path('create_alphabetty/<int:offer_id>/', ui.offer_alphabetty_detail, name='new_create_alphabetty_detail'),
+    path('create_alphabetty/<int:offer_id>/check/', ui.offer_alphabetty_check, name='new_create_alphabetty_check'),
     path('create_alphabetty/<int:offer_id>/send/', ui.offer_alphabetty_send, name='new_create_alphabetty_send'),
     path('create_alphabetty/<int:offer_id>/reopen/', ui.offer_alphabetty_reopen, name='new_create_alphabetty_reopen'),
     path('offer_alphabetty/', RedirectView.as_view(pattern_name='new_create_alphabetty', permanent=False, query_string=True)),

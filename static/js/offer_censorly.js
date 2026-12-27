@@ -15,6 +15,9 @@
   var controller = null;
   var busy = false;
   var activeIndex = -1;
+  // Что известно про статьи из подсказок: {название: {text, short, url, blocks}}.
+  var notes = {};
+  var nothingFound = '';
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
@@ -38,6 +41,12 @@
     status.textContent = message || '';
     status.classList.toggle('new-field-error', !!isError);
   }
+  function showNote(note) {
+    setStatus(note ? note.text : nothingFound, !!(note && note.blocks));
+    if (note && note.url) {
+      status.insertAdjacentHTML('beforeend', ' <a href="' + esc(note.url) + '" target="_blank" rel="noopener">Открыть</a>');
+    }
+  }
   function closeSuggestions() {
     suggestions.hidden = true;
     suggestions.innerHTML = '';
@@ -47,7 +56,9 @@
   function selectTitle(title) {
     input.value = title;
     closeSuggestions();
-    submit.disabled = !title.trim() || busy;
+    var note = notes[title];
+    submit.disabled = !title.trim() || busy || !!(note && note.blocks);
+    showNote(note);
     input.focus();
   }
   function showSuggestions(titles) {
@@ -56,7 +67,8 @@
       return;
     }
     suggestions.innerHTML = titles.map(function (title, index) {
-      return '<button type="button" role="option" aria-selected="false" class="support-ladder-item support-censorly-suggestion" data-title-index="' + index + '">' + esc(title) + '</button>';
+      return '<button type="button" role="option" aria-selected="false" class="support-ladder-item support-censorly-suggestion" data-title-index="' + index + '" data-title="' + esc(title) + '">' + esc(title) +
+        (notes[title] ? ' <span class="support-flag">' + esc(notes[title].short) + '</span>' : '') + '</button>';
     }).join('');
     suggestions.hidden = false;
     input.setAttribute('aria-expanded', 'true');
@@ -83,6 +95,8 @@
     requestJson(url.toString(), {signal: controller.signal})
       .then(function (data) {
         if (input.value.trim() !== query) return;
+        notes = data.notes || {};
+        nothingFound = data.nothing_found || '';
         showSuggestions(data.titles || []);
       })
       .catch(function (error) {
@@ -145,14 +159,14 @@
     } else if (event.key === 'ArrowUp' && !suggestions.hidden) {
       event.preventDefault(); markActive(activeIndex <= 0 ? suggestions.querySelectorAll('[role="option"]').length - 1 : activeIndex - 1);
     } else if (event.key === 'Enter' && activeIndex >= 0 && !suggestions.hidden) {
-      event.preventDefault(); selectTitle(suggestions.querySelectorAll('[role="option"]')[activeIndex].textContent);
+      event.preventDefault(); selectTitle(suggestions.querySelectorAll('[role="option"]')[activeIndex].dataset.title);
     } else if (event.key === 'Escape') {
       closeSuggestions();
     }
   });
   suggestions.addEventListener('click', function (event) {
     var option = event.target.closest('[data-title-index]');
-    if (option) selectTitle(option.textContent);
+    if (option) selectTitle(option.dataset.title);
   });
   document.addEventListener('click', function (event) {
     if (!suggestions.contains(event.target) && event.target !== input) closeSuggestions();

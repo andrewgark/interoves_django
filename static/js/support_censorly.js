@@ -252,7 +252,7 @@
         '<div class="support-ladder-item__body"><div class="support-ladder-item__title">' + esc(row.wiki_title) + ' <span class="support-flag">' + esc(row.status_label) + '</span></div>' +
         '<div class="support-ladder-item__meta support-row-meta">' + meta.map(function (part) { return '<span>' + part + '</span>'; }).join('') + '</div>' +
         (row.comment ? '<div class="support-ladder-item__preview">' + esc(row.comment) + '</div>' : '') +
-        (row.admin_note ? '<div class="support-hint">Заметка: ' + esc(row.admin_note) + '</div>' : '') + '</div>' +
+        (row.admin_note ? '<div class="support-hint">Заметка: ' + esc(row.admin_note) + '</div>' : '') + DC.duplicatesHtml(row.duplicates) + '</div>' +
         '<div class="support-ladder-item__actions"><a class="new-btn new-btn--mini new-btn--ghost" href="' + esc(row.play_url) + '" target="_blank" rel="noopener">превью</a>' + actions + '</div></div>';
     }).join('') : '<p class="support-empty">Пока нет предложений.</p>';
   }

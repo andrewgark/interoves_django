@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import logging
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -37,6 +38,8 @@ from games.puzzles.censorly.text.tokenize import (
     TABLE_START,
     fold_displayed_compat,
 )
+
+logger = logging.getLogger('application')
 
 WIKI_API = 'https://ru.wikipedia.org/w/api.php'
 USER_AGENT = 'InterovesCensorly/1.0 (https://interoves.com; game puzzle generator)'
@@ -2426,6 +2429,30 @@ def fetch_article(
         truncated=truncated,
         revid=revid,
     )
+
+
+def article_redirect_titles(title: str) -> list[str]:
+    """Titles redirecting to the article, its names before a rename among them.
+
+    Best effort: the caller only looks for duplicates, so a Wikipedia failure
+    must not fail the player's submission.
+    """
+    try:
+        response = requests.get(
+            WIKI_API,
+            params={
+                'action': 'query', 'format': 'json', 'prop': 'redirects',
+                'titles': title, 'rdnamespace': 0, 'rdlimit': 'max', 'rdprop': 'title',
+            },
+            headers={'User-Agent': USER_AGENT},
+            timeout=5,
+        )
+        response.raise_for_status()
+        pages = response.json()['query']['pages']
+        return [row['title'] for page in pages.values() for row in page.get('redirects', ())]
+    except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError) as exc:
+        logger.warning('event=censorly_redirects_failed title=%r detail=%s', title, exc)
+        return []
 
 
 def suggest_article_titles(prefix: str, *, limit: int = 8, session: Optional[requests.Session] = None) -> list[str]:

@@ -11,6 +11,7 @@ from typing import Any, Optional
 from django.db import transaction
 from django.utils import timezone
 
+from games.club.offers.duplicates import editor_duplicates
 from games.console.http.schedule import (
     SlotTitles,
     build_schedule_page_context,
@@ -259,6 +260,8 @@ def restore_censorly(link_id: int, *, now=None):
 
 def list_censorly_offers(*, limit: int = 100) -> list[dict[str, Any]]:
     offers = CensorlyOffer.objects.select_related('user', 'user__profile', 'party', 'accepted_link')[:limit]
+    offers = list(offers)
+    duplicates = editor_duplicates(CENSORLY_GAME_ID, [o for o in offers if o.status == CensorlyOffer.STATUS_SENT])
     rows = []
     for offer in offers:
         profile = getattr(offer.user, 'profile', None)
@@ -275,6 +278,7 @@ def list_censorly_offers(*, limit: int = 100) -> list[dict[str, Any]]:
             'status_label': offer.status_label,
             'comment': offer.comment,
             'admin_note': offer.admin_note,
+            'duplicates': duplicates.get(offer.pk, []),
             'created_at': timezone.localtime(offer.created_at).strftime('%Y-%m-%d %H:%M'),
             'user_name': user_name,
             'telegram_handle': (getattr(profile, 'telegram_handle', '') or '').strip(),

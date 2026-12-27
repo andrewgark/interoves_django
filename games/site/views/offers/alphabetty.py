@@ -6,13 +6,14 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from games.abyss.service import abyss_visible_to, attach_states, quota_text
 from games.abyss.views import apply_send_choice, offer_row
 from games.club.link import offer_profile_error
 from games.club.offers.alphabetty import (
     AlphabettyOfferError,
+    check_word,
     create_offer,
     list_user_offers,
     profile_ready_for_offers,
@@ -27,6 +28,10 @@ from games.identity import has_profile
 from games.models import AlphabettyOffer
 from games.sections.paths import section_hub_path
 from games.site.http.request_util import parse_json_object_body
+from games.site.views.offers.rate_limit import rate_limit_response
+
+CHECK_LIMIT = 40
+CHECK_WINDOW_SECONDS = 60
 
 
 def _offer_for_user(request, offer_id):
@@ -119,6 +124,22 @@ def offer_alphabetty_detail(request, offer_id):
     except AlphabettyOfferError as exc:
         return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
     return JsonResponse({'ok': True, 'offer': serialize_offer(offer).to_dict()})
+
+
+@login_required
+@require_GET
+def offer_alphabetty_check(request, offer_id):
+    offer = _offer_for_user(request, offer_id)
+    if offer is None:
+        return JsonResponse({'ok': False, 'error': 'Не найдено'}, status=404)
+    limited = rate_limit_response(
+        ALPHABETTY_GAME_ID, request.user.pk, 'check', limit=CHECK_LIMIT,
+        window_seconds=CHECK_WINDOW_SECONDS,
+        message='Слишком много проверок. Подождите минуту.',
+    )
+    if limited is not None:
+        return limited
+    return JsonResponse({'ok': True, 'note': check_word(offer, request.GET.get('word') or '')})
 
 
 @login_required
