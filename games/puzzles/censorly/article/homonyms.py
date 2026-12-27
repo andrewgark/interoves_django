@@ -303,6 +303,40 @@ def _mark_name_li(payload: dict) -> None:
                 tok['initially_open'] = False
 
 
+def _mark_star_eta(payload: dict) -> set[int]:
+    """«Эта Стрельца» with no η nearby: hidden as the star's Greek letter.
+
+    The tokenizer takes «эта» for the letter only beside η. A capital «Эта»
+    before a capitalized word (a constellation in the genitive) is hidden here,
+    and the evening report asks Jev whether it is the pronoun after all
+    (``open:эта``, complaint #533). Returns the ids of the tokens it hid.
+    """
+    from games.puzzles.censorly.lexical.context import ETA_LETTER
+    from games.puzzles.censorly.text.tokenize import letter_length
+
+    marked = set()
+    for key in ('title_tokens', 'body_tokens'):
+        tokens = payload.get(key) or []
+        for index, tok in enumerate(tokens):
+            surface = tok.get('surface') or ''
+            if tok.get('kind') != 'stop' or surface[:1] != 'Э' or fold(surface) != 'эта':
+                continue
+            after = index + 1
+            while after < len(tokens) and tokens[after].get('kind') == 'space':
+                after += 1
+            if after >= len(tokens) or tokens[after].get('kind') not in ('content', 'stop'):
+                continue
+            if not (tokens[after].get('surface') or '')[:1].isupper():
+                continue
+            tok['kind'] = 'content'
+            tok['lemma'] = tok['context_reading'] = ETA_LETTER.marker
+            tok['initially_open'] = False
+            tok['length'] = tok['stem_length'] = letter_length(surface)
+            tok.pop('ending', None)
+            marked.add(int(tok.get('id') or 0))
+    return marked
+
+
 def _opens_at(task):
     from games.daily.catalog.censorly import censorly_publish_at
     from games.models import GameTaskGroup
@@ -336,6 +370,7 @@ def apply_stored_senses(task, payload: dict) -> dict:
         return payload
     fresh = _clone(payload)
     _mark_name_li(fresh)
+    _mark_star_eta(fresh)
     if not getattr(task, 'pk', None):
         return fresh
     opens = _opens_at(task)
@@ -395,7 +430,8 @@ def apply_stored_senses(task, payload: dict) -> dict:
     return fresh
 
 
-def _collect(payload) -> list[tuple[list[dict], list[Asked]]]:
+def _collect(payload, *, ask_ids=frozenset()) -> list[tuple[list[dict], list[Asked]]]:
+    """Sentences with ambiguous words. ``ask_ids``: context tokens asked anyway (``_mark_star_eta``)."""
     from games.puzzles.censorly.text.tokenize import content_token_open_at_start
 
     found = []
@@ -408,7 +444,9 @@ def _collect(payload) -> list[tuple[list[dict], list[Asked]]]:
                 if content_token_open_at_start(tok):
                     continue
                 lemma = fold(tok.get('lemma') or '')
-                if not lemma or lemma.startswith('__'):
+                if not lemma:
+                    continue
+                if lemma.startswith('__') and int(tok.get('id') or 0) not in ask_ids:
                     continue
                 cache_key = (surface, lemma)
                 options = cached.get(cache_key)
@@ -463,6 +501,7 @@ def judge_homonyms(task, payload, *, max_usd: float = MAX_USD, cache=None) -> tu
     cache = cache if cache is not None else DbVerdictCache()
     payload = _clone(payload)
     _mark_name_li(payload)
+    star_eta = _mark_star_eta(payload)
     opens = _opens_at(task)
     from django.utils import timezone
 
@@ -470,7 +509,7 @@ def judge_homonyms(task, payload, *, max_usd: float = MAX_USD, cache=None) -> tu
     previous = _existing(task)
     pending = []
     shown: list[Asked] = []
-    for _sentence, asked in _collect(payload):
+    for _sentence, asked in _collect(payload, ask_ids=star_eta):
         for item in asked:
             item.in_game = in_game
             row = previous.get((item.sentence_hash, item.surface, item.ordinal))

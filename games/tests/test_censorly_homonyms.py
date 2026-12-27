@@ -85,6 +85,46 @@ class LiParticleTests(SimpleTestCase):
         )
 
 
+class StarEtaTests(SimpleTestCase):
+    """Complaint #533: «Эта Стрельца» started open as the pronoun «эта»."""
+
+    @staticmethod
+    def _sentence(first, second, token_id=1):
+        return [
+            {'kind': 'stop', 'surface': first, 'display': first, 'lemma': 'этот', 'id': token_id},
+            {'kind': 'space', 'surface': ' ', 'display': ' '},
+            _content(second, fold(second), token_id + 1),
+            {'kind': 'punct', 'surface': '.', 'display': '.'},
+            {'kind': 'space', 'surface': ' ', 'display': ' '},
+        ]
+
+    def test_capital_eta_before_a_name_is_hidden_and_asked(self):
+        from games.puzzles.censorly.article.homonyms import _collect, _mark_star_eta
+        from games.puzzles.censorly.lexical.context import ETA_LETTER
+
+        payload = _payload(
+            *self._sentence('Эта', 'Стрельца', 1),
+            *self._sentence('Эта', 'звезда', 3),
+            *self._sentence('эта', 'Звезда', 5),
+        )
+        shown = apply_stored_senses(type('Task', (), {'pk': None})(), payload)
+        star, pronoun, lower = shown['body_tokens'][0], shown['body_tokens'][5], shown['body_tokens'][10]
+        self.assertEqual((star['kind'], star['lemma'], star['initially_open']), ('content', ETA_LETTER.marker, False))
+        self.assertEqual(pronoun['kind'], 'stop')
+        self.assertEqual(lower['kind'], 'stop')
+        self.assertEqual(payload['body_tokens'][0]['kind'], 'stop')
+
+        marked = _mark_star_eta(payload)
+        self.assertEqual(marked, {1})
+        asked = [item for _sentence, items in _collect(payload, ask_ids=marked) for item in items]
+        eta = [item for item in asked if item.surface == 'эта']
+        self.assertEqual(len(eta), 1)
+        self.assertEqual(
+            [(option['id'], option['kind']) for option in eta[0].options],
+            [('closed:эта', 'closed'), ('open:эта', 'open')],
+        )
+
+
 class GlossCoverageTests(SimpleTestCase):
     def test_split_keeps_family_bars(self):
         self.assertEqual(
