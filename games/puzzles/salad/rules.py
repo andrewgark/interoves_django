@@ -30,6 +30,7 @@ RARE_FOUND_COMMENT = 'Находка вне зачёта'
 LEGACY_RARE_FOUND_COMMENT = 'Редкая находка'
 NEAR_FOUND_COMMENT = 'Почти ответ'
 # Что значит каждая категория: тултипы на доске и гайд в правилах.
+KNOWN_LETTER_TOOLTIP = 'Известно из алфавитного порядка'
 ANSWER_TOOLTIP = (
     'Ответ: слово по теме, загаданное автором. '
     'Каждый ответ даёт балл, салатик решён, когда найдены все ответы.'
@@ -585,6 +586,22 @@ def mask_for_word(word, reveal_count=0, reveal_first=False):
     return ''.join(result)
 
 
+def mask_cells(mask, *, paid, opened):
+    """Mask characters for the board: ``{char, is_known}``.
+
+    ``is_known`` marks the letters the alphabet gave for free: all after the
+    last paid one (``opened`` letters in), and the ones the hints skipped.
+    """
+    cells = []
+    position = 0
+    for char in mask:
+        is_letter = char == '⬜' or bool(WORD_RE.match(char))
+        is_free = position < opened - paid or position >= opened
+        cells.append({'char': char, 'is_known': is_letter and char != '⬜' and is_free})
+        position += is_letter
+    return cells
+
+
 def length_label(word):
     """Letter counts in parentheses, with hyphens between parts: (5), (3-5)."""
     parts = []
@@ -929,6 +946,7 @@ def build_ui_context(
     for index, word in words_in_display_order(words, keep_order=keep_order):
         normalized = normalize_word(word)
         hint_count = min(len(normalized), int(hint_counts.get(index, 0) or 0))
+        opened = min(len(normalized), state['hint_reveals'].get(index, 0))
         mask = word if index in solved else mask_for_word(word, reveal_count=known[index])
         words_ui.append({
             'index': index,
@@ -936,11 +954,13 @@ def build_ui_context(
             'normalized': normalized,
             'mask_html': mask,
             'mask_chars': list(mask),
+            'mask_cells': mask_cells(mask, paid=hint_count, opened=opened),
             'length': len(normalized),
             'length_label': length_label(word),
             'is_solved': index in solved,
             'is_hinted': hint_count > 0,
             'hint_count': hint_count,
+            'hint_reveal': opened,
             'next_hint_number': hint_count + 1,
             'next_hint_letter': known[index] + 1,
             'can_hint': index not in solved and known[index] < len(normalized),
@@ -963,6 +983,7 @@ def build_ui_context(
         'near_tooltip': NEAR_FOUND_TOOLTIP,
         'extra_tooltip': EXTRA_FOUND_TOOLTIP,
         'answer_tooltip': ANSWER_TOOLTIP,
+        'known_letter_tooltip': KNOWN_LETTER_TOOLTIP,
         'word_points': WORD_POINTS * Decimal(str(points_multiplier)),
         'hint_penalty': HINT_PENALTY * Decimal(str(points_multiplier)),
         'solved_indices': sorted(solved),

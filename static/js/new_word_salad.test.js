@@ -486,6 +486,15 @@ assert.strictEqual(Path.offerShareFromPath('/alphabetty/41ffddf256ae6df6/'), '41
   assert.strictEqual(Path.queuedSaladClaimMs(entry('x', '7619', '', null), queued, null), 0, 'no session: no claim');
 })();
 
+// Letters known from the alphabetical order: the same answers as the server.
+(function testKnownLettersFollowTheContract() {
+  var contract = require(require('path').join(__dirname, '..', '..', 'contracts', 'word_salad_known_letters.json'));
+  assert.ok(contract.length > 50);
+  contract.forEach(function (item) {
+    assert.deepStrictEqual(Path.knownLetterCounts(item.words, item.revealed), item.known, item.words.join(','));
+  });
+})();
+
 console.log('new_word_salad.test.js: ok');
 
 (function testQueuedSaladVerdict() {

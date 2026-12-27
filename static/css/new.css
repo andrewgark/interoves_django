@@ -13657,6 +13657,13 @@ button.new-word-salad__hint-btn:disabled {
   white-space: pre;
 }
 
+/* A letter that follows from the alphabetical order: free, not a paid hint. */
+.new-word-salad__glyph.is-known {
+  color: var(--muted);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
 .new-word-salad__glyph.is-blank {
   height: 1.12em;
   color: transparent;

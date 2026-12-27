@@ -4,9 +4,11 @@ import json
 from datetime import timedelta
 from itertools import combinations, product
 from os.path import commonprefix
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.conf import settings
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
@@ -101,7 +103,24 @@ class KnownLetterCountsTests(SimpleTestCase):
                         )
 
 
+    def test_contract_shared_with_the_page(self):
+        contract = Path(settings.BASE_DIR) / 'contracts' / 'word_salad_known_letters.json'
+        for case in json.loads(contract.read_text(encoding='utf-8')):
+            self.assertEqual(known_letter_counts(case['words'], case['revealed']), case['known'], case)
+
+
 class SaladKnownLettersTests(SimpleTestCase):
+    def test_free_letters_are_marked_and_paid_are_not(self):
+        def marked(state):
+            words = {word['original']: word for word in build_ui_context(GRID, WORDS, state)['words']}
+            return [cell['is_known'] for cell in words['КОМЕТА']['mask_cells']]
+
+        neighbours = {'solved_indices': [0, 3]}
+        self.assertEqual(marked(neighbours), [True, True, False, False, False, False])
+        paid = load_state(_hint(neighbours, 1).state)
+        self.assertEqual(marked(paid), [True, True, False, False, False, False])
+        self.assertEqual(marked({'solved_indices': [0, 3], 'hint_counts': {'1': 1}}), [False, True] + [False] * 4)
+
     def test_board_shows_known_letters_for_free(self):
         state = {'solved_indices': [0, 3]}
         ui = {word['original']: word for word in build_ui_context(GRID, WORDS, state)['words']}

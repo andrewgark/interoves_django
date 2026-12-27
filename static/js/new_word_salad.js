@@ -593,15 +593,82 @@
     }, TOAST_HOLD_MS);
   }
 
-  function maskedAnswer(answer, revealCount) {
-    var normalized = normalizeWord(answer);
-    var letterIndex = 0;
-    var normalizedIndex = 0;
-    return Array.prototype.map.call(upperLetters(answer), function (character) {
-      if (!LETTER_RE.test(character)) return character;
-      var letter = normalized.charAt(normalizedIndex++);
-      return letterIndex++ < revealCount ? letter : '⬜';
+  var SCRIPTS = [
+    '0123456789',
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ',
+    Array.apply(null, { length: 0x26 }).map(function (_, index) {
+      return String.fromCharCode(0x0531 + index);
+    }).join('') + ARMENIAN_EV
+  ];
+
+  function padWord(word, length, letter) {
+    return word + new Array(Math.max(0, length - word.length) + 1).join(letter);
+  }
+
+  function trimWord(word, letter) {
+    var end = word.length;
+    while (end && word.charAt(end - 1) === letter) end -= 1;
+    return word.slice(0, end);
+  }
+
+  // The last letter of the stem moves by one step; the tail is filled anew.
+  function stepWord(stem, prefix, length, alphabet, step, filler) {
+    if (stem.length <= prefix.length) return null;
+    var letter = alphabet.charAt(alphabet.indexOf(stem.slice(-1)) + step);
+    return padWord(stem.slice(0, -1) + letter, length, filler);
+  }
+
+  /**
+   * How many first letters of each answer the player knows from the
+   * alphabetical order. The server's twin is games/puzzles/salad/alphabet.py,
+   * which explains the method; contracts/word_salad_known_letters.json pins both.
+   */
+  function knownLetterCounts(words, revealed) {
+    var joined = words.join('');
+    var alphabet = SCRIPTS.filter(function (script) {
+      return script.split('').some(function (letter) { return joined.indexOf(letter) >= 0; });
     }).join('');
+    var first = alphabet.charAt(0);
+    var last = alphabet.slice(-1);
+    var prefixes = words.map(function (word, index) { return word.slice(0, revealed[index]); });
+
+    function nextAfter(bound, prefix, length) {
+      var word = padWord(prefix, length, first);
+      if (word > bound) return word;
+      if (bound.indexOf(prefix) !== 0) return null;
+      if (bound.length < length) return padWord(bound, length, first);
+      return stepWord(trimWord(bound.slice(0, length), last), prefix, length, alphabet, 1, first);
+    }
+
+    function lastBefore(bound, prefix, length) {
+      var word = padWord(prefix, length, last);
+      if (bound === null || word < bound) return word;
+      if (bound.indexOf(prefix) !== 0) return null;
+      if (bound.length > length) return bound.slice(0, length);
+      return stepWord(trimWord(bound, first), prefix, length, alphabet, -1, last);
+    }
+
+    var lows = [];
+    var highs = [];
+    var bound = '';
+    var index;
+    for (index = 0; index < words.length; index += 1) {
+      bound = nextAfter(bound, prefixes[index], words[index].length);
+      if (bound === null) return revealed.slice();
+      lows[index] = bound;
+    }
+    bound = null;
+    for (index = words.length - 1; index >= 0; index -= 1) {
+      bound = lastBefore(bound, prefixes[index], words[index].length);
+      if (bound === null) return revealed.slice();
+      highs[index] = bound;
+    }
+    return lows.map(function (low, position) {
+      var count = 0;
+      while (count < low.length && low.charAt(count) === highs[position].charAt(count)) count += 1;
+      return count;
+    });
   }
 
   // The page's own finds and the board's rotation belong to the letters on
@@ -1640,49 +1707,102 @@
         return mask || pill.querySelector('.new-word-salad__mask');
       }
 
-      function renderPreviewHint(wordRow, count) {
-        var answer = wordRow.getAttribute('data-preview-answer') || '';
-        var length = wordLength(wordRow);
-        count = Math.max(0, Math.min(length, parseInt(count, 10) || 0));
-        wordRow.setAttribute('data-hint-count', String(count));
-        wordRow.classList.toggle('is-hinted', count > 0);
-        var mask = wordRow.querySelector('.new-word-salad__mask');
-        if (mask) {
-          renderMaskEl(
-            mask,
-            wordRow.classList.contains('is-solved') ? answer : maskedAnswer(answer, count)
-          );
-        }
-        var hintForm = wordRow.querySelector('.new-word-salad__hint-form');
-        if (wordRow.classList.contains('is-solved') || count >= length) {
+      function rowNumber(wordRow, name) {
+        return parseInt(wordRow.getAttribute(name), 10) || 0;
+      }
+
+      function rowNormalized(wordRow) {
+        return normalizeWord(
+          wordRow.getAttribute('data-word-normalized') ||
+          wordRow.getAttribute('data-preview-normalized') || ''
+        );
+      }
+
+      // First letters known now, per row: opened by hints or, in an
+      // alphabetical list, given away by the neighbours.
+      function knownCounts(rows) {
+        var words = rows.map(rowNormalized);
+        var revealed = rows.map(function (wordRow, index) {
+          return wordRow.classList.contains('is-solved')
+            ? words[index].length
+            : Math.min(words[index].length, rowNumber(wordRow, 'data-hint-reveal'));
+        });
+        return root.getAttribute('data-words-keep-order') === '1'
+          ? revealed
+          : knownLetterCounts(words, revealed);
+      }
+
+      // Same marks as mask_cells() on the server.
+      function renderKnownRow(wordRow, known) {
+        var word = rowNormalized(wordRow);
+        var opened = rowNumber(wordRow, 'data-hint-reveal');
+        var skipped = opened - rowNumber(wordRow, 'data-hint-count');
+        wordRow.querySelectorAll('.new-word-salad__glyph').forEach(function (glyph, position) {
+          var open = position < known;
+          var free = open && (position < skipped || position >= opened);
+          glyph.textContent = open ? word.charAt(position) : '⬜';
+          glyph.classList.toggle('is-blank', !open);
+          glyph.classList.toggle('is-known', free);
+          if (open) glyph.removeAttribute('aria-hidden');
+          else glyph.setAttribute('aria-hidden', 'true');
+          if (free) glyph.setAttribute('data-tooltip', root.getAttribute('data-known-letter-tooltip') || '');
+          else glyph.removeAttribute('data-tooltip');
+        });
+        if (known >= word.length) {
           ensureSolvedPill(wordRow);
           return;
         }
-        if (!hintForm) return;
-        var number = count + 1;
-        var numberInput = hintForm.querySelector('input[name="hint_number"]');
-        var button = hintForm.querySelector('.new-word-salad__hint-btn');
-        if (numberInput) numberInput.value = String(number);
-        if (button) {
-          var label = 'Узнать ' + number + ' букву';
-          button.setAttribute('data-tooltip', label);
-          button.setAttribute('aria-label', label);
+        var button = wordRow.querySelector('.new-word-salad__hint-btn');
+        if (!button) return;
+        var label = 'Узнать ' + (known + 1) + ' букву';
+        button.setAttribute('data-tooltip', label);
+        button.setAttribute('aria-label', label);
+      }
+
+      // A solved word or a hint can give letters of its neighbours away.
+      function refreshKnownLetters() {
+        var rows = wordRows();
+        var known = knownCounts(rows);
+        rows.forEach(function (wordRow, index) {
+          if (!wordRow.classList.contains('is-solved')) renderKnownRow(wordRow, known[index]);
+        });
+      }
+
+      // The caller redraws the letters with refreshKnownLetters().
+      function setPreviewHint(wordRow, count, reveal) {
+        var length = wordLength(wordRow);
+        count = Math.max(0, Math.min(length, parseInt(count, 10) || 0));
+        reveal = Math.max(count, Math.min(length, parseInt(reveal, 10) || 0));
+        wordRow.setAttribute('data-hint-count', String(count));
+        wordRow.setAttribute('data-hint-reveal', String(count ? reveal : 0));
+        wordRow.classList.toggle('is-hinted', count > 0);
+        if (wordRow.classList.contains('is-solved')) {
+          var mask = ensureSolvedPill(wordRow);
+          if (mask) renderMaskEl(mask, wordRow.getAttribute('data-preview-answer') || '');
+          return;
         }
+        var numberInput = wordRow.querySelector('input[name="hint_number"]');
+        if (numberInput) numberInput.value = String(count + 1);
       }
 
       function collectPreviewState() {
         var hintCounts = {};
+        var hintReveals = {};
         var solved = [];
         wordRows().forEach(function (wordRow) {
           var index = wordIndex(wordRow);
           var count = parseInt(wordRow.getAttribute('data-hint-count'), 10) || 0;
           if (index < 0) return;
-          if (count > 0) hintCounts[index] = count;
+          if (count > 0) {
+            hintCounts[index] = count;
+            hintReveals[index] = rowNumber(wordRow, 'data-hint-reveal');
+          }
           if (wordRow.classList.contains('is-solved')) solved.push(index);
         });
         return {
           solved_indices: solved,
           hint_counts: hintCounts,
+          hint_reveals: hintReveals,
           found_rare: rareWords.slice(),
           active: cells.filter(function (cell) { return cell.classList.contains('is-active'); }).map(cellIndex)
         };
@@ -1713,6 +1833,7 @@
         var solved = Array.isArray(state.solved_indices) ? state.solved_indices.map(Number) : [];
         var active = Array.isArray(state.active) ? state.active.map(Number) : null;
         var hintCounts = state.hint_counts && typeof state.hint_counts === 'object' ? state.hint_counts : {};
+        var hintReveals = state.hint_reveals && typeof state.hint_reveals === 'object' ? state.hint_reveals : {};
         if (Array.isArray(state.found_rare)) {
           rareWords = state.found_rare.map(normalizeWord).filter(Boolean);
         }
@@ -1727,8 +1848,9 @@
         wordRows().forEach(function (wordRow) {
           var index = wordIndex(wordRow);
           if (solved.indexOf(index) >= 0) wordRow.classList.add('is-solved');
-          renderPreviewHint(wordRow, hintCounts[index] || 0);
+          setPreviewHint(wordRow, hintCounts[index], hintReveals[index]);
         });
+        refreshKnownLetters();
         renderRareWords();
         syncSolvedState();
         syncPreviewPoints();
@@ -1751,7 +1873,8 @@
       function markPreviewSolved(wordRow) {
         var solvedWord = wordRow.getAttribute('data-preview-answer') || selectedWord();
         wordRow.classList.add('is-solved');
-        renderPreviewHint(wordRow, parseInt(wordRow.getAttribute('data-hint-count'), 10) || 0);
+        setPreviewHint(wordRow, rowNumber(wordRow, 'data-hint-count'), rowNumber(wordRow, 'data-hint-reveal'));
+        refreshKnownLetters();
         pruneGridLocally();
         savePreviewState();
         syncSolvedState();
@@ -1912,6 +2035,7 @@
         wordRow.classList.remove('is-hinted');
         var mask = ensureSolvedPill(wordRow);
         if (mask) renderMaskEl(mask, written);
+        refreshKnownLetters();
         pruneGridLocally();
         return written;
       }
@@ -2182,8 +2306,10 @@
       root.__revealWordSaladHint = function (button) {
         var wordRow = button.closest('.new-word-salad__word');
         if (!wordRow || wordRow.classList.contains('is-solved')) return;
-        var count = (parseInt(wordRow.getAttribute('data-hint-count'), 10) || 0) + 1;
-        renderPreviewHint(wordRow, count);
+        var rows = wordRows();
+        var known = knownCounts(rows)[rows.indexOf(wordRow)];
+        setPreviewHint(wordRow, rowNumber(wordRow, 'data-hint-count') + 1, known + 1);
+        refreshKnownLetters();
         savePreviewState();
         syncPreviewPoints();
       };
@@ -2311,6 +2437,7 @@
     isValidOrientation: isValidOrientation,
     hasWordContinuation: hasWordContinuation,
     pruneActiveCells: pruneActiveCells,
+    knownLetterCounts: knownLetterCounts,
     offerShareFromPath: offerShareFromPath,
     stampOfferShare: stampOfferShare,
     feedbackForResult: feedbackForResult,

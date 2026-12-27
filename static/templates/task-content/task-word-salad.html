@@ -1,5 +1,5 @@
 {% load filters %}
-<div class="new-word-salad{% if ws.is_complete %} is-complete{% endif %}" data-word-salad-root data-grid-side="{{ ws.grid_side|default:4 }}" data-word-salad-complete="{% if ws.is_complete %}1{% else %}0{% endif %}" data-task-id="{{ task.id }}" data-task-revision="{{ task.attempt_revision }}" data-board-key="{{ ws.board_key }}" data-replay-run-id="{{ replay_slot.run_id|default:'' }}" data-word-points="{{ ws.word_points|minimize_digits }}" data-hint-penalty="{{ ws.hint_penalty|minimize_digits }}"{% if ai.hint_attempts %} data-task-hint-penalty="{{ ai.get_sum_hint_penalty|minimize_digits }}"{% endif %} data-rare-words="{{ ws.rare_normalized|join:',' }}" data-near-words="{{ ws.near_normalized|join:',' }}"{% if ws.instant_verdict and not support_preview %} data-instant-verdict="1" data-rendered-at="{{ ws.rendered_at_ms }}"{% endif %}{% if ws.find_suggest and not support_preview %} data-find-suggest-url="{% url 'ui_salad_find_suggest' task.id %}"{% endif %}>
+<div class="new-word-salad{% if ws.is_complete %} is-complete{% endif %}" data-word-salad-root data-grid-side="{{ ws.grid_side|default:4 }}" data-word-salad-complete="{% if ws.is_complete %}1{% else %}0{% endif %}" data-task-id="{{ task.id }}" data-task-revision="{{ task.attempt_revision }}" data-board-key="{{ ws.board_key }}" data-known-letter-tooltip="{{ ws.known_letter_tooltip }}"{% if ws.words_keep_order %} data-words-keep-order="1"{% endif %} data-replay-run-id="{{ replay_slot.run_id|default:'' }}" data-word-points="{{ ws.word_points|minimize_digits }}" data-hint-penalty="{{ ws.hint_penalty|minimize_digits }}"{% if ai.hint_attempts %} data-task-hint-penalty="{{ ai.get_sum_hint_penalty|minimize_digits }}"{% endif %} data-rare-words="{{ ws.rare_normalized|join:',' }}" data-near-words="{{ ws.near_normalized|join:',' }}"{% if ws.instant_verdict and not support_preview %} data-instant-verdict="1" data-rendered-at="{{ ws.rendered_at_ms }}"{% endif %}{% if ws.find_suggest and not support_preview %} data-find-suggest-url="{% url 'ui_salad_find_suggest' task.id %}"{% endif %}>
   {% with theme=task.theme|word_salad_theme %}
   {% if theme %}
     <p class="new-word-salad__intro">
@@ -67,7 +67,7 @@
       {% endif %}
       <ul class="new-word-salad__pills">
         {% for word in ws.words %}
-          <li class="new-word-salad__word{% if word.is_solved %} is-solved{% endif %}{% if word.is_hinted %} is-hinted{% endif %}" data-word-index="{{ word.index }}" data-word-length="{{ word.length }}" data-word-normalized="{{ word.normalized }}" data-hint-count="{{ word.hint_count }}"{% if support_preview %} data-preview-answer="{{ word.original }}" data-preview-normalized="{{ word.normalized }}"{% endif %}>
+          <li class="new-word-salad__word{% if word.is_solved %} is-solved{% endif %}{% if word.is_hinted %} is-hinted{% endif %}" data-word-index="{{ word.index }}" data-word-length="{{ word.length }}" data-word-normalized="{{ word.normalized }}" data-hint-count="{{ word.hint_count }}" data-hint-reveal="{{ word.hint_reveal }}"{% if support_preview %} data-preview-answer="{{ word.original }}" data-preview-normalized="{{ word.normalized }}"{% endif %}>
             {% if word.can_hint %}
             <form class="new-hint-form new-word-salad__hint-form" action="/send_hint_attempt/{{ task.id }}/" method="post" data-task-id="{{ task.id }}" data-skip-hints-open="1">
               {% csrf_token %}
@@ -83,13 +83,13 @@
               <input type="hidden" name="__ui_hint_points_word" value="{{ ws.hint_penalty|ru_points_word }}">
               <button type="submit" class="new-word-salad__pill new-word-salad__hint-btn" data-tooltip="Узнать {{ word.next_hint_letter }} букву" aria-label="Узнать {{ word.next_hint_letter }} букву">
                 <span class="new-word-salad__mask">
-                  {% for ch in word.mask_chars %}
-                    {% if ch == '⬜' %}
+                  {% for cell in word.mask_cells %}
+                    {% if cell.char == '⬜' %}
                       <span class="new-word-salad__glyph is-blank" aria-hidden="true">⬜</span>
-                    {% elif ch.isalnum %}
-                      <span class="new-word-salad__glyph">{{ ch }}</span>
+                    {% elif cell.char.isalnum %}
+                      <span class="new-word-salad__glyph{% if cell.is_known %} is-known{% endif %}"{% if cell.is_known %} data-tooltip="{{ ws.known_letter_tooltip }}"{% endif %}>{{ cell.char }}</span>
                     {% else %}
-                      <span class="new-word-salad__separator">{{ ch }}</span>
+                      <span class="new-word-salad__separator">{{ cell.char }}</span>
                     {% endif %}
                   {% endfor %}
                 </span>
@@ -102,13 +102,13 @@
                 <span class="new-word-salad__mask">{{ word.original }}</span>
               {% else %}
                 <span class="new-word-salad__mask">
-                  {% for ch in word.mask_chars %}
-                    {% if ch == '⬜' %}
+                  {% for cell in word.mask_cells %}
+                    {% if cell.char == '⬜' %}
                       <span class="new-word-salad__glyph is-blank" aria-hidden="true">⬜</span>
-                    {% elif ch.isalnum %}
-                      <span class="new-word-salad__glyph">{{ ch }}</span>
+                    {% elif cell.char.isalnum %}
+                      <span class="new-word-salad__glyph{% if cell.is_known %} is-known{% endif %}"{% if cell.is_known %} data-tooltip="{{ ws.known_letter_tooltip }}"{% endif %}>{{ cell.char }}</span>
                     {% else %}
-                      <span class="new-word-salad__separator">{{ ch }}</span>
+                      <span class="new-word-salad__separator">{{ cell.char }}</span>
                     {% endif %}
                   {% endfor %}
                 </span>
