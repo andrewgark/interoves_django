@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from games.daily.page.section import WORD_SALAD_GAME_ID  # noqa: F401  (re-exported)
+from games.puzzles.salad.alphabet import known_letter_counts
 
 _EXTRA_NOUNS_PATH = Path(__file__).resolve().parent / 'salad_valid_words.txt.gz'
 _LEGACY_EXTRA_NOUNS_PATH = Path(__file__).resolve().parent / 'word_salad_nouns.txt'
@@ -131,6 +132,9 @@ def default_state(cells=DEFAULT_GRID_CELLS):
         'solved_indices': [],
         'hints': [],
         'hint_counts': {},
+        # First letters open after the last paid hint. A hint skips letters known
+        # from the alphabet, so this can be more than the number of hints.
+        'hint_reveals': {},
         'active': list(range(cells)),
         'found_rare': [],
         'found_rare_words': [],
@@ -148,6 +152,22 @@ def _normalized_index_list(values, *, limit=None):
         if index >= 0 and (limit is None or index < limit):
             result.append(index)
     return sorted(set(result))
+
+
+def _normalized_counts(raw):
+    """``{index: count}`` with integer keys and positive counts."""
+    result = {}
+    if not isinstance(raw, dict):
+        return result
+    for raw_index, raw_count in raw.items():
+        try:
+            index = int(raw_index)
+            count = int(raw_count)
+        except (TypeError, ValueError):
+            continue
+        if index >= 0 and count > 0:
+            result[index] = count
+    return result
 
 
 def _normalized_word_list(values, *, limit):
@@ -190,21 +210,16 @@ def load_state(raw, cells=DEFAULT_GRID_CELLS):
     if not isinstance(data, dict):
         return state
     state['solved_indices'] = _normalized_index_list(data.get('solved_indices') or data.get('solved'))
-    hint_counts = {}
-    raw_counts = data.get('hint_counts')
-    if isinstance(raw_counts, dict):
-        for raw_index, raw_count in raw_counts.items():
-            try:
-                index = int(raw_index)
-                count = int(raw_count)
-            except (TypeError, ValueError):
-                continue
-            if index >= 0 and count > 0:
-                hint_counts[index] = count
+    hint_counts = _normalized_counts(data.get('hint_counts'))
     for index in _normalized_index_list(data.get('hints')):
         hint_counts[index] = max(1, hint_counts.get(index, 0))
     state['hint_counts'] = hint_counts
     state['hints'] = sorted(hint_counts)
+    # A state from before hint_reveals opened exactly one letter per hint.
+    reveals = _normalized_counts(data.get('hint_reveals'))
+    state['hint_reveals'] = {
+        index: max(count, reveals.get(index, 0)) for index, count in hint_counts.items()
+    }
     active_raw = data.get('active')
     if active_raw is None:
         state['active'] = list(range(cells))
@@ -275,6 +290,27 @@ def words_in_display_order(words, *, keep_order=False):
     if keep_order:
         return list(enumerate(words))
     return sorted(enumerate(words), key=lambda item: (normalize_word(item[1]), item[0]))
+
+
+def known_letters(words, state, *, keep_order=False):
+    """``{answer index: first letters the player knows}``.
+
+    Letters opened by hints, plus the letters the alphabetical list gives away.
+    A list in the author's own order gives nothing away.
+    """
+    state = load_state(state)
+    solved = set(state['solved_indices'])
+    ordered = [
+        (index, normalize_word(word))
+        for index, word in words_in_display_order(words, keep_order=keep_order)
+    ]
+    counts = [
+        len(word) if index in solved else min(len(word), state['hint_reveals'].get(index, 0))
+        for index, word in ordered
+    ]
+    if not keep_order:
+        counts = known_letter_counts([word for _index, word in ordered], counts)
+    return {index: count for (index, _word), count in zip(ordered, counts)}
 
 
 def result_squares_for_state(words, state, *, keep_order=False):
@@ -888,11 +924,12 @@ def build_ui_context(
             })
         grid_rows.append(row)
 
+    known = known_letters(words, state, keep_order=keep_order)
     words_ui = []
     for index, word in words_in_display_order(words, keep_order=keep_order):
         normalized = normalize_word(word)
         hint_count = min(len(normalized), int(hint_counts.get(index, 0) or 0))
-        mask = word if index in solved else mask_for_word(word, reveal_count=hint_count)
+        mask = word if index in solved else mask_for_word(word, reveal_count=known[index])
         words_ui.append({
             'index': index,
             'original': word,
@@ -905,7 +942,8 @@ def build_ui_context(
             'is_hinted': hint_count > 0,
             'hint_count': hint_count,
             'next_hint_number': hint_count + 1,
-            'can_hint': index not in solved and hint_count < len(normalized),
+            'next_hint_letter': known[index] + 1,
+            'can_hint': index not in solved and known[index] < len(normalized),
             'hint_key': hint_word_key(normalized),
         })
 

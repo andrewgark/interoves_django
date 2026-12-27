@@ -81,7 +81,7 @@
               <input type="hidden" name="hint_number" value="{{ word.next_hint_number }}">
               <input type="hidden" name="__ui_hint_penalty" value="{{ ws.hint_penalty|minimize_digits }}">
               <input type="hidden" name="__ui_hint_points_word" value="{{ ws.hint_penalty|ru_points_word }}">
-              <button type="submit" class="new-word-salad__pill new-word-salad__hint-btn" data-tooltip="Узнать {{ word.next_hint_number }} букву" aria-label="Узнать {{ word.next_hint_number }} букву">
+              <button type="submit" class="new-word-salad__pill new-word-salad__hint-btn" data-tooltip="Узнать {{ word.next_hint_letter }} букву" aria-label="Узнать {{ word.next_hint_letter }} букву">
                 <span class="new-word-salad__mask">
                   {% for ch in word.mask_chars %}
                     {% if ch == '⬜' %}

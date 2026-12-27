@@ -404,6 +404,9 @@ def merge_state(task, source_json, target_json):
     hint_counts = dict(source_state.get('hint_counts') or {})
     for index, count in (target_state.get('hint_counts') or {}).items():
         hint_counts[index] = max(int(hint_counts.get(index, 0) or 0), int(count or 0))
+    hint_reveals = dict(source_state['hint_reveals'])
+    for index, count in target_state['hint_reveals'].items():
+        hint_reveals[index] = max(hint_reveals.get(index, 0), count)
     # found_rare indexes rares and near-answers together, in this order.
     rare_words = side_words_of(rare_words, near_words)
     active = set(range(len(grid)))
@@ -431,6 +434,7 @@ def merge_state(task, source_json, target_json):
         'solved_indices': sorted(solved),
         'hints': sorted(hint_counts),
         'hint_counts': hint_counts,
+        'hint_reveals': hint_reveals,
         'active': sorted(active),
         'found_rare': found_rare,
         'found_rare_words': found_rare_words,

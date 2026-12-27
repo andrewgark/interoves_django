@@ -19,6 +19,7 @@ from games.puzzles.salad.rules import (
     extra_found_word_from_attempt,
     found_side_names,
     grid_side,
+    known_letters,
     load_state,
     neighbours,
     normalize_word,
@@ -27,6 +28,7 @@ from games.puzzles.salad.rules import (
     removable_cells,
     score_for_state,
     side_words_of,
+    words_keep_order,
 )
 
 
@@ -188,6 +190,7 @@ class WordSaladChecker(BaseChecker):
         state = load_state(self.last_state, len(self.grid))
         solved = set(state.get('solved_indices') or [])
         hint_counts = dict(state.get('hint_counts') or {})
+        hint_reveals = dict(state.get('hint_reveals') or {})
         active = set(state.get('active', []))
         # Side finds go by name: stored indices drift when an author edits the lists.
         found_rare_words = found_side_names(state, self.rare_words)
@@ -202,6 +205,7 @@ class WordSaladChecker(BaseChecker):
                 'solved_indices': sorted(solved),
                 'hints': sorted(hint_counts),
                 'hint_counts': hint_counts,
+                'hint_reveals': hint_reveals,
                 'active': sorted(active),
                 'found_rare': sorted(found_rare),
                 'found_rare_words': found_rare_words,
@@ -220,7 +224,9 @@ class WordSaladChecker(BaseChecker):
                 return CheckResult('Wrong', 'Pending', score_for_state(state), dump_state(state), comment='Слово уже открыто')
             current_count = int(hint_counts.get(word_index, 0) or 0)
             word_length = len(normalize_word(self.words[word_index]))
-            if current_count >= word_length:
+            keep_order = words_keep_order(getattr(attempt, 'task', None))
+            known = known_letters(self.words, state, keep_order=keep_order)[word_index]
+            if known >= word_length:
                 return CheckResult('Wrong', 'Pending', score_for_state(state), dump_state(state), comment='Все буквы уже раскрыты')
             requested_number = payload.get('hint_number')
             if requested_number is not None:
@@ -231,6 +237,7 @@ class WordSaladChecker(BaseChecker):
                 if requested_number != current_count + 1:
                     return CheckResult('Wrong', 'Pending', score_for_state(state), dump_state(state), comment='Устаревшая подсказка')
             hint_counts[word_index] = current_count + 1
+            hint_reveals[word_index] = known + 1
             next_state = play_state()
             tournament_status = 'Partial' if solved else 'Wrong'
             return CheckResult('Partial', tournament_status, score_for_state(next_state), dump_state(next_state))

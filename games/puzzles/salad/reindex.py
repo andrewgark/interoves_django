@@ -111,6 +111,11 @@ def _reindex_boards(task, mapping, *, removed, side, cells) -> None:
             for index, count in counts.items()
             if mapping.get(index, index) is not None
         }
+        state['hint_reveals'] = {
+            mapping.get(index, index): count
+            for index, count in state['hint_reveals'].items()
+            if mapping.get(index, index) is not None
+        }
         state['hints'] = sorted(state['hint_counts'])
         row.state = dump_state(state)
         changed.append(row)
