@@ -821,7 +821,8 @@ def recheck_word_salad_actor(
             persist=True,
             pending_resolution=replay_pending_resolution,
         )
-        for row in locked_rows.values():
+        for mode, row in locked_rows.items():
+            row.state = _keep_opened_letters(states_before.get(mode), row.state)
             row.save(update_fields=['state', 'last_attempt', 'updated_at'])
         # An edit of the side lists alone (rare words, say) mostly leaves the
         # board as it was; then the player's open card is still right and a
@@ -859,6 +860,24 @@ def recheck_word_salad_actor(
             reason='task.word_salad_rechecked',
         )
     return {'credited': credited, 'attempts': len(attempts), 'changed': changed}
+
+
+def _keep_opened_letters(before, after):
+    """A replay must not close a letter the player has paid for.
+
+    A hint opens the first letter not known from the alphabet. When an edit
+    takes a neighbouring answer away, the replayed hint opens an earlier letter.
+    """
+    from games.puzzles.salad.rules import dump_state, load_state
+    if not before or not after:
+        return after
+    opened = load_state(before)['hint_reveals']
+    state = load_state(after)
+    kept = {index: max(count, opened.get(index, 0)) for index, count in state['hint_reveals'].items()}
+    if kept == state['hint_reveals']:
+        return after
+    state['hint_reveals'] = kept
+    return dump_state(state)
 
 
 def _word_salad_state_differs(before, after):

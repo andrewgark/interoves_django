@@ -1,13 +1,27 @@
 """Салатик: буквы, известные из алфавитного порядка ответов."""
 
 import json
+from datetime import timedelta
 from itertools import combinations, product
 from os.path import commonprefix
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
+from django.utils import timezone
 
+from games.models import (
+    Attempt,
+    ChainTaskState,
+    CheckerType,
+    Game,
+    GameTaskGroup,
+    HTMLPage,
+    Project,
+    Task,
+    TaskGroup,
+)
+from games.ops.workers.jobs.recheck import recheck_word_salad_task
 from games.puzzles.salad import alphabet
 from games.puzzles.salad.alphabet import known_letter_counts
 from games.puzzles.salad.puzzle import merge_state
@@ -17,8 +31,10 @@ from games.puzzles.salad.rules import (
     known_letters,
     load_state,
     score_for_state,
+    serialize_task_data,
 )
 from games.puzzles.salad.submission import WordSaladChecker
+from games.site.views.game.attempt import check_attempt
 
 GRID = list('КОТАРБУЗЛИСМЕНДЯ')
 # По алфавиту: КОЛБА, КОМЕТА, КОТ, ЛИСА. Номера ответов — в порядке автора.
@@ -127,3 +143,45 @@ class SaladKnownLettersTests(SimpleTestCase):
         )
         state = load_state(merged)
         self.assertEqual((state['hint_counts'], state['hint_reveals']), ({1: 2}, {1: 3}))
+
+
+class SaladRecheckKeepsLettersTests(TestCase):
+    """Перепроверка после правки ответов не отбирает купленные буквы."""
+
+    def test_answer_moved_out_of_the_list(self):
+        grid = list('ABCDEFGHIJKLMNOP')
+        Project.objects.get_or_create(pk='sections', defaults={'name': 'sections'})
+        for name in ('Правила Десяточки', 'Правила турнирного режима', 'Правила тренировочного режима'):
+            HTMLPage.objects.get_or_create(name=name, defaults={'html': ''})
+        CheckerType.objects.get_or_create(pk='word_salad')
+        now = timezone.now()
+        game = Game.objects.create(
+            id='salad-letters', name='Letters', author='a', project_id='sections', is_ready=True,
+        )
+        task_group = TaskGroup.objects.create(label='g', view='default')
+        GameTaskGroup.objects.create(game=game, task_group=task_group, number=1, name='S')
+        task = Task.objects.create(
+            task_group=task_group, number='1', task_type='word_salad', points=1,
+            checker=CheckerType.objects.get(pk='word_salad'),
+            checker_data=serialize_task_data(grid, ['ABC', 'ABEF', 'ABF']),
+        )
+        moves = [
+            {'action': 'solve', 'path': [0, 1, 2]},
+            {'action': 'solve', 'path': [0, 1, 5]},
+            {'action': 'hint', 'word_index': 1, 'hint_number': 1},
+        ]
+        for step, move in enumerate(moves):
+            check_attempt(Attempt(
+                task=task, anon_key='letters', game=game, text=json.dumps(move),
+                time=now + timedelta(seconds=step),
+            ))
+        row = ChainTaskState.objects.get(task=task, anon_key='letters', game_mode='general')
+        self.assertEqual(load_state(row.state)['hint_reveals'], {1: 3})
+
+        task.checker_data = serialize_task_data(grid, ['ABC', 'ABEF'], ['ABF'])
+        task.save()
+        with patch('games.ops.workers.jobs.recheck.track_actor_task_change'):
+            recheck_word_salad_task(task, game=game, notify=False)
+        row.refresh_from_db()
+        state = load_state(row.state)
+        self.assertEqual((state['hint_counts'], state['hint_reveals']), ({1: 1}, {1: 3}))
