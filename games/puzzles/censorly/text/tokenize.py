@@ -15,6 +15,7 @@ from games.puzzles.censorly.lexical.context import (
     CM_UNIT,
     DR_ANCIENT,
     E_ERA,
+    ETA_LETTER,
     LANGUAGE_LABELS,
     LETTER_UNITS,
     LI_NAME,
@@ -22,6 +23,7 @@ from games.puzzles.censorly.lexical.context import (
     NEM_GERMAN,
     NEM_NONPRONOUN,
     NEM_PRONOUN,
+    OBRAZ_MANNER,
     PAGE_ABBR,
     PO_SOFTWARE,
     SEE_REF,
@@ -1207,6 +1209,19 @@ def _governs_infinitive(token: dict[str, Any]) -> bool:
     )
 
 
+# Tokens on each side of «Эта» searched for the letter η.
+_GREEK_ETA_WINDOW = 6
+
+
+def _near_greek_eta(tokens: list[dict[str, Any]], index: int) -> bool:
+    """Whether the Greek letter η stands within a few tokens of ``index``."""
+    start = max(0, index - _GREEK_ETA_WINDOW)
+    return any(
+        'η' in (tok.get('surface') or '').lower()
+        for tok in tokens[start:index + _GREEK_ETA_WINDOW + 1]
+    )
+
+
 def _set_context(tok: dict[str, Any], context) -> None:
     """Mark one occurrence with an article context (see ``lexical.context``)."""
     tok['lemma'] = context.marker
@@ -1220,7 +1235,7 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
     for index, tok in enumerate(tokens):
         surface = tok.get('surface') or ''
         if tok.get('kind') != 'content' and not (
-            tok.get('kind') == 'stop' and normalize_surface(surface) in {'в', 'с'}
+            tok.get('kind') == 'stop' and normalize_surface(surface) in {'в', 'с', 'эта'}
         ):
             continue
         word = normalize_surface(surface)
@@ -1267,7 +1282,21 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
             tok['length'] = tok['stem_length'] = letter_length(surface)
             tok.pop('ending', None)
             continue
+        # «Эта Стрельца (η Sgr)», «η (Эта) Киля»: the star's Greek letter,
+        # not the pronoun, when the letter η stands next to it.
+        if word == 'эта' and _near_greek_eta(tokens, index):
+            tok['kind'] = 'content'
+            _set_context(tok, ETA_LETTER)
+            tok['length'] = tok['stem_length'] = letter_length(surface)
+            tok.pop('ending', None)
+            continue
         if tok.get('kind') == 'stop':
+            continue
+
+        # The instrumental «образом» is the manner («таким образом», «главным
+        # образом»); образ also means an image, which изображение opens.
+        if word == 'образом':
+            _set_context(tok, OBRAZ_MANNER)
             continue
 
         if word == 'кому' and _is_coma_context(tokens, index):

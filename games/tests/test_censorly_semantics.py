@@ -2149,6 +2149,111 @@ class SemanticsTests(SimpleTestCase):
         self.assertEqual(matching_lemmas(tokens, 'святославъ'), {'святослав'})
         self.assertTrue(opens('міръ', 'мира'))
 
+    def test_audits_willis_gingerbread_tallinn(self):
+        # Root pairs whose modern meanings differ.
+        for guess, target in (
+            ('прокат', 'закат'), ('каток', 'закат'), ('вряд', 'рядом'),
+            ('слог', 'прилагательного'), ('взлом', 'ломоть'), ('поломка', 'ломтик'),
+            ('двигатель', 'недвижимости'), ('удалить', 'далеко'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        for guess, target in (
+            ('ряд', 'рядом'), ('ломать', 'поломка'), ('удаляться', 'далеко'),
+            ('удалить', 'удаление'), ('двигать', 'движение'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+        # A second reading of one form opened every token of the lemma.
+        for text, guess in (
+            ('Здесь 16 морских портов, а порт открыт.', 'портной'),
+            ('На пряниках ставилось семь букв, буквы были крупные.', 'буквально'),
+            ('Он жил рядом с Центральным парком.', 'парить'),
+            ('А сядешь есть — и едим пряники.', 'были'),
+            ('Торговля шла теперь через Нарву.', 'рвать'),
+        ):
+            with self.subTest(guess=guess):
+                self.assertEqual(matching_lemmas(tokenize_text(text), guess), set())
+        # Rootless words of the articles.
+        for guess, target in (
+            ('деменции', 'деменция'), ('дезинфекция', 'дезинфицируют'),
+            ('сквернослов', 'сквернословлю'), ('трагикомический', 'трагикомедии'),
+            ('модель', 'фотомодели'), ('Дмитров', 'дмитровских'), ('Ахен', 'ахенские'),
+            ('Нолинск', 'нолинский'), ('Таллинн', 'Таллин'), ('Калинин', 'Калининский'),
+            ('население', 'народонаселения'), ('тевтон', 'тевтонского'), ('Тарту', 'тартуский'),
+            ('брестский', 'Брест'), ('живописный', 'живописности'),
+            ('интернировать', 'интернирования'), ('Ладога', 'ладожского'), ('Любек', 'любекское'),
+            ('профиль', 'перепрофилированы'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+        for text, guess in (
+            ('работал охранником на АЭС в Сейлеме.', 'Сейлем'),
+            ('с Дэниэлом Уотерсом', 'Дэниэл'),
+            ('торговля в Ревеле пришла в упадок; золотой век Ревеля.', 'Ревель'),
+        ):
+            with self.subTest(guess=guess):
+                tokens = tokenize_text(text)
+                hidden = {tok['surface'] for tok in tokens if tok.get('kind') == 'content'}
+                opened = matching_lemmas(tokens, guess)
+                self.assertTrue(opened, hidden)
+
+    def test_homograph_guesses_and_sense_splits_of_the_three_audits(self):
+        # A typed homograph keeps its usual meaning.
+        for guess, target in (
+            ('утру', 'подтираю'), ('сидней', 'сядешь'), ('села', 'засидевшимся'),
+            ('ели', 'елок'), ('помешать', 'смесь'), ('правило', 'управе'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        for guess, target in (
+            ('утро', 'утра'), ('Сидней', 'Сиднее'), ('села', 'селе'), ('ель', 'елок'),
+            ('мешать', 'смесь'), ('правило', 'правила'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+        # Senses split off: surprise, former, completely, omen; идти, ходить walk.
+        for guess, target in (
+            ('ждать', 'неожиданно'), ('неожиданно', 'дождавшись'), ('бытие', 'бывшие'),
+            ('быть', 'бывший'), ('совершенно', 'завершил'), ('примета', 'отмечался'),
+            ('обход', 'шла'), ('подход', 'идущем'), ('обходиться', 'шла'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        for guess, target in (
+            ('ждать', 'ожидание'), ('неожиданный', 'неожиданность'), ('быть', 'бытие'),
+            ('совершить', 'завершил'), ('приметы', 'примета'), ('идти', 'шла'),
+            ('подойти', 'подход'), ('обойти', 'обход'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+        tokens = tokenize_text('Он совершенно спокойно завершил дело.')
+        self.assertEqual(matching_lemmas(tokens, 'завершить'), {'завершить'})
+
+    def test_name_or_substantivized_citation_keeps_its_other_readings(self):
+        # Audit 2026-12-24 (Уиллис, Брюс): «Роберта» is the name Роберта and
+        # the genitive of Роберт; 2026-12-25 (Пряник): «венгерское» is the wine
+        # and the adjective.
+        self.assertEqual(matching_lemmas(tokenize_text('с Робертом Крафтом'), 'Роберта'), {'роберт'})
+        self.assertTrue(opens('венгерское', 'венгерский'))
+        self.assertTrue(opens('шампанское', 'шампанский'))
+        self.assertFalse(opens('производная', 'производитель'))
+        self.assertFalse(opens('Иванов', 'Ивана'))
+
+    def test_greek_letter_eta_is_hidden_and_not_the_pronoun(self):
+        # Complaint #533 (Стрелец): «Эта Стрельца (η Sgr)» started open as «эта».
+        payload = build_puzzle_payload(
+            wiki_title='Проверка',
+            body_text='Эта Стрельца (η Sgr) — звезда. Но эта звезда видна плохо.',
+        )
+        etas = [tok for tok in payload['body_tokens'] if fold(tok['surface']) == 'эта']
+        self.assertEqual(len(etas), 2)
+        letter, pronoun = etas
+        self.assertFalse(content_token_open_at_start(letter))
+        self.assertTrue(content_token_open_at_start(pronoun))
+        self.assertIn(letter['lemma'], matching_lemmas(payload['body_tokens'], 'эта'))
+        self.assertNotIn(letter['lemma'], matching_lemmas(payload['body_tokens'], 'этот'))
+
     def test_sulfur_genitive_does_not_open_for_grey(self):
         # Complaint 474 (Сахар): the short plural of серый opened «серы».
         tokens = tokenize_text('Диоксид серы и сероводород.')

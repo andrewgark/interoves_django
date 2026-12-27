@@ -4090,3 +4090,55 @@ lemma	root_structure	note
 кротосом	root:proper_krotos	pymorphy keeps «Кротосом» as its own lemma; joins кротос (audit 2026-12-23 (Стрелец)).
 радиодиапазон	tikh:диапазон+root:radio	Compound радио + диапазон; opens only with the full structure, like радиоволна (audit 2026-12-23 (Стрелец)).
 фонтлерой	root:proper_fauntleroy	Lord Fauntleroy, Donald Duck's middle name; fixed_readings gives «Фонтлерой» this lemma (complaint #523, Дональд Дак, 2026-12-24).
+деменция	root:dementia	Dementia; pymorphy does not know it, so «деменции» did not open «деменция» (audit 2026-12-24 (Уиллис, Брюс)).
+дезинфекция	root:дезинфек	Disinfection; the family was rootless (audit 2026-12-24 (Уиллис, Брюс)).
+дезинфицировать	root:дезинфек	Like дезинфекция: «дезинфицируют» (audit 2026-12-24 (Уиллис, Брюс)).
+продезинфицировать	root:дезинфек	Like дезинфекция (audit 2026-12-24 (Уиллис, Брюс)).
+дезинфицирующий	root:дезинфек	Like дезинфекция (audit 2026-12-24 (Уиллис, Брюс)).
+дезинфекционный	root:дезинфек	Like дезинфекция (audit 2026-12-24 (Уиллис, Брюс)).
+сквернослов	root:сквернослов	Foul-mouthed person; joins сквернословить (audit 2026-12-24 (Уиллис, Брюс)).
+сквернословие	root:сквернослов	Like сквернослов (audit 2026-12-24 (Уиллис, Брюс)).
+сквернословить	root:сквернослов	Like сквернослов: «сквернословлю» (audit 2026-12-24 (Уиллис, Брюс)).
+посквернословить	root:сквернослов	Like сквернослов (audit 2026-12-24 (Уиллис, Брюс)).
+трагикомедия	root:tragicomedy	Tragicomedy; joins трагикомический (audit 2026-12-24 (Уиллис, Брюс)).
+трагикомический	root:tragicomedy	Like трагикомедия (audit 2026-12-24 (Уиллис, Брюс)).
+трагикомичный	root:tragicomedy	Like трагикомедия (audit 2026-12-24 (Уиллис, Брюс)).
+фотомодель	tikh:модель+root:photograph	Compound фото + модель; opens only with the full structure, like радиоволна (audit 2026-12-24 (Уиллис, Брюс)).
+сейлем	root:proper_salem	Salem; fixed_readings gives its forms this lemma (audit 2026-12-24 (Уиллис, Брюс)).
+дэниэл	root:proper_daniel	Daniel; fixed_readings gives «Дэниэлом» this lemma (audit 2026-12-24 (Уиллис, Брюс)).
+архангельск	root:proper_arkhangelsk	The city Arkhangelsk; joins архангельский (audit 2026-12-25 (Пряник)).
+архангельский	root:proper_arkhangelsk	Of Arkhangelsk: «архангельские пряники» (audit 2026-12-25 (Пряник)).
+дмитров	root:proper_dmitrov	The town Dmitrov; joins дмитровский (audit 2026-12-25 (Пряник)).
+дмитровский	root:proper_dmitrov	Of Dmitrov: «в дмитровских музеях» (audit 2026-12-25 (Пряник)).
+ахен	root:proper_aachen	Aachen; joins ахенский (audit 2026-12-25 (Пряник)).
+ахенский	root:proper_aachen	Of Aachen: «ахенские пряники» (audit 2026-12-25 (Пряник)).
+владимирский	root:proper_vladimir	Of Vladimir: «Владимирской области»; joins владимир (audit 2026-12-25 (Пряник)).
+владимир	root:proper_vladimir	The city and the name; joins владимирский (audit 2026-12-25 (Пряник)).
+нолинск	root:proper_nolinsk	The town Nolinsk; joins нолинский (audit 2026-12-25 (Пряник)).
+нолинский	root:proper_nolinsk	Of Nolinsk (audit 2026-12-25 (Пряник)).
+таллин	root:proper_tallinn	Tallinn; joins the older spelling таллинн and таллинский (audit 2026-12-26 (Таллин)).
+таллинн	root:proper_tallinn	The spelling Таллинн of Таллин (audit 2026-12-26 (Таллин)).
+таллинский	root:proper_tallinn	Of Tallinn (audit 2026-12-26 (Таллин)).
+ревель	root:proper_revel	Reval, the old name of Tallinn; fixed_readings gives «Ревеле», «Ревеля» this lemma (audit 2026-12-26 (Таллин)).
+ревельский	root:proper_revel	Of Reval: «Ревельская губерния» (audit 2026-12-26 (Таллин)).
+калинин	root:proper_kalinin	Kalinin; joins калининский (audit 2026-12-26 (Таллин)).
+калининский	root:proper_kalinin	Like калинин: «Калининский район» (audit 2026-12-26 (Таллин)).
+народонаселение	fam:род|рож²|рожд+fam:сел	Compound народ + население; opens only with the full structure or through its head (audit 2026-12-26 (Таллин)).
+тевтон	root:teuton	Teuton; joins тевтонский (audit 2026-12-26 (Таллин)).
+тевтонский	root:teuton	«Тевтонский орден» (audit 2026-12-26 (Таллин)).
+тарту	root:proper_tartu	Tartu; joins тартуский (audit 2026-12-26 (Таллин)).
+тартуский	root:proper_tartu	«Тартуский мирный договор» (audit 2026-12-26 (Таллин)).
+брест	root:proper_brest	Brest; joins брестский (audit 2026-12-26 (Таллин)).
+брестский	root:proper_brest	«Брестский мир» (audit 2026-12-26 (Таллин)).
+живописность	tikh:живопись	Picturesqueness, from живописный (audit 2026-12-26 (Таллин)).
+интернирование	root:internment	Internment; joins интернировать, not интерн (a medical intern) (audit 2026-12-26 (Таллин)).
+интернировать	root:internment	Like интернирование (audit 2026-12-26 (Таллин)).
+интернированный	root:internment	Like интернирование (audit 2026-12-26 (Таллин)).
+ладога	root:proper_ladoga	Lake Ladoga; joins ладожский (audit 2026-12-26 (Таллин)).
+ладожский	root:proper_ladoga	«Ладожское озеро» (audit 2026-12-26 (Таллин)).
+любек	root:proper_lubeck	Lübeck; joins любекский (audit 2026-12-26 (Таллин)).
+любекский	root:proper_lubeck	«Любекское право» (audit 2026-12-26 (Таллин)).
+перепрофилировать	tikh:профиль	To change a profile (specialization), from профиль (audit 2026-12-26 (Таллин)).
+перепрофилирование	tikh:профиль	Like перепрофилировать (audit 2026-12-26 (Таллин)).
+перепрофилироваться	tikh:профиль	Like перепрофилировать (audit 2026-12-26 (Таллин)).
+совершенно	fam:верх|верш¹	The adverb «completely»; sense:review_completely keeps it from совершить, завершить (audit 2026-12-24 (Уиллис, Брюс)).

@@ -19,6 +19,7 @@ _POS_ORDER = (
     'ADJF', 'ADJS', 'NOUN',
 )
 _PERSON_NAME = frozenset({'Name', 'Surn', 'Patr'})
+_NAME_KINDS = ('Name', 'Surn', 'Patr')
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,7 +27,8 @@ class Reading:
     """One dictionary parse: lemma, paradigm, coarse part of speech, score.
 
     ``person_name`` marks a given name, surname or patronymic reading
-    (OpenCorpora Name/Surn/Patr); ``place_name`` a toponym (Geox: Ковров).
+    (OpenCorpora Name/Surn/Patr), ``name_kind`` which of the three;
+    ``place_name`` a toponym (Geox: Ковров).
     ``parenthetical`` marks a parenthetical word (OpenCorpora Prnt: может,
     кажется, скажем).
     """
@@ -38,6 +40,7 @@ class Reading:
     person_name: bool = False
     parenthetical: bool = False
     place_name: bool = False
+    name_kind: str = ''
 
 
 class Morphology(ExternalDictionary):
@@ -86,6 +89,7 @@ def _readings(folded: str) -> tuple[Reading, ...]:
             person_name=bool(grams & _PERSON_NAME),
             parenthetical='Prnt' in grams,
             place_name='Geox' in grams,
+            name_kind=next((kind for kind in _NAME_KINDS if kind in grams), ''),
         ))
     if not parsed:
         parsed.extend(_short_adjective_readings(folded))

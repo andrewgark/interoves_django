@@ -61,13 +61,23 @@ class ReviewedSemanticSplitTests(SimpleTestCase):
             self.assertTrue(right_roots, f'no roots for {right}')
             self.assertTrue(left_roots.isdisjoint(right_roots), f'{left} / {right}')
 
+    def test_manner_obrazom_does_not_open_from_image(self):
+        # A confirmed report: изображались opened «образом» (таким образом).
+        # The instrumental is the manner by context; образ also means an image
+        # (complaint #535, Симулякр: «Изображения» did not open «образа»).
+        text = 'Таким образом, он выделяет образа вещи.'
+        self.assertNotIn('__censorly_obraz_manner__', matching_lemmas(tokenize_text(text), 'изображались'))
+        self.assertIn('образ', matching_lemmas(tokenize_text(text), 'изображения'))
+        self.assertEqual(
+            matching_lemmas(tokenize_text(text), 'образ'), {'образ', '__censorly_obraz_manner__'},
+        )
+
     def test_reported_censorly_false_positives_stay_closed(self):
         from games.puzzles.censorly.lexical.match import ANALYZER, MATCHER
 
         for guess, target in (
             ('приводит', 'извести'),
             ('цветы', 'цвета'),
-            ('изображались', 'образом'),
             ('сознание', 'познавательный'),
             ('успех', 'успели'),
         ):

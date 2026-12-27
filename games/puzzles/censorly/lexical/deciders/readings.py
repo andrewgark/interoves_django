@@ -40,6 +40,9 @@ _LINKING_O_BASES = (('ADJF', ('ый', 'ий', 'ой')), ('NOUN', ('а', 'я')), 
 # A surname's or town's common homograph counts from this analyzer score:
 # атлас (0.5) in атласов, сокол (0.22) in соколов, not бел (0.11) in белов.
 _COMMON_UNDER_NAME_SCORE = 0.15
+# Endings of a noun that is an adjective's substantivized form (венгерское).
+_SUBSTANTIVIZED_ENDINGS = frozenset({'ое', 'ее', 'ая', 'яя', 'ые', 'ие', 'ой', 'ий', 'ый'})
+_PLACE_ADJECTIVE_ENDINGS = ('ский', 'цкий')
 
 
 class ReadingSelector:
@@ -153,8 +156,13 @@ class ReadingSelector:
         A spelling that is the citation form only of a surname or a place
         also keeps its common readings: атласов is the surname Атласов and
         the plural of атлас, ковров the town Ковров and the plural of ковер.
-        Other names stay out (Иванов does not reach Иван), and so does a
-        rare reading (белов as the plural of the unit бел).
+        So does another case of a name of the same kind (Роберта, the name
+        Роберта and the genitive of Роберт). A name of another kind stays
+        out (the surname Иванов does not reach Иван), and so does a rare
+        reading (белов as the plural of the unit бел).
+        A substantivized place adjective keeps its adjective: венгерское
+        (wine) reaches венгерский. Other substantivized nouns keep their own
+        meaning (производная is not производный).
         Otherwise keep every reading (прибыли).
         """
         found = self._letters(surface)
@@ -165,9 +173,11 @@ class ReadingSelector:
         if citation and all(item.parenthetical for item in citation):
             return found
         if citation and all(item.person_name or item.place_name for item in citation):
+            kinds = {item.name_kind for item in citation if item.name_kind}
             common = [
                 item for item in found
-                if item not in citation and not (item.person_name or item.place_name)
+                if item not in citation
+                and (not (item.person_name or item.place_name) or item.name_kind in kinds)
             ]
             weight: dict[str, float] = {}
             for item in common:
@@ -175,6 +185,7 @@ class ReadingSelector:
             citation += tuple(
                 item for item in common if weight[item.lemma] >= _COMMON_UNDER_NAME_SCORE
             )
+        citation += self._substantivized_adjectives(citation, found)
         if any(item.pos in ('ADVB', 'PRCL') for item in citation):
             kept = ('ADJS', 'COMP') if any(item.pos == 'ADVB' for item in citation) else ('COMP',)
             citation += tuple(
@@ -182,6 +193,24 @@ class ReadingSelector:
                 if item.pos in kept and item not in citation
             )
         return citation or found
+
+    @staticmethod
+    def _substantivized_adjectives(citation, found) -> tuple[Reading, ...]:
+        """The place adjective of a noun citation form that is its substantivized form.
+
+        «венгерское» (Hungarian wine), «шампанское»: the noun is the
+        adjective's own ending, so the guess also reads as the adjective.
+        """
+        nouns = {item.lemma for item in citation if item.pos == 'NOUN'}
+        return tuple(
+            item for item in found
+            if item.pos == 'ADJF' and item not in citation
+            and item.lemma.endswith(_PLACE_ADJECTIVE_ENDINGS)
+            and any(
+                noun[:-2] == item.lemma[:-2] and noun[-2:] in _SUBSTANTIVIZED_ENDINGS
+                for noun in nouns
+            )
+        )
 
     @lru_cache(maxsize=WORD_CACHE_SIZE)
     def for_target(self, surface: str) -> tuple[Reading, ...]:

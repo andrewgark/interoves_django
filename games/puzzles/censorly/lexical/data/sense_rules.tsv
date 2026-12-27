@@ -5,7 +5,7 @@ family	pattern	sense	note
 шир¹	(?:ширинк|шириноч).*	sense:review_trouser_fly	
 шир¹	широт.*	sense:review_latitude	
 шир¹	.*	sense:review_width	
-дал	(?:удалить|удалять|удаление|удаленный|удаляем|удаляв).*	sense:review_removal	
+дал	(?!(?:удаляться|удалиться|удаляющийся|удалившийся)$)(?:удалить|удалять|удаление|удаленный|удаляем|удаляв).*	sense:review_removal	удаляться, удалиться are moving away (distance), not removal (audit 2026-12-26 (Таллин)).
 дал	.*	sense:review_distance	
 полн	(?:исполн|выполн|недовыполн|перевыполн).*	sense:review_execution	
 полн	(?:заполн|наполн|переполн|дополн|восполн|пополн).*	sense:review_filling	
@@ -136,7 +136,7 @@ family	pattern	sense	note
 лаг|лег²|леж|леч²|лог|лож¹	(?:влаг|влож).*	sense:lag_investment_or_insertion	
 лаг|лег²|леж|леч²|лог|лож¹	(?:пролож|пролаг).*	sense:lag_path	
 лаг|лег²|леж|леч²|лог|лож¹	подложн.*	sense:review_fraud	
-лаг|лег²|леж|леч²|лог|лож¹	(?:прилагательн|сослагательн).*	sense:lag_language	
+лаг|лег²|леж|леч²|лог|лож¹	(?:прилагательн|сослагательн).*	sense:review_grammar_term	Parts of speech and moods are not слог, предлог, пролог: слог opened «прилагательного» (audit 2026-12-25 (Пряник)).
 лаг|лег²|леж|леч²|лог|лож¹	(?:предполага|предполаг).*	sense:review_assumption	
 лаг|лег²|леж|леч²|лог|лож¹	(?:положенный|положить)	sense:review_laying	
 лаг|лег²|леж|леч²|лог|лож¹	положиться	sense:review_rely	
@@ -623,3 +623,7 @@ family	pattern	sense	note
 вар¹	варень.*	sense:review_jam	
 вар¹	варенец	sense:review_varenets	
 вар¹	.*	-	
+лам|лом	(?:ломоть|ломтик|ломтев).*	sense:review_slice	A slice of bread is not breaking: взлом, поломка opened «ломоть» (audit 2026-12-25 (Пряник)).
+лам|лом	.*	sense:review_break	
+жд|жид¹	неожидан.*	sense:review_surprise	Unexpected is not waiting: ждать opened «неожиданно», неожиданно opened «дождавшись» (audit 2026-12-24 (Уиллис, Брюс), audit 2026-12-26 (Таллин)).
+жд|жид¹	.*	sense:review_wait	

@@ -100,6 +100,13 @@ VOLT_UNIT = _ctx('volt_unit', 'в', lemmas=('вольт',))
 KELVIN_UNIT = _ctx('kelvin_unit', 'к', lemmas=('кельвин',))
 LETTER_UNITS = {item.surface: item for item in (AMPERE_UNIT, VOLT_UNIT, KELVIN_UNIT)}
 SEE_REF = _ctx('see_ref', 'см', lemmas=('смотреть',), guess_lemmas=frozenset({'смотреть'}))
+# «таким образом», «главным образом»: the manner, not the image; only a
+# form of образ opens it, so изображение and изображаться do not.
+OBRAZ_MANNER = _ctx(
+    'obraz_manner', 'образом', lemmas=('образ',), guess_lemmas=frozenset({'образ'}),
+)
+# «Эта Стрельца (η Sgr)»: the Greek letter, hidden; only «эта» opens it.
+ETA_LETTER = _ctx('eta_letter', 'эта', lemmas='self')
 # «теле-шоу»: not the noun тело. Visible like any content word.
 TELE_PREFIX = _ctx('tele_prefix', 'теле', lemmas='self', closed=False)
 # «Кот-д'Ивуар»: the animal «кот» and «далее» must not open the name
@@ -129,7 +136,7 @@ _REGISTRY: dict[str, TokenContext] = {
     for item in (
         NEM_PRONOUN, NEM_NONPRONOUN, NEM_GERMAN, DR_ANCIENT, TOM_VOLUME, N_ERA, E_ERA,
         PO_SOFTWARE, LI_NAME, YEAR_ABBR, CITY_ABBR, PAGE_ABBR, STREET_ABBR,
-        CENTURY_ABBR, TELE_PREFIX, CM_UNIT, SEE_REF,
+        CENTURY_ABBR, TELE_PREFIX, CM_UNIT, SEE_REF, ETA_LETTER, OBRAZ_MANNER,
         *TIME_UNITS.values(), *LETTER_UNITS.values(),
         *LANGUAGE_LABELS.values(),
     )
