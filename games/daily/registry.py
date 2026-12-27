@@ -68,6 +68,8 @@ class DailyGameDefinition:
     # Heading of the popular wrong answers in a single-answer game's statistics;
     # empty: «Популярные неверные ответы».
     statistics_guesses_title: str = ''
+    # Players who solved may propose another answer (games.gameplay.answer_suggestions).
+    answer_suggestions: bool = False
     difficulty_adapter_key: str | None = None
     difficulty_solo_refresh: bool = False
     leaderboard_metric: str = 'time'
@@ -270,6 +272,7 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         board_adapter_key='poroshki',
         bulb_hints_key='poroshki',
         statistics_guesses_title='Как ещё заканчивали',
+        answer_suggestions=True,
         statistics_adapter_key='cryptic',
         results_adapter_key='cryptic',
         projection_adapter_key='attempts_info',

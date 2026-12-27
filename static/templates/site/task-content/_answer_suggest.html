@@ -1,0 +1,16 @@
+{# Свой вариант ответа после решения (games.gameplay.answer_suggestions, static/js/poroshok.js). #}
+{% if game|answer_suggestions_game %}
+<details class="answer-suggest" data-answer-suggest>
+  <summary>{% ui "Ваша концовка тоже подходит?" %}</summary>
+  <form class="answer-suggest__form" action="{% url 'ui_answer_suggest' task.id %}" method="post" data-answer-suggest-form>
+    <input type="hidden" name="gameplay_context" value="{{ gameplay_context_tokens|get_item:task.id }}">
+    <p class="answer-suggest__lead">{% ui "Предложите свой вариант последней строки. Если подойдёт, он станет правильным ответом для всех." %}</p>
+    <div class="answer-suggest__row">
+      <input type="text" name="text" maxlength="60" autocomplete="off" required placeholder="{% ui "ваш вариант" %}" aria-label="{% ui "Ваш вариант" %}">
+      <button type="submit" class="new-btn new-btn--mini">{% ui "Предложить" %}</button>
+    </div>
+    <input type="text" name="comment" maxlength="300" autocomplete="off" placeholder="{% ui "почему подходит (необязательно)" %}" aria-label="{% ui "Почему подходит" %}">
+    <p class="answer-suggest__msg" role="status" aria-live="polite"></p>
+  </form>
+</details>
+{% endif %}

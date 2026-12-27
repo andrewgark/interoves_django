@@ -244,3 +244,91 @@ class HubAbyssPairTests(SimpleTestCase):
         self.assertEqual(_pair_odd_daily_card_with_abyss(odd, {'show_abyss': False})[0], odd)
         even = {'daily_hub_grid_cards': [{'id': 'a'}, {'id': 'b'}]}
         self.assertEqual(_pair_odd_daily_card_with_abyss(even, {'show_abyss': True})[0], even)
+
+
+class AnswerSuggestionTests(TestCase):
+    def setUp(self):
+        _poroshki_game()
+        item = console_for(P.POROSHKI_GAME_ID).create(at_number=1, fields=EXTERNAL)
+        self.task = Task.objects.get(task_group_id=item['task_group_id'])
+        self.player = _user('suggester')
+        self.client = Client()
+        self.client.force_login(self.player)
+
+    def _send(self, client, text):
+        return client.post('/send_attempt/{}/'.format(self.task.pk), {'text': text, 'game_id': 'poroshki'})
+
+    def _suggest(self, client, text, comment=''):
+        page = client.get('/poroshki/1/').content.decode()
+        marker = 'name="gameplay_context" value="'
+        start = page.index(marker) + len(marker)
+        token = page[start:page.index('"', start)]
+        return client.post(
+            '/answer-suggestions/{}/'.format(self.task.pk),
+            data=json.dumps({'text': text, 'comment': comment, 'gameplay_context': token}),
+            content_type='application/json',
+        ).json()
+
+    def test_only_after_solving_and_not_an_accepted_answer(self):
+        from unittest.mock import patch
+
+        self._send(self.client, 'ускакал')
+        self.assertEqual(self._suggest(self.client, 'ускакал')['error'], 'Предложить свой вариант можно после решения')
+        self._send(self.client, 'устал')
+        page = self.client.get('/poroshki/1/')
+        self.assertContains(page, 'Ваша концовка тоже подходит?')
+        self.assertEqual(self._suggest(self.client, 'У-стал')['error'], 'Такой ответ уже принимается')
+        with patch('games.ops.telegram.bot.answer_suggestions.send_admin_suggestion') as send, \
+                self.captureOnCommitCallbacks(execute=True):
+            result = self._suggest(self.client, 'ускакал', comment='тоже рифма')
+        self.assertTrue(result['ok'])
+        send.assert_called_once()
+        self.assertEqual(self._suggest(self.client, 'ускакал')['error'], 'Вы уже предложили этот вариант')
+
+    def test_accept_from_admin_chat_adds_the_answer_and_rechecks(self):
+        from unittest.mock import patch
+
+        from games.gameplay.answer_suggestion_models import AnswerSuggestion
+        from games.models import Attempt
+        from games.ops.telegram.bot.callbacks import handle_callback_query
+
+        other = Client()
+        other_user = _user('other_player')
+        other.force_login(other_user)
+        self._send(other, 'ускакал')
+        self._send(self.client, 'устал')
+        with patch('games.ops.telegram.bot.answer_suggestions.send_admin_suggestion'), \
+                self.captureOnCommitCallbacks(execute=True):
+            self._suggest(self.client, 'ускакал')
+        suggestion = AnswerSuggestion.objects.get()
+        callback = {'id': 'cb', 'message': {'message_id': 9, 'chat': {'id': -1}}}
+        with patch('games.ops.telegram.transport.api.answer_callback_query'), \
+                patch('games.ops.telegram.transport.api.edit_message_reply_markup') as edit:
+            handle_callback_query(dict(callback, data='answersug:accept:{}'.format(suggestion.pk)))
+            confirm = edit.call_args.kwargs['reply_markup']['inline_keyboard'][0][0]
+            self.assertEqual(confirm['callback_data'], 'answersug:acceptok:{}'.format(suggestion.pk))
+            with self.captureOnCommitCallbacks(execute=True):
+                handle_callback_query(dict(callback, data=confirm['callback_data']))
+        suggestion.refresh_from_db()
+        self.assertEqual(suggestion.status, AnswerSuggestion.STATUS_ACCEPTED)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.checker_data.split('\n')[-1], 'ускакал')
+        # The other player's earlier «ускакал» counts now.
+        self.assertTrue(Attempt.manager.filter(task=self.task, user=other_user, text='ускакал', status='Ok').exists())
+        self.assertContains(self.client.get('/poroshki/1/'), 'Также принимаются: ускакал')
+        from games.notifications.models import Notification
+
+        self.assertTrue(Notification.objects.filter(user=self.player, kind='answer.suggestion_decided').exists())
+
+    def test_admin_message_names_the_poroshok_and_the_variant(self):
+        from games.gameplay.answer_suggestion_models import AnswerSuggestion, AnswerSuggestionVote
+        from games.ops.telegram.bot.answer_suggestions import format_message
+
+        suggestion = AnswerSuggestion.objects.create(task=self.task, text='ускакал', key='ускакал')
+        AnswerSuggestionVote.objects.create(suggestion=suggestion, user=self.player, comment='тоже <рифма>')
+        text = format_message(suggestion)
+        self.assertIn('Порошок №1', text)
+        self.assertIn('<i>и каждый вечер был привал</i>', text)
+        self.assertIn('Ответ автора: <b>устал</b>', text)
+        self.assertIn('Предлагают: <b>ускакал</b>', text)
+        self.assertIn('тоже &lt;рифма&gt;', text)

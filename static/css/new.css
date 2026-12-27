@@ -15723,6 +15723,56 @@ html.new-ui-dark .new-pay-hub__inline-icon {
 .poroshok__author a:focus-visible {
   color: var(--accent);
 }
+.poroshok__also {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+/* Свой вариант ответа после решения: свёрнут, чтобы не спорить с результатом. */
+.answer-suggest {
+  margin: 0.75rem 0 0;
+  font-size: 0.95rem;
+}
+.answer-suggest > summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+.answer-suggest > summary:hover,
+.answer-suggest > summary:focus-visible {
+  color: var(--accent);
+}
+.answer-suggest__form {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.answer-suggest__lead,
+.answer-suggest__msg {
+  margin: 0;
+  color: var(--muted);
+}
+.answer-suggest__msg:empty { display: none; }
+.answer-suggest__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.answer-suggest__form input[type="text"] {
+  flex: 1 1 10rem;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.answer-suggest__form input[type="text"]:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
 .new-attempt-form--poem .new-attempt-row:not(.new-attempt-row--masked) input[type="text"] {
   flex: 1 1 7rem;
   max-width: 12rem;

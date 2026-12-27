@@ -119,6 +119,7 @@ urlpatterns = [
     path('create_salad/<int:offer_id>/', ui.offer_salad_detail, name='ui_create_salad_detail'),
     path('create_salad/find-suggestions/<int:suggestion_id>/decide/', ui.salad_find_decide, name='ui_salad_find_decide'),
     path('salad-finds/suggest/<int:task_id>/', ui.salad_find_suggest, name='ui_salad_find_suggest'),
+    path('answer-suggestions/<int:task_id>/', ui.answer_suggest, name='ui_answer_suggest'),
     path('create_salad/<int:offer_id>/send/', ui.offer_salad_send, name='ui_create_salad_send'),
     path('create_salad/<int:offer_id>/reset/', ui.offer_salad_reset, name='ui_create_salad_reset'),
     path('abyss/', abyss_views.abyss_page, name='ui_abyss'),

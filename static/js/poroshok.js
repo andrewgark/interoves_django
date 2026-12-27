@@ -69,10 +69,44 @@
     input.focus();
   }
 
+  // «Ваша концовка тоже подходит?» после решения: свой вариант уходит админу.
+  function onSuggest(event) {
+    var form = event.target && event.target.closest ? event.target.closest('form[data-answer-suggest-form]') : null;
+    if (!form) return;
+    event.preventDefault();
+    var msg = form.querySelector('.answer-suggest__msg');
+    var button = form.querySelector('button[type="submit"]');
+    var field = function (name) {
+      var input = form.querySelector('[name="' + name + '"]');
+      return input ? input.value : '';
+    };
+    var csrf = global.InterovesPageCsrf && global.InterovesPageCsrf.pageToken ? global.InterovesPageCsrf.pageToken() : '';
+    if (button) button.disabled = true;
+    fetch(form.getAttribute('action'), {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf || '' },
+      body: JSON.stringify({
+        text: field('text'), comment: field('comment'), gameplay_context: field('gameplay_context'),
+      }),
+    }).then(function (response) {
+      return response.json().catch(function () { return { ok: false, error: 'Не получилось, попробуйте ещё раз' }; });
+    }).then(function (data) {
+      if (msg) msg.textContent = data.ok ? data.message : (data.error || 'Не получилось, попробуйте ещё раз');
+      form.classList.toggle('answer-suggest__form--sent', !!data.ok);
+      if (data.ok) form.reset();
+    }).catch(function () {
+      if (msg) msg.textContent = 'Не получилось, попробуйте ещё раз';
+    }).then(function () {
+      if (button) button.disabled = false;
+    });
+  }
+
   global.Poroshok = { syllables: syllables, syllableProblem: syllableProblem };
 
   if (typeof document === 'undefined') return;
   global.addEventListener('submit', onSubmit, true);
+  global.addEventListener('submit', onSuggest);
   function start() {
     decorate(document);
     // Карточка перерисовывается после каждого ответа и подсказки.

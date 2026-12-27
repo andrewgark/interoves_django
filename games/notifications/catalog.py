@@ -759,6 +759,39 @@ def _salad_find_decided_render(notification):
     }
 
 
+def _answer_suggestion(notification):
+    from games.gameplay.answer_suggestion_models import AnswerSuggestion
+
+    return AnswerSuggestion.objects.select_related('task').filter(pk=notification.payload.get('suggestion_id')).first()
+
+
+def _answer_suggestion_decided(notification) -> bool:
+    suggestion = _answer_suggestion(notification)
+    return suggestion is not None and suggestion.status != 'pending'
+
+
+def _answer_suggestion_decided_render(notification):
+    from games.gameplay.answer_suggestions import decision_text, edition_title
+
+    suggestion = _answer_suggestion(notification)
+    if suggestion is None or suggestion.status == 'pending':
+        return None
+    return {
+        'title': 'Ваш вариант ответа рассмотрели',
+        'body': '{}: {}.'.format(edition_title(suggestion), decision_text(suggestion)),
+        'url': suggestion.page_path or '/',
+    }
+
+
+ANSWER_SUGGESTION_DECIDED = register(NotificationKind(
+    key='answer.suggestion_decided',
+    group=GROUP_SUPPORT,
+    group_key=lambda data: str(data['suggestion_id']),
+    render=_answer_suggestion_decided_render,
+    render_telegram=_game_telegram(_answer_suggestion_decided_render, '💬'),
+    is_valid=_answer_suggestion_decided,
+))
+
 SALAD_FIND_SUGGESTION = register(NotificationKind(
     key='salad.find_suggestion',
     group=GROUP_OFFERS,

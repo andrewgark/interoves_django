@@ -242,6 +242,8 @@ def author_byline(task, *, viewer=None) -> dict:
 
 def prepare_board(*, task, attempts_info=None, user=None, **_kwargs) -> dict:
     """Стих для страницы дня (``task-default.html``); ответ и источник — после решения."""
+    from games.gameplay.answer_suggestions import other_accepted_answers
+
     tags = getattr(task, 'tags', None) or {}
     solved = attempts_info is not None and attempts_info.is_solved()
     source_url = str(tags.get(SOURCE_TAG) or '').strip()
@@ -251,6 +253,8 @@ def prepare_board(*, task, attempts_info=None, user=None, **_kwargs) -> dict:
         'syllable_check': syllable_check_on(task),
         'solved': solved,
         'answer': (getattr(task, 'answer', '') or '') if solved else '',
+        # Other endings accepted later, players' ones too: shown once solved.
+        'also_accepted': other_accepted_answers(task) if solved else [],
         'source_url': source_url if solved else '',
         'source_label': source_label(source_url) if solved and source_url else '',
         'author': author_byline(task, viewer=user),

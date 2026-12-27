@@ -898,6 +898,16 @@ def single_answer_game(game):
 
 
 @register.filter
+def answer_suggestions_game(game):
+    """После решения игрок может предложить свой ответ (реестр: ``answer_suggestions``)."""
+    from games.daily.registry import get_daily_game
+
+    game_id = game.get('id') if isinstance(game, dict) else getattr(game, 'id', None)
+    definition = get_daily_game(game_id)
+    return bool(definition is not None and definition.answer_suggestions)
+
+
+@register.filter
 def without_give_up(hint_numbers):
     """Номера подсказок в ячейке результатов без служебной «сдаться» (её показывает 🏳️)."""
     from games.gameplay.give_up import GIVE_UP_HINT_NUMBER

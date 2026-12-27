@@ -8,7 +8,10 @@
   {# Порошок (games.daily.catalog.poroshki.prepare_board): три строки, четвёртая — поле ответа или ответ. #}
   <div class="poroshok" data-poroshok>
     {% for line in daily_board.lines %}<p class="poroshok__line">{{ line }}</p>{% endfor %}
-    {% if daily_board.solved %}<p class="poroshok__line poroshok__line--answer">{{ daily_board.answer }}</p>{% include "site/task-content/_poroshok_author.html" %}{% endif %}
+    {% if daily_board.solved %}<p class="poroshok__line poroshok__line--answer">{{ daily_board.answer }}</p>
+    {% if daily_board.also_accepted %}<p class="poroshok__also">{% ui "Также принимаются:" %} {{ daily_board.also_accepted|join:", " }}</p>{% endif %}
+    {% include "site/task-content/_poroshok_author.html" %}
+    {% include "site/task-content/_answer_suggest.html" %}{% endif %}
   </div>
 {% else %}
 <div class="new-taskcard__text new-author-html">{% filter author_html %}

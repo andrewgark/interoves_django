@@ -61,6 +61,10 @@ def handle_callback_query(callback_query: dict) -> None:
         from games.ops.telegram.bot.abyss import handle_abyss_callback
 
         handle_abyss_callback(action, obj_id, callback_id, chat_id, message_id)
+    elif domain == 'answersug':
+        from games.ops.telegram.bot.answer_suggestions import handle_callback as handle_answer_suggestion
+
+        handle_answer_suggestion(action, obj_id, callback_id, chat_id, message_id)
     elif domain == 'czaudit':
         from games.puzzles.censorly.article.audit import handle_group_callback
 
