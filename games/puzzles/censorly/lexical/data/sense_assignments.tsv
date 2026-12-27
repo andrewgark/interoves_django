@@ -20887,3 +20887,8 @@ lemma	senses	note
 изборник	sense:review_choice	An anthology of selected texts («Изборник Святослава»), like избранное: брать, забрать, перебор opened it (audit 2026-12-23 (Стрелец)).
 крышка	sense:review_covering	A lid covers, it is not a roof: кров opened «крышка» (audit 2026-12-23 (Стрелец)).
 крышечка	sense:review_covering	Like крышка.
+печенье	sense:review_cookie	A cookie, not baking or the stove: «выпекаемое» opened «печенье» (complaint #534, Пряник).
+печение	sense:review_cookie	pymorphy lemmatizes «печенье» as печение; the act of baking is archaic.
+печенька	sense:review_cookie	
+печенюшка	sense:review_cookie	
+печеньице	sense:review_cookie	
