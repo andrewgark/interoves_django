@@ -3,11 +3,12 @@
 from django.urls import path, re_path
 from django.views.generic import RedirectView
 
-from games.sections.paths import STANDARD_ROOT_SECTION_GAME_IDS
+from games.sections.paths import HASH_ROUTE_GAME_IDS, STANDARD_ROOT_SECTION_GAME_IDS
 from games.site.views.pages import ui
 
 _SECTION_GAME_ID_RE = '|'.join(STANDARD_ROOT_SECTION_GAME_IDS)
 _RESULTS_GAME_ID_RE = 'ladder|alphabetty|' + _SECTION_GAME_ID_RE
+_HASH_GAME_ID_RE = '|'.join(HASH_ROUTE_GAME_IDS)
 
 
 def section_root_urlpatterns(
@@ -64,7 +65,7 @@ def section_root_urlpatterns(
             name=prefix + '_section_task_results',
         ),
         re_path(
-            r'^(?P<game_id>week_task|advent|cryptic)/(?P<number>[a-f0-9]{16,32})/results/$',
+            r'^(?P<game_id>' + _HASH_GAME_ID_RE + r')/(?P<number>[a-f0-9]{16,32})/results/$',
             ui.section_task_results_page,
             name=prefix + '_section_task_results_by_key',
         ),
@@ -116,16 +117,16 @@ def section_root_urlpatterns(
             name=task_group_url_name,
         ),
         re_path(
-            r'^(?P<game_id>week_task|advent|cryptic)/(?P<task_group_number>[a-f0-9]{16,32})/$',
+            r'^(?P<game_id>' + _HASH_GAME_ID_RE + r')/(?P<task_group_number>[a-f0-9]{16,32})/$',
             ui.task_group_page,
             name=task_group_url_name + '_by_key',
         ),
         re_path(
-            r'^(?P<game_id>week_task|advent|cryptic)/(?P<task_group_number>[a-f0-9]{16,32})/replay/$',
+            r'^(?P<game_id>' + _HASH_GAME_ID_RE + r')/(?P<task_group_number>[a-f0-9]{16,32})/replay/$',
             ui.replay_start,
         ),
         re_path(
-            r'^(?P<game_id>week_task|advent|cryptic)/(?P<task_group_number>[a-f0-9]{16,32})/replay/exit/$',
+            r'^(?P<game_id>' + _HASH_GAME_ID_RE + r')/(?P<task_group_number>[a-f0-9]{16,32})/replay/exit/$',
             ui.replay_exit,
         ),
         re_path(

@@ -1346,8 +1346,11 @@ def _cryptic(task, game, actors):
     }
     if task.get_hints():
         summary['without_hints_percent'] = _pct(total - len(hint_takers), total)
+    definition = DAILY_GAME_REGISTRY.get(game.id)
     return {
         'kind': game.id,
+        'single_answer': True,
+        'guesses_title': definition.statistics_guesses_title if definition is not None else '',
         'solved': total,
         'summary': summary,
         'distribution': build_attempt_histogram(attempt_counts, tail_from=CRYPTIC_HISTOGRAM_TAIL),

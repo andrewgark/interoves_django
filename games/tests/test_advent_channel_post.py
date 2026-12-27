@@ -39,7 +39,7 @@ class AdventChannelPostTests(TestCase):
     def test_today_is_the_day_out_today_and_none_before_or_after(self):
         today = advent.resolve_today_advent(_msk(2026, 12, 1, 0, 15))
         self.assertEqual(today.number, 1)
-        self.assertEqual(str(today.advent_date), '2026-12-01')
+        self.assertEqual(str(today.edition_date), '2026-12-01')
         self.assertTrue(today.play_url.endswith('/advent/1/'))
         self.assertTrue(today.screenshot_url.endswith('/advent/abcdef0123456781/'))
         self.assertIsNone(advent.resolve_today_advent(_msk(2026, 11, 30, 23, 50)))

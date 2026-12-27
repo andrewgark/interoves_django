@@ -5,7 +5,10 @@ import re
 
 from django.utils.html import strip_tags
 
-NUMBERED_EDITION_GAME_IDS = frozenset({'ladder', 'alphabetty', 'week_task', 'salad', 'censorly', 'advent', 'cryptic'})
+from games.daily.registry import daily_game_ids, get_daily_game
+
+# Every daily game and the weekly task are titled «Лесенка №12».
+NUMBERED_EDITION_GAME_IDS = daily_game_ids() | frozenset({'week_task'})
 
 
 def _plain_text(value) -> str:
@@ -23,14 +26,16 @@ def raddle_share_title(game, task_group_number, task_number) -> str:
     return 'Лесенка {}.{}'.format(group_number, task_number)
 
 
-# A section named in the plural titles one edition in the singular:
-# «Криптик №14» in the section «Криптики».
-_EDITION_TITLES = {'cryptic': 'Криптик'}
-
-
 def edition_game_title(game) -> str:
-    """Name of one numbered edition of the game, before its «№N»."""
-    return _EDITION_TITLES.get(str(game.pk)) or game.outside_name or game.name or str(game.pk)
+    """Name of one numbered edition of the game, before its «№N».
+
+    A section named in the plural titles one edition in the singular
+    (``DailyGameDefinition.edition_title``): «Криптик №14» in «Криптики».
+    """
+    definition = get_daily_game(str(game.pk))
+    if definition is not None and definition.edition_title:
+        return definition.edition_title
+    return game.outside_name or game.name or str(game.pk)
 
 
 def task_group_page_title(game, placement) -> str:

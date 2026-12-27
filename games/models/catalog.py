@@ -47,7 +47,6 @@ class Game(models.Model):
     # These section games are daily puzzles, never tournament rounds.  Keep
     # this invariant at the model boundary because ``is_tournament`` defaults
     # to True for the legacy Tenfold games and admin/import code may omit it.
-    DAILY_NON_TOURNAMENT_GAME_IDS = frozenset({'ladder', 'alphabetty', 'salad', 'censorly', 'advent', 'cryptic'})
 
     id = models.CharField(primary_key=True, max_length=100)
     name = models.TextField()
@@ -137,7 +136,10 @@ class Game(models.Model):
         return 'general'
 
     def save(self, *args, **kwargs):
-        if self.pk in self.DAILY_NON_TOURNAMENT_GAME_IDS:
+        from games.daily.registry import daily_game_ids
+
+        # Daily games are never tournaments.
+        if self.pk in daily_game_ids():
             self.is_tournament = False
         return super().save(*args, **kwargs)
 
@@ -334,7 +336,9 @@ class GameTaskGroup(models.Model):
         return '[{}] {}. {}'.format(self.game_id, self.number, self.name)
 
     def save(self, *args, **kwargs):
-        if not self.share_hash and self.game_id in ('ladder', 'salad', 'alphabetty', 'week_task', 'advent', 'cryptic'):
+        from games.sections.placement_share import scheduled_game_ids
+
+        if not self.share_hash and self.game_id in scheduled_game_ids():
             from games.sections.placement_share import allocate_share_hash
             self.share_hash = allocate_share_hash()
             update_fields = kwargs.get('update_fields')

@@ -3,6 +3,7 @@
 from games.daily.catalog.alphabetty import ALPHABETTY_GAME_ID
 from games.daily.catalog.ladder import LADDER_GAME_ID
 from games.daily.page.section import WORD_SALAD_GAME_ID
+from games.daily.registry import single_answer_game_ids
 
 # Served at site root: /ladder/, /walls/, … (not /section/<id>/ or /games/<id>/ hub).
 ROOT_SECTION_GAME_IDS = frozenset({
@@ -14,9 +15,10 @@ ROOT_SECTION_GAME_IDS = frozenset({
     'walls',
     'palindromes',
     'week_task',
-    'advent',
-    'cryptic',
-})
+}) | single_answer_game_ids()
+
+# Opened by a share hash at /{id}/<hash>/: the weekly task and single-answer dailies.
+HASH_ROUTE_GAME_IDS = tuple(sorted(frozenset({'week_task'}) | single_answer_game_ids()))
 
 # Hub + task_group at /{id}/… (ladder/alphabetty/censorly have extra routes).
 STANDARD_ROOT_SECTION_GAME_IDS = tuple(

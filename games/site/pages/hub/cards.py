@@ -64,7 +64,7 @@ from games.site.pages.game.progress import (
 )
 from games.site.pages.hub import link_cache as hub_link_cache
 from games.site.session.play_mode import effective_play_mode
-from games.site.ui_copy import LANG_EN
+from games.site.ui_copy import LANG_EN, game_has_english
 
 logger = logging.getLogger('games.views.new_ui')
 
@@ -144,14 +144,14 @@ def _build_hub_section_cards(request, *, team):
             play_mode, _ = _get_play_mode(request, game.project_id)
             play_mode = effective_play_mode(play_mode, game, user=request.user)
             card.update(_game_page_progress_context(request, game, play_mode))
-            # The advent card itself appears only from its first day (1 December).
-            # Its puzzles are in English, so the card is English on the Russian
-            # main page too: «Today's Puzzle», «All puzzles».
-            if game_id == 'advent':
+            # An English section (the advent hunt) has an English card on the
+            # Russian main page too: «Today's Puzzle», «All puzzles».
+            if game_has_english(game_id):
                 card['ui_lang'] = LANG_EN
-            # NEW moved from the advent to the cryptics on 9 December 2026.
-            if game_id == 'cryptic':
-                card['new_label'] = 'NEW'
+            # The newest game wears NEW (SECTION_HUB_META['new_label']).
+            new_label = (SECTION_HUB_META.get(game_id) or {}).get('new_label')
+            if new_label:
+                card['new_label'] = new_label
             # The streak is rendered from the initial response, so project the
             # CTA's solved state here as well instead of waiting for one JSON
             # request per card after the page has loaded.

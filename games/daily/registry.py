@@ -58,6 +58,15 @@ class DailyGameDefinition:
     schedule: DailySchedule
     mechanics: str = MECHANICS_OWN
     title_en: str = ''
+    # One edition's name in the singular, where the section's own name (Game.name)
+    # is a plural: «Криптик №14» in «Криптики». Empty: the game's name.
+    edition_title: str = ''
+    # Hints come one by one from the 💡 button by «Проверить» (games.daily.bulb_hints),
+    # not as the Десяточка list under the task.
+    bulb_hints_key: str | None = None
+    # Heading of the popular wrong answers in a single-answer game's statistics;
+    # empty: «Популярные неверные ответы».
+    statistics_guesses_title: str = ''
     difficulty_adapter_key: str | None = None
     difficulty_solo_refresh: bool = False
     leaderboard_metric: str = 'time'
@@ -213,7 +222,9 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         mechanics=MECHANICS_SINGLE_ANSWER,
         title='Криптик',
         short_title='Криптик',
+        edition_title='Криптик',
         pager_label='криптиками',
+        bulb_hints_key='cryptic',
         schedule=CRYPTIC_SCHEDULE,
         capabilities=DailyGameCapabilities(release_reset=False),
         statistics_adapter_key='cryptic',
@@ -263,6 +274,16 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         archive_shows_answers=True,
     ),
 ))
+
+
+def daily_game_ids() -> frozenset[str]:
+    """Ids of every registered daily game."""
+    return frozenset(definition.game_id for definition in DAILY_GAME_REGISTRY.all())
+
+
+def single_answer_game_ids() -> frozenset[str]:
+    """Daily games of one ordinary task with one answer (адвент, Криптики…)."""
+    return frozenset(definition.game_id for definition in DAILY_GAME_REGISTRY.single_answer())
 
 
 def get_daily_game(game_id: str | None) -> DailyGameDefinition | None:

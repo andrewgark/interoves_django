@@ -272,9 +272,9 @@
       console.error('Unable to render the attempts histogram.', error);
     }
   }
-  // Криптики and the advent hunt: one answer a day, the same statistics.
+  // Single-answer dailies (Криптики, the advent hunt…): one answer a day, the same statistics.
   function isSingleAnswer(data) {
-    return data.kind === 'cryptic' || data.kind === 'advent';
+    return !!data.single_answer;
   }
   function hasAttempts(data) {
     return data.kind === 'alphabet' || data.kind === 'censorly' || isSingleAnswer(data);
@@ -316,7 +316,7 @@
     } else if (isSingleAnswer(data)) {
       html += '<div class="new-daily-statistics__body">' +
         section(T('Распределение попыток'), histogram(data.distribution)) +
-        ((data.guesses || []).length ? section(T('Популярные неверные ответы'), '<ul class="new-daily-statistics__list new-daily-statistics__list--guesses">' + popularity(data.guesses) + '</ul>') : '') +
+        ((data.guesses || []).length ? section(data.guesses_title || T('Популярные неверные ответы'), '<ul class="new-daily-statistics__list new-daily-statistics__list--guesses">' + popularity(data.guesses) + '</ul>') : '') +
         '</div>';
     } else if (data.kind === 'censorly') {
       html += '<div class="new-daily-statistics__body">' +

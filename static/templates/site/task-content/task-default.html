@@ -11,12 +11,12 @@
     {% autoescape off %}{{ task.text }}{% endautoescape %}
   {% endif %}
 {% endfilter %}</div>
-{% if game.id == 'advent' or game.id == 'cryptic' %}{% if task.tags.author %}
+{% if game|single_answer_game %}{% if task.tags.author %}
   <p class="new-taskcard__byline">{% ui "Автор:" %} {{ task.tags.author }}</p>
 {% endif %}{% endif %}
 
-{% if game.id == 'cryptic' and not ai.is_solved %}{% cryptic_hints task ai as cryptic_hint %}{% endif %}
-{% if game.id == 'advent' or game.id == 'cryptic' %}{% give_up_button game task ai as give_up %}{% endif %}
+{% if not ai.is_solved %}{% bulb_hints game task ai as cryptic_hint %}{% endif %}
+{% if game|single_answer_game %}{% give_up_button game task ai as give_up %}{% endif %}
 {% if ai.is_solved %}
   <div class="new-taskcard__answer">
     <strong>{% ui "Ответ:" %}</strong> {% autoescape off %}{{ task.answer }}{% endautoescape %}
@@ -39,7 +39,7 @@
     </div>
   {% elif daily_share %}{% include "site/partials/daily_result_card.html" with share_template="task-content/simple_daily_result_share.html" share_card_json=daily_share.card_json share_text_only=daily_share.card_json|yesno:",1" %}{% endif %}
 {% else %}
-  <form class="new-attempt-form" action="/send_attempt/{{ task.id }}/" method="post" data-task-id="{{ task.id }}"{% with spec=client_specs_by_task_id|get_item:task.id %}{% if spec %} data-offline-spec="{{ spec }}"{% if task.id in offline_answer_task_ids %} data-offline-attempts="1"{% endif %}{% endif %}{% endwith %}{% with mask=answer_masks_by_task_id|get_item:task.id %}{% if mask %} data-answer-format="{{ mask.format }}" data-answer-script="{{ mask.script }}"{% endif %}{% endwith %}{% if game.id == 'cryptic' %} data-skip-attempts-open="1"{% endif %}>
+  <form class="new-attempt-form" action="/send_attempt/{{ task.id }}/" method="post" data-task-id="{{ task.id }}"{% with spec=client_specs_by_task_id|get_item:task.id %}{% if spec %} data-offline-spec="{{ spec }}"{% if task.id in offline_answer_task_ids %} data-offline-attempts="1"{% endif %}{% endif %}{% endwith %}{% with mask=answer_masks_by_task_id|get_item:task.id %}{% if mask %} data-answer-format="{{ mask.format }}" data-answer-script="{{ mask.script }}"{% endif %}{% endwith %}{% if game|has_bulb_hints %} data-skip-attempts-open="1"{% endif %}>
     {% csrf_token %}
     <input type="hidden" name="game_id" value="{{ game.id }}">
     {% if offer_share_hash %}<input type="hidden" name="offer_share" value="{{ offer_share_hash }}">{% endif %}

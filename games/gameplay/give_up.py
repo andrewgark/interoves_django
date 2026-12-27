@@ -13,7 +13,6 @@
 
 from __future__ import annotations
 
-GIVE_UP_GAME_IDS = frozenset({'advent', 'cryptic'})
 GIVE_UP_DESC = 'give_up'
 # Число, потому что номер подсказки проверяется валидатором; последний по порядку.
 GIVE_UP_HINT_NUMBER = '999'
@@ -36,7 +35,9 @@ def gave_up(ai) -> bool:
 
 def can_give_up(game, task, ai) -> bool:
     """Кнопка «Сдаться»: все подсказки дня взяты (у дня без подсказок — сразу), ответа нет."""
-    if getattr(game, 'id', None) not in GIVE_UP_GAME_IDS or task is None:
+    from games.daily.catalog.simple_daily import is_simple_daily_game
+
+    if not is_simple_daily_game(getattr(game, 'id', None)) or task is None:
         return False
     if ai is not None and ai.is_solved():
         return False

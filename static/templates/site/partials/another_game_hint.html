@@ -11,7 +11,7 @@
 {% elif game.id == 'ladder' %}{% firstof 'salad' as other_game %}{% firstof 'Салатик' as other_name %}{% firstof 'найдите все слова на тему дня в сетке из 16 букв' as other_pitch %}
 {% else %}{% firstof 'ladder' as other_game %}{% firstof 'Лесенку' as other_name %}{% firstof 'соберите цепочку слов, где каждое связано с соседним' as other_pitch %}{% endif %}
 {# Cryptics and the advent have no /<game>/first/ yet: their card offers another game straight away. #}
-<aside class="new-signup-prompt new-another-game" aria-labelledby="new-another-game-title" data-another-game data-game-id="{{ game.id }}"{% if game.id == 'cryptic' or game.id == 'advent' %} data-cross-only{% endif %} data-other-game="{{ other_game }}" data-other-title="Попробуйте {{ other_name }}" data-other-text="Ещё одна игра дня: {{ other_pitch }}. Тоже бесплатно." hidden>
+<aside class="new-signup-prompt new-another-game" aria-labelledby="new-another-game-title" data-another-game data-game-id="{{ game.id }}"{% if game|single_answer_game %} data-cross-only{% endif %} data-other-game="{{ other_game }}" data-other-title="Попробуйте {{ other_name }}" data-other-text="Ещё одна игра дня: {{ other_pitch }}. Тоже бесплатно." hidden>
   <button type="button" class="new-rules-modal__close new-signup-prompt__close" aria-label="Закрыть" data-another-game-dismiss><i class="ph ph-x" aria-hidden="true"></i></button>
   <div class="new-signup-prompt__head">
     <span class="new-cell" aria-hidden="true"></span>

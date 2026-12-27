@@ -10,10 +10,12 @@ from __future__ import annotations
 import re
 import secrets
 
+from games.daily.registry import single_answer_game_ids
 from games.sections.paths import section_play_path
 
 _SHARE_HASH_RE = re.compile(r'^[a-f0-9]{16,32}$')
-_SCHEDULED_GAME_IDS = frozenset({'ladder', 'salad', 'alphabetty', 'week_task', 'advent', 'cryptic'})
+# Slots with a hash of their own; single-answer dailies (адвент, Криптики…) from the registry.
+_SCHEDULED_GAME_IDS = frozenset({'ladder', 'salad', 'alphabetty', 'week_task'}) | single_answer_game_ids()
 _RESERVED_SEGMENTS = frozenset({
     'today', 'last', 'progress', 'results', 'replay', 'timing', 'live-state',
     'guess', 'state', 'prefix', 'suggest', 'hint',

@@ -45,7 +45,7 @@ class CrypticChannelPostTests(TestCase):
     def test_today_is_the_cryptic_out_today_and_none_before(self):
         today = cryptic.resolve_today_cryptic(_msk(2026, 12, 9, 0, 15))
         self.assertEqual(today.number, 1)
-        self.assertEqual(str(today.cryptic_date), '2026-12-09')
+        self.assertEqual(str(today.edition_date), '2026-12-09')
         self.assertTrue(today.play_url.endswith('/cryptic/1/'))
         self.assertTrue(today.screenshot_url.endswith('/cryptic/abcdef0123456781/'))
         self.assertEqual(cryptic.resolve_today_cryptic(_msk(2026, 12, 10, 0, 15)).number, 2)

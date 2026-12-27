@@ -860,48 +860,27 @@ def _simple_daily_share_card_json(game, task, attempts, tg_number, share_host, *
 
 
 @register.simple_tag
-def cryptic_hints(task, ai):
-    """Подсказки криптика до решения: взятые и следующая.
+def bulb_hints(game, task, ai):
+    """Подсказки 💡 у «Проверить» до решения (games.daily.bulb_hints), или None."""
+    from games.daily.bulb_hints import bulb_hints_state
 
-    Тексты рисуются из разбора в ``task.tags`` при показе, а не берутся из
-    ``Hint.text``: так они не отстают от вёрстки разбора. ``Hint`` нужны для
-    штрафа и порядка. ``html`` — теги, если взяты, и старшая взятая из
-    остальных (games.puzzles.cryptic.hints.shown_hint_html); ``next`` — Hint
-    для кнопки 💡 / 💡💡 / 💡💡💡 или None, ``bulbs`` — сколько лампочек на ней.
-    """
-    from django.utils.safestring import mark_safe
+    return bulb_hints_state(game, task, ai)
 
-    from games.puzzles.cryptic.explain import hint_htmls
-    from games.puzzles.cryptic.hints import HINT_BUTTONS, HINT_TITLES, hint_level, shown_hint_html
 
-    hints = sorted(task.get_hints(), key=lambda h: h.key_sort())
-    if not hints:
-        return None
-    tags = getattr(task, 'tags', None) or {}
-    htmls = hint_htmls(
-        clue=str(tags.get('cryptic_clue') or ''), answer=getattr(task, 'answer', '') or '',
-        markup=str(tags.get('cryptic_markup') or ''), formula=str(tags.get('cryptic_formula') or ''),
-    )
-    if htmls is None:
-        return None
-    from games.gameplay.give_up import taken_hint_numbers
+@register.filter
+def has_bulb_hints(game):
+    """Подсказки игры идут 💡 у «Проверить», а не списком, как в Десяточке."""
+    from games.daily.bulb_hints import has_bulb_hints as _has
 
-    taken = set(taken_hint_numbers(ai))
-    # Уровень — по ``desc``, не по месту: у дня, ещё не переведённого на три
-    # подсказки (cryptic_hints_backfill), «где определение» стоит под №1.
-    leveled = [(hint_level(h, index), h) for index, h in enumerate(hints, start=1)]
-    leveled = [(lvl, h) for lvl, h in leveled if 1 <= lvl <= len(htmls)]
-    levels = {lvl for lvl, h in leveled if h.number in taken}
-    level = max(levels, default=0)
-    next_index, nxt = next(((lvl, h) for lvl, h in leveled if h.number not in taken), (0, None))
-    return {
-        'level': level,
-        'title': HINT_TITLES[level - 1] if level else '',
-        'html': mark_safe(shown_hint_html(htmls, levels)) if level else '',
-        'next': nxt,
-        'bulbs': range(next_index),
-        'button': HINT_BUTTONS[next_index - 1] if nxt else '',
-    }
+    return _has(game)
+
+
+@register.filter
+def single_answer_game(game):
+    """Ежедневная игра с одним заданием и одним ответом (адвент, Криптики…)."""
+    from games.daily.catalog.simple_daily import is_simple_daily_game
+
+    return is_simple_daily_game(getattr(game, 'id', None))
 
 
 @register.filter
