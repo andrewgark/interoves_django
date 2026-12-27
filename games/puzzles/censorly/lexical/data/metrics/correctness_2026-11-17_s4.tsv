@@ -14,7 +14,7 @@ guess	target	relation	group	word_group	label	note
 обездомить	дом	root	fallback	common	OK	
 нештатный	штат	root	fallback	common	OK	
 скандализироваться	скандал	root	fallback	common	OK	
-выявить	появиться	root	fallback	common	OK	
+выявить	появиться	root	fallback	common	BAD	relabeled 2026-12-27 after complaint #539: появиться is presence, not revelation
 неграмотный	грамота	root	fallback	common	OK	
 мякоть	мягкий	root	fallback	common	OK	
 наобещанный	обещать	root	fallback	common	OK	

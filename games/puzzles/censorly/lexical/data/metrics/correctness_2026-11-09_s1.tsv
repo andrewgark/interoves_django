@@ -11,7 +11,7 @@ guess	target	relation	group	word_group	label	note
 приткнутый	точка	root	fallback	common	BAD	ткнуть and точка: one root only etymologically
 банковский	банка	root	fallback	common	BAD	bank is not банка (jar)
 возможно	мочь	root	fallback	common	OK	
-выявить	появиться	root	fallback	common	OK	
+выявить	появиться	root	fallback	common	BAD	relabeled 2026-12-27 after complaint #539: появиться is presence, not revelation
 нерешенный	решение	root	fallback	common	OK	
 госпожа	господний	root	fallback	common	OK	
 деньжонки	деньга	root	fallback	common	OK	

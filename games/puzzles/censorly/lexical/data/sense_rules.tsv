@@ -532,7 +532,7 @@ family	pattern	sense	note
 тверд|тверж|твержд	(?:твердить|подтверд|утверд|подтвержд|утвержд|затверж|вытверж|вытверд).*	sense:review_assertion	
 тверд|тверж|твержд	.*	sense:review_hardness	
 яв	(?:заяв|объяв|предъяв|изъяв).*	sense:review_statement	
-яв	(?:выяв|прояв|появ).*	sense:review_revelation	
+яв	(?:выяв|прояв).*	sense:review_revelation	
 яв	.*	sense:review_presence_reality	
 сме¹	(?:высме|насмеш|осме|подсме|насме).*	sense:review_mockery	
 сме¹	.*	sense:review_laughter	

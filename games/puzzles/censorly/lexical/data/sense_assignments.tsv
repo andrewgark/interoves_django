@@ -11892,7 +11892,7 @@ lemma	senses	note
 явно	sense:review_presence_reality	
 неявный	sense:review_presence_reality	
 явить	sense:review_presence_reality	
-появиться	sense:review_presence_reality|sense:review_revelation	появиться reads both явиться/явный and появление: correctness s1/s3 label явно → появиться OK.
+появиться	sense:review_presence_reality	Not revelation: выявлено no longer opens появляться (complaint #539 (Пряник, 2026-12-27)); явно/является still open it.
 нажать	sense:review_press	нажать, выжать, отжать, дожать, прожать, пережать are pressing only, though both жать families list them.
 выжать	sense:review_press	
 отжать	sense:review_press	
@@ -20876,8 +20876,8 @@ lemma	senses	note
 дневничок	sense:review_diary	
 дневниковый	sense:review_diary	
 оберег	sense:review_amulet	An amulet, a charm: not беречь (to keep) nor берег (a shore); complaints #428, #430 оберег → берегу (2026-12-20).
-появление	sense:review_presence_reality|sense:review_revelation	Like появиться: «является» did not open «появления» (complaint #518 (Дональд Дак, 2026-12-22)).
-появляться	sense:review_presence_reality|sense:review_revelation	
+появление	sense:review_presence_reality	Not revelation: выявлено no longer opens появляться (complaint #539 (Пряник, 2026-12-27)); явно/является still open it.
+появляться	sense:review_presence_reality	Not revelation: выявлено no longer opens появляться (complaint #539 (Пряник, 2026-12-27)); явно/является still open it.
 суеверие	sense:review_superstition	
 суеверный	sense:review_superstition	
 гренок	sense:review_crouton	A crouton (гренки к борщу): not heating; нагрев, обогрев, согреть opened «гренками» (audit 2026-12-22 (Борщ)).

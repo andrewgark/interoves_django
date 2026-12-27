@@ -187,7 +187,7 @@ guess	target	relation	group	word_group	label	note
 цепочка	цепь	root	kuznetsova	common	OK	
 население	населять	root	kuznetsova	common	OK	
 застроиться	строение	root	kuznetsova	common	OK	
-проявиться	появление	root	kuznetsova	common	OK	
+проявиться	появление	root	kuznetsova	common	BAD	relabeled 2026-12-27 after complaint #539: появиться is presence, not revelation
 недосыпание	спать	root	kuznetsova	common	OK	
 сентябрьский	сентябрь	root	kuznetsova	common	OK	
 цепочка	цепной	root	kuznetsova	common	OK	
