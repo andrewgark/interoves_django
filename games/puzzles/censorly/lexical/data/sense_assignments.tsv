@@ -20889,5 +20889,10 @@ lemma	senses	note
 закатный	sense:review_sunset	Like закат.
 обламывание	sense:review_break	Like обламывать (лам|лом split, audit 2026-12-25 (Пряник)).
 ламаизм	-	Lamaism, from лама; not breaking.
+печенье	sense:review_cookie	A cookie, not baking or the stove: «выпекаемое» opened «печенье» (complaint #534, Пряник).
+печение	sense:review_cookie	pymorphy lemmatizes «печенье» as печение; the act of baking is archaic.
+печенька	sense:review_cookie	
+печенюшка	sense:review_cookie	
+печеньице	sense:review_cookie	
 совершенно	sense:review_completely	Completely, not accomplishing: «совершенно» opened «завершил» (audit 2026-12-24 (Уиллис, Брюс)).
 примета	sense:review_omen	An omen or sign, not marking: примета opened «отмечался» (audit 2026-12-25 (Пряник)).
