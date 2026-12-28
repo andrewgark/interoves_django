@@ -466,9 +466,9 @@
       var duel = kpi.duel;
       var node = html('div', 'pgs-kpi pgs-kpi--duel');
       var bar = html('div', 'pgs-duel');
-      [['win', duel.wins_pct, 'вы впереди'], ['tie', duel.ties_pct, 'поровну'], ['loss', duel.losses_pct, 'впереди ' + card.dataset.owner]].forEach(function (part) {
+      [['win', duel.wins_pct, 'вы впереди', 'arrow-up'], ['tie', duel.ties_pct, 'поровну', 'equals'], ['loss', duel.losses_pct, 'впереди ' + card.dataset.owner, 'arrow-down']].forEach(function (part) {
         var item = html('span', 'pgs-duel__item pgs-duel__item--' + part[0]);
-        item.appendChild(html('span', 'new-cell'));
+        item.appendChild(html('i', 'pgs-duel__icon ph ph-' + part[3]));
         item.lastChild.setAttribute('aria-hidden', 'true');
         item.appendChild(html('b', '', part[1] + '%'));
         item.appendChild(html('small', '', part[2]));

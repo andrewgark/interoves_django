@@ -7498,6 +7498,27 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
   flex: 1 1 12rem;
 }
 
+/* Иконка перед заголовком или заметкой вместо клетки без текста: пустую клетку
+   принимали за чекбокс. Акцент = выделенное, --muted = пустое состояние. */
+.new-mark-icon {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  font-size: 1.25em;
+  line-height: 1.2;
+  color: var(--accent);
+}
+
+.new-mark-icon--muted {
+  color: var(--muted);
+}
+
+.new-account-row--cell > .new-mark-icon {
+  align-self: center;
+  justify-self: center;
+  min-width: 1.5rem;
+  text-align: center;
+}
+
 .new-mark {
   border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--border));
   background: color-mix(in srgb, var(--accent) 8%, var(--surface));
