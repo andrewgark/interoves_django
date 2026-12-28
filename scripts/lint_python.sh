@@ -20,7 +20,7 @@ mapfile -t CHANGED < <(
     git diff --name-only origin/master -- '*.py' 2>/dev/null || true
     git diff --name-only HEAD -- '*.py' 2>/dev/null || true
     git ls-files --others --exclude-standard '*.py' 2>/dev/null || true
-  } | sort -u | grep -v '^games/migrations/' || true
+  } | sort -u | grep -v -e '^games/migrations/' -e '^var/' || true
 )
 EXISTING=()
 for path in "${CHANGED[@]}"; do
