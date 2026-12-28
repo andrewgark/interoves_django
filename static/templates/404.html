@@ -8,8 +8,26 @@
   <meta name="robots" content="noindex">
   <title>Страница не найдена — Interoves</title>
   <link rel="icon" href="{% static 'img/favicon/favicon.ico' %}">
+  <script>
+  (function () {
+    var mode = 'auto';
+    try { mode = localStorage.getItem('interoves_color_theme') || 'auto'; } catch (e) {}
+    var dark = mode === 'dark' || (
+      mode !== 'light' && window.matchMedia &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+    );
+    document.documentElement.classList.toggle('new-ui-dark', !!dark);
+  })();
+  </script>
   <link rel="stylesheet" href="{% static 'css/new.css' %}">
   <link rel="stylesheet" href="{% static 'vendor/phosphor-icons-web/2.1.2/subset/regular/style.css' %}">
+  <style>
+    /* The site nav hides the wordmark on a phone because the section links
+       take the row. This page has no section links, so the name stays. */
+    @media (max-width: 919px) {
+      nav.new-nav .new-nav__brand-text { display: inline; }
+    }
+  </style>
 </head>
 <body class="new-ui">
   <nav class="new-nav" aria-label="Главное меню">

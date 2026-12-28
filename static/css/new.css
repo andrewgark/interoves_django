@@ -7455,12 +7455,6 @@ a.new-daily-game-header__nav-button:not(.is-archive-locked):hover {
   white-space: nowrap;
 }
 
-.new-cell:empty {
-  width: 1.5rem;
-  height: 1.5rem;
-  padding: 0;
-}
-
 .new-cell--empty {
   background: transparent;
   color: var(--muted);
