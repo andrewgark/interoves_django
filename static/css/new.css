@@ -15773,6 +15773,22 @@ html.new-ui-dark .new-pay-hub__inline-icon {
 .poroshok__author a:focus-visible {
   color: var(--accent);
 }
+/* Примеры в правилах: три стишка подряд, мельче и через черту. */
+.poroshok--example {
+  margin: 0;
+}
+.poroshok--example + .poroshok--example {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+.poroshok--example .poroshok__line {
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+.poroshok--example .poroshok__author {
+  margin-top: 0.25rem;
+}
 .poroshok__also {
   margin: 0.25rem 0 0;
   color: var(--muted);
