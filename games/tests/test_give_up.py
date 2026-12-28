@@ -8,6 +8,7 @@ from games.console.games.simple_daily_sections import console_for
 from games.daily.catalog.advent import ADVENT_GAME_ID
 from games.daily.catalog.cryptic import CRYPTIC_GAME_ID
 from games.gameplay.give_up import GIVE_UP_DESC
+from games.gameplay.letter_hints import is_letter_hint
 from games.models import Attempt, GameTaskGroup, Hint, Task
 from games.sections.paths import section_progress_path
 from games.tests.test_advent import _advent_day, _advent_game, _cryptic_game, _english, _user
@@ -99,7 +100,7 @@ class CrypticGiveUpTests(TestCase):
             'clue': CLUE, 'answer': 'ЖЕМЧУЖИНА', 'markup': MARKUP, 'formula': FORMULA,
         })
         self.assertTrue(Hint.objects.filter(task=self.task, desc=GIVE_UP_DESC).exists())
-        self.assertEqual(len(self.task.get_hints()), 3)
+        self.assertEqual(len([h for h in self.task.get_hints() if not is_letter_hint(h)]), 3)
 
 
 class AdventGiveUpTests(TestCase):

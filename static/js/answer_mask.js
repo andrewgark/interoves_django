@@ -12,6 +12,9 @@
  * ответ без пробелов и знаков, так что литералы маски в значении поля не
  * мешают.
  *
+ * Буквы, открытые подсказкой (data-answer-letters), стоят в начале поля и не
+ * стираются; то, что игрок набрал дальше, остаётся на своих местах.
+ *
  * Карточка перерисовывается после каждого ответа, поэтому разметка
  * применяется заново при изменениях DOM.
  * Локальная проверка: node static/js/answer_mask.test.js
@@ -34,6 +37,24 @@
 
   function lettersOf(input) {
     return M().extractLetters(input.value, scriptOf(input.form));
+  }
+
+  /**
+   * Letters of the field with the opened ones kept in front. A deleted or
+   * overtyped opened letter comes back; letters typed after them stay.
+   */
+  function keepOpened(opened, letters) {
+    if (!opened || letters.indexOf(opened) === 0) return letters;
+    var at = letters.indexOf(opened);
+    if (at > 0) return letters.slice(at);
+    var same = 0;
+    while (same < letters.length && letters.charAt(same) === opened.charAt(same)) same += 1;
+    return opened + letters.slice(same);
+  }
+
+  /** An answer typed before the hint: opened letters replace the ones in their cells. */
+  function placeOpened(opened, letters) {
+    return opened + letters.slice(opened.length);
   }
 
   function maskElement(format) {
@@ -100,7 +121,8 @@
     }
   }
 
-  function applyMask(input, format, script) {
+  function applyMask(input, format, script, opened) {
+    opened = M().extractLetters(opened, script);
     var line = document.createElement('span');
     line.className = 'new-raddle-line answer-mask-line';
     line.style.setProperty('--raddle-format-len', String(format.length));
@@ -122,6 +144,28 @@
     input.setAttribute('data-raddle-script', script);
     input.placeholder = format.replace(/#/g, '◼');
     M().bindInput(input, {});
+    // Обычно клетки видны только в пустом поле. С открытыми буквами оно пустым
+    // не бывает, поэтому клетки остаются и гаснут под набранными буквами.
+    var cells = opened ? line.querySelectorAll('.new-raddle-mask > span') : [];
+    var showRestCells = function () {
+      Array.prototype.forEach.call(cells, function (cell, index) {
+        cell.style.visibility = index < input.value.length ? 'hidden' : '';
+      });
+    };
+    if (opened) {
+      line.classList.add('answer-mask-line--opened');
+      M().setLetters(input, placeOpened(opened, M().getLetters(input)));
+      showRestCells();
+      input.addEventListener('input', function () {
+        var typed = M().getLetters(input);
+        var kept = keepOpened(opened, typed);
+        if (kept !== typed) {
+          M().setLetters(input, kept);
+          try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+        }
+        showRestCells();
+      });
+    }
     watchAside(row, line);
     input.addEventListener('masked-input:reject', function (e) {
       showScriptHint(input.form, e.detail && e.detail.reason);
@@ -141,7 +185,9 @@
     // маски; подтягиваем маску к значению поля.
     input.addEventListener('focus', function () {
       var letters = lettersOf(input);
+      if (opened) letters = placeOpened(opened, letters);
       if (letters !== M().getLetters(input)) M().setLetters(input, letters);
+      showRestCells();
     });
   }
 
@@ -163,7 +209,7 @@
       input.setAttribute('autocomplete', 'off');
       var count = (format.match(/#/g) || []).length;
       input.setAttribute('aria-label', 'Ответ, букв: ' + count);
-      if (typeof global.IMask === 'function' && M()) applyMask(input, format, scriptOf(form));
+      if (typeof global.IMask === 'function' && M()) applyMask(input, format, scriptOf(form), form.getAttribute('data-answer-letters') || '');
       else applyPlain(input, format);
     });
   }
@@ -184,6 +230,8 @@
   global.AnswerMask = {
     apply: apply,
     stacked: stacked,
+    keepOpened: keepOpened,
+    placeOpened: placeOpened,
   };
 
   if (typeof document === 'undefined') return;

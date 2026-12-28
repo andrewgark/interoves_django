@@ -41,6 +41,24 @@
       '. Баллы за задание не опустятся ниже нуля.';
   }
 
+  // «−0.5 балла»: the price of one choice.
+  function price(value, explicitWord) {
+    var amount = normalizeNumberString(value);
+    if (Number(amount) === 0) return '0';
+    var ui = global.interovesUi;
+    var word = ui && ui.isEnglish
+      ? (Number(amount) === 1 ? 'point' : 'points')
+      : (explicitWord || pointsWord(amount));
+    return '−' + amount + ' ' + word;
+  }
+
+  function floorNote() {
+    var ui = global.interovesUi;
+    return ui && ui.isEnglish
+      ? 'The task score will not drop below zero.'
+      : 'Баллы за задание не опустятся ниже нуля.';
+  }
+
   function create(options) {
     options = options || {};
     var doc = options.document || global.document;
@@ -48,6 +66,7 @@
     var text = doc && doc.getElementById(options.textId || 'new-hint-confirm-text');
     var title = doc && doc.getElementById(options.titleId || 'new-hint-confirm-title');
     var yesButton = modal && modal.querySelector('[data-hint-confirm-yes]');
+    var choicesBox = modal && modal.querySelector('[data-hint-confirm-choices]');
     // «Сдаться» opens the same dialog with its own words; a hint restores them.
     var defaultTitle = title ? title.textContent : '';
     var defaultYes = yesButton ? yesButton.textContent : '';
@@ -74,6 +93,31 @@
       if (typeof callback === 'function') callback();
     }
 
+    // One button per hint, with its price; picking one takes it at once.
+    function renderChoices(choices) {
+      if (!choicesBox) return;
+      choicesBox.textContent = '';
+      choices.forEach(function (choice) {
+        var button = doc.createElement('button');
+        button.type = 'button';
+        button.className = 'new-btn new-btn--ghost hint-choices__btn';
+        var label = doc.createElement('span');
+        label.textContent = choice.label;
+        var cost = doc.createElement('span');
+        cost.className = 'hint-choices__price';
+        cost.textContent = price(choice.penalty, choice.pointsWord);
+        button.appendChild(label);
+        button.appendChild(cost);
+        button.addEventListener('click', function () {
+          pending = choice.onConfirm;
+          confirmPending();
+        });
+        choicesBox.appendChild(button);
+      });
+      choicesBox.hidden = !choices.length;
+      if (yesButton) yesButton.hidden = !!choices.length;
+    }
+
     if (modal) {
       modal.querySelectorAll('[data-hint-confirm-close]').forEach(function (el) {
         el.addEventListener('click', function () { close(true); });
@@ -90,7 +134,9 @@
     return {
       open: function (params) {
         params = params || {};
-        var copy = params.message || message(params.penalty, params.pointsWord);
+        // ``choices``: [{label, penalty, pointsWord, onConfirm}], two or more.
+        var choices = choicesBox && params.choices && params.choices.length > 1 ? params.choices : [];
+        var copy = choices.length ? floorNote() : params.message || message(params.penalty, params.pointsWord);
         if (!modal || !text) {
           if (typeof global.confirm !== 'function' || global.confirm(copy)) {
             if (typeof params.onConfirm === 'function') params.onConfirm();
@@ -101,6 +147,7 @@
         trigger = params.trigger || null;
         text.textContent = copy;
         if (title) title.textContent = params.title || defaultTitle;
+        renderChoices(choices);
         if (yesButton) {
           yesButton.textContent = params.yesLabel || defaultYes;
           yesButton.classList.toggle('new-btn--danger', !!params.danger);
@@ -109,8 +156,8 @@
         modal.removeAttribute('hidden');
         modal.classList.add('is-open');
         if (doc.body) doc.body.style.overflow = 'hidden';
-        var yes = modal.querySelector('[data-hint-confirm-yes]');
-        if (yes) yes.focus();
+        var first = choices.length ? choicesBox.querySelector('button') : yesButton;
+        if (first) first.focus();
       },
       close: close,
     };
@@ -120,6 +167,7 @@
     normalizeNumberString: normalizeNumberString,
     pointsWord: pointsWord,
     message: message,
+    price: price,
     create: create,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

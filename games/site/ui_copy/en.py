@@ -73,6 +73,7 @@ EN = {
     'Отправить': 'Send',
     'Отмена': 'Cancel',
     'Использовать подсказку?': 'Use a hint?',
+    'Какую подсказку взять?': 'Which hint do you want?',
     'Использовать': 'Use',
 
     # Meta bar, attempts and hints

@@ -11352,6 +11352,41 @@ body.is-daily-solve-paused .new-raddle-sticky-pin {
   color: var(--warning-hover);
   background: color-mix(in srgb, var(--warning) 24%, var(--surface));
 }
+/* Лампочка с «А»: подсказка откроет букву. Просто лампочка: своя подсказка игры или выбор. */
+.letter-hint-icon {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  line-height: 1;
+  color: var(--warning);
+}
+.letter-hint-icon__letter {
+  margin-left: 0.05em;
+  font-family: var(--new-font-mono);
+  font-size: 0.8em;
+  font-weight: 700;
+}
+.new-raddle-assist-btn .letter-hint-icon { color: inherit; }
+/* Окно «Какую подсказку взять?»: подсказка слева, цена справа. */
+.hint-choices {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+.hint-choices[hidden] { display: none; }
+.hint-choices__btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
+}
+.hint-choices__price {
+  flex: none;
+  color: var(--warning-hover);
+  font-variant-numeric: tabular-nums;
+}
 .new-raddle-assist-form {
   display: inline-flex;
   margin: 0;
@@ -15875,6 +15910,10 @@ html.new-ui-dark .new-pay-hub__inline-icon {
 .answer-mask-input.new-raddle-input--filled + .new-raddle-mask {
   display: none;
 }
+/* Открыта буква: оставшиеся клетки видны и в заполненном поле (answer_mask.js). */
+.answer-mask-line--opened .answer-mask-input + .new-raddle-mask {
+  display: flex;
+}
 
 /* Символ не принят маской (raddle_masked_input.js): Лесенка и поля по маске. */
 .masked-input--reject {
@@ -15919,6 +15958,7 @@ html.new-ui-dark {
 /* 💡 / 💡💡 криптика рядом с «Проверить»: высотой с кнопку. */
 .new-attempt-row .cryptic-hint-btn {
   align-self: stretch;
+  min-height: 2.25rem;
   padding: 0 0.55rem;
   font-size: 1.15rem;
 }

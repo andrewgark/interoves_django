@@ -2,17 +2,26 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from django.test import Client, SimpleTestCase, TestCase
 
 from games.console.games.simple_daily_sections import console_for
 from games.daily.catalog.cryptic import CRYPTIC_GAME_ID
+from games.gameplay.letter_hints import is_letter_hint, letter_hints, sync_letter_hints
 from games.models import Attempt, GameTaskGroup, Hint, Task
 from games.puzzles.cryptic.explain import explanation_html, hint_htmls, tags_for
+from games.site.http.tags.filters import without_give_up
 from games.tests.test_advent import _cryptic_game, _user
 
 CLUE = 'Пьяный мужчина же сокровище'
 MARKUP = '*Пьяный* (мужчина же) | {сокровище}'
 FORMULA = 'анаг[Пьяный](МУЖЧИНА ЖЕ)'
+
+
+def _bulb_hints(task):
+    rows = [h for h in Hint.objects.filter(task=task) if not is_letter_hint(h)]
+    return sorted(rows, key=lambda h: h.number)
 
 
 class HintHtmlTests(SimpleTestCase):
@@ -63,7 +72,7 @@ class CrypticHintPlayTests(TestCase):
     def test_console_keeps_three_chained_hints(self):
         self.assertEqual(self.task.points, 4)
         self.assertEqual(self.task.task_group.points, 4)
-        hints = sorted(Hint.objects.filter(task=self.task), key=lambda h: h.number)
+        hints = _bulb_hints(self.task)
         self.assertEqual([h.number for h in hints], ['1', '2', '3'])
         self.assertEqual([h.desc for h in hints], ['раскрыть теги', 'где определение', 'увидеть разбор'])
         self.assertEqual([h.points_penalty for h in hints], [1, 1, 1])
@@ -81,7 +90,7 @@ class CrypticHintPlayTests(TestCase):
         surface = Hint.objects.create(task=self.task, number='2', desc='увидеть разбор', points_penalty=1)
         surface.required_hints.set([definition])
         sync_cryptic_hints(self.task)
-        hints = {h.desc: h for h in Hint.objects.filter(task=self.task)}
+        hints = {h.desc: h for h in _bulb_hints(self.task)}
         self.assertEqual(len(hints), 3)
         self.assertEqual(hints['где определение'].pk, definition.pk)
         self.assertEqual(hints['где определение'].number, '2')
@@ -134,10 +143,11 @@ class CrypticHintPlayTests(TestCase):
         self.assertContains(page, 'Увидеть разбор')
         client.post('/send_hint_attempt/{}/'.format(self.task.pk), {'hint_number': '3', 'game_id': 'cryptic'})
         page = client.get('/cryptic/1/')
-        # Третья заменяет вторую, а не встаёт под ней; кнопок больше нет.
+        # Третья заменяет вторую, а не встаёт под ней; открыть можно только букву.
         self.assertContains(page, 'cx-explain--hint', count=2)
         self.assertContains(page, 'cx-seg--fod')
-        self.assertNotContains(page, 'cryptic-hint-btn')
+        self.assertNotContains(page, 'form="cryptic-hint-')
+        self.assertContains(page, 'letter-hint-icon')
         client.post('/send_attempt/{}/'.format(self.task.pk), {'text': 'жемчужина', 'game_id': 'cryptic'})
         game = GameTaskGroup.objects.get(pk=self.item['link_id']).game
         info = Attempt.manager.get_attempts_info(
@@ -188,6 +198,62 @@ class CrypticHintPlayTests(TestCase):
         self.assertNotContains(page, 'cryptic-hint-btn__cost')
         self.assertContains(page, 'Криптик №1')
         self.assertNotContains(page, 'Криптики №1')
+
+
+class CrypticLetterHintTests(TestCase):
+    def setUp(self):
+        _cryptic_game(start='2020-12-04T00:00:00+03:00')
+        self.console = console_for(CRYPTIC_GAME_ID)
+        self.item = self.console.create(at_number=1, fields={
+            'clue': CLUE, 'answer': 'ЖЕМЧУЖИНА', 'markup': MARKUP, 'formula': FORMULA,
+        })
+        self.task = Task.objects.get(task_group_id=self.item['task_group_id'])
+        self.client.force_login(_user('cryptic_letters'))
+
+    def take(self, number):
+        return self.client.post('/send_hint_attempt/{}/'.format(self.task.pk), {
+            'hint_number': number, 'game_id': 'cryptic',
+        }).json()
+
+    def test_rows_leave_the_last_letter_and_follow_the_answer(self):
+        rows = letter_hints(self.task)
+        self.assertEqual([h.number for h in rows], [str(900 + n) for n in range(1, 9)])
+        self.assertEqual({h.points_penalty for h in rows}, {Decimal('0.5')})
+        self.assertEqual(list(rows[1].required_hints.all()), [rows[0]])
+        self.task.answer = 'КОТ'
+        sync_letter_hints(self.task, penalty=Decimal('0.5'))
+        self.assertEqual([h.pk for h in letter_hints(Task.objects.get(pk=self.task.pk))], [h.pk for h in rows[:2]])
+
+    def test_bulb_offers_both_and_letters_stay_in_the_field(self):
+        page = self.client.get('/cryptic/1/')
+        self.assertContains(page, 'data-choice-form="letter-hint-{}"'.format(self.task.pk))
+        self.assertContains(page, 'Открыть 1-ю букву')
+        self.assertNotContains(page, 'data-answer-letters')
+        self.assertEqual(self.take('902')['status'], 'not_all_required_hints_taken')
+        self.assertEqual(self.take('901')['status'], 'ok')
+        self.assertEqual(self.take('902')['status'], 'ok')
+        page = self.client.get('/cryptic/1/')
+        self.assertContains(page, 'data-answer-letters="ЖЕ"')
+        self.assertContains(page, 'Открыть 3-ю букву')
+        self.client.post('/send_attempt/{}/'.format(self.task.pk), {'text': 'жемчужина', 'game_id': 'cryptic'})
+        game = GameTaskGroup.objects.get(pk=self.item['link_id']).game
+        info = Attempt.manager.get_attempts_info(
+            team=None, user=page.wsgi_request.user, task=self.task, mode='general', game=game,
+        )
+        self.assertEqual(info.get_result_points(), 3)
+        row = next(r for r in self.console.rows() if r.link_id == self.item['link_id'])
+        self.assertIn('с буквами 1', row.summary)
+
+    def test_giving_up_does_not_need_the_letters(self):
+        for number in ('1', '2'):
+            self.take(number)
+        self.assertNotContains(self.client.get('/cryptic/1/'), 'give-up-btn')
+        self.take('3')
+        self.assertContains(self.client.get('/cryptic/1/'), 'give-up-btn')
+
+    def test_results_show_letters_as_one_mark(self):
+        self.assertEqual(without_give_up(['1', '901', '902', '999']), ['1', 'А×2'])
+        self.assertEqual(without_give_up(['901']), ['А'])
 
 
 class CrypticHintEditorTests(TestCase):

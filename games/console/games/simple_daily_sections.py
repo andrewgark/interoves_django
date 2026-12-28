@@ -201,6 +201,7 @@ def _cryptic_hint_usage(task) -> str:
 def _solver_usage(task, hint_levels=()) -> str:
     """«Решили N[, с 💡 …], сдались M»; сдавшиеся (games.gameplay.give_up) среди решивших."""
     from games.gameplay.give_up import GIVE_UP_HINT_NUMBER
+    from games.gameplay.letter_hints import is_letter_number
     from games.models import Attempt, HintAttempt
 
     actor = ('team_id', 'user_id', 'anon_key')
@@ -220,6 +221,9 @@ def _solver_usage(task, hint_levels=()) -> str:
     parts = ['Решили {}'.format(len(solvers))]
     for level, number in enumerate(hint_levels, start=1):
         parts.append('с {} {}'.format('💡' * level, len(taken.get(number, ()))))
+    letters = set().union(*(keys for number, keys in taken.items() if is_letter_number(number)))
+    if letters:
+        parts.append('с буквами {}'.format(len(letters)))
     parts.append('сдались {}'.format(len(taken.get(GIVE_UP_HINT_NUMBER, ()))))
     return ', '.join(parts)
 

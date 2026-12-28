@@ -151,7 +151,9 @@ def _answer_mask_providers():
 
 
 def collect_answer_masks(game, tasks, attempts_info_by_task_id):
-    """``{'format', 'script'}`` per unsolved ordinary task with a letter mask.
+    """``{'format', 'script', 'letters'}`` per unsolved ordinary task with a letter mask.
+
+    ``letters`` are the first letters opened by hints: they stay in the field.
 
     task-default.html puts them on the answer form; static/js/answer_mask.js
     turns its field into Ladder-style cells (raddle_masked_input.js).
@@ -159,6 +161,8 @@ def collect_answer_masks(game, tasks, attempts_info_by_task_id):
     provider = _answer_mask_providers().get(getattr(game, 'id', None))
     if provider is None:
         return {}
+    from games.gameplay.letter_hints import opened_letters
+
     masks = {}
     for task in tasks:
         if task.task_type not in ORDINARY_ANSWER_TASK_TYPES:
@@ -168,7 +172,7 @@ def collect_answer_masks(game, tasks, attempts_info_by_task_id):
             continue
         mask = provider(task, info)
         if mask:
-            masks[task.id] = mask
+            masks[task.id] = {**mask, 'letters': opened_letters(task, info)}
     return masks
 
 

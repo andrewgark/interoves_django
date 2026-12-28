@@ -909,10 +909,19 @@ def answer_suggestions_game(game):
 
 @register.filter
 def without_give_up(hint_numbers):
-    """Номера подсказок в ячейке результатов без служебной «сдаться» (её показывает 🏳️)."""
-    from games.gameplay.give_up import GIVE_UP_HINT_NUMBER
+    """Номера подсказок в ячейке результатов без служебной «сдаться» (её показывает 🏳️).
 
-    return [number for number in hint_numbers or () if str(number) != GIVE_UP_HINT_NUMBER]
+    Открытые буквы ответа идут одной записью: «А» или «А×3».
+    """
+    from games.gameplay.give_up import GIVE_UP_HINT_NUMBER
+    from games.gameplay.letter_hints import is_letter_number
+
+    numbers = [number for number in hint_numbers or () if str(number) != GIVE_UP_HINT_NUMBER]
+    shown = [number for number in numbers if not is_letter_number(number)]
+    letters = len(numbers) - len(shown)
+    if letters:
+        shown.append('А' if letters == 1 else 'А×{}'.format(letters))
+    return shown
 
 
 @register.filter

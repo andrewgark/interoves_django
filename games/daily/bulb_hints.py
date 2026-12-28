@@ -1,9 +1,13 @@
-"""Подсказки 💡 / 💡💡 / 💡💡💡 у кнопки «Проверить» в играх с одним ответом.
+"""Подсказка 💡 у кнопки «Проверить» в играх с одним ответом.
 
 Игра включает их ключом ``bulb_hints_key`` в реестре. Строки ``Hint`` дают
 штраф и порядок; тексты рисует набор подсказок игры при показе
 (``BulbHintSet.htmls``), поэтому они не отстают от данных задания.
 Уровень подсказки узнаётся по ``Hint.desc``, а не по номеру.
+
+Если вместе со следующей подсказкой можно открыть букву ответа
+(``games.gameplay.letter_hints``), 💡 спрашивает, что взять. Если открыть можно
+только букву, на кнопке лампочка с «А».
 """
 
 from __future__ import annotations
@@ -23,6 +27,8 @@ class BulbHintSet:
     htmls: Callable[[object], Optional[list[str]]]
     # Что видно по взятым уровням (1-based); по умолчанию все взятые подряд.
     shown_html: Optional[Callable[[list[str], set[int]], str]] = None
+    # Уровни, которые открывают букву: на кнопке лампочка с «А».
+    letter_levels: frozenset[int] = frozenset()
 
     def level(self, hint, position: int) -> int:
         if hint.desc in self.descs:
@@ -52,7 +58,7 @@ def _cryptic_set() -> BulbHintSet:
 def _poroshki_set() -> BulbHintSet:
     from games.daily.catalog.poroshki import HINT_BUTTONS, HINT_DESCS, HINT_TITLES, hint_htmls
 
-    return BulbHintSet(HINT_DESCS, HINT_BUTTONS, HINT_TITLES, hint_htmls)
+    return BulbHintSet(HINT_DESCS, HINT_BUTTONS, HINT_TITLES, hint_htmls, letter_levels=frozenset({2}))
 
 
 _SETS: dict[str, Callable[[], BulbHintSet]] = {
@@ -80,7 +86,8 @@ def bulb_hints_state(game, task, ai) -> dict | None:
     """Взятые подсказки и следующая: для кнопки у «Проверить» и окна подсказки.
 
     ``html`` — что видно по взятым; ``next`` — Hint для кнопки или None,
-    ``bulbs`` — сколько лампочек на ней.
+    ``button`` — что она откроет, ``opens_letter`` — это буква.
+    ``letter`` — Hint следующей буквы ответа или None, ``letter_button`` — его название.
     """
     from django.utils.safestring import mark_safe
 
@@ -94,18 +101,23 @@ def bulb_hints_state(game, task, ai) -> dict | None:
     if htmls is None:
         return None
     from games.gameplay.give_up import taken_hint_numbers
+    from games.gameplay.letter_hints import is_letter_hint, letter_hints, letter_position
 
     taken = set(taken_hint_numbers(ai))
-    leveled = [(hint_set.level(h, index), h) for index, h in enumerate(hints, start=1)]
+    leveled = [(hint_set.level(h, index), h) for index, h in enumerate(
+        (h for h in hints if not is_letter_hint(h)), start=1)]
     leveled = [(lvl, h) for lvl, h in leveled if 1 <= lvl <= len(htmls)]
     levels = {lvl for lvl, h in leveled if h.number in taken}
     level = max(levels, default=0)
     next_index, nxt = next(((lvl, h) for lvl, h in leveled if h.number not in taken), (0, None))
+    letter = next((h for h in letter_hints(task) if h.number not in taken), None)
     return {
         'level': level,
         'title': hint_set.titles[level - 1] if level else '',
         'html': mark_safe(hint_set.shown(htmls, levels)) if level else '',
         'next': nxt,
-        'bulbs': range(next_index),
+        'opens_letter': next_index in hint_set.letter_levels,
         'button': hint_set.buttons[next_index - 1] if nxt else '',
+        'letter': letter,
+        'letter_button': 'Открыть {}-ю букву'.format(letter_position(letter)) if letter else '',
     }

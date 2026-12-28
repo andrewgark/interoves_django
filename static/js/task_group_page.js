@@ -3595,7 +3595,30 @@
     return input ? input.value : fallback;
   }
 
+  function hintFormChoice(form) {
+    return {
+      label: form.getAttribute('data-hint-label') || '',
+      penalty: hintFormValue(form, '__ui_hint_penalty', '0'),
+      pointsWord: hintFormValue(form, '__ui_hint_points_word', ''),
+      onConfirm: function () {
+        rememberHintDraft(form);
+        postForm(form);
+      },
+    };
+  }
+
   function confirmHintForm(form, onConfirm, trigger) {
+    // 💡 with two hints to choose from: this form's and the one it names.
+    var otherId = form && form.getAttribute('data-choice-form');
+    var other = otherId ? document.getElementById(otherId) : null;
+    if (other) {
+      hintConfirm.open({
+        title: T('Какую подсказку взять?'),
+        choices: [hintFormChoice(form), hintFormChoice(other)],
+        trigger: trigger,
+      });
+      return;
+    }
     var giveUp = form && form.hasAttribute('data-give-up');
     hintConfirm.open({
       penalty: hintFormValue(form, '__ui_hint_penalty', '0'),

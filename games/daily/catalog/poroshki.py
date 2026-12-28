@@ -36,8 +36,8 @@ POEM_LINES = 3
 SYLLABLES = 2
 VOWELS = 'аеёиоуыэюя'
 
-# Порошок стоит 3 балла; две подсказки по −1, «Сдаться» снимает всё.
-POROSHKI_POINTS = 3
+# Порошок стоит 4 балла, как криптик; две подсказки по −1, «Сдаться» снимает всё.
+POROSHKI_POINTS = 4
 HINT_PENALTY = 1
 # desc — ключ строки Hint (games.daily.bulb_hints).
 HINT_DESCS = ('сколько букв', 'первая буква')

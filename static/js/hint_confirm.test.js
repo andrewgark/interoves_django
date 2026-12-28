@@ -27,4 +27,7 @@ assert.strictEqual(
   'Снимется 5 баллов. Баллы за задание не опустятся ниже нуля.'
 );
 
+assert.strictEqual(hints.price('0.5', 'балла'), '−0.5 балла');
+assert.strictEqual(hints.price('1.000'), '−1 балл');
+
 console.log('hint_confirm.test.js: ok');

@@ -95,7 +95,7 @@ class ConsoleTests(TestCase):
         self.assertEqual(task.tags[P.SOURCE_TAG], 'https://poetory.ru/content/1')
         self.assertEqual(P.task_lines(task), LINES.split('\n'))
         self.assertEqual(task.checker_data, 'устал\nпровал\n? провалы => Почти')
-        self.assertEqual(task.points, 3)
+        self.assertEqual(task.points, 4)
         hints = sorted(Hint.objects.filter(task=task), key=lambda h: h.number)
         self.assertEqual([h.desc for h in hints], list(P.HINT_DESCS))
         self.assertEqual(list(hints[1].required_hints.all()), [hints[0]])

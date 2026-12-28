@@ -34,14 +34,18 @@ def gave_up(ai) -> bool:
 
 
 def can_give_up(game, task, ai) -> bool:
-    """Кнопка «Сдаться»: все подсказки дня взяты (у дня без подсказок — сразу), ответа нет."""
+    """Кнопка «Сдаться»: все подсказки дня взяты (у дня без подсказок — сразу), ответа нет.
+
+    Буквы ответа (``games.gameplay.letter_hints``) покупать для этого не нужно.
+    """
     from games.daily.catalog.simple_daily import is_simple_daily_game
+    from games.gameplay.letter_hints import is_letter_hint
 
     if not is_simple_daily_game(getattr(game, 'id', None)) or task is None:
         return False
     if ai is not None and ai.is_solved():
         return False
-    hints = task.get_hints()
+    hints = [hint for hint in task.get_hints() if not is_letter_hint(hint)]
     taken = set(taken_hint_numbers(ai))
     return all(hint.number in taken for hint in hints)
 

@@ -52,6 +52,19 @@ function testStackedWhenCellsWouldShrinkBelow15px() {
   assert.strictEqual(A.stacked(0, 165, 5), null);  // not laid out yet
 }
 
+function testOpenedLettersStayInFront() {
+  assert.strictEqual(A.keepOpened('', 'КОТ'), 'КОТ');
+  assert.strictEqual(A.keepOpened('КА', 'КАРТОН'), 'КАРТОН');
+  assert.strictEqual(A.keepOpened('КА', 'КРТОН'), 'КАРТОН');  // А deleted
+  assert.strictEqual(A.keepOpened('КА', 'ХКАРТОН'), 'КАРТОН');  // typed before
+  assert.strictEqual(A.keepOpened('КА', 'Р'), 'КАР');  // all selected, Р typed
+  assert.strictEqual(A.keepOpened('КА', ''), 'КА');
+  // The hint corrects only its own cells of the draft.
+  assert.strictEqual(A.placeOpened('КА', 'КОРТОН'), 'КАРТОН');
+  assert.strictEqual(A.placeOpened('КА', ''), 'КА');
+}
+
+testOpenedLettersStayInFront();
 testStackedWhenCellsWouldShrinkBelow15px();
 testAFullMaskWaitsForCheck();
 testPreviewCheck();

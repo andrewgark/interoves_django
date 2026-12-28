@@ -1,0 +1,10 @@
+  <form id="{{ form_id }}{{ task.id }}" class="new-hint-form" action="/send_hint_attempt/{{ task.id }}/" method="post" data-task-id="{{ task.id }}" data-skip-hints-open="1" data-hint-label="{{ label }}"{% if choice %} data-choice-form="letter-hint-{{ task.id }}"{% endif %} hidden>
+    {% csrf_token %}
+    <input type="hidden" name="game_id" value="{{ game.id }}">
+    {% if offer_share_hash %}<input type="hidden" name="offer_share" value="{{ offer_share_hash }}">{% endif %}
+    <input type="hidden" name="gameplay_context" value="{{ gameplay_context_tokens|get_item:task.id }}">
+    <input type="hidden" name="hint_number" value="{{ hint.number }}">
+    <input type="hidden" name="anon_key" class="new-anon-key-field" value="">
+    <input type="hidden" name="__ui_hint_penalty" value="{{ hint.points_penalty|minimize_digits }}">
+    <input type="hidden" name="__ui_hint_points_word" value="{{ hint.points_penalty|ru_points_word }}">
+  </form>
