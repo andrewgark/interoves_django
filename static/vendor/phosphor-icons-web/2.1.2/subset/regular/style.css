@@ -107,6 +107,9 @@
 .ph.ph-bridge:before {
   content: "\ea68";
 }
+.ph.ph-briefcase:before {
+  content: "\e0ee";
+}
 .ph.ph-bug:before {
   content: "\e5f4";
 }
@@ -146,9 +149,6 @@
 .ph.ph-checks:before {
   content: "\e53a";
 }
-.ph.ph-circle-half:before {
-  content: "\e18c";
-}
 .ph.ph-circle-notch:before {
   content: "\eb44";
 }
@@ -157,6 +157,9 @@
 }
 .ph.ph-clock:before {
   content: "\e19a";
+}
+.ph.ph-clock-counter-clockwise:before {
+  content: "\e1a0";
 }
 .ph.ph-cloud-arrow-up:before {
   content: "\e1ae";
@@ -205,6 +208,9 @@
 }
 .ph.ph-envelope-simple:before {
   content: "\e218";
+}
+.ph.ph-equals:before {
+  content: "\e21c";
 }
 .ph.ph-eye:before {
   content: "\e220";
@@ -257,6 +263,9 @@
 .ph.ph-google-logo:before {
   content: "\e292";
 }
+.ph.ph-hand-waving:before {
+  content: "\e580";
+}
 .ph.ph-handshake:before {
   content: "\e582";
 }
@@ -304,9 +313,6 @@
 }
 .ph.ph-link:before {
   content: "\e2e2";
-}
-.ph.ph-link-break:before {
-  content: "\e2e4";
 }
 .ph.ph-list:before {
   content: "\e2f0";
@@ -421,9 +427,6 @@
 }
 .ph.ph-spiral:before {
   content: "\e9fa";
-}
-.ph.ph-square:before {
-  content: "\e45e";
 }
 .ph.ph-star:before {
   content: "\e46a";

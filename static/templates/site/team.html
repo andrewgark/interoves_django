@@ -24,7 +24,7 @@
       <div class="new-account-list">
         {% for t in member_teams_others %}
         <div class="new-account-row new-account-row--cell">
-          <span class="new-cell new-cell--empty" aria-hidden="true"></span>
+          <i class="new-mark-icon new-mark-icon--muted ph ph-users-three" aria-hidden="true"></i>
           <div class="new-account-main">
             <strong>{{ t }}</strong>
             <form action="{{ ui_team_url_set_primary }}" method="post" class="new-form--inline">
@@ -40,9 +40,9 @@
     </section>
     {% endif %}
     {% if member_teams|length > 1 %}
-    <h2 id="team-primary-heading" class="new-heading new-cell-row"><span class="new-cell" aria-hidden="true"></span><span class="new-cell-row__text">Активная сейчас: <strong>{{ user.profile.team_on }}</strong></span></h2>
+    <h2 id="team-primary-heading" class="new-heading new-cell-row"><i class="new-mark-icon ph ph-users-three" aria-hidden="true"></i><span class="new-cell-row__text">Активная сейчас: <strong>{{ user.profile.team_on }}</strong></span></h2>
     {% else %}
-    <h2 id="team-primary-heading" class="new-heading new-cell-row"><span class="new-cell" aria-hidden="true"></span><span class="new-cell-row__text">Ваша команда: <strong>{{ user.profile.team_on }}</strong></span></h2>
+    <h2 id="team-primary-heading" class="new-heading new-cell-row"><i class="new-mark-icon ph ph-users-three" aria-hidden="true"></i><span class="new-cell-row__text">Ваша команда: <strong>{{ user.profile.team_on }}</strong></span></h2>
     {% endif %}
     <section class="new-card new-mark" aria-labelledby="team-primary-heading">
       <p class="new-team-hub-actions">
@@ -182,7 +182,7 @@
         {% endfor %}
       </div>
       {% else %}
-      <p class="new-cell-row new-login-hint"><span class="new-cell new-cell--empty" aria-hidden="true"></span><span class="new-cell-row__text">В команде пока никого нет — заявку не подтвердят.</span></p>
+      <p class="new-cell-row new-login-hint"><i class="new-mark-icon new-mark-icon--muted ph ph-info" aria-hidden="true"></i><span class="new-cell-row__text">В команде пока никого нет — заявку не подтвердят.</span></p>
       {% endif %}
       <form action="{% url 'quit_from_team' %}" method="post">
         {% csrf_token %}
@@ -193,7 +193,7 @@
     </div>
     {% else %}
     <div class="new-empty">
-      <p class="new-empty__title new-cell-row"><span class="new-cell new-cell--empty" aria-hidden="true"></span><span class="new-cell-row__text">У вас пока нет команды</span></p>
+      <p class="new-empty__title new-cell-row"><i class="new-mark-icon new-mark-icon--muted ph ph-info" aria-hidden="true"></i><span class="new-cell-row__text">У вас пока нет команды</span></p>
       <p class="new-empty__text">Создайте новую или вступите в существующую — вкладки <strong>Создать команду</strong> и <strong>Вступить</strong> выше.</p>
     </div>
     {% endif %}
