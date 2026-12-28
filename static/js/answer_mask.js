@@ -15,6 +15,9 @@
  * Буквы, открытые подсказкой (data-answer-letters), стоят в начале поля и не
  * стираются; то, что игрок набрал дальше, остаётся на своих местах.
  *
+ * Неполный ответ не уходит: под полем видно, сколько букв не хватает, и
+ * попытка не тратится. У Порошка проверки нет: там могут принять концовку короче.
+ *
  * Карточка перерисовывается после каждого ответа, поэтому разметка
  * применяется заново при изменениях DOM.
  * Локальная проверка: node static/js/answer_mask.test.js
@@ -55,6 +58,41 @@
   /** An answer typed before the hint: opened letters replace the ones in their cells. */
   function placeOpened(opened, letters) {
     return opened + letters.slice(opened.length);
+  }
+
+  function lettersWord(n) {
+    var mod10 = n % 10;
+    var mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return 'буквы';
+    return 'букв';
+  }
+
+  /** Текст под полем, если ответ неполный, иначе ''. Пустое поле решает сервер. */
+  function incompleteProblem(filled, total) {
+    if (!filled || filled >= total) return '';
+    var left = total - filled;
+    return 'Не хватает ' + left + ' ' + lettersWord(left);
+  }
+
+  function onSubmit(e) {
+    var form = e.target;
+    if (!form || !form.matches || !form.matches('form.new-attempt-form[data-answer-format]')) return;
+    if (form.classList.contains('new-attempt-form--poem')) return;
+    var input = form.querySelector(FIELD);
+    // Без маски (IMask не загрузился) ответ проверяет только сервер.
+    if (!input || !input.getAttribute('data-raddle-format')) return;
+    var total = (form.getAttribute('data-answer-format').match(/#/g) || []).length;
+    var problem = incompleteProblem(lettersOf(input).length, total);
+    if (!problem) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var msg = form.querySelector('.new-attempt-msg');
+    if (msg) {
+      msg.classList.remove('new-attempt-msg--wrong', 'new-attempt-msg--partial', 'new-attempt-msg--pending');
+      msg.textContent = problem;
+      msg.setAttribute('data-answer-incomplete', '1');
+    }
+    input.focus();
   }
 
   function maskElement(format) {
@@ -178,7 +216,11 @@
       if (letters === shownLetters) return;
       shownLetters = letters;
       var msg = input.form && input.form.querySelector('.new-attempt-msg');
-      if (msg && msg.textContent === SCRIPT_HINTS[scriptOf(input.form)]) msg.textContent = '';
+      if (!msg) return;
+      if (msg.hasAttribute('data-answer-incomplete') || msg.textContent === SCRIPT_HINTS[scriptOf(input.form)]) {
+        msg.removeAttribute('data-answer-incomplete');
+        msg.textContent = '';
+      }
     });
 
     // Код страницы может вернуть в поле прошлый ответ уже после привязки
@@ -231,10 +273,13 @@
     apply: apply,
     stacked: stacked,
     keepOpened: keepOpened,
+    incompleteProblem: incompleteProblem,
     placeOpened: placeOpened,
   };
 
   if (typeof document === 'undefined') return;
+  // Раньше обработчиков страницы на document: неполный ответ до них не доходит.
+  global.addEventListener('submit', onSubmit, true);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })(typeof window !== 'undefined' ? window : globalThis);

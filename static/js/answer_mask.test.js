@@ -64,6 +64,14 @@ function testOpenedLettersStayInFront() {
   assert.strictEqual(A.placeOpened('КА', ''), 'КА');
 }
 
+function testIncompleteAnswerIsNotSent() {
+  assert.strictEqual(A.incompleteProblem(2, 9), 'Не хватает 7 букв');
+  assert.strictEqual(A.incompleteProblem(8, 9), 'Не хватает 1 буквы');
+  assert.strictEqual(A.incompleteProblem(9, 9), '');
+  assert.strictEqual(A.incompleteProblem(0, 9), '');  // the server answers
+}
+
+testIncompleteAnswerIsNotSent();
 testOpenedLettersStayInFront();
 testStackedWhenCellsWouldShrinkBelow15px();
 testAFullMaskWaitsForCheck();
