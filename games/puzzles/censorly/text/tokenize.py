@@ -19,6 +19,7 @@ from games.puzzles.censorly.lexical.context import (
     LANGUAGE_LABELS,
     LETTER_UNITS,
     LI_NAME,
+    MERA_DEGREE,
     N_ERA,
     NEM_GERMAN,
     NEM_NONPRONOUN,
@@ -1297,6 +1298,10 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
         # образом»); образ also means an image, which изображение opens.
         if word == 'образом':
             _set_context(tok, OBRAZ_MANNER)
+            continue
+        # «мере» is the degree («по мере», «по крайней мере», «в полной мере»).
+        if word == 'мере':
+            _set_context(tok, MERA_DEGREE)
             continue
 
         if word == 'кому' and _is_coma_context(tokens, index):

@@ -72,6 +72,17 @@ class ReviewedSemanticSplitTests(SimpleTestCase):
             matching_lemmas(tokenize_text(text), 'образ'), {'образ', '__censorly_obraz_manner__'},
         )
 
+    def test_degree_mere_opens_only_from_mera(self):
+        # Complaint #552 (Эльбрус): размерам opened «мере» (по мере увеличения высоты).
+        text = 'По мере подъёма, по крайней мере, меняются размеры и меры.'
+        tokens = tokenize_text(text)
+        for guess in ('размерам', 'измерение', 'мерить'):
+            with self.subTest(guess=guess):
+                self.assertNotIn('__censorly_mera_degree__', matching_lemmas(tokens, guess))
+        self.assertIn('размер', matching_lemmas(tokens, 'размерам'))
+        self.assertIn('__censorly_mera_degree__', matching_lemmas(tokens, 'мера'))
+        self.assertIn('мера', matching_lemmas(tokens, 'мера'))
+
     def test_reported_censorly_false_positives_stay_closed(self):
         from games.puzzles.censorly.lexical.match import ANALYZER, MATCHER
 

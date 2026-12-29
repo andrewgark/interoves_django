@@ -105,6 +105,10 @@ SEE_REF = _ctx('see_ref', 'см', lemmas=('смотреть',), guess_lemmas=fro
 OBRAZ_MANNER = _ctx(
     'obraz_manner', 'образом', lemmas=('образ',), guess_lemmas=frozenset({'образ'}),
 )
+# «по мере», «по крайней мере», «в какой-то мере»: a degree, not a measure
+# you take; only a form of мера opens it, so размер and измерение do not
+# (complaint #552, Эльбрус).
+MERA_DEGREE = _ctx('mera_degree', 'мере', lemmas=('мера',), guess_lemmas=frozenset({'мера'}))
 # «Эта Стрельца (η Sgr)»: the Greek letter, hidden; only «эта» opens it.
 ETA_LETTER = _ctx('eta_letter', 'эта', lemmas='self')
 # «теле-шоу»: not the noun тело. Visible like any content word.
@@ -136,7 +140,7 @@ _REGISTRY: dict[str, TokenContext] = {
     for item in (
         NEM_PRONOUN, NEM_NONPRONOUN, NEM_GERMAN, DR_ANCIENT, TOM_VOLUME, N_ERA, E_ERA,
         PO_SOFTWARE, LI_NAME, YEAR_ABBR, CITY_ABBR, PAGE_ABBR, STREET_ABBR,
-        CENTURY_ABBR, TELE_PREFIX, CM_UNIT, SEE_REF, ETA_LETTER, OBRAZ_MANNER,
+        CENTURY_ABBR, TELE_PREFIX, CM_UNIT, SEE_REF, ETA_LETTER, OBRAZ_MANNER, MERA_DEGREE,
         *TIME_UNITS.values(), *LETTER_UNITS.values(),
         *LANGUAGE_LABELS.values(),
     )
