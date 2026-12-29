@@ -12,11 +12,13 @@ from games.ops.analytics.events import is_task_completion_state
 from games.puzzles.raddle import RaddlePuzzle
 from games.puzzles.raddle.engine import (
     apply_assist_tier,
+    apply_letter,
     dump_raddle_state,
     ensure_raddle_assist_hints,
     find_raddle_assist_hint,
     load_raddle_state,
     parse_raddle_data,
+    raddle_letter_hint,
     raddle_ui_payload,
     serialize_raddle_attempt_text,
 )
@@ -188,10 +190,12 @@ def process_send_raddle_assist(request, task_id):
 
     try:
         word_index = int(request.POST.get('word_index', -1))
-        tier = int(request.POST.get('tier', 0))
+        # 'letter': open one more letter, ``letter`` is its position in the word.
+        letter = int(request.POST.get('letter', 0)) if request.POST.get('tier') == 'letter' else None
+        tier = 0 if letter is not None else int(request.POST.get('tier', 0))
     except (TypeError, ValueError):
         return {'status': 'invalid'}
-    if tier not in (1, 2):
+    if letter is None and tier not in (1, 2):
         return {'status': 'invalid'}
 
     parsed = parse_raddle_data(task)
@@ -228,12 +232,18 @@ def process_send_raddle_assist(request, task_id):
             chain_row, n, team=team, user=user, anon_key=anon_key, task=task, game=game,
             replay_slot=replay_slot,
         )
-        blocked = RaddlePuzzle.assist_block(state, n, word_index, tier)
+        if letter is not None:
+            blocked = RaddlePuzzle.letter_block(state, parsed, word_index, letter)
+        else:
+            blocked = RaddlePuzzle.assist_block(state, n, word_index, tier)
         if blocked:
             return {'status': blocked}
 
-        ensure_raddle_assist_hints(task)
-        hint = find_raddle_assist_hint(task, word_index, tier)
+        if letter is not None:
+            hint = raddle_letter_hint(task, word_index, letter)
+        else:
+            ensure_raddle_assist_hints(task)
+            hint = find_raddle_assist_hint(task, word_index, tier)
         if hint is not None:
             try:
                 create_hint_attempt(
@@ -244,7 +254,10 @@ def process_send_raddle_assist(request, task_id):
             except DuplicateAttemptException:
                 return {'status': 'duplicate'}
 
-        state = apply_assist_tier(state, word_index, tier)
+        if letter is not None:
+            state = apply_letter(state, word_index)
+        else:
+            state = apply_assist_tier(state, word_index, tier)
         chain_row.state = json.dumps(dump_raddle_state(state, n), ensure_ascii=False)
         chain_row.save(update_fields=['state', 'updated_at'])
 

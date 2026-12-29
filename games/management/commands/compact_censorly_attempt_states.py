@@ -40,6 +40,7 @@ def _canonical(state):
         tuple(sorted(set(state.get('revealed_lemmas') or []))),
         tuple(sorted(set(state.get('hinted_lemmas') or []))),
         hint_count(state),
+        tuple(sorted((state.get('title_letters') or {}).items())),
         state.get('last_lemma') or '',
         bool(state.get('won')),
     )

@@ -11385,6 +11385,7 @@ body.is-daily-solve-paused .new-raddle-sticky-pin {
 /* Окно «Какую подсказку взять?»: подсказка слева, цена справа. */
 .hint-choices {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   margin: 0.75rem 0;
 }
@@ -11395,6 +11396,10 @@ body.is-daily-solve-paused .new-raddle-sticky-pin {
   align-items: center;
   gap: 1rem;
   width: 100%;
+  height: auto;
+  padding: 0.55rem 0.8rem;
+  line-height: 1.25;
+  white-space: normal;
   text-align: left;
 }
 .hint-choices__price {
@@ -11402,7 +11407,8 @@ body.is-daily-solve-paused .new-raddle-sticky-pin {
   color: var(--warning-hover);
   font-variant-numeric: tabular-nums;
 }
-.new-raddle-assist-form {
+.new-raddle-assist-form[hidden] { display: none; }
+.new-raddle-assist-form:not([hidden]) {
   display: inline-flex;
   margin: 0;
 }
@@ -15925,8 +15931,9 @@ html.new-ui-dark .new-pay-hub__inline-icon {
 .answer-mask-input.new-raddle-input--filled + .new-raddle-mask {
   display: none;
 }
-/* Открыта буква: оставшиеся клетки видны и в заполненном поле (answer_mask.js). */
-.answer-mask-line--opened .answer-mask-input + .new-raddle-mask {
+/* Открыта буква: оставшиеся клетки видны и в заполненном поле (raddle_masked_input.js). */
+.new-raddle-line--opened .new-raddle-input + .new-raddle-mask,
+.new-raddle-line--opened .answer-mask-input + .new-raddle-mask {
   display: flex;
 }
 

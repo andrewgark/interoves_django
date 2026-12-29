@@ -7,7 +7,8 @@ popular edition, and growing with every move. An attempt now stores only what
 its move changed::
 
     {"v": 2, "guesses": [{"word", "lemma", "hits"}], "opened": [lemma, ...],
-     "hinted": [lemma, ...], "hints": 1, "last_lemma": "...", "won": false}
+     "hinted": [lemma, ...], "hints": 1, "last_lemma": "...", "won": false,
+     "letters": {title token id: opened letters}}
 
 The state after any attempt is the fold of the actor's attempts in play order
 (``time``, ``id``). Older attempts keep the full format: a full snapshot
@@ -48,6 +49,11 @@ def dump_step(before: dict[str, Any], after: dict[str, Any]) -> str:
 
     before_guesses = list(before.get('guesses') or [])
     after_guesses = list(after.get('guesses') or [])
+    old_letters = before.get('title_letters') or {}
+    letters = {
+        key: count for key, count in (after.get('title_letters') or {}).items()
+        if count != old_letters.get(key)
+    }
     return json.dumps({
         'v': STEP_VERSION,
         'guesses': after_guesses[len(before_guesses):],
@@ -60,6 +66,7 @@ def dump_step(before: dict[str, Any], after: dict[str, Any]) -> str:
         'hints': max(0, hint_count(after) - hint_count(before)),
         'last_lemma': after.get('last_lemma') or '',
         'won': bool(after.get('won')),
+        **({'letters': letters} if letters else {}),
     }, ensure_ascii=False)
 
 
@@ -69,7 +76,13 @@ def apply_attempt(state: dict[str, Any], raw: str | None) -> dict[str, Any]:
     An unreadable or empty value leaves ``state`` as it was; a full snapshot
     (the format before steps) replaces it.
     """
-    from games.puzzles.censorly.play import _clean_lemma_list, clean_guesses, hint_count, load_state
+    from games.puzzles.censorly.play import (
+        _clean_lemma_list,
+        clean_guesses,
+        clean_title_letters,
+        hint_count,
+        load_state,
+    )
     from games.puzzles.censorly.text.normalize import normalize_surface
 
     data = _parsed(raw)
@@ -100,6 +113,9 @@ def apply_attempt(state: dict[str, Any], raw: str | None) -> dict[str, Any]:
         ),
         'won': bool(data.get('won')),
         'hints_taken': hint_count(state) + added_hints,
+        'title_letters': {
+            **(state.get('title_letters') or {}), **clean_title_letters(data.get('letters')),
+        },
     }
 
 
@@ -125,6 +141,7 @@ def fold_states(raws: Iterable[str | None]) -> dict[str, Any]:
     from games.puzzles.censorly.play import (
         _clean_lemma_list,
         clean_guesses,
+        clean_title_letters,
         default_state,
         hint_count,
         load_state,
@@ -137,6 +154,7 @@ def fold_states(raws: Iterable[str | None]) -> dict[str, Any]:
     revealed: set[str] = set()
     hinted: set[str] = set()
     hints = 0
+    letters: dict[str, int] = {}
     last_lemma = ''
     won = False
     for raw in raws:
@@ -152,6 +170,7 @@ def fold_states(raws: Iterable[str | None]) -> dict[str, Any]:
             revealed = set(state.get('revealed_lemmas') or [])
             hinted = set(state.get('hinted_lemmas') or [])
             hints = hint_count(state)
+            letters = dict(state.get('title_letters') or {})
             open_steps = True
         guesses.extend(clean_guesses([
             guess for guess in data.get('guesses') or [] if isinstance(guess, dict)
@@ -162,6 +181,7 @@ def fold_states(raws: Iterable[str | None]) -> dict[str, Any]:
             hints += max(0, int(data.get('hints') or 0))
         except (TypeError, ValueError):
             pass
+        letters.update(clean_title_letters(data.get('letters')))
         raw_last = data.get('last_lemma')
         last_lemma = normalize_surface(raw_last) if isinstance(raw_last, str) else ''
         won = bool(data.get('won'))
@@ -173,5 +193,6 @@ def fold_states(raws: Iterable[str | None]) -> dict[str, Any]:
             'hinted_lemmas': sorted(hinted),
             'won': won,
             'hints_taken': hints,
+            'title_letters': letters,
         }
     return state

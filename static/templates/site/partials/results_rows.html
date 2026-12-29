@@ -22,7 +22,7 @@
       </td>
     {% endif %}
     {% for cell in team_to_cells|get_item:t %}
-      <td class="{{ cell.cls }}"{% if results_variant == 'ladder' and cell.hint_numbers %} data-tooltip="{% ui "Подсказки:" %} {{ cell.hint_numbers|join:', ' }}"{% endif %}>
+      <td class="{{ cell.cls }}"{% if results_variant == 'ladder' and cell.hint_numbers %} data-tooltip="{% ui "Подсказки:" %} {{ cell.hint_numbers|without_give_up|join:', ' }}"{% endif %}>
         {% if results_variant == 'ladder_words' %}
           {% if cell.n_attempts|default:0 > 0 %}{{ cell.result_points|minimize_digits }}{% endif %}
         {% elif cell.n_attempts|default:0 > 0 %}

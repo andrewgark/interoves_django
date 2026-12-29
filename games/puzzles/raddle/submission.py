@@ -18,7 +18,9 @@ from games.puzzles.raddle.engine import (
     parse_raddle_data,
     playable_word_indices,
     raddle_blocks_as_duplicate,
+    resolve_assist_letters,
     resolve_assist_tiers,
+    sellable_letters,
     serialize_raddle_attempt_text,
     word_matches,
 )
@@ -65,6 +67,22 @@ def assist_block(state, n_words, word_index, tier):
         return 'need_clue_first'
     if int(tier) == 1 and current_tier >= 1:
         return 'duplicate'
+    return None
+
+
+def letter_block(state, parsed, word_index, position):
+    """Status when the ``position``-th letter must not be opened, else None.
+
+    The page names the letter it sells, so a repeated request opens nothing.
+    """
+    if word_index in set(state.get('solved_indices') or []):
+        return 'already_solved'
+    if word_index not in playable_word_indices(state, parsed['n_words']):
+        return 'not_playable'
+    if position != resolve_assist_letters(state).get(word_index, 0) + 1:
+        return 'duplicate'
+    if position > sellable_letters(parsed['words'][word_index]):
+        return 'no_more_letters'
     return None
 
 

@@ -691,6 +691,24 @@ body.is-daily-solve-paused .censorly__title-pin {
 .censorly-tok--glyphs[data-len-forced="1"] .censorly-tok__blocks::after {
   content: attr(data-len);
 }
+.censorly-tok__head {
+  position: relative;
+  white-space: nowrap;
+}
+.censorly-tok--glyphs .censorly-tok__opened {
+  position: absolute;
+  left: 0.04em;
+  top: 0;
+  color: var(--bg, #fff);
+  line-height: inherit;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+}
+/* The length stands after the opened letters. */
+.censorly-tok--opened .censorly-tok__blocks::after {
+  left: calc(var(--opened-letters, 0) * 0.7em + 0.2em);
+}
 .censorly-tok__tail {
   position: relative;
   white-space: nowrap;

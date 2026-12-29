@@ -349,7 +349,11 @@ def build_ladder_share_payload(
     intro: str | None = None,
     play_path: str | None = None,
 ) -> dict[str, Any]:
-    from games.puzzles.raddle.engine import resolve_assist_tiers
+    from games.puzzles.raddle.engine import (
+        assist_level,
+        resolve_assist_letters,
+        resolve_assist_tiers,
+    )
 
     words = list(parsed.get('words') or [])
     n = int(parsed.get('n_words') or len(words) or 0)
@@ -360,6 +364,7 @@ def build_ladder_share_payload(
         except (TypeError, ValueError):
             continue
     tiers = resolve_assist_tiers(state or {}, hint_attempts)
+    letters = resolve_assist_letters(state or {}, hint_attempts)
     steps = []
     hint_count = 0
     for index in range(n):
@@ -371,7 +376,8 @@ def build_ladder_share_payload(
             role, status = 'end', 'given'
         else:
             role = 'middle'
-            status = _middle_state(int(tiers.get(index, 0) or 0), index in solved)
+            level = assist_level(tiers.get(index, 0), letters.get(index, 0), parsed.get('assist'))
+            status = _middle_state(level, index in solved)
             if status in ('yellow', 'red'):
                 hint_count += 1
         step = {'role': role, 'length': length, 'state': status}

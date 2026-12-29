@@ -27,6 +27,7 @@ def _token_public(
     title_related_lemmas: set[str],
     show_endings: bool,
     no_hint_ids: frozenset[int] | set[int] = frozenset(),
+    title_letters: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     # Flags are sent only when true: a 7k-token article otherwise spends a
     # third of its JSON on "in_title":false, "guessed":false, "hinted":false.
@@ -100,23 +101,66 @@ def _token_public(
         out['text'] = tok.get('display') or tok.get('surface') or ''
         if last_lemma and lemma == last_lemma:
             out['just_revealed'] = True
-    elif show_endings:
-        ending = (tok.get('ending') or '').strip()
-        try:
-            stem_len = int(tok.get('stem_length') or 0)
-        except (TypeError, ValueError):
-            stem_len = 0
-        # Re-validate so older puzzles drop noisy one-letter / irregular tails.
-        stem_guess = ''
-        if stem_len > 0:
-            stem_guess = 'x' * stem_len
-        elif ending and length > len(ending):
-            stem_guess = 'x' * (length - len(ending))
-        if ending and is_hintable_ending(ending, stem=stem_guess):
+    else:
+        opened = _opened_letters(tok, title_letters)
+        if opened:
+            out['opened_letters'] = opened
+        ending, stem_len = _mask_ending(tok) if show_endings else ('', 0)
+        if ending:
             out['ending'] = ending
             if stem_len > 0:
                 out['stem_length'] = stem_len
     return out
+
+
+def _mask_ending(tok: dict[str, Any]) -> tuple[str, int]:
+    """The ending a mask may show and the stored stem length; ('', 0) without one."""
+    ending = (tok.get('ending') or '').strip()
+    length = int(tok.get('length') or 0)
+    try:
+        stem_len = int(tok.get('stem_length') or 0)
+    except (TypeError, ValueError):
+        stem_len = 0
+    # Re-validate so older puzzles drop noisy one-letter / irregular tails.
+    stem_guess = ''
+    if stem_len > 0:
+        stem_guess = 'x' * stem_len
+    elif ending and length > len(ending):
+        stem_guess = 'x' * (length - len(ending))
+    if ending and is_hintable_ending(ending, stem=stem_guess):
+        return ending, stem_len
+    return '', 0
+
+
+def _sellable_letters(tok: dict[str, Any]) -> str:
+    """First letters of a title word a hint may open.
+
+    The ending is already on the mask, and one letter always stays hidden.
+    """
+    text = str(tok.get('display') or tok.get('surface') or '')
+    letters = ''.join(ch for ch in text if ch.isalnum())
+    ending = _mask_ending(tok)[0] if CENSORLY_SHOW_MASK_ENDINGS else ''
+    return letters[:max(0, len(letters) - len(ending) - 1)]
+
+
+def _opened_letters(tok: dict[str, Any], title_letters: dict[str, int] | None) -> str:
+    count = int((title_letters or {}).get(str(tok.get('id'))) or 0)
+    return _sellable_letters(tok)[:count] if count > 0 else ''
+
+
+def next_title_letter(
+    payload: dict[str, Any], revealed: Iterable[str], title_letters: dict[str, int] | None,
+) -> dict[str, Any] | None:
+    """The hidden title word whose next letter a hint opens, or None."""
+    revealed = set(revealed)
+    for tok in payload.get('title_tokens') or []:
+        if tok.get('kind') != 'content' or content_token_open_at_start(tok):
+            continue
+        if tok.get('lemma') in revealed:
+            continue
+        if len(_opened_letters(tok, title_letters)) < len(_sellable_letters(tok)):
+            return tok
+    return None
 
 
 def build_public_view(
@@ -127,6 +171,7 @@ def build_public_view(
     hinted_lemmas: Iterable[str] | None = None,
     won: bool = False,
     show_endings: bool | None = None,
+    title_letters: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     revealed = {str(x) for x in (revealed_lemmas or []) if x}
     hinted = {str(x) for x in (hinted_lemmas or []) if x}
@@ -140,7 +185,7 @@ def build_public_view(
         _token_public(
             t, revealed_lemmas=revealed, last_lemma=last_lemma, hinted_lemmas=hinted, won=won,
             title_lemmas=title_lemmas, title_related_lemmas=title_related_lemmas,
-            show_endings=endings_on,
+            show_endings=endings_on, title_letters=title_letters,
         )
         for t in (payload.get('title_tokens') or [])
     ]

@@ -249,6 +249,41 @@
     };
   }
 
+  /**
+   * Letters of the field with the opened ones kept in front. A deleted or
+   * overtyped opened letter comes back; letters typed after them stay.
+   */
+  function keepOpened(opened, letters) {
+    if (!opened || letters.indexOf(opened) === 0) return letters;
+    var at = letters.indexOf(opened);
+    if (at > 0) return letters.slice(at);
+    var same = 0;
+    while (same < letters.length && letters.charAt(same) === opened.charAt(same)) same += 1;
+    return opened + letters.slice(same);
+  }
+
+  /** An answer typed before the hint: opened letters replace the ones in their cells. */
+  function placeOpened(opened, letters) {
+    return opened + letters.slice(opened.length);
+  }
+
+  /** Letters a hint opened in this field (data-raddle-opened), or ''. */
+  function openedLetters(input) {
+    var opened = input.getAttribute('data-raddle-opened');
+    return opened ? extractLetters(opened, inputScript(input)) : '';
+  }
+
+  // The cells show only in an empty field. With opened letters it never is
+  // empty, so the cells stay and go out under the letters already there.
+  function showRestCells(input) {
+    var line = input.closest && input.closest('.new-raddle-line');
+    if (!line) return;
+    line.classList.add('new-raddle-line--opened');
+    Array.prototype.forEach.call(line.querySelectorAll('.new-raddle-mask > span'), function (cell, index) {
+      cell.style.visibility = index < input.value.length ? 'hidden' : '';
+    });
+  }
+
   function getLetters(input) {
     var mask = getMaskInstance(input);
     if (mask) return mask.unmaskedValue || '';
@@ -260,7 +295,7 @@
     var fmt = input.getAttribute('data-raddle-format') || '';
     var script = inputScript(input);
     var max = slotCount(fmt);
-    var clean = extractLetters(letters, script).slice(0, max);
+    var clean = placeOpened(openedLetters(input), extractLetters(letters, script)).slice(0, max);
     var mask = getMaskInstance(input);
     if (mask) {
       mask.unmaskedValue = clean;
@@ -539,15 +574,25 @@
     // task-card replacement). It must not look like a user completion: IMask
     // may emit `complete` when `unmaskedValue` is assigned.
     var initializing = true;
+    var opened = openedLetters(input);
 
     function syncDataset() {
       input.dataset.raddleLetters = mask.unmaskedValue || '';
       if (input.classList && input.classList.toggle) {
         input.classList.toggle('new-raddle-input--filled', !!mask.value);
       }
+      if (opened) showRestCells(input);
     }
 
     mask.on('accept', function () {
+      var kept = keepOpened(opened, mask.unmaskedValue || '');
+      if (!initializing && kept !== (mask.unmaskedValue || '')) {
+        // An opened letter was erased or overtyped: put it back. Setting the
+        // value fires `accept` again, with the letters as they should be.
+        mask.unmaskedValue = kept;
+        try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+        return;
+      }
       syncDataset();
       if (initializing) return;
       if (typeof hooks.onChange === 'function') {
@@ -563,8 +608,9 @@
       }
     });
 
-    if (initial) {
-      mask.unmaskedValue = extractLetters(initial, script);
+    if (initial || opened) {
+      mask.unmaskedValue = placeOpened(opened, extractLetters(initial, script));
+      syncDataset();
     } else {
       syncDataset();
     }
@@ -595,6 +641,8 @@
     layoutLetter: layoutLetter,
     rejectReason: rejectReason,
     buildMaskOptions: buildMaskOptions,
+    keepOpened: keepOpened,
+    placeOpened: placeOpened,
     getLetters: getLetters,
     setLetters: setLetters,
     getSubmitValue: getSubmitValue,

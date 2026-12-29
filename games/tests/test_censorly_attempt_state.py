@@ -17,11 +17,60 @@ from games.puzzles.censorly.attempt_state import (
     is_step,
     states_after,
 )
-from games.puzzles.censorly.play import apply_guess, apply_hint, default_state, dump_state, load_state
+from games.puzzles.censorly.play import (
+    apply_guess,
+    apply_hint,
+    apply_posted_hint,
+    default_state,
+    dump_state,
+    load_state,
+)
 from games.tests.test_censorly import _make_puzzle_task
 
 
 class CensorlyAttemptStepPlayTests(TestCase):
+    def test_title_letters_open_in_order_cost_double_and_fold_from_steps(self):
+        game, task, _share_hash, _puzzle = _make_puzzle_task()
+        task.points = 20
+        task.save()
+        user = User.objects.create_user('cz_letters')
+
+        def letter(number):
+            return apply_posted_hint({'title_letter': number}, game=game, task=task, user=user)
+
+        def title(result):
+            return next(tok for tok in result['title_tokens'] if tok['kind'] == 'content')
+
+        first = letter(1)
+        self.assertEqual((first['status'], first['points'], first['hints']), ('hint', 18, 1))
+        self.assertEqual(title(first)['opened_letters'], 'М')
+        # A repeated request opens nothing and still shows the letter.
+        again = letter(1)
+        self.assertEqual((again['status'], again['points']), ('already_open', 18))
+        self.assertEqual(again['newly_revealed'], [title(first)['id']])
+        # The article text never shows the letters.
+        self.assertFalse([tok for tok in first['body_tokens'] if tok.get('opened_letters')])
+
+        number, last = 2, first
+        while last['can_open_title_letter']:
+            last = letter(number)
+            self.assertEqual(last['status'], 'hint')
+            number += 1
+        token = title(last)
+        shown = len(token['opened_letters']) + len(token.get('ending') or '')
+        self.assertEqual(token['length'] - shown, 1)
+        self.assertEqual(letter(number)['status'], 'error')
+
+        won = apply_guess(game=game, task=task, word='Москва', user=user)
+        self.assertEqual(won['status'], 'won')
+        self.assertEqual(won['points'], 20 - 2 * (number - 1))
+        attempts = list(Attempt.manager.filter(task=task, user=user).order_by('time', 'id'))
+        self.assertEqual(float(attempts[-1].points), won['points'])
+        self.assertTrue(all(row.text.startswith('#hint:') for row in attempts[:-1]))
+        chain = load_state(ChainTaskState.objects.get(task=task, user=user).state)
+        self.assertEqual(fold_states(row.state for row in attempts), chain)
+        self.assertEqual(states_after(row.state for row in attempts)[-1], chain)
+
     def test_played_attempts_store_steps_that_fold_into_the_chain_state(self):
         game, task, _share_hash, puzzle = _make_puzzle_task()
         user = User.objects.create_user('cz_step_player')

@@ -7,7 +7,7 @@
                 {% elif row.revealed_answer %}
                   <span class="new-raddle-line" style="--raddle-format-len: {{ row.input_format_len }}"><input type="text" name="word" class="new-raddle-input new-replacements-input" form="raddle-form-{{ task.id }}-{{ row.index }}" autocomplete="off" autocorrect="off" spellcheck="false" size="{{ row.input_size }}" data-raddle-format="{{ row.input_format }}"{% if row.input_script and row.input_script != 'cyrillic' %} data-raddle-script="{{ row.input_script }}"{% if row.input_script == 'latin' %} lang="en"{% endif %}{% endif %} aria-label="Слово {{ row.index|add:1 }}" value="{{ row.revealed_answer }}" placeholder="{{ row.mask_placeholder }}"{% if not rd.ui.is_tournament %} data-raddle-auto="1"{% endif %}><span class="new-raddle-mask" aria-hidden="true">{% for token in row.mask_tokens %}<span class="{% if token == '◼' %}new-raddle-mask__slot{% else %}new-raddle-mask__literal{% endif %}">{{ token }}</span>{% endfor %}</span></span>
                 {% elif row.is_playable %}
-                  <span class="new-raddle-line" style="--raddle-format-len: {{ row.input_format_len }}"><input type="text" name="word" class="new-raddle-input new-replacements-input" form="raddle-form-{{ task.id }}-{{ row.index }}" autocomplete="off" autocorrect="off" spellcheck="false" size="{{ row.input_size }}" data-raddle-format="{{ row.input_format }}"{% if row.input_script and row.input_script != 'cyrillic' %} data-raddle-script="{{ row.input_script }}"{% if row.input_script == 'latin' %} lang="en"{% endif %}{% endif %} aria-label="Слово {{ row.index|add:1 }}" placeholder="{{ row.mask_placeholder }}" data-raddle-focus-input{% if not rd.ui.is_tournament %} data-raddle-auto="1"{% endif %}{% if row.draft_letters %} data-raddle-server-draft="{{ row.draft_letters|escape }}"{% endif %}><span class="new-raddle-mask" aria-hidden="true">{% for token in row.mask_tokens %}<span class="{% if token == '◼' %}new-raddle-mask__slot{% else %}new-raddle-mask__literal{% endif %}">{{ token }}</span>{% endfor %}</span></span>
+                  <span class="new-raddle-line" style="--raddle-format-len: {{ row.input_format_len }}"><input type="text" name="word" class="new-raddle-input new-replacements-input" form="raddle-form-{{ task.id }}-{{ row.index }}" autocomplete="off" autocorrect="off" spellcheck="false" size="{{ row.input_size }}" data-raddle-format="{{ row.input_format }}"{% if row.input_script and row.input_script != 'cyrillic' %} data-raddle-script="{{ row.input_script }}"{% if row.input_script == 'latin' %} lang="en"{% endif %}{% endif %} aria-label="Слово {{ row.index|add:1 }}" placeholder="{{ row.mask_placeholder }}" data-raddle-focus-input{% if row.opened_letters %} data-raddle-opened="{{ row.opened_letters }}"{% endif %}{% if not rd.ui.is_tournament %} data-raddle-auto="1"{% endif %}{% if row.draft_letters %} data-raddle-server-draft="{{ row.draft_letters|escape }}"{% endif %}><span class="new-raddle-mask" aria-hidden="true">{% for token in row.mask_tokens %}<span class="{% if token == '◼' %}new-raddle-mask__slot{% else %}new-raddle-mask__literal{% endif %}">{{ token }}</span>{% endfor %}</span></span>
                 {% elif row.is_draftable %}
                   <span class="new-raddle-line" style="--raddle-format-len: {{ row.input_format_len }}"><input type="text" name="word" class="new-raddle-input new-replacements-input" autocomplete="off" autocorrect="off" spellcheck="false" size="{{ row.input_size }}" data-raddle-format="{{ row.input_format }}"{% if row.input_script and row.input_script != 'cyrillic' %} data-raddle-script="{{ row.input_script }}"{% if row.input_script == 'latin' %} lang="en"{% endif %}{% endif %} aria-label="Слово {{ row.index|add:1 }} (черновик)" placeholder="{{ row.mask_placeholder }}" data-raddle-draft="1" data-word-index="{{ row.index }}"{% if row.draft_letters %} data-raddle-server-draft="{{ row.draft_letters|escape }}"{% endif %}><span class="new-raddle-mask" aria-hidden="true">{% for token in row.mask_tokens %}<span class="{% if token == '◼' %}new-raddle-mask__slot{% else %}new-raddle-mask__literal{% endif %}">{{ token }}</span>{% endfor %}</span></span>
                 {% elif row.attempts_exhausted %}
@@ -27,8 +27,8 @@
               <div class="new-raddle-actions">
                 {% if row.assist_tier >= 2 %}
                 <span class="new-replacements-check-btn new-replacements-check-btn--done new-raddle-check--tier2" data-tooltip="Открыто ответом ({{ row.assist_credit|minimize_digits }} {{ row.assist_credit|ru_points_word }})"><i class="ph ph-check" aria-hidden="true"></i></span>
-                {% elif row.assist_tier == 1 %}
-                <span class="new-replacements-check-btn new-replacements-check-btn--done new-raddle-check--tier1" data-tooltip="Решено с подсказкой ({{ row.assist_credit|minimize_digits }} {{ row.assist_credit|ru_points_word }})"><i class="ph ph-check" aria-hidden="true"></i></span>
+                {% elif row.assist_level %}
+                <span class="new-replacements-check-btn new-replacements-check-btn--done new-raddle-check--tier{{ row.assist_level }}" data-tooltip="Решено с подсказкой ({{ row.assist_credit|minimize_digits }} {{ row.assist_credit|ru_points_word }})"><i class="ph ph-check" aria-hidden="true"></i></span>
                 {% else %}
                 <span class="new-replacements-check-btn new-replacements-check-btn--done" data-tooltip="Верно (полный балл)"><i class="ph ph-check" aria-hidden="true"></i></span>
                 {% endif %}
@@ -49,30 +49,31 @@
                 <span class="new-raddle-checking-mark" aria-hidden="true" data-tooltip="Проверяем…"></span>
                 <span class="new-raddle-wrong-mark" aria-hidden="true" data-tooltip="Неверно"><i class="ph ph-x"></i></span>
                 {% endif %}
-                {% if row.can_clue_assist %}
-                <form class="new-raddle-assist-form" action="/send_raddle_assist/{{ task.id }}/" method="post" data-task-id="{{ task.id }}" data-word-index="{{ row.index }}" data-clue-hint-index="{{ row.clue_hint_index|default_if_none:'' }}">
+                {% if row.can_clue_assist or row.can_answer_assist %}
+                <form class="new-raddle-assist-form" action="/send_raddle_assist/{{ task.id }}/" method="post" data-task-id="{{ task.id }}" data-word-index="{{ row.index }}" data-clue-hint-index="{{ row.clue_hint_index|default_if_none:'' }}" data-hint-label="{% if row.can_answer_assist %}Открыть слово целиком{% else %}Показать нужную подсказку{% endif %}"{% if row.can_letter_assist %} data-choice-form="raddle-letter-{{ task.id }}-{{ row.index }}"{% endif %}>
                   {% csrf_token %}
                   <input type="hidden" name="gameplay_context" value="{{ gameplay_context_tokens|get_item:task.id }}">
                   <input type="hidden" name="game_id" value="{{ game.id }}">
                   <input type="hidden" name="anon_key" class="new-anon-key-field" value="">
                   <input type="hidden" name="word_index" value="{{ row.index }}">
-                  <input type="hidden" name="tier" value="1">
+                  <input type="hidden" name="tier" value="{% if row.can_answer_assist %}2{% else %}1{% endif %}">
                   <input type="hidden" name="__ui_hint_penalty" value="{{ row.assist_next_penalty|minimize_digits }}">
                   <input type="hidden" name="__ui_hint_points_word" value="{{ row.assist_next_penalty|ru_points_word }}">
-                  <button type="submit" class="new-raddle-assist-btn" data-tooltip="Показать подсказку к этому слову" aria-label="Показать подсказку" tabindex="-1"><i class="ph ph-lightbulb" aria-hidden="true"></i></button>
+                  <button type="submit" class="new-raddle-assist-btn{% if row.can_answer_assist %} new-raddle-assist-btn--answer{% endif %}" data-tooltip="Подсказка к этому слову" aria-label="Подсказка к слову {{ row.index|add:1 }}" tabindex="-1"><i class="ph ph-lightbulb" aria-hidden="true"></i></button>
                 </form>
-                {% elif row.can_answer_assist %}
-                <form class="new-raddle-assist-form" action="/send_raddle_assist/{{ task.id }}/" method="post" data-task-id="{{ task.id }}" data-word-index="{{ row.index }}" data-clue-hint-index="{{ row.clue_hint_index|default_if_none:'' }}">
+                {% if row.can_letter_assist %}
+                <form id="raddle-letter-{{ task.id }}-{{ row.index }}" class="new-raddle-assist-form" action="/send_raddle_assist/{{ task.id }}/" method="post" data-task-id="{{ task.id }}" data-word-index="{{ row.index }}" data-hint-label="Открыть {% if row.next_letter == 1 %}первую{% else %}следующую{% endif %} букву" hidden>
                   {% csrf_token %}
                   <input type="hidden" name="gameplay_context" value="{{ gameplay_context_tokens|get_item:task.id }}">
                   <input type="hidden" name="game_id" value="{{ game.id }}">
                   <input type="hidden" name="anon_key" class="new-anon-key-field" value="">
                   <input type="hidden" name="word_index" value="{{ row.index }}">
-                  <input type="hidden" name="tier" value="2">
-                  <input type="hidden" name="__ui_hint_penalty" value="{{ row.assist_next_penalty|minimize_digits }}">
-                  <input type="hidden" name="__ui_hint_points_word" value="{{ row.assist_next_penalty|ru_points_word }}">
-                  <button type="submit" class="new-raddle-assist-btn new-raddle-assist-btn--answer" data-tooltip="Показать слово" aria-label="Показать слово" tabindex="-1"><i class="ph ph-lightbulb" aria-hidden="true"></i><i class="ph ph-lightbulb" aria-hidden="true"></i></button>
+                  <input type="hidden" name="tier" value="letter">
+                  <input type="hidden" name="letter" value="{{ row.next_letter }}">
+                  <input type="hidden" name="__ui_hint_penalty" value="{{ row.letter_next_penalty|minimize_digits }}">
+                  <input type="hidden" name="__ui_hint_points_word" value="{{ row.letter_next_penalty|ru_points_word }}">
                 </form>
+                {% endif %}
                 {% endif %}
               </div>
               {% elif row.is_draftable %}

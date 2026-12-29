@@ -25,6 +25,7 @@ from games.results.ladder import (
     build_ladder_word_results_context,
     ladder_word_results_headers_context,
 )
+from games.site.http.tags.filters import without_give_up
 from games.site.pages.results.pages import ladder_word_results_page
 
 MINI_LADDER = {
@@ -141,6 +142,24 @@ class LadderWordResultsTests(TestCase):
         self.assertEqual(cells[0]['cls'], 'cell-zero')
         self.assertEqual(cells[1]['n_attempts'], 0)
         self.assertEqual(cells[1]['hint_numbers'], [])
+
+    def test_opened_letters_are_shown_and_lower_the_points(self):
+        self._make_attempt(
+            anon_key='lw-anon-letters',
+            state={
+                'solved_indices': [0, 1, 2, 3], 'used_hints': [],
+                'assist_tier': {'2': 1}, 'letters': {'1': 2, '2': 3}, 'total': 0.6,
+            },
+            points=0.6,
+            status='Ok',
+        )
+        ctx = build_ladder_word_results_context(self.ladder, self.placement, self.task)
+        cells = ctx['team_to_cells'][ctx['teams_sorted'][0]]
+        self.assertAlmostEqual(cells[0]['result_points'], 0.6)
+        self.assertEqual(without_give_up(cells[0]['hint_numbers']), ['А×2'])
+        self.assertEqual(cells[1]['cls'], 'cell-zero')
+        self.assertEqual(without_give_up(cells[1]['hint_numbers']), [1, 'А×3'])
+        self.assertEqual(without_give_up(['1.2', '3.2.1']), ['1.2', 'А'])
 
     def test_current_ladder_word_row_shows_points_not_column_answer(self):
         participant = PersonalResultsParticipant(anon_key='lw-current')

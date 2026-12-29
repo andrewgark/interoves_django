@@ -8,6 +8,7 @@ require('./answer_mask.js');
 require('./cryptic_preview_check.js');
 
 var A = global.AnswerMask;
+var M = global.RaddleMaskedInput;
 
 function testAFullMaskWaitsForCheck() {
   // A typo in the last letter must not cost an attempt: only «Проверить» or
@@ -53,15 +54,15 @@ function testStackedWhenCellsWouldShrinkBelow15px() {
 }
 
 function testOpenedLettersStayInFront() {
-  assert.strictEqual(A.keepOpened('', 'КОТ'), 'КОТ');
-  assert.strictEqual(A.keepOpened('КА', 'КАРТОН'), 'КАРТОН');
-  assert.strictEqual(A.keepOpened('КА', 'КРТОН'), 'КАРТОН');  // А deleted
-  assert.strictEqual(A.keepOpened('КА', 'ХКАРТОН'), 'КАРТОН');  // typed before
-  assert.strictEqual(A.keepOpened('КА', 'Р'), 'КАР');  // all selected, Р typed
-  assert.strictEqual(A.keepOpened('КА', ''), 'КА');
+  assert.strictEqual(M.keepOpened('', 'КОТ'), 'КОТ');
+  assert.strictEqual(M.keepOpened('КА', 'КАРТОН'), 'КАРТОН');
+  assert.strictEqual(M.keepOpened('КА', 'КРТОН'), 'КАРТОН');  // А deleted
+  assert.strictEqual(M.keepOpened('КА', 'ХКАРТОН'), 'КАРТОН');  // typed before
+  assert.strictEqual(M.keepOpened('КА', 'Р'), 'КАР');  // all selected, Р typed
+  assert.strictEqual(M.keepOpened('КА', ''), 'КА');
   // The hint corrects only its own cells of the draft.
-  assert.strictEqual(A.placeOpened('КА', 'КОРТОН'), 'КАРТОН');
-  assert.strictEqual(A.placeOpened('КА', ''), 'КА');
+  assert.strictEqual(M.placeOpened('КА', 'КОРТОН'), 'КАРТОН');
+  assert.strictEqual(M.placeOpened('КА', ''), 'КА');
 }
 
 function testIncompleteAnswerIsNotSent() {

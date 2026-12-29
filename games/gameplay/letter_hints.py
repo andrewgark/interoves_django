@@ -16,6 +16,8 @@ import re
 LETTER_NUMBER_BASE = 900
 MAX_LETTER_HINTS = 98
 _DESC_RE = re.compile(r'буква (\d+)')
+# Буква слова Лесенки: «3.слово.буква» (raddle_letter_hint).
+_LADDER_NUMBER_RE = re.compile(r'3\.\d+\.\d+')
 _LETTER_RE = re.compile(r'[А-ЯЁа-яё]')
 
 
@@ -35,6 +37,8 @@ def is_letter_hint(hint) -> bool:
 
 def is_letter_number(number) -> bool:
     text = str(number or '')
+    if _LADDER_NUMBER_RE.fullmatch(text):
+        return True
     return text.isdigit() and LETTER_NUMBER_BASE < int(text) <= LETTER_NUMBER_BASE + MAX_LETTER_HINTS
 
 

@@ -12,9 +12,10 @@ from decimal import Decimal
 
 from games.puzzles.raddle.engine import (
     playable_word_indices,
+    resolve_assist_letters,
     resolve_assist_tiers,
+    word_credit,
     word_length_matches,
-    word_solve_credit,
 )
 
 
@@ -92,4 +93,5 @@ def score_word(state, parsed, word_index):
     if word_index in (0, parsed['n_words'] - 1):
         return Decimal('0')
     tier = resolve_assist_tiers(state).get(word_index, 0)
-    return word_solve_credit(tier, parsed.get('assist') or {})
+    letters = resolve_assist_letters(state).get(word_index, 0)
+    return word_credit(tier, letters, parsed.get('assist') or {})

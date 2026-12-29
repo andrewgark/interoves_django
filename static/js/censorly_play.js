@@ -120,7 +120,8 @@
       var ending = showEndings ? (mask.dataset.ending || '') : '';
       var endingLabel = ending ? ', окончание «' + ending + '»' : '';
       var lockLabel = mask.dataset.lockLabel || 'скрытое слово';
-      mask.setAttribute('aria-label', lockLabel + ', ' + lengthLabel + endingLabel);
+      var openedLabel = mask.dataset.opened ? ', начинается на «' + mask.dataset.opened + '»' : '';
+      mask.setAttribute('aria-label', lockLabel + ', ' + lengthLabel + openedLabel + endingLabel);
     });
   }
 
@@ -233,13 +234,24 @@
     }
     var blocks = el('span', 'censorly-tok__blocks');
     blocks.dataset.len = String(totalLen);
+    // Title letters opened by a hint, over the first glyphs.
+    var opened = tok.opened_letters || '';
+    var headLen = Array.from(opened).length;
+    if (headLen) {
+      mask.classList.add('censorly-tok--opened');
+      mask.dataset.opened = opened;
+      blocks.style.setProperty('--opened-letters', String(headLen));
+      var head = el('span', 'censorly-tok__head', '\u2588'.repeat(headLen));
+      head.appendChild(el('span', 'censorly-tok__opened', opened));
+      blocks.appendChild(head);
+    }
     // The ending overlays the last glyphs. Anchor it to those glyphs so it
     // stays at the word's end when a long mask wraps onto several lines.
     // Without an ending the unbreakable tail is still the last glyph, so a
     // forced wrap splits the mask and never strands the punctuation after it.
     var tailLen = Math.min(ending ? Array.from(ending).length : 1, ch);
     // Only the glyphs before the tail may wrap (see censorly.css).
-    if (ch > tailLen) blocks.appendChild(el('span', 'censorly-tok__wrap', '\u2588'.repeat(ch - tailLen)));
+    if (ch > tailLen + headLen) blocks.appendChild(el('span', 'censorly-tok__wrap', '\u2588'.repeat(ch - tailLen - headLen)));
     if (tailLen) {
       var tail = el('span', 'censorly-tok__tail', '\u2588'.repeat(tailLen));
       if (ending) tail.appendChild(el('span', 'censorly-tok__ending', ending));
@@ -2042,7 +2054,7 @@
       if (data.status === 'already_open') {
         setFeedback(root, data.error || 'Это слово уже открыто', 'info', true);
       } else if (data.status !== 'won') {
-        setFeedback(root, 'Подсказка открыта', '', true);
+        setFeedback(root, data.title_letter ? 'Открыта буква названия' : 'Подсказка открыта', '', true);
       }
     }
 
@@ -2105,13 +2117,29 @@
           if (hintMode) hintMode.hidden = true;
           return;
         }
+        var pickWord = function () {
+          root.classList.add('censorly--hint-pick');
+          if (hintMode) hintMode.hidden = false;
+          setFeedback(root, 'Кликните скрытое слово (не из названия)', '');
+        };
+        if (!currentState.can_open_title_letter) {
+          hintConfirm.open({ penalty: hintPenalty, onConfirm: pickWord, trigger: hintBtn });
+          return;
+        }
         hintConfirm.open({
+          title: 'Какую подсказку взять?',
+          choices: [
+            { label: 'Открыть слово в тексте', penalty: hintPenalty, onConfirm: pickWord },
+            {
+              label: 'Открыть букву названия',
+              penalty: currentState.title_letter_penalty,
+              onConfirm: function () {
+                runMove(hintUrl, { title_letter: (Number(currentState.title_letters_taken) || 0) + 1 }, showHintResult);
+              },
+            },
+          ],
           penalty: hintPenalty,
-          onConfirm: function () {
-            root.classList.add('censorly--hint-pick');
-            if (hintMode) hintMode.hidden = false;
-            setFeedback(root, 'Кликните скрытое слово (не из названия)', '');
-          },
+          onConfirm: pickWord,
           trigger: hintBtn,
         });
       });

@@ -22,6 +22,7 @@ from games.puzzles.censorly.article.redact import (
     build_public_view,
     lead_bracket_token_ids,
     newly_revealed_ids,
+    next_title_letter,
     title_opening_lemmas,
     token_by_id,
     token_ids_for_guess,
@@ -46,6 +47,11 @@ from games.site.http.middleware.request_timing import timing_phase
 
 CENSORLY_BASE_POINTS = 20
 CENSORLY_HINT_PENALTY = 1
+# A title letter costs two ordinary hints.
+TITLE_LETTER_PRICE = 2
+# Attempt.text of a title letter. It keeps the «#hint:» prefix every reader
+# uses to tell hints from guesses.
+TITLE_LETTER_TEXT = '#hint:#letter:'
 LEAD_BRACKET_HINT_ERROR = 'Нельзя открывать слова в скобках первого предложения'
 _WIKI_FETCHED_TZ = ZoneInfo('Europe/Moscow')
 # Phone keyboards autocorrect a word into «кот.» or wrap it in quotes.
@@ -96,6 +102,7 @@ def default_state() -> dict[str, Any]:
         'last_lemma': '',
         'won': False,
         'hints_taken': 0,
+        'title_letters': {},
     }
 
 
@@ -109,6 +116,24 @@ def hint_count(state: dict[str, Any]) -> int:
         return max(0, int(state.get('hints_taken') or 0))
     except (TypeError, ValueError):
         return 0
+
+
+def clean_title_letters(value: Any) -> dict[str, int]:
+    """Title token id → how many of its first letters are opened."""
+    out = {}
+    for key, count in (value.items() if isinstance(value, dict) else ()):
+        try:
+            token_id, count = int(key), int(count)
+        except (TypeError, ValueError):
+            continue
+        if count > 0:
+            out[str(token_id)] = count
+    return out
+
+
+def title_letter_count(state: dict[str, Any]) -> int:
+    """Opened title letters. They are also part of ``hints_taken``."""
+    return sum(clean_title_letters(state.get('title_letters')).values())
 
 
 def _clean_lemma_list(value: Any) -> list[str]:
@@ -241,6 +266,12 @@ def hint_penalty_for(task: Task | None) -> Decimal:
     return base_points(task) * CENSORLY_HINT_PENALTY / CENSORLY_BASE_POINTS
 
 
+def points_after_hints(task: Task | None, hints: int, letters: int) -> Decimal:
+    """``hints`` counts every hint; a title letter among them costs double."""
+    spent = (hints + letters * (TITLE_LETTER_PRICE - 1)) * hint_penalty_for(task)
+    return max(Decimal('0'), base_points(task) - spent)
+
+
 def guess_limit(task: Task | None, game: Game | None) -> int | None:
     """Most guesses one actor may make; None is no limit.
 
@@ -257,7 +288,7 @@ def guess_limit(task: Task | None, game: Game | None) -> int | None:
 
 
 def points_for_state(state: dict[str, Any], *, task: Task | None = None) -> Decimal:
-    return max(Decimal('0'), base_points(task) - hint_count(state) * hint_penalty_for(task))
+    return points_after_hints(task, hint_count(state), title_letter_count(state))
 
 
 def clean_guesses(guesses: Any) -> list[dict[str, Any]]:
@@ -305,10 +336,12 @@ def load_state(raw: str | None) -> dict[str, Any]:
     state['hinted_lemmas'] = sorted(set(_clean_lemma_list(data.get('hinted_lemmas'))))
     state['won'] = bool(data.get('won'))
     state['hints_taken'] = hint_count(data)
+    state['title_letters'] = clean_title_letters(data.get('title_letters'))
     return state
 
 
 def dump_state(state: dict[str, Any]) -> str:
+    letters = clean_title_letters(state.get('title_letters'))
     return json.dumps({
         'guesses': list(state.get('guesses') or []),
         'revealed_lemmas': list(state.get('revealed_lemmas') or []),
@@ -316,6 +349,7 @@ def dump_state(state: dict[str, Any]) -> str:
         'hinted_lemmas': list(state.get('hinted_lemmas') or []),
         'won': bool(state.get('won')),
         'hints_taken': hint_count(state),
+        **({'title_letters': letters} if letters else {}),
     }, ensure_ascii=False)
 
 
@@ -549,7 +583,7 @@ def attach_solve_meta(
     attempts = int(payload.get('attempts') or 0)
     hints = int(payload.get('hints') or 0)
     payload['attempts_label'] = f'{attempts} {ru_attempt_word(attempts)}'
-    pts = max(Decimal('0'), base_points(task) - hints * hint_penalty_for(task))
+    pts = points_after_hints(task, hints, int(payload.get('title_letters_taken') or 0))
     payload['points'] = int(pts) if pts == int(pts) else float(pts)
     if not payload.get('won') or not actor:
         return payload
@@ -622,6 +656,7 @@ def public_payload(
         last_lemma=state.get('last_lemma') or None,
         hinted_lemmas=state.get('hinted_lemmas') or (),
         won=won,
+        title_letters=state.get('title_letters'),
     )
     public_body_by_id = {token['id']: token for token in view['body_tokens']}
     body_word_tokens = []
@@ -674,6 +709,11 @@ def public_payload(
         'points': float(pts),
         'max_points': float(base_points(task)),
         'hint_penalty': float(hint_penalty_for(task)),
+        'title_letters_taken': title_letter_count(state),
+        'title_letter_penalty': float(hint_penalty_for(task) * TITLE_LETTER_PRICE),
+        'can_open_title_letter': not won and next_title_letter(
+            payload, revealed, state.get('title_letters'),
+        ) is not None,
         # None: unlimited (daily Цензурки). Hints are not guesses.
         'max_attempts': max_attempts,
         'show_mask_endings': bool(view.get('show_mask_endings', CENSORLY_SHOW_MASK_ENDINGS)),
@@ -1314,6 +1354,68 @@ def _save_hint(move: _Move, tok: dict, lemma: str):
     )
 
 
+def apply_title_letter(*, number_of_letter: int, game, task, **play_kwargs) -> dict[str, Any]:
+    """Open the first unknown letter of the title for two ordinary hints.
+
+    ``number_of_letter`` is which letter of this player it is: a repeated or
+    outdated request opens nothing.
+    """
+    options = {
+        'user': None, 'anon_key': None, 'replay_slot': None, 'number': None,
+        'share_host': 'interoves.com', 'play_path': None, 'submitted_by_profile_id': None,
+        'attempt_created_callback': None, 'timing': None, 'timing_request': None,
+    }
+    move, error = _begin_move(game=game, task=task, **{**options, **play_kwargs})
+    if error is not None:
+        return error
+    unchanged = _unchanged_title_letter(move, move.read_state(), number_of_letter)
+    if unchanged is not None:
+        return unchanged
+    move.check_timing()
+    return _save_title_letter(move, number_of_letter)
+
+
+def _next_title_letter_token(move: _Move, state: dict):
+    return next_title_letter(
+        move.payload, set(state.get('revealed_lemmas') or []), state.get('title_letters'),
+    )
+
+
+def _unchanged_title_letter(move: _Move, state: dict, number_of_letter: int) -> dict[str, Any] | None:
+    already_won = move.already_won(state)
+    if already_won is not None:
+        return already_won
+    if number_of_letter != title_letter_count(state) + 1:
+        opened = sorted(int(key) for key in state.get('title_letters') or {})
+        # ``newly_revealed`` brings the letters to a page that missed them.
+        return move.view(
+            state, 'already_open', newly_revealed=opened, active_token_ids=opened,
+            error='Эта буква уже открыта',
+        )
+    if _next_title_letter_token(move, state) is None:
+        return {'status': 'error', 'error': 'Больше букв названия не открываем'}
+    return None
+
+
+@transaction.atomic
+def _save_title_letter(move: _Move, number_of_letter: int):
+    row, state = move.lock_state()
+    unchanged = _unchanged_title_letter(move, state, number_of_letter)
+    if unchanged is not None:
+        return unchanged
+
+    token_id = int(_next_title_letter_token(move, state)['id'])
+    letters = dict(state.get('title_letters') or {})
+    letters[str(token_id)] = letters.get(str(token_id), 0) + 1
+    state['title_letters'] = letters
+    state['hints_taken'] = hint_count(state) + 1
+    move.save(
+        row, state, text='{}{}:{}'.format(TITLE_LETTER_TEXT, token_id, letters[str(token_id)]),
+        status='Partial',
+    )
+    return move.saved(state, 'hint', newly_revealed=[token_id], title_letter=True)
+
+
 def get_task_for_number(game: Game, number: int | str):
     from games.models import GameTaskGroup
 
@@ -1363,6 +1465,11 @@ class CensorlyMoveRefusal:
     error: str
 
 
+@dataclass(frozen=True)
+class PostedTitleLetter:
+    number: int
+
+
 def posted_guess(body, post):
     body = body or {}
     post = post or {}
@@ -1370,7 +1477,15 @@ def posted_guess(body, post):
 
 
 def posted_hint_token(body):
-    """The hint token, or a refusal when the post does not name one."""
+    """The hint token, or a refusal when the post does not name one.
+
+    ``title_letter``: which title letter to open, instead of a token.
+    """
+    if (body or {}).get('title_letter') is not None:
+        try:
+            return PostedTitleLetter(int(body['title_letter']))
+        except (TypeError, ValueError):
+            return CensorlyMoveRefusal('Укажите номер буквы')
     try:
         return int((body or {}).get('token_id'))
     except (TypeError, ValueError):
@@ -1385,6 +1500,8 @@ def apply_posted_hint(body, **play_kwargs):
     token_id = posted_hint_token(body)
     if isinstance(token_id, CensorlyMoveRefusal):
         return token_id
+    if isinstance(token_id, PostedTitleLetter):
+        return apply_title_letter(number_of_letter=token_id.number, **play_kwargs)
     return apply_hint(token_id=token_id, **play_kwargs)
 
 

@@ -90,3 +90,8 @@ class ScoreWordTests(SimpleTestCase):
     def test_edges_give_no_points(self):
         self.assertEqual(score_word(state(), PARSED, 0), Decimal('0'))
         self.assertEqual(score_word(state(), PARSED, 4), Decimal('0'))
+
+    def test_each_opened_letter_takes_a_fifth(self):
+        self.assertEqual(score_word(state(letters={'1': 1}), PARSED, 1), Decimal('0.8'))
+        self.assertEqual(score_word(state(assist_tier={'1': 1}, letters={'1': 2}), PARSED, 1), Decimal('0.1'))
+        self.assertEqual(score_word(state(letters={'1': 9}), PARSED, 1), Decimal('0'))

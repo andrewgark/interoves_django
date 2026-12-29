@@ -39,6 +39,7 @@ from games.models import (
 from games.puzzles.censorly.attempt_state import dump_step, states_after
 from games.puzzles.censorly.ids import CENSORLY_TASK_TYPE
 from games.puzzles.censorly.play import (
+    TITLE_LETTER_TEXT,
     _guess_matches,
     _matching_token_ids,
     _title_won,
@@ -104,7 +105,13 @@ class Replay:
                 self._drop(attempt)
                 continue
             revealed = set(state['revealed_lemmas'])
-            if text.startswith(HINT_PREFIX):
+            if text.startswith(TITLE_LETTER_TEXT):
+                token_id, count = text[len(TITLE_LETTER_TEXT):].split(':')
+                state = dict(state)
+                state['title_letters'] = {**state['title_letters'], token_id: int(count)}
+                state['hints_taken'] = hint_count(state) + 1
+                opened = set()
+            elif text.startswith(HINT_PREFIX):
                 lemma = text[len(HINT_PREFIX):]
                 if lemma in revealed:
                     self._drop(attempt)

@@ -29,6 +29,7 @@ _LENGTH_PARTS_HYPHEN = re.compile(r'^(\d+)\s*-\s*(\d+)$')
 _LENGTH_PARTS_SPACE = re.compile(r'^(\d+)\s+(\d+)$')
 _RADDLE_ASSIST_CLUE_DESC = re.compile(r'^raddle_clue:(\d+)$', re.I)
 _RADDLE_ASSIST_ANSWER_DESC = re.compile(r'^raddle_answer:(\d+)$', re.I)
+_RADDLE_ASSIST_LETTER_DESC = re.compile(r'^raddle_letter:(\d+):(\d+)$', re.I)
 _RADDLE_IS_LETTER_RE = re.compile(r'^[0-9a-zа-яё]$', re.I)
 _RADDLE_HAS_LATIN_RE = re.compile(r'[a-z]', re.I)
 _RADDLE_HAS_CYRILLIC_RE = re.compile(r'[а-яё]', re.I)
@@ -149,6 +150,8 @@ def raddle_input_format(canonical_word=None, mask=None):
     return RADDLE_INPUT_FORMAT_SLOT * 5
 
 DEFAULT_RADDLE_ASSIST_FRACTIONS = [1, 0.5, 0]
+# One opened letter takes this much off the word, never below zero.
+RADDLE_LETTER_PENALTY = '0.2'
 
 
 def parse_length_mask(value):
@@ -312,7 +315,9 @@ def _parse_raddle_assist_block(raw):
 def is_raddle_in_game_assist_hint(hint):
     desc = (getattr(hint, 'desc', None) or '').strip()
     return bool(
-        _RADDLE_ASSIST_CLUE_DESC.match(desc) or _RADDLE_ASSIST_ANSWER_DESC.match(desc)
+        _RADDLE_ASSIST_CLUE_DESC.match(desc)
+        or _RADDLE_ASSIST_ANSWER_DESC.match(desc)
+        or _RADDLE_ASSIST_LETTER_DESC.match(desc)
     )
 
 
@@ -402,6 +407,80 @@ def assist_penalty_for_tier(tier, assist_config):
     return max(before - after, before * 0)
 
 
+def word_letters(word):
+    """Letters and digits of a ladder word: what the input cells hold."""
+    return ''.join(ch for ch in str(word or '') if _RADDLE_IS_LETTER_RE.match(ch))
+
+
+def normalize_raddle_letters(raw, n_words):
+    """word_index → how many first letters are opened, for middle words."""
+    out = {}
+    for key, value in (raw.items() if isinstance(raw, dict) else ()):
+        try:
+            index, count = int(key), int(value)
+        except (TypeError, ValueError):
+            continue
+        if 0 < index < n_words - 1 and count > 0:
+            out[str(index)] = count
+    return out
+
+
+def resolve_assist_letters(state, hint_attempts=None):
+    """word_index → opened letters, from the chain state and HintAttempt rows."""
+    letters = {}
+    for key, value in ((state or {}).get('letters') or {}).items():
+        letters[int(key)] = int(value)
+    for attempt in hint_attempts or []:
+        if not getattr(attempt, 'is_real_request', True):
+            continue
+        match = _RADDLE_ASSIST_LETTER_DESC.match(
+            (getattr(getattr(attempt, 'hint', None), 'desc', None) or '').strip()
+        )
+        if match:
+            index, position = int(match.group(1)), int(match.group(2))
+            letters[index] = max(letters.get(index, 0), position)
+    return letters
+
+
+def sellable_letters(word):
+    """The last hidden letter is not sold: it would solve the word by itself."""
+    return max(0, len(word_letters(word)) - 1)
+
+
+def raddle_letter_hint(task, word_index, position):
+    """The Hint row of one letter, created on first use.
+
+    Without signals: the row costs nothing by itself, so a new one must not
+    make the release rebuild its results.
+    """
+    from games.models import Hint
+
+    desc = 'raddle_letter:{}:{}'.format(word_index, position)
+    hint = Hint.objects.filter(task=task, desc=desc).order_by('pk').first()
+    if hint is None:
+        Hint.objects.bulk_create([Hint(
+            task=task, number='3.{}.{}'.format(word_index, position),
+            desc=desc, text='', points_penalty=0,
+        )])
+        hint = Hint.objects.filter(task=task, desc=desc).order_by('pk').first()
+    return hint
+
+
+def word_credit(tier, letters, assist_config):
+    """Points left for a word after its clue or answer and its opened letters."""
+    from decimal import Decimal
+
+    credit = word_solve_credit(tier, assist_config)
+    return max(credit - Decimal(RADDLE_LETTER_PENALTY) * int(letters or 0), credit * 0)
+
+
+def assist_level(tier, letters, assist_config):
+    """How a solved word is coloured: 0 no help, 1 with help, 2 nothing left."""
+    if tier >= 2 or (letters and word_credit(tier, letters, assist_config) <= 0):
+        return 2
+    return 1 if tier or letters else 0
+
+
 def resolve_assist_tiers(state, hint_attempts=None):
     """word_index → tier (0..2) из chain state и HintAttempt."""
     tiers = {}
@@ -433,6 +512,14 @@ def apply_assist_tier(state, word_index, tier):
     assist[key] = max(int(assist.get(key, 0)), int(tier))
     state['assist_tier'] = assist
     return state
+
+
+def apply_letter(state, word_index):
+    """State with one more opened letter of the word."""
+    letters = dict((state or {}).get('letters') or {})
+    key = str(int(word_index))
+    letters[key] = int(letters.get(key, 0)) + 1
+    return {**state, 'letters': letters}
 
 
 def validate_raddle_checker_data(raw_text, answer_text=None):
@@ -506,6 +593,7 @@ def default_raddle_state(n_words):
         'solved_indices': sorted(solved),
         'used_hints': [],
         'assist_tier': {},
+        'letters': {},
         'total': 0.0,
         'drafts': {},
         'clue_marks': {},
@@ -567,6 +655,9 @@ def dump_raddle_state(state, n_words):
         'assist_tier': assist_tier,
         'total': total,
     }
+    letters = normalize_raddle_letters(state.get('letters'), n_words)
+    if letters:
+        out['letters'] = letters
     drafts = normalize_raddle_drafts(state.get('drafts'), n_words, solved)
     marks = normalize_raddle_clue_marks(state.get('clue_marks'))
     if drafts:
@@ -672,6 +763,7 @@ def load_raddle_state(raw_state, n_words):
         'solved_indices': solved,
         'used_hints': used,
         'assist_tier': assist_tier,
+        'letters': normalize_raddle_letters(st.get('letters'), n_words),
         'total': total,
         'drafts': normalize_raddle_drafts(st.get('drafts'), n_words, solved),
         'clue_marks': normalize_raddle_clue_marks(st.get('clue_marks')),
@@ -1217,7 +1309,7 @@ def build_last_word_clue_options(
 def raddle_result_squares(parsed, state, *, hint_attempts=None, allow_partial=False):
     """
     Wordle-style строка: по квадрату на среднее слово.
-    1 балл → 🟩, 0.5 → 🟨, 0 → 🟥; неотгаданные при allow_partial → ⬜.
+    без подсказок → 🟩, с подсказкой → 🟨, 0 баллов → 🟥; неотгаданные при allow_partial → ⬜.
     Без allow_partial возвращает строку только для полностью решённой лесенки.
     """
     n = parsed['n_words']
@@ -1230,18 +1322,14 @@ def raddle_result_squares(parsed, state, *, hint_attempts=None, allow_partial=Fa
         if not allow_partial or not middle_solved:
             return ''
     assist_tiers = resolve_assist_tiers(state, hint_attempts)
+    letters = resolve_assist_letters(state, hint_attempts)
     squares = []
     for i in range(1, n - 1):
         if i not in solved:
             squares.append('⬜')
             continue
-        tier = assist_tiers.get(i, 0)
-        if tier >= 2:
-            squares.append('🟥')
-        elif tier == 1:
-            squares.append('🟨')
-        else:
-            squares.append('🟩')
+        level = assist_level(assist_tiers.get(i, 0), letters.get(i, 0), parsed.get('assist'))
+        squares.append('🟩🟨🟥'[level])
     return ''.join(squares)
 
 
@@ -1350,6 +1438,7 @@ def build_raddle_ui_context(parsed, state, attempts=None, max_attempts=None, mod
     playable = playable_word_indices(state, n)
     used_hints = set(state.get('used_hints') or [])
     assist_tiers = resolve_assist_tiers(state, hint_attempts)
+    assist_letters = resolve_assist_letters(state, hint_attempts)
     revealed_clue_indices = set()
     for wi, tier in assist_tiers.items():
         if tier >= 1:
@@ -1409,6 +1498,7 @@ def build_raddle_ui_context(parsed, state, attempts=None, max_attempts=None, mod
         # Средние (некрайние) нерешённые: можно печатать черновик, но не сдавать.
         is_draftable = (not is_solved) and (i not in playable)
         tier = assist_tiers.get(i, 0)
+        letters_open = assist_letters.get(i, 0)
         clue_hi = (
             clue_index_for_playable_word(i, solved, n) if is_playable else None
         )
@@ -1493,8 +1583,21 @@ def build_raddle_ui_context(parsed, state, attempts=None, max_attempts=None, mod
             'draft_letters': '' if is_solved else (drafts.get(str(i), '')),
             'attempts': word_attempts[i],
             'assist_tier': tier,
-            'assist_credit': word_solve_credit(tier, assist_cfg),
-            'assist_next_penalty': assist_penalty_for_tier(tier + 1, assist_cfg),
+            'assist_level': assist_level(tier, letters_open, assist_cfg),
+            'assist_credit': word_credit(tier, letters_open, assist_cfg),
+            'assist_next_penalty': (
+                word_credit(tier, letters_open, assist_cfg)
+                - word_credit(tier + 1, letters_open, assist_cfg)
+            ),
+            'opened_letters': '' if is_solved else word_letters(canon)[:letters_open],
+            'can_letter_assist': (
+                assist_enabled and is_playable and letters_open < sellable_letters(canon)
+            ),
+            'next_letter': letters_open + 1,
+            'letter_next_penalty': (
+                word_credit(tier, letters_open, assist_cfg)
+                - word_credit(tier, letters_open + 1, assist_cfg)
+            ),
             'revealed_answer': canon if tier >= 2 and not is_solved else '',
             'clue_hint_index': clue_hi,
             # 💡 всегда видна на playable: первый раз берёт подсказку, далее только подсвечивает

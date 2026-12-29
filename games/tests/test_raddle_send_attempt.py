@@ -148,6 +148,41 @@ class RaddleSendAttemptTests(TestCase):
         self.assertNotIn('raddle_needs_sync', data)
         self.assertIn('update_task_html_new', data)
 
+    def _post_letter(self, word_index, letter):
+        return self.client.post(
+            '/send_raddle_assist/{}/'.format(self.task.id),
+            {
+                'game_id': self.game.id, 'anon_key': self.anon_key,
+                'word_index': word_index, 'tier': 'letter', 'letter': letter,
+            },
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        ).json()
+
+    def test_letters_open_in_order_and_lower_the_word_score(self):
+        first = self._post_letter(1, 1)
+        self.assertEqual(first['status'], 'ok')
+        self.assertIn('data-raddle-opened="B"', json.dumps(first).replace('\\"', '"'))
+        # A repeated request opens nothing.
+        self.assertEqual(self._post_letter(1, 1)['status'], 'duplicate')
+        self.assertEqual(self._post_letter(1, 2)['status'], 'ok')
+        # The last letter would solve the word by itself.
+        self.assertEqual(self._post_letter(1, 3)['status'], 'no_more_letters')
+        self.assertEqual(HintAttempt.objects.filter(anon_key=self.anon_key).count(), 2)
+
+        self.assertTrue(self._post_word(1, 'BBB').json()['raddle_correct'])
+        state = json.loads(ChainTaskState.objects.get(anon_key=self.anon_key).state)
+        self.assertEqual(state['letters'], {'1': 2})
+        self.assertAlmostEqual(state['total'], 0.6)
+        self.assertEqual(self._post_letter(1, 3)['status'], 'already_solved')
+
+    def test_letters_after_the_clue_never_take_more_than_the_word(self):
+        self.assertEqual(self._post_assist(2, 1).json()['status'], 'ok')
+        self.assertEqual(self._post_letter(2, 1)['status'], 'ok')
+        self.assertEqual(self._post_letter(2, 2)['status'], 'ok')
+        self._post_word(2, 'CCC')
+        state = json.loads(ChainTaskState.objects.get(anon_key=self.anon_key).state)
+        self.assertAlmostEqual(state['total'], 0.1)
+
     def test_tier_two_assist_explicitly_reports_auto_solved_word(self):
         clue = self._post_assist(1, 1)
         self.assertEqual(clue.status_code, 200)

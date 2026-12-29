@@ -1247,6 +1247,7 @@
           need_clue_first: 'Сначала возьмите подсказку.',
           not_playable: 'Это слово сейчас нельзя подсказать.',
           already_solved: 'Слово уже решено.',
+          no_more_letters: 'Последнюю букву слова не открываем.',
           disabled: 'Подсказки отключены.',
           no_access: 'Нет доступа.',
         };
@@ -1473,7 +1474,8 @@
         if (!input || !idx) return;
         var current = getRaddleInputLetters(input);
         // Уже заполненное (💡💡 revealed или bind с value) не перезаписываем черновиком.
-        if (current) {
+        // С открытыми буквами поле не бывает пустым: черновик встаёт за ними.
+        if (current && !input.hasAttribute('data-raddle-opened')) {
           keep[String(idx)] = current;
           updateRaddleDraftHourglass(row, current);
           return;
@@ -3601,6 +3603,10 @@
       penalty: hintFormValue(form, '__ui_hint_penalty', '0'),
       pointsWord: hintFormValue(form, '__ui_hint_points_word', ''),
       onConfirm: function () {
+        if (form.classList.contains('new-raddle-assist-form')) {
+          postRaddleAssistForm(form);
+          return;
+        }
         rememberHintDraft(form);
         postForm(form);
       },

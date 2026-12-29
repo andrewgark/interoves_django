@@ -26,7 +26,13 @@ from games.puzzles.alphabetty.play import (
     split_ladder,
 )
 from games.puzzles.core.check_runtime import KEEP_GOING_STATE
-from games.puzzles.raddle.engine import load_raddle_state, parse_raddle_data, resolve_assist_tiers
+from games.puzzles.raddle.engine import (
+    assist_level,
+    load_raddle_state,
+    parse_raddle_data,
+    resolve_assist_letters,
+    resolve_assist_tiers,
+)
 from games.puzzles.salad.rules import (
     load_state as load_salad_state,
     longest_dictionary_words,
@@ -990,7 +996,11 @@ def _ladder(task, game, actors):
             if index in current - previous:
                 # States written by older clients may contain either string or
                 # integer keys.  Normalize through the canonical helper.
-                tier = resolve_assist_tiers(state).get(index, 0)
+                tier = assist_level(
+                    resolve_assist_tiers(state).get(index, 0),
+                    resolve_assist_letters(state).get(index, 0),
+                    parsed.get('assist'),
+                )
                 assist[index] = max(assist.get(index, 0), tier)
                 if tier == 0 and row.active_time_ms is not None and index not in (0, parsed['n_words'] - 1):
                     current_active = max(previous_active, int(row.active_time_ms))

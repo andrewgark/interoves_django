@@ -1,4 +1,4 @@
-"""Per-ladder results: each middle raddle word is a column with hints 1 (clue) and 2 (answer)."""
+"""Per-ladder results: each middle raddle word is a column with hints 1 (clue), 2 (answer) and opened letters."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from django.db.models import F, Max, Q, Window
 from django.db.models.functions import RowNumber
 from django.utils import timezone
 
+from games.gameplay.letter_hints import LETTER_NUMBER_BASE
 from games.models import (
     Attempt,
     ChainTaskState,
@@ -21,7 +22,9 @@ from games.models import (
 from games.puzzles.raddle.engine import (
     load_raddle_state,
     parse_raddle_data,
+    resolve_assist_letters,
     resolve_assist_tiers,
+    word_credit,
     word_solve_credit,
 )
 from games.results.sql import _attempt_actor_specs
@@ -55,14 +58,11 @@ def _to_float(x):
         return 0.0
 
 
-def _hint_numbers_for_tier(tier):
-    """Подсказки 1 (💡) и 2 (💡💡) для слова."""
-    tier = int(tier or 0)
-    if tier >= 2:
-        return [1, 2]
-    if tier >= 1:
-        return [1]
-    return []
+def _hint_numbers(tier, letters):
+    """Подсказки слова: 1 (подсказка), 2 (ответ) и открытые буквы."""
+    return list(range(1, min(2, int(tier or 0)) + 1)) + [
+        LETTER_NUMBER_BASE + position for position in range(1, letters + 1)
+    ]
 
 
 def _load_chain_states_by_actor(task, game):
@@ -139,6 +139,7 @@ def _load_assist_hint_attempts_by_actor(task):
         .filter(
             Q(hint__desc__istartswith='raddle_clue:')
             | Q(hint__desc__istartswith='raddle_answer:')
+            | Q(hint__desc__istartswith='raddle_letter:')
         )
         .values('team_id', 'user_id', 'anon_key', 'hint__desc')
     )
@@ -191,7 +192,7 @@ def build_ladder_word_results_context(game, placement, task, actor_types=None):
     Results context shaped like snapshot_to_results_context / results templates.
 
     Columns = middle words (indices 1..n-2). Cell points = word credit × task.points.
-    hint_numbers = [1] and/or [2] from assist tier.
+    hint_numbers = [1] and/or [2] from assist tier, then opened letters.
 
     Built from ChainTaskState + light SQL (max time, fallback Attempt.state, assist hints)
     — does not hydrate every Attempt ORM row.
@@ -262,15 +263,16 @@ def build_ladder_word_results_context(game, placement, task, actor_types=None):
 
         state = load_raddle_state(raw_state, n_words)
         tiers = resolve_assist_tiers(state, assist_hints.get(key))
+        letters = resolve_assist_letters(state, assist_hints.get(key))
 
         cells = []
         score = 0.0
         for wi in middle_indices:
             tier = tiers.get(wi, 0)
-            hint_numbers = _hint_numbers_for_tier(tier)
+            hint_numbers = _hint_numbers(tier, letters.get(wi, 0))
             solved = set(state.get('solved_indices') or [])
             if wi in solved:
-                points = _to_float(word_solve_credit(tier, assist_cfg)) * task_mul
+                points = _to_float(word_credit(tier, letters.get(wi, 0), assist_cfg)) * task_mul
                 if max_word_points > 0 and points >= max_word_points - 1e-9:
                     cls = 'cell-full'
                 elif points <= 0:

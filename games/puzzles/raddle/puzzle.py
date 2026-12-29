@@ -21,6 +21,7 @@ from games.puzzles.raddle.submission import (
     blocks_duplicate,
     duplicate_fields,
     include_task_html,
+    letter_block,
     parse_move,
     posted_word_index,
     stale_payload,
@@ -342,8 +343,9 @@ def merge_state(task, source_json, target_json):
         return None
     from games.puzzles.raddle.engine import (
         dump_raddle_state,
+        resolve_assist_letters,
         resolve_assist_tiers,
-        word_solve_credit,
+        word_credit,
     )
     parsed = parse_raddle_data(task)
     if not parsed:
@@ -361,8 +363,11 @@ def merge_state(task, source_json, target_json):
     assist = resolve_assist_tiers(source_state)
     for index, tier in resolve_assist_tiers(target_state).items():
         assist[index] = max(assist.get(index, 0), tier)
+    letters = resolve_assist_letters(source_state)
+    for index, count in resolve_assist_letters(target_state).items():
+        letters[index] = max(letters.get(index, 0), count)
     total = sum(
-        word_solve_credit(assist.get(index, 0), parsed.get('assist') or {})
+        word_credit(assist.get(index, 0), letters.get(index, 0), parsed.get('assist') or {})
         for index in solved
         if index not in (0, parsed['n_words'] - 1)
     )
@@ -370,6 +375,7 @@ def merge_state(task, source_json, target_json):
         'solved_indices': solved,
         'used_hints': used_hints,
         'assist_tier': {str(index): tier for index, tier in assist.items()},
+        'letters': {str(index): count for index, count in letters.items()},
         'total': float(total),
         'drafts': dict(source_state.get('drafts') or {}, **(target_state.get('drafts') or {})),
         'clue_marks': dict(
@@ -380,7 +386,7 @@ def merge_state(task, source_json, target_json):
 
 
 def skips_hint_penalty(hint):
-    """An in-game clue or answer does not add a penalty and is not a taken hint."""
+    """An in-game clue, letter or answer does not add a penalty and is not a taken hint."""
     return is_raddle_in_game_assist_hint(hint)
 
 
@@ -395,6 +401,7 @@ class RaddlePuzzle(Puzzle):
     read_post = staticmethod(read_post)
     load_board = staticmethod(load_ladder_board)
     assist_block = staticmethod(assist_block)
+    letter_block = staticmethod(letter_block)
     accept_ui_draft = staticmethod(accept_ui_draft)
     posted_word_index = staticmethod(posted_word_index)
     attempt_limit_message = staticmethod(attempt_limit_message)
