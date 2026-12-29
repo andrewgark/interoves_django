@@ -238,6 +238,8 @@ class HubAbyssPairTests(SimpleTestCase):
         self.assertEqual([c['id'] for c in groups['daily_hub_grid_cards']], ['a', 'b'])
         self.assertEqual(groups['daily_hub_abyss_pair_card'], {'id': 'advent', 'wide': False})
         self.assertTrue(abyss['abyss_half'])
+        # Best picks come first, the newest last: the half card keeps 1 best + 3 newest.
+        self.assertEqual(abyss['abyss_teaser'], [1, 2, 3, 4])
         self.assertEqual(len(abyss['abyss_teaser']), ABYSS_HALF_TEASER_SIZE)
         # The card dicts are not changed for the other hub blocks.
         self.assertTrue(cards[-1]['wide'])

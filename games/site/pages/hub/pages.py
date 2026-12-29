@@ -4,6 +4,7 @@ import logging
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
+from games.abyss.catalog import HUB_TEASER_NEWEST
 from games.club.next_game_autumn import PHASE_CLOSED, campaign_phase
 from games.daily.catalog.alphabetty import ALPHABETTY_GAME_ID
 from games.daily.catalog.ladder import LADDER_GAME_ID, get_ladder_hub_context
@@ -147,15 +148,17 @@ def _hub_abyss_context(request):
     return {'show_abyss': show, 'abyss_teaser': teaser}
 
 
-# Бездна рядом с карточкой игры: столько строк, сколько помещается по высоте.
-ABYSS_HALF_TEASER_SIZE = 3
+# Бездна рядом с карточкой игры: одна из лучших нерешённых и три самые свежие.
+ABYSS_HALF_TEASER_SIZE = HUB_TEASER_NEWEST + 1
 
 
 def _pair_odd_daily_card_with_abyss(hub_groups, abyss_context):
     """Нечётная последняя карточка игр дня встаёт в одну строку с Бездной.
 
     Без Бездны она на всю ширину (``wide``), как раньше. Рядом с карточкой
-    Бездна в полширины и с тремя строками: так обе одной высоты.
+    Бездна в полширины и с четырьмя строками. ``hub_teaser`` ставит самые
+    свежие (до ``HUB_TEASER_NEWEST``) в конец, поэтому хвост списка — одна
+    из лучших нерешённых и самые новые.
     """
     grid = hub_groups.get('daily_hub_grid_cards') or []
     if not abyss_context.get('show_abyss') or not grid or not grid[-1].get('wide'):
@@ -165,7 +168,7 @@ def _pair_odd_daily_card_with_abyss(hub_groups, abyss_context):
         {
             **abyss_context,
             'abyss_half': True,
-            'abyss_teaser': list(abyss_context.get('abyss_teaser') or [])[:ABYSS_HALF_TEASER_SIZE],
+            'abyss_teaser': list(abyss_context.get('abyss_teaser') or [])[-ABYSS_HALF_TEASER_SIZE:],
         },
     )
 
