@@ -1734,7 +1734,7 @@ lemma	senses	note
 горелый	sense:burn	
 горение	sense:burn	
 гореть	sense:burn	
-горн	sense:burn	
+горн	sense:review_horn_forge	Usually the bugle (горнист), not burning: горн opened «сгоревшего», «разгар» (audit 2026-12-28 (Эльбрус)).
 горнило	sense:burn	
 горновой	sense:burn	
 горючее	sense:burn	
@@ -1797,7 +1797,7 @@ lemma	senses	note
 прогорать	sense:burn	
 прогорелый	sense:burn	
 прогореть	sense:burn	
-разгар	sense:burn	
+разгар	sense:review_peak	«В разгаре» is the peak of something, not burning: горение, горючий opened «разгар» (audit 2026-12-28 (Эльбрус)).
 разгораться	sense:burn	
 разгореться	sense:burn	
 разгорячать	sense:burn	
@@ -2879,12 +2879,12 @@ lemma	senses	note
 сведенный	sense:bring_together	
 свести	sense:bring_together	
 свестись	sense:bring_together	
-свод	sense:bring_together	
+свод	sense:review_vault	A vault or a code of laws, not leading: свод opened «ведет» (audit 2026-12-28 (Эльбрус)). сводный keeps bring_together (свести).
 сводить	sense:bring_together	
 сводиться	sense:bring_together	
 сводка	sense:bring_together	
 сводный	sense:bring_together	
-сводчатый	sense:bring_together	
+сводчатый	sense:review_vault	Vaulted, like свод.
 сводчик	sense:bring_together	
 увести	sense:lead_off	
 увод	sense:lead_off	
@@ -6618,9 +6618,9 @@ lemma	senses	note
 дербенниковые	sense:hold	
 дербина	sense:hold	
 дерен	sense:turf	sense_coherence queue (2026-12-09): дерен is дерн, not держать.
-держава	sense:hold	
+держава	sense:review_state_power	A state, not holding: держава opened «издержек», «удерживать» (audit 2026-12-27 (Кровь), audit 2026-12-28 (Эльбрус)).
 державка	sense:hold	
-державный	sense:hold	
+державный	sense:review_state_power	Like держава.
 держалка	sense:hold	
 держание	sense:hold	
 держаный	sense:hold	
@@ -6650,7 +6650,7 @@ lemma	senses	note
 издержаться	sense:expense	Sense audit 2026-11-25: split from sense:hold
 издерживать	sense:expense	Sense audit 2026-11-25: split from sense:hold
 издерживаться	sense:expense	Sense audit 2026-11-25: split from sense:hold
-издержка	sense:hold	
+издержка	sense:review_costs	Costs, not holding: держава, удержание opened «издержек» (audit 2026-12-28 (Эльбрус)).
 издирать	sense:hold	
 издираться	sense:hold	
 наддирать	sense:hold	
@@ -16265,8 +16265,8 @@ lemma	senses	note
 валкость	sense:topple	
 валок	sense:topple	
 валом	sense:topple	
-валун	sense:topple	
-валунный	sense:topple	
+валун	sense:review_boulder	A boulder, not toppling: валун opened «свалки», «перевал» (audit 2026-12-28 (Эльбрус)).
+валунный	sense:review_boulder	Like валун.
 вальщик	sense:topple	
 вваливать	sense:topple	
 вваливаться	sense:topple	
@@ -16330,15 +16330,15 @@ lemma	senses	note
 отвальный	sense:topple	
 отвальщик	sense:topple	
 отвалять	sense:topple	
-перевал	sense:topple	
+перевал	sense:review_mountain_pass	A mountain pass, not toppling: перевал opened «развалинами», провал opened «перевал» (audit 2026-12-27 (Кровь), audit 2026-12-28 (Эльбрус)).
 перевалец	sense:topple	
-переваливать	sense:topple	
+переваливать	sense:topple|sense:review_mountain_pass	Like перевалить.
 переваливаться	sense:topple	
-перевалить	sense:topple	
+перевалить	sense:topple|sense:review_mountain_pass	To topple over or to cross a ridge («перевалить через хребет»), so it still opens «перевал».
 перевалиться	sense:topple	
 перевалка	sense:topple	
 перевалочный	sense:topple	
-перевальный	sense:topple	
+перевальный	sense:review_mountain_pass	Like перевал.
 перевалять	sense:topple	
 переваляться	sense:topple	
 поваливать	sense:topple	
@@ -16354,12 +16354,12 @@ lemma	senses	note
 подвалиться	sense:topple	
 подвалка	sense:topple	
 подвальщик	sense:topple	
-привал	sense:topple	
+привал	sense:review_halt	A halt on a march, not toppling: привал opened «развалинами», «свалки» (audit 2026-12-27 (Кровь), audit 2026-12-28 (Эльбрус)).
 приваливать	sense:topple	
 приваливаться	sense:topple	
 привалить	sense:topple	
 привалиться	sense:topple	
-привальный	sense:topple	
+привальный	sense:review_halt	Like привал.
 провал	sense:topple	
 проваливать	sense:topple	
 проваливаться	sense:topple	
@@ -16661,8 +16661,8 @@ lemma	senses	note
 сверточек	sense:twirl	
 свертщик	sense:twirl	
 свертщица	sense:twirl	
-свертываемость	sense:twirl	
-свертывание	sense:twirl	
+свертываемость	sense:review_clotting	Blood clotting, not twirling: отвертка opened «свертываемости» (audit 2026-12-27 (Кровь)).
+свертывание	sense:review_clotting	Clotting or cutting back, not twirling: отвертка opened «свертывание» (audit 2026-12-27 (Кровь)).
 свертывать	sense:twirl	
 свертываться	sense:twirl	
 свертыш	sense:twirl	
@@ -20896,3 +20896,4 @@ lemma	senses	note
 печеньице	sense:review_cookie	
 совершенно	sense:review_completely	Completely, not accomplishing: «совершенно» opened «завершил» (audit 2026-12-24 (Уиллис, Брюс)).
 примета	sense:review_omen	An omen or sign, not marking: примета opened «отмечался» (audit 2026-12-25 (Пряник)).
+исходный	sense:review_initial	Original, initial («исходные данные»), not ход, исход or происхождение: without a sense its bare family root opened «находящийся» (audit 2026-12-27 (Кровь)).

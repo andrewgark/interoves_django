@@ -2198,6 +2198,63 @@ class SemanticsTests(SimpleTestCase):
                 opened = matching_lemmas(tokens, guess)
                 self.assertTrue(opened, hidden)
 
+    def test_audits_blood_elbrus_and_complaints_543_547_548(self):
+        # Root pairs whose modern meanings differ.
+        for guess, target in (
+            ('перевал', 'развалинами'), ('привал', 'свалки'), ('провал', 'перевал'),
+            ('валун', 'свалки'), ('держава', 'издержек'), ('удержание', 'издержек'),
+            ('горн', 'сгоревшего'), ('горение', 'разгар'), ('свод', 'ведет'),
+            ('отвертка', 'свертываемости'), ('исходный', 'находящийся'),
+            ('исходный', 'происхождение'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        for guess, target in (
+            ('перевалить', 'перевал'), ('свалить', 'свалки'), ('развалить', 'развалинами'),
+            ('держать', 'удерживать'), ('гореть', 'сгоревшего'), ('свести', 'сводный'),
+            ('сводчатый', 'своды'), ('исходный', 'исходные'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+        # A typed case form keeps its usual meaning.
+        for guess, target in (
+            ('долей', 'переливание'), ('утки', 'тканей'), ('марки', 'марала'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        for guess, target in (('доля', 'долей'), ('утка', 'утки'), ('марка', 'марки')):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+        # A second reading of one form opened every token of the lemma.
+        for text, guess in (
+            ('Этой дорогой шли туристы, дороги были плохие.', 'дорого'),
+            ('Хижина стоит на горе, гора высокая.', 'горя'),
+        ):
+            with self.subTest(guess=guess):
+                self.assertEqual(matching_lemmas(tokenize_text(text), guess), set())
+        # Rootless words of the articles and complaints #543, #547, #548.
+        for guess, target in (
+            ('верльгоф', 'Верльгофа'), ('гематокрит', 'гематокритным'),
+            ('ванадий', 'ванадийсодержащая'), ('гистологический', 'гистологически'),
+            ('ритмический', 'ритмически'), ('давление', 'сдавления'),
+            ('тромбоцит', 'тромбоцитная'), ('эритроцит', 'эритроцитная'),
+            ('организм', 'органах'), ('эльбрус', 'Приэльбрусья'), ('баксан', 'Баксанская'),
+            ('плиоцен', 'плиоценовые'), ('автономия', 'автономности'),
+            ('климат', 'акклиматизация'), ('гондола', 'гондольного'), ('конус', 'двухконусный'),
+            ('идиотический', 'идиотский'), ('мезмай', 'Мезмайской'),
+            ('нивелироваться', 'нивелирована'), ('катастрофа', 'палеокатастроф'),
+            ('углерод', 'радиоуглеродным'), ('ставрополь', 'Ставрополья'),
+            ('траверз', 'траверсом'), ('черкес', 'Черкесии'), ('лагранж', 'Лагранжа'),
+            ('кондитер', 'кондитерское'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+        self.assertFalse(opens('органист', 'органах'))
+        tokens = tokenize_text('Вершину описали Абихом и Корзуном, гиды из Церматте.')
+        for guess in ('Абих', 'Корзун', 'Церматт'):
+            with self.subTest(guess=guess):
+                self.assertTrue(matching_lemmas(tokens, guess))
+
     def test_homograph_guesses_and_sense_splits_of_the_three_audits(self):
         # A typed homograph keeps its usual meaning.
         for guess, target in (

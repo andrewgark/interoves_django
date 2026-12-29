@@ -4142,3 +4142,64 @@ lemma	root_structure	note
 перепрофилирование	tikh:профиль	Like перепрофилировать (audit 2026-12-26 (Таллин)).
 перепрофилироваться	tikh:профиль	Like перепрофилировать (audit 2026-12-26 (Таллин)).
 совершенно	fam:верх|верш¹	The adverb «completely»; sense:review_completely keeps it from совершить, завершить (audit 2026-12-24 (Уиллис, Брюс)).
+верльгоф	root:proper_werlhof	Werlhof («болезнь Верльгофа»); fixed_readings gives «Верльгофа» this lemma (audit 2026-12-27 (Кровь)).
+гематокрит	root:hematocrit	Hematocrit; joins гематокритный (audit 2026-12-27 (Кровь)).
+гематокритный	root:hematocrit	Like гематокрит (audit 2026-12-27 (Кровь)).
+ванадий	root:vanadium	Vanadium; joins ванадийсодержащий (audit 2026-12-27 (Кровь)).
+ванадийсодержащий	root:vanadium	Containing vanadium: «ванадийсодержащая» opens with ванадий (audit 2026-12-27 (Кровь)).
+гистологически	root:histology	The adverb of гистологический (audit 2026-12-27 (Кровь)).
+ритмически	tikh:ритм	The adverb of ритмический; rejected_readings drops pymorphy's noun ритмическа (audit 2026-12-27 (Кровь)).
+сдавление	fam:дав¹	Compression, like сдавить and давление (audit 2026-12-27 (Кровь)).
+тромбоцит	root:thrombocyte	Platelet; joins тромбоцитный, тромбоцитарный (audit 2026-12-27 (Кровь)).
+тромбоцитный	root:thrombocyte	Like тромбоцит (audit 2026-12-27 (Кровь)).
+тромбоцитарный	root:thrombocyte	Like тромбоцит (audit 2026-12-27 (Кровь)).
+эритроцит	root:erythrocyte	Red blood cell; joins эритроцитный, эритроцитарный (audit 2026-12-27 (Кровь)).
+эритроцитный	root:erythrocyte	Like эритроцит (audit 2026-12-27 (Кровь)).
+эритроцитарный	root:erythrocyte	Like эритроцит (audit 2026-12-27 (Кровь)).
+орган	root:organism	The body organ (and an authority, «органы власти»), like организм and органический; органный, органист stay apart as the instrument (complaint #547, audit 2026-12-27 (Кровь)).
+эльбрус	root:proper_elbrus	Elbrus; joins эльбрусский, приэльбрусье (audit 2026-12-28 (Эльбрус)).
+эльбрусский	root:proper_elbrus	Like эльбрус (audit 2026-12-28 (Эльбрус)).
+приэльбрусье	root:proper_elbrus	The Elbrus region; fixed_readings gives «Приэльбрусья» this lemma (audit 2026-12-28 (Эльбрус)).
+баксан	root:proper_baksan	The Baksan river; joins баксанский (audit 2026-12-28 (Эльбрус)).
+баксанский	root:proper_baksan	«Баксанская долина» (audit 2026-12-28 (Эльбрус)).
+плиоцен	root:pliocene	Pliocene; joins плиоценовый (audit 2026-12-28 (Эльбрус)).
+плиоценовый	root:pliocene	Like плиоцен (audit 2026-12-28 (Эльбрус)).
+абих	root:proper_abich	The geologist Abich; fixed_readings gives «Абихом» this lemma (audit 2026-12-28 (Эльбрус)).
+автономность	tikh:автоном	Like автономия, автономный (audit 2026-12-28 (Эльбрус)).
+акклиматизация	tikh:климат	Acclimatization, from климат (audit 2026-12-28 (Эльбрус)).
+акклиматизироваться	tikh:климат	Like акклиматизация (audit 2026-12-28 (Эльбрус)).
+акклиматизировать	tikh:климат	Like акклиматизация (audit 2026-12-28 (Эльбрус)).
+гондола	root:gondola	Gondola; joins гондольный, гондольер (audit 2026-12-28 (Эльбрус)).
+гондольный	root:gondola	«Гондольная канатная дорога» (audit 2026-12-28 (Эльбрус)).
+гондольер	root:gondola	Like гондола (audit 2026-12-28 (Эльбрус)).
+двухконусный	root:cone	Double-cone, like двухдисковый (audit 2026-12-28 (Эльбрус)).
+идиот	root:idiot	Idiot; joins идиотский, идиотический, идиотизм (audit 2026-12-28 (Эльбрус)).
+идиотский	root:idiot	Like идиот (audit 2026-12-28 (Эльбрус)).
+идиотический	root:idiot	Like идиот (audit 2026-12-28 (Эльбрус)).
+идиотизм	root:idiot	Like идиот (audit 2026-12-28 (Эльбрус)).
+корзун	root:proper_korzun	The surname Korzun; fixed_readings gives «Корзуном» this lemma (audit 2026-12-28 (Эльбрус)).
+мезмай	root:proper_mezmay	The village Mezmay; joins мезмайский (audit 2026-12-28 (Эльбрус)).
+мезмайский	root:proper_mezmay	Like мезмай (audit 2026-12-28 (Эльбрус)).
+нивелировать	root:nivel	To level; joins нивелироваться, нивелирование, нивелир (audit 2026-12-28 (Эльбрус)).
+нивелироваться	root:nivel	Like нивелировать (audit 2026-12-28 (Эльбрус)).
+нивелирование	root:nivel	Like нивелировать (audit 2026-12-28 (Эльбрус)).
+нивелир	root:nivel	The levelling instrument (audit 2026-12-28 (Эльбрус)).
+палеокатастрофа	tikh:катастроф	An ancient catastrophe; bound first part палео-, like двухдисковый (audit 2026-12-28 (Эльбрус)).
+радиоуглерод	tikh:углерод+root:radio	Compound радио + углерод; opens only with the full structure or through its head, like радиоволна (audit 2026-12-28 (Эльбрус)).
+радиоуглеродный	tikh:углерод+root:radio	Like радиоуглерод: «радиоуглеродным методом» (audit 2026-12-28 (Эльбрус)).
+ставрополь	root:proper_stavropol	Stavropol; joins ставропольский, ставрополье (audit 2026-12-28 (Эльбрус)).
+ставропольский	root:proper_stavropol	Like ставрополь (audit 2026-12-28 (Эльбрус)).
+ставрополье	root:proper_stavropol	The Stavropol region: «Ставрополья» (audit 2026-12-28 (Эльбрус)).
+траверс	root:traverse	A traverse (climbing, sailing); траверз is its nautical spelling (audit 2026-12-28 (Эльбрус)).
+траверз	root:traverse	Like траверс (audit 2026-12-28 (Эльбрус)).
+церматт	root:proper_zermatt	Zermatt; fixed_readings gives «Церматте» this lemma (audit 2026-12-28 (Эльбрус)).
+черкес	root:proper_circassian	Circassian; joins черкесия, черкесский, черкешенка (audit 2026-12-28 (Эльбрус)).
+черкесия	root:proper_circassian	Like черкес (audit 2026-12-28 (Эльбрус)).
+черкесский	root:proper_circassian	Like черкес (audit 2026-12-28 (Эльбрус)).
+черкешенка	root:proper_circassian	Like черкес (audit 2026-12-28 (Эльбрус)).
+лагранж	root:proper_lagrange	Lagrange; joins лагранжев, лагранжиан (complaint #543, 2026-12-28).
+лагранжев	root:proper_lagrange	«Лагранжевы точки» (complaint #543).
+лагранжиан	root:proper_lagrange	Like лагранж (complaint #543).
+кондитер	root:confectioner	Confectioner; joins кондитерский, кондитерская (complaint #548, 2026-12-29).
+кондитерский	root:confectioner	Like кондитер (complaint #548).
+кондитерская	root:confectioner	Like кондитер (complaint #548).

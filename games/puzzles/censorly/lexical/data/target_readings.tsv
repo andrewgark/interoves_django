@@ -122,3 +122,8 @@ surface	article_lemma	allowed	mode	note
 есть	есть	есть	filter	the tokenizer chose «eat» («сядешь есть»): были opened «есть» and with it «едим» (complaint #536, Пряник)
 нарву	нарва	нарва	filter	the city Narva, not нарвать: рвать, прорыв opened «Нарву» (audit 2026-12-26 (Таллин))
 совершенно	совершенно	совершенно	filter	the adverb «completely», not the short form of совершенный (audit 2026-12-24 (Уиллис, Брюс))
+марала	марал	марал	filter	the maral deer, not марать: марки opened «марала» (audit 2026-12-27 (Кровь))
+сложен	сложить	сложить	filter	«сложен из пород» is сложить, not the short form of сложный: сложный opened every «сложить» (audit 2026-12-28 (Эльбрус))
+дорогой	дорога	дорога	filter	the road («этой дорогой»), not the adjective дорогой: дорого opened every «дорога» (audit 2026-12-28 (Эльбрус))
+горе	гора	гора	filter	«на горе» is the mountain, not grief: горя opened every «гора» (audit 2026-12-28 (Эльбрус))
+дороги	дорога	дорога	filter	the roads, not the short plural of дорогой: дорого opened every «дорога» (audit 2026-12-28 (Эльбрус))
