@@ -177,7 +177,7 @@ class PlayPageTests(TestCase):
     def test_share_card_has_the_lines_and_no_answer(self):
         self._send('устал')
         page = self.client.get('/poroshki/1/').content.decode()
-        self.assertIn('🍚', page)
+        self.assertIn('🪶', page)
         self.assertIn('Порошок №1', page)
         start = page.index('data-share-card="') + len('data-share-card="')
         import html as html_lib
@@ -202,7 +202,7 @@ class ChannelPostTests(TestCase):
         edition = poroshki.resolve_today_poroshok(datetime(2026, 12, 30, 0, 15, tzinfo=MOSCOW))
         self.assertEqual(edition.number, 1)
         caption = poroshki.build_caption(edition)
-        self.assertIn('🍚 <b>Порошок №1</b>', caption)
+        self.assertIn('🪶 <b>Порошок №1</b>', caption)
         self.assertIn('<i>мы шли в поход на три недели &lt;b&gt;\nи каждый вечер был привал\n', caption)
         self.assertIn('© H_N muzz Бартос', caption)
         self.assertNotIn('poetory', caption)

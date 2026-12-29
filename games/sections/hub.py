@@ -262,7 +262,7 @@ SECTION_HUB_META = {
         'nav_after_start': True,
     },
     'poroshki': {
-        'icon': '🍚',
+        'icon': '🪶',
         'ph_icon': 'feather',
         'title': 'Порошки',
         'description': 'Закончите стишок-порошок: последняя строка из двух слогов рифмуется со второй.',
@@ -277,9 +277,7 @@ SECTION_HUB_META = {
         'new_label': 'NEW',
         # Порошки чаще чужие: автор подписан у каждого, здесь — где их искать.
         'format_credit_html': (
-            'Порошки — сетевой стихотворный жанр: четыре строки по 9, 8, 9 и 2 слога. '
-            'Ещё больше порошков на <a href="https://poetory.ru" target="_blank" '
-            'rel="noopener noreferrer">poetory.ru</a> и в телеграм-канале '
+            'Ещё больше порошков, например, в телеграм-канале '
             '<a href="https://t.me/igraporoshki" target="_blank" rel="noopener noreferrer">igraporoshki</a>'
         ),
         'nav_after_start': True,
