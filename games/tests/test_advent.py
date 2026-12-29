@@ -423,7 +423,7 @@ class PublicPagesTests(TestCase):
         link.name = 'Day 1: Red flags'
         link.save(update_fields=['name'])
         hub = client.get('/advent/')
-        self.assertContains(hub, '<strong>Day 1: Red flags</strong>', html=False)
+        self.assertContains(hub, '<strong class="new-task__title">Day 1: Red flags</strong>', html=False)
         self.assertNotContains(hub, '1. Day 1')
 
     def test_solved_advent_day_shows_the_result_card(self):

@@ -1213,9 +1213,11 @@ class CensorlyPuzzleStorageTests(TestCase):
             title='Тактика', body='Тактика ведёт дело.',
         )
         _cached_current_puzzle_payload.cache_clear()
-        with self.assertNumQueries(1):
+        # The stored sense choices (two queries) are read on every load; the
+        # article itself only when the task changed.
+        with self.assertNumQueries(3):
             first = puzzle_from_task(task)
-        with self.assertNumQueries(0):
+        with self.assertNumQueries(2):
             second = puzzle_from_task(task)
         self.assertEqual(first, second)
 
@@ -1223,7 +1225,7 @@ class CensorlyPuzzleStorageTests(TestCase):
         payload['body_text'] = 'Тактика ведёт новое дело.'
         task.tags = {CENSORLY_TAGS_KEY: payload}
         task.save(update_fields=['tags'])
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(3):
             refreshed = puzzle_from_task(task)
         self.assertEqual(refreshed['body_text'], 'Тактика ведёт новое дело.')
 

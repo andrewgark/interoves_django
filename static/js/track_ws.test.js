@@ -232,8 +232,9 @@ fakeNow += 1000;
 timeoutCallbacks[timeoutCallbacks.length - 1]();
 assert.strictEqual(timeoutCallbacks.length, phaseTimerCount + 1, 'no reload on a puzzle page');
 assert.strictEqual(appended.length, 1);
-assert.strictEqual(appended[0].children[0].href, '/salad/last/');
-assert.strictEqual(appended[0].children[0].textContent, 'Вышел новый выпуск');
+assert.strictEqual(appended[0].children[0].textContent, 'Новый');
+assert.strictEqual(appended[0].children[1].href, '/salad/last/');
+assert.strictEqual(appended[0].children[1].textContent, 'Вышел новый выпуск');
 Date.now = realDateNow;
 assert.deepStrictEqual(window.InterovesTrack.collectTaskIds({
   querySelectorAll: function () {

@@ -157,6 +157,9 @@ edit/recheck, both game clock boundaries, and visible-name rename:
 ../venv/interoves_django/bin/python manage.py test games.tests.test_realtime_browser --settings=interoves_django.test_live_settings
 ```
 
+Hints with a choice (Лесенка with and without the network, Цензурка) have their
+own browser tests: `games.tests.test_hint_choice_browser`, same settings.
+
 Run it outside the restricted sandbox. Keep a short manual two-device smoke for
 mobile focus/keyboard behavior.
 

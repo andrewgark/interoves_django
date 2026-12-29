@@ -177,12 +177,13 @@ class DailyBoardBuilderTests(TestCase):
         resolve_state.assert_called_once()
         build_board.assert_called_once()
 
+    @patch('games.puzzles.raddle.clue_likes.clue_reactions_meta', return_value={})
     @patch('games.puzzles.raddle.puzzle.load_ladder_board')
     @patch('games.puzzles.raddle.puzzle.build_raddle_board_data', return_value={'prepared': 'raddle'})
     @patch('games.puzzles.raddle.puzzle.latest_daily_state', return_value={'state': 'raddle'})
     @patch('games.puzzles.raddle.puzzle.parse_raddle_data', return_value={'n_words': 2})
     def test_raddle_adapter_pipeline_passes_ui_state_and_share_title(
-        self, parse_task, resolve_state, build_board, load_board,
+        self, parse_task, resolve_state, build_board, load_board, clue_reactions,
     ):
         task = SimpleNamespace()
         attempts = SimpleNamespace(attempts=['attempt'], hint_attempts=['hint'])
