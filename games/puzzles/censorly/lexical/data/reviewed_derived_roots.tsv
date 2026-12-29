@@ -4203,3 +4203,10 @@ lemma	root_structure	note
 кондитер	root:confectioner	Confectioner; joins кондитерский, кондитерская (complaint #548, 2026-12-29).
 кондитерский	root:confectioner	Like кондитер (complaint #548).
 кондитерская	root:confectioner	Like кондитер (complaint #548).
+практичный	root:practical_sensible	Sensible, down-to-earth: not практика or практически («almost»): практичный opened «практически» (complaint #538, 2026-12-29).
+непрактичный	root:practical_sensible	Like практичный (complaint #538).
+практичность	root:practical_sensible	Like практичный (complaint #538).
+непрактичность	root:practical_sensible	Like практичный (complaint #538).
+практично	root:practical_sensible	The adverb of практичный (complaint #538).
+непрактично	root:practical_sensible	The adverb of непрактичный (complaint #538).
+архипрактичный	root:practical_sensible	Like практичный (complaint #538).

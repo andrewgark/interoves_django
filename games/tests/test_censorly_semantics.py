@@ -42,7 +42,7 @@ TRUE_CASES = (
     ('прибыть', 'прибыли', 'lexeme'),
     ('прибыль', 'прибыли', 'lexeme'),
     ('выходить', 'выход', 'root'),
-    ('ходить', 'приходить', 'root'),
+    ('прийти', 'приходить', 'root'),
     ('писать', 'написать', 'root'),
     ('мыть', 'мыться', 'root'),
     ('открыть', 'открыться', 'root'),
@@ -2393,7 +2393,7 @@ class SemanticsTests(SimpleTestCase):
             ('выйти', 'выход'), ('войти', 'выйти'), ('уйти', 'уходить'),
             ('прийти', 'приходить'), ('дойти', 'доходить'), ('зайти', 'заход'),
             ('взойти', 'восход'), ('идти', 'ходить'), ('пойти', 'ходить'),
-            ('ходить', 'доходить'),
+            ('ходить', 'ходьба'), ('идти', 'походка'),
             ('прийтись', 'приходится'), ('разойтись', 'расхождение'),
         ]
         closed = [
@@ -2403,6 +2403,9 @@ class SemanticsTests(SimpleTestCase):
             ('ходить', 'выходить'), ('идти', 'выйти'), ('идти', 'выход'), ('вход', 'идет'),
             # Complaint 481 (Сапфо): «Суда сходятся в том» converges, not walks.
             ('шла', 'сходятся'), ('ходить', 'сходиться'), ('сходить', 'сходятся'),
+            # Complaint 540 (Пряник): the bare verbs walk only; уйти no longer opens ходить.
+            ('уйти', 'ходить'), ('ходить', 'доходить'), ('ходить', 'приходить'),
+            ('идти', 'уйти'), ('ходить', 'переходить'), ('идти', 'пройти'),
         ]
         for guess, target in opened:
             with self.subTest(guess=guess, target=target):
@@ -2471,7 +2474,7 @@ class SemanticsTests(SimpleTestCase):
     def test_plural_waste_is_not_walking(self):
         # Complaint 414 (Онежское озеро): «отходы» opened «ходят». The plural
         # is always waste and reads as its own lemma; singular «отход» keeps
-        # departure (ходить opens it) and waste (отходы opens it).
+        # departure (отходить opens it) and waste (отходы opens it).
         from games.puzzles.censorly.lexical.match import matching_lemmas
 
         waste = tokenize_text('На берегах копятся отходы и остатки отходов.')
@@ -2484,8 +2487,30 @@ class SemanticsTests(SimpleTestCase):
 
         walking = tokenize_text('Люди ходят по берегу, а отход войск начался ночью.')
         self.assertNotIn('ходить', matching_lemmas(walking, 'отходы'))
-        self.assertIn('отход', matching_lemmas(walking, 'ходить'))
+        self.assertIn('отход', matching_lemmas(walking, 'отходить'))
         self.assertIn('отход', matching_lemmas(walking, 'отходы'))
+
+    def test_complaints_538_545_practical_and_companion_split(self):
+        # Complaint 538: практичный (sensible) is not практика or практически.
+        # Complaint 545: спутник does not open сопутствующий. Sense audit
+        # 2026-12-29: привходящий, приходный, путный, путинный leave arrival and path.
+        for guess, target in (
+            ('практичный', 'практически'), ('практика', 'практичный'),
+            ('спутник', 'сопутствующей'), ('путь', 'спутник'),
+            ('прийти', 'привходящие'), ('приходить', 'приходный'),
+            ('путь', 'путного'), ('путь', 'путинный'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        for guess, target in (
+            ('практичный', 'практичность'), ('непрактично', 'практичный'),
+            ('практика', 'практически'), ('практический', 'практика'),
+            ('спутник', 'спутница'), ('попутчик', 'спутник'),
+            ('сопутствовать', 'сопутствующий'), ('путь', 'путевой'),
+            ('приход', 'приходный'), ('путина', 'путинный'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
 
     def test_complaints_441_to_447_children_birth_darkness_apology(self):
         # #447: «детей» is the plural of ребенок and also the дет root of
@@ -4875,7 +4900,7 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
         self.assertFalse(opens('переход', 'выходных'))
         self.assertFalse(opens('переход', 'выходной'))
         # The broader family still links ordinary movement forms.
-        self.assertTrue(opens('ходить', 'переходить'))
+        self.assertTrue(opens('перейти', 'переходить'))
         self.assertTrue(opens('выходить', 'входить'))
 
     def test_heavy_does_not_open_extension_or_lawsuit(self):

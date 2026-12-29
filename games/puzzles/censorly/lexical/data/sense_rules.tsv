@@ -279,7 +279,8 @@ family	pattern	sense	note
 бер|бир|бор¹|бр¹	(?:разбор|разбир|разобр|неразбер).*	sense:review_analysis	Complaints #422-#423 (2026-12-09): разобраться, разбирательство are sorting out, like разбор.
 бер|бир|бор¹|бр¹	(?:вз|взо|за|про|до|вы|пере|под|подо)(?:бира|бра)ться	sense:review_make_way	Complaints #422-#423 (2026-12-09): забраться, добраться, пробраться move oneself somewhere; they are not забрать.
 бер|бир|бор¹|бр¹	.*	sense:review_taking	
-пут²	(?:попутчик|попутчица|сопутник|сопутница|сопутный|сопутствовать|сопутствующий|спутник|спутница|спутничество)	sense:review_companion	A companion or satellite can accompany a journey, but is not the journey itself. Keep the companion derivatives together.
+пут²	(?:сопутный|сопутствие|сопутствовать|сопутствующий)	sense:review_accompany	Accompanying, attendant («сопутствующие товары»), not a companion: спутник opened «сопутствующей» (complaint #545, 2026-12-29).
+пут²	(?:попутчик|попутчица|сопутник|сопутница|спутник|спутница|спутничество)	sense:review_companion	A companion or satellite can accompany a journey, but is not the journey itself. Keep the companion derivatives together; сопутствовать is split off (complaint #545).
 пут²	.*	sense:review_travel_path	
 глад²|глод|голод	глад|(?:гладн|впроголод).*|.*голод.*	sense:review_hunger	The глад²/голод family is hunger and gnawing; smoothness is глад¹.
 глад²|глод|голод	.*гл[ао]д.*	sense:review_gnaw	

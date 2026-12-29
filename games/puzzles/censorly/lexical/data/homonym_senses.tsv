@@ -557,28 +557,6 @@ lemma	option	gloss_ru	example	note	surface
 поспевать	sense:review_on_time	поспеть вовремя	поспеть к поезду	
 походить	sense:review_walking	ходьба	ходить пешком	
 походить	sense:review_similar	походить, быть похожим	походить на отца	
-идти	sense:review_walking	ходьба	ходить пешком	
-идти	sense:review_departure	отход, отправление	отход поезда	
-идти	sense:review_arrival	приход, прибытие	приход поезда	
-идти	sense:review_passage	проход	пройти коридором	
-идти	sense:review_transition	переход	перейти улицу	
-идти	sense:review_approach	подойти ближе	подойти к дому	
-идти	sense:review_circumvention	обход	обойти лужу	
-идти	sense:review_reaching	достигать	дойти до реки	
-идти	sense:review_dropping_in	зайти по пути	зайти к соседу	
-идти	sense:review_descent	спуск, сход	сход с горы	
-идти	sense:review_divergence	расхождение	дороги расходятся	
-ходить	sense:review_walking	ходьба	ходить пешком	
-ходить	sense:review_departure	отход, отправление	отход поезда	
-ходить	sense:review_arrival	приход, прибытие	приход поезда	
-ходить	sense:review_passage	проход	пройти коридором	
-ходить	sense:review_transition	переход	перейти улицу	
-ходить	sense:review_approach	подойти ближе	подойти к дому	
-ходить	sense:review_circumvention	обход	обойти лужу	
-ходить	sense:review_reaching	достигать	дойти до реки	
-ходить	sense:review_dropping_in	зайти по пути	зайти к соседу	
-ходить	sense:review_descent	спуск, сход	сход с горы	
-ходить	sense:review_divergence	расхождение	дороги расходятся	
 выбираться	sense:review_make_way	пробираться	пробраться сквозь толпу	
 выбираться	sense:review_choice	выбор	выбраться из толпы	
 подбираться	sense:review_make_way	пробираться	пробраться сквозь толпу	
@@ -757,3 +735,7 @@ lemma	option	gloss_ru	example	note	surface
 образ	sense:manner	способ, образ действий	образ жизни		
 эта	closed:эта	греческая буква в названии звезды	Эта Стрельца	скрыта, пока выбор не скажет, что это местоимение (жалоба #533)	эта
 эта	open:эта	местоимение «эта»	Эта книга	открыта с самого начала	эта
+перевалить	sense:topple	валить, опрокидывать	перевалить мешок через борт	
+перевалить	sense:review_mountain_pass	перевал, переход через хребет	перевалить через хребет	
+переваливать	sense:topple	валить, опрокидывать	перевалить мешок через борт	
+переваливать	sense:review_mountain_pass	перевал, переход через хребет	перевалить через хребет	
