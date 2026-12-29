@@ -116,6 +116,7 @@ family	pattern	sense	note
 род|рож²|рожд	(?:зарод|зарожд).*	sense:review_germ	«зародыш», «зарождение»: an origin or germ, not a childbirth.
 род|рож²|рожд	(?:породить|порожд).*	sense:review_engender	«породить», «порождение»: to engender, apart from «порода».
 род|рож²|рожд	(?:безродный|род|родовитость|родовитый|родовой)	sense:review_lineage	«род» as lineage or kind: «родовитый», «безродный», «родовой».
+род|рож²|рожд	(?:врожд|прирожд).*	sense:review_innate	Innate («врождённый», «прирождённый»), not a birth or a parent: родитель opened «врожденной» (audit 2026-12-27 (Кровь)).
 род|рож²|рожд	.*	sense:review_birth_origin	
 пис|пиш	(?:опис|неопис).*	sense:review_description	
 пис|пиш	(?:спис|перечис).*	sense:review_list	
@@ -507,6 +508,7 @@ family	pattern	sense	note
 балт|болт¹	(?:болтаться|болтанка|болтаный|болтнуться|разболтан).*	sense:review_sway	
 балт|болт¹	(?:балты|взбал|взболт|разбал|сбал|перебал|подбал).*	sense:review_mixing	
 балт|болт¹	.*	sense:review_chatter	
+гран	(?:огранич|безгранич).*	sense:review_limitation	A limit, not a border: заграница opened «ограничения» (audit 2026-12-27 (Кровь)); отграничить, разграничить stay with the border.
 гран	(?:.*границ|.*гранич).*	sense:review_boundary	
 гран	.*	sense:review_faceting	
 хлест	(?:захлест|перехлест|схлест|нахлест).*	sense:review_overflow_overlap	
@@ -627,3 +629,7 @@ family	pattern	sense	note
 лам|лом	.*	sense:review_break	
 жд|жид¹	неожидан.*	sense:review_surprise	Unexpected is not waiting: ждать opened «неожиданно», неожиданно opened «дождавшись» (audit 2026-12-24 (Уиллис, Брюс), audit 2026-12-26 (Таллин)).
 жд|жид¹	.*	sense:review_wait	
+вод²|вож²	(?:обезвож|обезвод).*	sense:review_dehydration	Dehydration is not water you can see: подводный opened «обезвоживания» (audit 2026-12-27 (Кровь)).
+вод²|вож²	.*	-	
+четвер|четыр	четверт(?!ый$).*	sense:review_quarter	A quarter (четверть, четвертной, четвертичный), not four: четырнадцать opened «четверти», «четвертичного» (audit 2026-12-28 (Эльбрус)); четвертый stays with four.
+четвер|четыр	.*	-	

@@ -2216,6 +2216,22 @@ class SemanticsTests(SimpleTestCase):
         ):
             with self.subTest(guess=guess, target=target):
                 self.assertTrue(opens(guess, target))
+        # Dehydration, a quarter, innate, a limit: split off water, four, birth, border.
+        for guess, target in (
+            ('подводный', 'обезвоживания'), ('четырнадцать', 'четверти'),
+            ('четырнадцать', 'четвертичного'), ('родитель', 'врожденной'),
+            ('заграница', 'ограничения'), ('граница', 'ограничение'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        for guess, target in (
+            ('вода', 'подводный'), ('обезводить', 'обезвоживания'), ('четыре', 'четвертый'),
+            ('четверть', 'четвертной'), ('родитель', 'рождение'),
+            ('прирожденный', 'врожденный'), ('граница', 'заграница'),
+            ('ограничить', 'ограничения'), ('граница', 'разграничение'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
         # A typed case form keeps its usual meaning.
         for guess, target in (
             ('долей', 'переливание'), ('утки', 'тканей'), ('марки', 'марала'),
