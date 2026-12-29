@@ -22,7 +22,12 @@ with VPS_USER_AGENT, and that view records the time in the shared cache
 (``record_vps_beat``). When the probe times out but the VPS was heard from
 recently, the alert names the blocked path and this task's IP instead of
 blaming the VPS. Anyone can send that User-Agent; the worst it does is change
-the alert's wording, never suppress it.
+the alert's wording and delay the recovery message, never suppress an alert.
+
+From a blocked address a third of the probes still succeed, which used to send
+a down/up pair every few minutes (2026-12-29). So a blocked-path outage ends
+only after PATH_OKS_TO_RECOVER good probes in a row. If the proxy itself fails
+meanwhile (FAILS_TO_ALERT such probes in a row), that is alerted separately.
 """
 
 from __future__ import annotations
@@ -42,6 +47,7 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_URL = 'https://ru.interoves.com/health/live/'
 FAILS_TO_ALERT = 2
+PATH_OKS_TO_RECOVER = 10
 TIMEOUT_SECONDS = 15
 STATE_KEY = 'ru_proxy:health:v1'
 STATE_TTL_SECONDS = 7 * 24 * 60 * 60
@@ -113,17 +119,26 @@ def egress_ip() -> str:
         return '?'
 
 
+def _path_blocked(detail: str, beat_age: int | None) -> bool:
+    """The probe got no answer, yet UltraVDS itself is reaching AWS."""
+    return (
+        (detail == 'timeout' or detail.startswith('connect:'))
+        and beat_age is not None and beat_age <= VPS_BEAT_FRESH_SECONDS
+    )
+
+
 def _likely_cause(detail: str, *, beat_age: int | None = None, ip_fn=egress_ip) -> str:
     if detail in ('http 502', 'http 504'):
         return 'UltraVDS отвечает, но не достаёт до AWS: скорее всего, завис канал Tailscale.'
+    if _path_blocked(detail, beat_age):
+        return (
+            'Но UltraVDS жив: {} с назад сам достучался до AWS через Tailscale, '
+            'пользователи, скорее всего, не задеты. Режется путь AWS → UltraVDS '
+            'для IP задачи integrations ({}). Обычно помогает перезапуск '
+            'interoves-integrations-ecs (новый IP); если нет, блок шире и пройдёт сам. '
+            'Следующее сообщение — после {} успешных проверок подряд или если откажет сам прокси.'
+        ).format(beat_age, ip_fn(), PATH_OKS_TO_RECOVER)
     if detail == 'timeout' or detail.startswith('connect:'):
-        if beat_age is not None and beat_age <= VPS_BEAT_FRESH_SECONDS:
-            return (
-                'Но UltraVDS жив: {} с назад сам достучался до AWS через Tailscale, '
-                'пользователи, скорее всего, не задеты. Режется путь AWS → UltraVDS '
-                'для IP задачи integrations ({}). Обычно помогает перезапуск '
-                'interoves-integrations-ecs (новый IP); если нет, блок шире и пройдёт сам.'
-            ).format(beat_age, ip_fn())
         return 'UltraVDS не отвечает: сервер, сеть или баланс UltraVDS.'
     return 'Ответ пришёл, но не 200: проверьте nginx на UltraVDS и сам сайт.'
 
@@ -153,26 +168,48 @@ def run_ru_proxy_health_check(*, now: datetime, probe_fn=probe, ip_fn=egress_ip)
     fails = int(state.get('fails') or 0)
 
     if result.ok:
-        if state.get('alerted'):
-            minutes = _minutes_between(state.get('down_since') or '', now)
-            _send(
-                'ru.interoves.com снова доступен из AWS. Сбой длился ~{} мин, с {} UTC.'.format(
-                    minutes, (state.get('down_since') or '?')[11:16],
+        oks = int(state.get('oks') or 0) + 1
+        if oks == 1:
+            state['up_since'] = now.isoformat()
+        if state.get('alerted') and state.get('path') and oks < PATH_OKS_TO_RECOVER:
+            state.update(fails=0, proxy_fails=0, oks=oks)
+        else:
+            if state.get('alerted'):
+                minutes = _minutes_between(
+                    state.get('down_since') or '', datetime.fromisoformat(state['up_since']),
                 )
-            )
-        state = {'fails': 0}
+                _send(
+                    'ru.interoves.com снова доступен из AWS. Сбой длился ~{} мин, с {} UTC.'.format(
+                        minutes, (state.get('down_since') or '?')[11:16],
+                    )
+                )
+            state = {'fails': 0}
     else:
+        beat_age = vps_beat_age_seconds(now)
+        path = _path_blocked(result.detail, beat_age)
         fails += 1
         state['fails'] = fails
+        state['oks'] = 0
         state.setdefault('down_since', now.isoformat())
         state['last_detail'] = result.detail
-        if fails >= FAILS_TO_ALERT and not state.get('alerted'):
-            state['alerted'] = _send(
+        # Failures of the proxy itself, not of the path from this address.
+        proxy_fails = 0 if path else int(state.get('proxy_fails') or 0) + 1
+        state['proxy_fails'] = proxy_fails
+        if proxy_fails == 1:
+            state['proxy_down_since'] = now.isoformat()
+        worse = bool(state.get('alerted') and state.get('path') and proxy_fails >= FAILS_TO_ALERT)
+        if worse or (fails >= FAILS_TO_ALERT and not state.get('alerted')):
+            sent = _send(
                 'ru.interoves.com недоступен из AWS: {} проверки подряд, последняя — {}.\n{}'.format(
-                    fails, result.detail,
-                    _likely_cause(result.detail, beat_age=vps_beat_age_seconds(now), ip_fn=ip_fn),
+                    proxy_fails if worse else fails, result.detail,
+                    _likely_cause(result.detail, beat_age=beat_age, ip_fn=ip_fn),
                 )
             )
+            if sent:
+                state['alerted'] = True
+                state['path'] = path
+                if worse:
+                    state['down_since'] = state['proxy_down_since']
     cache.set(STATE_KEY, state, timeout=STATE_TTL_SECONDS)
     logger.info(
         'ru_proxy_health ok=%s detail=%s seconds=%.2f fails=%s alerted=%s',

@@ -99,7 +99,10 @@ VPN), Preserve query string — вкл.
   есть проходит всю цепочку AWS → UltraVDS → Tailscale → AWS. После двух
   неудачных минут подряд пишет в админский чат, с вероятной причиной
   (502/504: завис Tailscale; таймаут: сам UltraVDS или его баланс), и ещё раз
-  при восстановлении. Код: `games/ops/health/ru_proxy.py`.
+  при восстановлении. Если UltraVDS при этом жив (режется только путь до IP
+  задачи integrations), восстановление считается после 10 успешных проверок
+  подряд, чтобы мигание не слало пары сообщений; отказ самого прокси за это
+  время приходит отдельной тревогой. Код: `games/ops/health/ru_proxy.py`.
 - **На UltraVDS.** `ts-health-monitor.timer` раз в 30 с пишет в
   `/var/log/interoves/ts-health.log` релей DERP, `tailscale ping` и
   `/health/live/` через туннель. Слать в Telegram отсюда нельзя:

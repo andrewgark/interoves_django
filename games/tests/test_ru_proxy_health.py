@@ -84,6 +84,44 @@ class RuProxyHealthTests(SimpleTestCase):
         self.assertIn('18.199.101.175', alert)
         self.assertNotIn('баланс', alert)
 
+    def test_flapping_path_alerts_once_and_recovers_after_a_steady_run(self):
+        # 2026-12-29: a third of the probes got through from a blocked IP.
+        def run(minute, result):
+            record_vps_beat(T0 + timedelta(minutes=minute))
+            self.run_at(minute, result)
+
+        for minute in range(30):
+            run(minute, OK if minute % 3 == 2 else DARK)
+        self.assertEqual(self.send.call_count, 1)
+        run(30, DARK)
+        for minute in range(31, 40):
+            run(minute, OK)
+        self.assertEqual(self.send.call_count, 1)
+        run(40, OK)
+        self.assertEqual(self.send.call_count, 2)
+        self.assertIn('~31 мин, с 19:05 UTC', self.send.call_args.args[0])
+        self.assertEqual(cache.get(STATE_KEY), {'fails': 0})
+
+    def test_proxy_failure_during_a_blocked_path_is_alerted(self):
+        record_vps_beat(T0)
+        self.run_at(0, DARK)
+        self.run_at(1, DARK)
+        self.assertEqual(self.send.call_count, 1)
+        # The VPS falls silent: its last beat goes stale.
+        self.run_at(5, DARK)
+        self.assertEqual(self.send.call_count, 1)
+        self.send.return_value = False
+        self.run_at(6, DARK)
+        self.send.return_value = True
+        self.run_at(7, DARK)
+        self.run_at(8, DARK)
+        self.assertEqual(self.send.call_count, 3)
+        self.assertIn('UltraVDS не отвечает', self.send.call_args.args[0])
+        # A real outage ends with the first good probe.
+        self.run_at(9, OK)
+        self.assertEqual(self.send.call_count, 4)
+        self.assertIn('~4 мин, с 19:10 UTC', self.send.call_args.args[0])
+
     def test_stale_vps_beat_still_names_ultravds(self):
         record_vps_beat(T0 - timedelta(minutes=5))
         self.run_at(0, DARK)
