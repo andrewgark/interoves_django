@@ -1428,6 +1428,13 @@
 
     function reportUnannouncedReturnIfStill() {
       if (unannouncedReturnAt == null) return;
+      // iOS Safari (2026-12-29, /censorly/77/): focus came while the page was
+      // 'visible' for a moment, then it was hidden again, with no event for
+      // either. That glance is over; there is no return left to report.
+      if (visibilityOf(doc) !== 'visible') {
+        unannouncedReturnAt = null;
+        return;
+      }
       if (Date.now() - unannouncedReturnAt < UNANNOUNCED_REPORT_AFTER_MS) return;
       unannouncedReturnAt = null;
       reportProblem('return_not_signalled');

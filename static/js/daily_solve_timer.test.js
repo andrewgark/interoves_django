@@ -3157,6 +3157,28 @@ asyncTest(async function testReturnWithoutVisibilityEventRestartsTheClock() {
     checks[0]();
     await flush();
     assert.deepStrictEqual(reports, [], 'a late visibilitychange is not a missing one');
+
+    // iOS Safari, 2026-12-29: focus on a page 'visible' for a moment, then
+    // hidden again with no event for either. Nobody is on the page: no report.
+    doc.visibilityState = 'hidden';
+    ctrl.onHidden('visibilitychange');
+    await flush();
+    doc.visibilityState = 'visible';
+    ctrl.noteActivity();
+    await flush();
+    doc.visibilityState = 'hidden';
+    now += 4000;
+    checks[0]();
+    await flush();
+    assert.deepStrictEqual(reports, [], 'a glance that ended is not a return');
+    // The real return, announced this time, runs the clock.
+    doc.visibilityState = 'visible';
+    ctrl.onVisible('visibilitychange');
+    now += 5000;
+    checks[0]();
+    await flush();
+    assert.strictEqual(ctrl.state().status, 'running');
+    assert.deepStrictEqual(reports, []);
     ctrl.destroy();
   } finally {
     Date.now = oldNow;
