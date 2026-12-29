@@ -1,4 +1,4 @@
-  <form id="{{ form_id }}{{ task.id }}" class="new-hint-form" action="/send_hint_attempt/{{ task.id }}/" method="post" data-task-id="{{ task.id }}" data-skip-hints-open="1" data-hint-label="{{ label }}"{% if choice %} data-choice-form="letter-hint-{{ task.id }}"{% endif %} hidden>
+  <form id="{{ form_id }}{{ task.id }}" class="new-hint-form" action="/send_hint_attempt/{{ task.id }}/" method="post" data-task-id="{{ task.id }}" data-skip-hints-open="1" data-hint-points-left="{{ points_left|minimize_digits }}" data-hint-label="{{ label }}"{% if choice %} data-choice-form="letter-hint-{{ task.id }}"{% endif %} hidden>
     {% csrf_token %}
     <input type="hidden" name="game_id" value="{{ game.id }}">
     {% if offer_share_hash %}<input type="hidden" name="offer_share" value="{{ offer_share_hash }}">{% endif %}

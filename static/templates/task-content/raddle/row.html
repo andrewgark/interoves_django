@@ -50,7 +50,7 @@
                 <span class="new-raddle-wrong-mark" aria-hidden="true" data-tooltip="Неверно"><i class="ph ph-x"></i></span>
                 {% endif %}
                 {% if row.can_clue_assist or row.can_answer_assist %}
-                <form class="new-raddle-assist-form" action="/send_raddle_assist/{{ task.id }}/" method="post" data-task-id="{{ task.id }}" data-word-index="{{ row.index }}" data-clue-hint-index="{{ row.clue_hint_index|default_if_none:'' }}" data-hint-label="{% if row.can_answer_assist %}Открыть слово целиком{% else %}Показать нужную подсказку{% endif %}"{% if row.can_letter_assist %} data-choice-form="raddle-letter-{{ task.id }}-{{ row.index }}"{% endif %}>
+                <form class="new-raddle-assist-form" action="/send_raddle_assist/{{ task.id }}/" method="post" data-task-id="{{ task.id }}" data-word-index="{{ row.index }}" data-clue-hint-index="{{ row.clue_hint_index|default_if_none:'' }}" data-hint-points-for="word" data-hint-points-left="{{ row.assist_credit|minimize_digits }}" data-hint-label="{% if row.can_answer_assist %}Открыть слово целиком{% else %}Показать нужную подсказку{% endif %}"{% if row.can_letter_assist %} data-choice-form="raddle-letter-{{ task.id }}-{{ row.index }}"{% endif %}>
                   {% csrf_token %}
                   <input type="hidden" name="gameplay_context" value="{{ gameplay_context_tokens|get_item:task.id }}">
                   <input type="hidden" name="game_id" value="{{ game.id }}">
@@ -62,7 +62,7 @@
                   <button type="submit" class="new-raddle-assist-btn{% if row.can_answer_assist %} new-raddle-assist-btn--answer{% endif %}" data-tooltip="Подсказка к этому слову" aria-label="Подсказка к слову {{ row.index|add:1 }}" tabindex="-1"><i class="ph ph-lightbulb" aria-hidden="true"></i></button>
                 </form>
                 {% if row.can_letter_assist %}
-                <form id="raddle-letter-{{ task.id }}-{{ row.index }}" class="new-raddle-assist-form" action="/send_raddle_assist/{{ task.id }}/" method="post" data-task-id="{{ task.id }}" data-word-index="{{ row.index }}" data-hint-label="Открыть {% if row.next_letter == 1 %}первую{% else %}следующую{% endif %} букву" hidden>
+                <form id="raddle-letter-{{ task.id }}-{{ row.index }}" class="new-raddle-assist-form" action="/send_raddle_assist/{{ task.id }}/" method="post" data-task-id="{{ task.id }}" data-word-index="{{ row.index }}" data-hint-label="Открыть {{ row.next_letter }}-ю букву" hidden>
                   {% csrf_token %}
                   <input type="hidden" name="gameplay_context" value="{{ gameplay_context_tokens|get_item:task.id }}">
                   <input type="hidden" name="game_id" value="{{ game.id }}">

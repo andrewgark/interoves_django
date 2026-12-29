@@ -87,6 +87,7 @@ def bulb_hints_state(game, task, ai) -> dict | None:
 
     ``html`` — что видно по взятым; ``next`` — Hint для кнопки или None,
     ``button`` — что она откроет, ``opens_letter`` — это буква.
+    ``points_left`` — сколько баллов сейчас можно получить за задание.
     ``letter`` — Hint следующей буквы ответа или None, ``letter_button`` — его название.
     """
     from django.utils.safestring import mark_safe
@@ -119,5 +120,7 @@ def bulb_hints_state(game, task, ai) -> dict | None:
         'opens_letter': next_index in hint_set.letter_levels,
         'button': hint_set.buttons[next_index - 1] if nxt else '',
         'letter': letter,
+        # What the task is still worth, for the hint dialog.
+        'points_left': max(0, task.get_points() - (ai.get_sum_hint_penalty() if ai is not None else 0)),
         'letter_button': 'Открыть {}-ю букву'.format(letter_position(letter)) if letter else '',
     }

@@ -59,6 +59,18 @@
       : 'Баллы за задание не опустятся ниже нуля.';
   }
 
+  // «Сейчас за слово 0.8 балла.»: what the word or the task is still worth.
+  function pointsLeftNote(value, what) {
+    if (value == null || value === '') return '';
+    var amount = normalizeNumberString(value);
+    var ui = global.interovesUi;
+    if (ui && ui.isEnglish) {
+      return 'This ' + (what === 'word' ? 'word' : 'task') + ' is worth ' + amount +
+        (Number(amount) === 1 ? ' point' : ' points') + ' now. ';
+    }
+    return 'Сейчас за ' + (what === 'word' ? 'слово' : 'задание') + ' ' + amount + ' ' + pointsWord(amount) + '. ';
+  }
+
   function create(options) {
     options = options || {};
     var doc = options.document || global.document;
@@ -136,7 +148,9 @@
         params = params || {};
         // ``choices``: [{label, penalty, pointsWord, onConfirm}], two or more.
         var choices = choicesBox && params.choices && params.choices.length > 1 ? params.choices : [];
-        var copy = choices.length ? floorNote() : params.message || message(params.penalty, params.pointsWord);
+        var copy = params.message && !choices.length ? params.message
+          : pointsLeftNote(params.pointsLeft, params.pointsFor) +
+            (choices.length ? floorNote() : message(params.penalty, params.pointsWord));
         if (!modal || !text) {
           if (typeof global.confirm !== 'function' || global.confirm(copy)) {
             if (typeof params.onConfirm === 'function') params.onConfirm();
@@ -168,6 +182,7 @@
     pointsWord: pointsWord,
     message: message,
     price: price,
+    pointsLeftNote: pointsLeftNote,
     create: create,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

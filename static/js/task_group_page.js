@@ -1187,7 +1187,12 @@
     if (form && form.dataset) form.dataset.submitting = '1';
     var taskId = form.getAttribute('data-task-id');
     // The offline pack fixes assist tiers; the next card load fetches a fresh one.
+    // A hint not given (no network, a refusal) leaves the old pack in use.
+    var packBeforeHint = raddleOfflinePacks[taskId];
     delete raddleOfflinePacks[taskId];
+    function keepRaddlePack() {
+      if (packBeforeHint && !raddleOfflinePacks[taskId]) raddleOfflinePacks[taskId] = packBeforeHint;
+    }
     var msg = document.querySelector('[data-msg-for="raddle-form-' + taskId + '-' + wordIdx + '"]');
     if (msg && tier !== '1') {
       msg.style.display = 'block';
@@ -1202,6 +1207,7 @@
       .then(parseFetchJson)
       .then(function (data) {
         if (form && form.dataset) form.dataset.submitting = '0';
+        if (!data || data.status !== 'ok') keepRaddlePack();
         if (!data || !data.status) {
           if (msg) {
             msg.style.display = 'block';
@@ -1257,6 +1263,7 @@
         }
       })
       .catch(function (err) {
+        keepRaddlePack();
         if (form && form.dataset) form.dataset.submitting = '0';
         if (msg) {
           msg.style.display = 'block';
@@ -3621,6 +3628,8 @@
       hintConfirm.open({
         title: T('Какую подсказку взять?'),
         choices: [hintFormChoice(form), hintFormChoice(other)],
+        pointsLeft: form.getAttribute('data-hint-points-left'),
+        pointsFor: form.getAttribute('data-hint-points-for'),
         trigger: trigger,
       });
       return;
@@ -3633,6 +3642,8 @@
       message: giveUp ? form.getAttribute('data-give-up') : '',
       yesLabel: giveUp ? T('Сдаться') : '',
       danger: giveUp,
+      pointsLeft: form.getAttribute('data-hint-points-left'),
+      pointsFor: form.getAttribute('data-hint-points-for'),
       trigger: trigger || (form && form.querySelector('button[type="submit"], input[type="submit"]')),
       onConfirm: onConfirm,
     });

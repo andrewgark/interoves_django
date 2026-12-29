@@ -30,4 +30,8 @@ assert.strictEqual(
 assert.strictEqual(hints.price('0.5', 'балла'), '−0.5 балла');
 assert.strictEqual(hints.price('1.000'), '−1 балл');
 
+assert.strictEqual(hints.pointsLeftNote('0.80', 'word'), 'Сейчас за слово 0.8 балла. ');
+assert.strictEqual(hints.pointsLeftNote(20), 'Сейчас за задание 20 баллов. ');
+assert.strictEqual(hints.pointsLeftNote(null), '');
+
 console.log('hint_confirm.test.js: ok');

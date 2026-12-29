@@ -78,6 +78,15 @@ def mask_format(answer) -> str:
     return ' '.join('#' * n for n in letter_groups(answer))
 
 
+def _fits_mask(answer, mask_answer) -> bool:
+    """Можно ли набрать ``answer`` в клетках для ``mask_answer``."""
+    groups, cells = letter_groups(answer), letter_groups(mask_answer)
+    if not groups or len(groups) > len(cells):
+        return False
+    last = len(groups) - 1
+    return groups[:last] == cells[:last] and groups[last] <= cells[last]
+
+
 def source_label(url) -> str:
     """«https://www.poetory.ru/123» → «poetory.ru», «https://t.me/igraporoshki/9» → «t.me/igraporoshki»."""
     parsed = urlparse(str(url or '').strip())
@@ -214,7 +223,13 @@ def answer_mask(task, info=None) -> dict | None:
     """Клетки букв в поле ответа — после первой подсказки (``collect_answer_masks``)."""
     if info is None or not _taken_letters_hint(task, info):
         return None
-    fmt = mask_format(getattr(task, 'answer', '') or '')
+    from games.gameplay.answer_suggestions import other_accepted_answers
+
+    answer = getattr(task, 'answer', '') or ''
+    # Another accepted ending does not fit the cells: keep the plain field.
+    if not all(_fits_mask(other, answer) for other in other_accepted_answers(task)):
+        return None
+    fmt = mask_format(answer)
     return {'format': fmt, 'script': 'cyrillic'} if fmt else None
 
 

@@ -43,6 +43,11 @@ class TextTests(SimpleTestCase):
         self.assertEqual(P.letters_hint_text('рот в рот'), '3 слова: 3 и 1 и 3 буквы')
         self.assertEqual(P.mask_format('я из'), '# ##')
         self.assertEqual(P.first_letter('ёлка'), 'Ё')
+        self.assertTrue(P._fits_mask('врач', 'врачи'))
+        self.assertTrue(P._fits_mask('я и', 'я из'))
+        self.assertFalse(P._fits_mask('доктора', 'врачи'))
+        self.assertFalse(P._fits_mask('он из', 'я из'))
+        self.assertFalse(P._fits_mask('я из', 'врачи'))
 
     def test_source_label(self):
         self.assertEqual(P.source_label('https://www.poetory.ru/content/1'), 'poetory.ru')

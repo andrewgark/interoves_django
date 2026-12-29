@@ -2123,7 +2123,7 @@
           setFeedback(root, 'Кликните скрытое слово (не из названия)', '');
         };
         if (!currentState.can_open_title_letter) {
-          hintConfirm.open({ penalty: hintPenalty, onConfirm: pickWord, trigger: hintBtn });
+          hintConfirm.open({ penalty: hintPenalty, pointsLeft: currentState.points, onConfirm: pickWord, trigger: hintBtn });
           return;
         }
         hintConfirm.open({
@@ -2139,6 +2139,7 @@
             },
           ],
           penalty: hintPenalty,
+          pointsLeft: currentState.points,
           onConfirm: pickWord,
           trigger: hintBtn,
         });

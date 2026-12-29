@@ -228,6 +228,7 @@ class CrypticLetterHintTests(TestCase):
         page = self.client.get('/cryptic/1/')
         self.assertContains(page, 'data-choice-form="letter-hint-{}"'.format(self.task.pk))
         self.assertContains(page, 'Открыть 1-ю букву')
+        self.assertContains(page, 'data-hint-points-left="4"')
         self.assertNotContains(page, 'data-answer-letters')
         self.assertEqual(self.take('902')['status'], 'not_all_required_hints_taken')
         self.assertEqual(self.take('901')['status'], 'ok')
@@ -235,6 +236,7 @@ class CrypticLetterHintTests(TestCase):
         page = self.client.get('/cryptic/1/')
         self.assertContains(page, 'data-answer-letters="ЖЕ"')
         self.assertContains(page, 'Открыть 3-ю букву')
+        self.assertContains(page, 'data-hint-points-left="3"')
         self.client.post('/send_attempt/{}/'.format(self.task.pk), {'text': 'жемчужина', 'game_id': 'cryptic'})
         game = GameTaskGroup.objects.get(pk=self.item['link_id']).game
         info = Attempt.manager.get_attempts_info(
