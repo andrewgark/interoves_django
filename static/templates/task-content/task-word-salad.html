@@ -94,7 +94,7 @@
                   {% endfor %}
                 </span>
                 {% if word.length_label %}<span class="new-word-salad__len">{{ word.length_label }}</span>{% endif %}
-                {% include "site/_letter_hint_icon.html" %}
+                <i class="ph ph-lightbulb" aria-hidden="true"></i>
               </button>
             </form>
             {% else %}
