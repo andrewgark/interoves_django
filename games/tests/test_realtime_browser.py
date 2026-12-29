@@ -910,6 +910,59 @@ class RealtimeTwoBrowserTests(ChannelsLiveServerTestCase):
         self.assertIn('BBB', credited[0])
         expect(page.locator('.new-raddle-offline-note')).to_have_count(0)
 
+    def test_raddle_restored_progress_keeps_page_handlers(self):
+        """2026-12-28: a reload that restored the kept offline progress threw
+        (applyNewUiTaskHtml read a value set further down the file), and
+        every handler bound after that point was gone: a click on the bottom
+        word left the top pair highlighted and its clues untouched."""
+        from playwright.sync_api import expect
+
+        from games.models.offline import OfflinePlayRule
+
+        def setup():
+            close_old_connections()
+            try:
+                OfflinePlayRule.objects.create(
+                    task_type='raddle', instant_verdict=True, offline_attempts=True,
+                    rollout_percent=100,
+                )
+            finally:
+                close_old_connections()
+
+        thread = Thread(target=setup)
+        thread.start()
+        thread.join()
+
+        page = self.browser_page_for(self.personal_user)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        # The move stays in the queue, so the reload has progress to restore.
+        page.route('**/send_attempt/**', lambda route: route.abort())
+        url = f'{self.live_server_url}/games/{self.game.pk}/2/'
+        page.goto(url)
+        page.wait_for_function(
+            "Object.keys(localStorage).some(function (key) {"
+            "  return (localStorage.getItem(key) || '').indexOf('\"pack\"') >= 0; })",
+            timeout=10_000,
+        )
+
+        def row(index):
+            return page.locator(
+                '.new-raddle-ladder .new-raddle-row[data-word-index="{}"]'
+                ':not([data-raddle-pin-row])'.format(index)
+            )
+
+        row(1).locator('input.new-raddle-input').fill('BBB')
+        expect(row(1)).to_have_class(re.compile(r'.*new-raddle-row--solved.*'), timeout=10_000)
+
+        page.reload()
+        expect(row(1)).to_have_class(re.compile(r'.*new-raddle-row--solved.*'), timeout=10_000)
+        expect(page.locator('.new-raddle-task[data-offline-assembled]')).to_have_count(1)
+        row(3).locator('input.new-raddle-input').click()
+        expect(row(3)).to_have_class(re.compile(r'.*new-raddle-row--focus.*'))
+        expect(row(2)).not_to_have_class(re.compile(r'.*new-raddle-row--focus.*'))
+        self.assertEqual(errors, [])
+
     def test_raddle_remote_advance_preserves_active_draft_and_focus(self):
         from playwright.sync_api import expect
 

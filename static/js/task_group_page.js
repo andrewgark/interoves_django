@@ -1715,6 +1715,14 @@
         sessionStorage.removeItem('raddle_drafts_' + taskId);
         sessionStorage.removeItem('raddle_clue_marks_' + taskId);
       } catch (e) {}
+      // The kept card still shows the words solved before the reset, and the
+      // reset does not change the task revision: on reload the page would play
+      // those words back. Queued moves are from before the reset too.
+      try {
+        if (raddleOfflineStore) raddleOfflineStore.removeItem(RADDLE_OFFLINE_STORE_PREFIX + taskId);
+      } catch (e) {}
+      if (raddleOutbox) raddleOutbox.clear(taskId);
+      delete raddleOfflinePacks[taskId];
     });
   }
   window.clearRaddleUiStateForReset = clearRaddleUiStateForReset;
@@ -4568,9 +4576,7 @@
   window.initRaddleUi = initRaddleUi;
   window.setRaddleFocus = setRaddleFocus;
   withRaddleSource('init', function () { initRaddleUi(document); });
-  document.querySelectorAll('.new-raddle-task[data-offline-pack-url]').forEach(function (taskRoot) {
-    withRaddleSource('init', function () { restoreRaddleOfflineProgress(taskRoot); });
-  });
+  // The kept offline progress is restored at the end of this file, see there.
   window.setTimeout(flushRaddleOutbox, 1000);
 
   var raddleStickyResizeTimer = null;
@@ -5553,4 +5559,19 @@
       }
     });
   }, true);
+
+  // Last in the file: restoring swaps the card through applyNewUiTaskHtml,
+  // which reads values set further down than the Ladder code (from 2026-11-12
+  // deferredSaladCards was still undefined there). A throw at that point also
+  // skipped every handler bound below it, so a click on a word no longer moved
+  // the highlighted pair. A failed restore now leaves the server card in place.
+  document.querySelectorAll('.new-raddle-task[data-offline-pack-url]').forEach(function (taskRoot) {
+    try {
+      withRaddleSource('init', function () { restoreRaddleOfflineProgress(taskRoot); });
+    } catch (err) {
+      reportRaddleOffline('restore_failed', {
+        task_id: taskRoot.getAttribute('data-task-id'), error: String((err && err.message) || err),
+      });
+    }
+  });
 })();

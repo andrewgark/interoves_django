@@ -311,6 +311,9 @@
       if (prefixes.some(function (prefix) { return key.indexOf(prefix) === 0; })) sessionStorage.removeItem(key);
     }
   } catch (e) {}
+  // The offline card of the last visit, else the page plays its words back
+  // (RADDLE_OFFLINE_STORE_PREFIX in task_group_page.js).
+  try { localStorage.removeItem('interoves:raddle-offline:{{ ladder_tutorial.task_id }}'); } catch (e) {}
 })();
 </script>
 {% endif %}
