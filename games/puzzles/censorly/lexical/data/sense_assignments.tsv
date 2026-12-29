@@ -14385,8 +14385,8 @@ lemma	senses	note
 переговоры	sense:speak	
 поговаривать	sense:speak	
 поговорить	sense:speak	
-поговорка	sense:speak	
-поговорочный	sense:speak	
+поговорка	sense:review_saying	«Поговорка» is a saying, a proverb, not speaking: поговоркам opened «говорил» (complaint #551, Уиллис, Брюс, 2026-12-29).
+поговорочный	sense:review_saying	Like поговорка.
 подговаривать	sense:speak	
 подговариваться	sense:speak	
 подговор	sense:speak	
@@ -14396,7 +14396,7 @@ lemma	senses	note
 подговорщица	sense:speak	
 преддоговорный	sense:speak	
 приговаривать	sense:speak	
-приговорка	sense:speak	
+приговорка	sense:review_saying	A saying or refrain, like поговорка.
 проговаривать	sense:speak	
 проговариваться	sense:speak	
 проговорить	sense:speak	

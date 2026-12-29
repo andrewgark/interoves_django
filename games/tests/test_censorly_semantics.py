@@ -2499,6 +2499,8 @@ class SemanticsTests(SimpleTestCase):
             ('спутник', 'сопутствующей'), ('путь', 'спутник'),
             ('прийти', 'привходящие'), ('приходить', 'приходный'),
             ('путь', 'путного'), ('путь', 'путинный'),
+            # Complaint 551: a saying is not speaking.
+            ('поговоркам', 'говорил'), ('говорить', 'поговорка'),
         ):
             with self.subTest(guess=guess, target=target):
                 self.assertFalse(opens(guess, target))
@@ -2508,6 +2510,9 @@ class SemanticsTests(SimpleTestCase):
             ('спутник', 'спутница'), ('попутчик', 'спутник'),
             ('сопутствовать', 'сопутствующий'), ('путь', 'путевой'),
             ('приход', 'приходный'), ('путина', 'путинный'),
+            ('поговорка', 'поговорочный'), ('говорить', 'разговор'),
+            # Complaint 550 rejected: исток and источник share the source sense.
+            ('источникам', 'истоках'),
         ):
             with self.subTest(guess=guess, target=target):
                 self.assertTrue(opens(guess, target))
