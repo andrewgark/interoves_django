@@ -200,6 +200,7 @@ def bug_report(request, task_id):
         return JsonResponse({'ok': False, 'error': 'Слишком длинное сообщение.'}, status=400)
 
     from games.ops.telegram.links import task_play_url
+    from games.site.pages.play.bug_diagnostics import METADATA_KEY, client_metadata
     from games.site.pages.profile.feedback import profile_reports_path
 
     report = BugReport.objects.create(
@@ -211,6 +212,7 @@ def bug_report(request, task_id):
         text=text,
         page_url=task_play_url(game, task),
         status='Pending',
+        metadata={METADATA_KEY: client_metadata(request)},
     )
     return JsonResponse({
         'ok': True,

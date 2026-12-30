@@ -26,6 +26,8 @@ if command -v node >/dev/null 2>&1; then
   node static/js/offline_verify.test.js
   # Gift subscription card picture (subscription page).
   node static/js/gift_card.test.js
+  # Bug reports: recent JS errors and page state sent with the report.
+  node static/js/client_diagnostics.test.js
   # Support console: daily game schedules.
   for script in static/js/support_schedule_tabs.js static/js/support_daily_console.js \
       static/js/support_ladders.js static/js/support_alphabetty.js static/js/support_word_salad.js \
