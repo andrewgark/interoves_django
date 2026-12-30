@@ -1951,10 +1951,44 @@ html.new-ui-dark body.new-ui {
   transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease;
 }
 
+.new-floating-tooltip[data-side="top"] {
+  transform: translateY(-0.15rem);
+}
+
 .new-floating-tooltip.is-visible {
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
+}
+
+/* Arrow at the element's centre; new_tooltips.js sets --tooltip-arrow-x. */
+.new-floating-tooltip::after {
+  content: "";
+  position: absolute;
+  left: var(--tooltip-arrow-x, 50%);
+  width: 0.5rem;
+  height: 0.5rem;
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.new-floating-tooltip[data-side="bottom"]::after {
+  top: calc(-0.25rem - 0.5px);
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.new-floating-tooltip[data-side="top"]::after {
+  bottom: calc(-0.25rem - 0.5px);
+  border-left: 0;
+  border-top: 0;
+}
+
+/* Fits on neither side and covers the element: nothing to point at. */
+.new-floating-tooltip[data-side="over"]::after {
+  display: none;
 }
 
 .new-hub-section__solved-tip {
