@@ -63,11 +63,12 @@ class ReviewedSemanticSplitTests(SimpleTestCase):
 
     def test_manner_obrazom_does_not_open_from_image(self):
         # A confirmed report: изображались opened «образом» (таким образом).
-        # The instrumental is the manner by context; образ also means an image
-        # (complaint #535, Симулякр: «Изображения» did not open «образа»).
+        # The instrumental is the manner by context. Образ also means an image,
+        # but изображение is a separate sense since complaint #549.
         text = 'Таким образом, он выделяет образа вещи.'
         self.assertNotIn('__censorly_obraz_manner__', matching_lemmas(tokenize_text(text), 'изображались'))
-        self.assertIn('образ', matching_lemmas(tokenize_text(text), 'изображения'))
+        self.assertNotIn('образ', matching_lemmas(tokenize_text(text), 'изображения'))
+        self.assertIn('образ', matching_lemmas(tokenize_text(text), 'образы'))
         self.assertEqual(
             matching_lemmas(tokenize_text(text), 'образ'), {'образ', '__censorly_obraz_manner__'},
         )

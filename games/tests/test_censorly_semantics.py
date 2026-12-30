@@ -159,8 +159,6 @@ TRUE_CASES = (
     ('суть', 'сущность', 'root'),
     ('обожать', 'обожатель', 'root'),
     ('формулировка', 'сформулировать', 'root'),
-    ('учитель', 'ученик', 'root'),
-    ('учебник', 'учитель', 'root'),
     ('изучать', 'изучение', 'root'),
     ('везти', 'перевозка', 'root'),
     ('сухой', 'сушить', 'root'),
@@ -2198,6 +2196,34 @@ class SemanticsTests(SimpleTestCase):
                 opened = matching_lemmas(tokens, guess)
                 self.assertTrue(opened, hidden)
 
+    def test_complaints_542_549_554_557(self):
+        for guess, target in (
+            # Complaint 557: a textbook is not a pupil; teaching, pupils,
+            # teachers, textbooks and schools are separate senses.
+            ('учебника', 'учениками'), ('учебник', 'учитель'), ('учитель', 'ученик'),
+            ('учить', 'ученик'), ('учебник', 'училище'),
+            # Complaint 549: изображение is depicting, not an image.
+            ('образом', 'изображение'), ('образ', 'изображение'), ('изображение', 'образа'),
+            ('образ', 'образец'),
+            # Complaint 542 rejected: «на долю приходится» is a share, not coming.
+            ('приходить', 'приходится'),
+            # Comparatives do not reach the superlative or the positive degree.
+            ('больше', 'наиболее'), ('маленький', 'менее'), ('большой', 'более'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        for guess, target in (
+            ('учить', 'обучение'), ('выучить', 'учиться'), ('учеба', 'учиться'),
+            ('учебный', 'училище'), ('ученик', 'ученица'), ('учитель', 'учительница'),
+            ('учебник', 'учебника'), ('училище', 'учебное'),
+            ('изображать', 'изображение'), ('отобразить', 'изображение'),
+            ('образ', 'образность'), ('образец', 'образцовый'), ('образовать', 'образующая'),
+            # Complaint 554: меньше opens менее, and больше opens более.
+            ('меньше', 'менее'), ('менее', 'меньше'), ('больше', 'более'), ('более', 'больше'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+
     def test_audit_corruption_and_complaints_549_553(self):
         # Root pairs whose modern meanings differ.
         for guess, target in (
@@ -2217,7 +2243,8 @@ class SemanticsTests(SimpleTestCase):
         # Complaint #549: a typed «образом» is the manner, not the image.
         self.assertFalse(opens('образом', 'изображение'))
         self.assertTrue(opens('образом', 'образ'))
-        self.assertTrue(opens('образа', 'изображение'))
+        # Образ and изображение are separate senses since complaint #549.
+        self.assertFalse(opens('образа', 'изображение'))
         # A typed homograph keeps its usual meaning.
         self.assertFalse(opens('правила', 'исправности'))
         self.assertFalse(opens('правила', 'правительство'))

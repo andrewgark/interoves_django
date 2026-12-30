@@ -223,17 +223,15 @@ class GrammarLayer(Layer):
         return _member_index(self.groups)
 
     def opens(self, guess, target) -> bool:
-        return self.linked(guess.reads, target.reads)
-
-    def linked(self, left_reads, right_reads) -> bool:
-        left = {item.lemma for item in left_reads}
-        right = {item.lemma for item in right_reads}
+        # The spelling counts too: «меньше» reads only as маленький, yet
+        # меньше/менее is its own group.
+        left = {item.lemma for item in guess.reads} | {guess.fold}
+        right = {item.lemma for item in target.reads} | {target.fold}
         return any(left & group and right & group for group in self.groups)
 
     def guess_keys(self, word):
-        return tuple(
-            group for item in word.reads for group in self._by_word.get(item.lemma, ())
-        )
+        forms = {word.fold} | {item.lemma for item in word.reads}
+        return tuple(group for form in forms for group in self._by_word.get(form, ()))
 
     def target_keys(self, word):
         forms = {word.fold} | {fold(item.lemma) for item in READINGS.all(word.surface)}

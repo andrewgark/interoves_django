@@ -6858,30 +6858,30 @@ lemma	senses	note
 осветить	sense:illuminate|sense:review_enlightenment	
 освещать	sense:illuminate|sense:review_enlightenment	
 освещение	sense:illuminate|sense:review_enlightenment	
-изображать	sense:image	
-изображаться	sense:image	
-изображение	sense:image	
-изобразительность	sense:image	
-изобразительный	sense:image	
-изобразить	sense:image	
-изобразиться	sense:image	
-образец	sense:image	
-образина	sense:image	
+изображать	sense:depict	Depicting: изображение, отображение, изобразительный. Образ is a sense of its own, so «образом» and «образа» do not open «изображение» (complaint #549).
+изображаться	sense:depict	
+изображение	sense:depict	
+изобразительность	sense:depict	
+изобразительный	sense:depict	
+изобразить	sense:depict	
+изобразиться	sense:depict	
+отображатель	sense:depict	
+отображать	sense:depict	
+отображаться	sense:depict	
+отображение	sense:depict	
+отобразить	sense:depict	
+отобразиться	sense:depict	
+образина	sense:image	An image or icon: образ героя, образок, образность, прообраз.
 образной	sense:image	
 образность	sense:image	
 образный	sense:image	
 образок	sense:image	
 образочек	sense:image	
-образующая	sense:image	
-образцовый	sense:image	
-образчик	sense:image	
-отображатель	sense:image	
-отображать	sense:image	
-отображаться	sense:image	
-отображение	sense:image	
-отобразить	sense:image	
-отобразиться	sense:image	
 прообраз	sense:image	
+образец	sense:sample	A sample or model: образец, образцовый; not an image.
+образцовый	sense:sample	
+образчик	sense:sample	
+образующая	sense:formation	The generatrix of a surface is formed (образовать), not an image.
 воображаемый	sense:imagination	
 воображала	sense:imagination	
 воображать	sense:imagination	
@@ -6994,9 +6994,7 @@ lemma	senses	note
 установщик	sense:install	
 заведение	sense:institution	
 заведеньице	sense:institution	
-выученик	sense:instruct	учить, ученик, учитель and учебник are one schooling cluster.
-выученица	sense:instruct	
-выучивание	sense:instruct	
+выучивание	sense:instruct	Teaching and learning as a process (учить, обучение, выучить). The people (ученик, учитель), the book (учебник) and the institution (учебный, училище) are their own senses: учебник does not open «учениками» (complaint #557). Учеба is studying, so it stays with the process.
 выучивать	sense:instruct	
 выучиваться	sense:instruct	
 выучить	sense:instruct	
@@ -7050,32 +7048,34 @@ lemma	senses	note
 разучиваться	sense:instruct	
 разучить	sense:instruct	
 разучиться	sense:instruct	
-соученик	sense:instruct	
-соученица	sense:instruct	
-учащаяся	sense:instruct	
-учащийся	sense:instruct	
 учеба	sense:instruct	
-учебник	sense:instruct	
-учебный	sense:instruct	
 учение	sense:instruct	
-ученик	sense:instruct	
-ученица	sense:instruct	
-ученический	sense:instruct	
-ученичество	sense:instruct	
-ученичок	sense:instruct	
-училище	sense:instruct	
-училищный	sense:instruct	
-учитель	sense:instruct	
-учительница	sense:instruct	
-учительская	sense:instruct	
-учительский	sense:instruct	
-учительство	sense:instruct	
-учительствовать	sense:instruct	
-учительша	sense:instruct	
 учить	sense:instruct	
 учиться	sense:instruct	
 обученный	sense:instruct	
 недоучить	sense:instruct	
+ученик	sense:pupil	A pupil and fellow pupils; not opened by учить, учебник or учитель.
+ученица	sense:pupil	
+ученический	sense:pupil	
+ученичество	sense:pupil	
+ученичок	sense:pupil	
+соученик	sense:pupil	
+соученица	sense:pupil	
+выученик	sense:pupil	
+выученица	sense:pupil	
+учащийся	sense:pupil	
+учащаяся	sense:pupil	
+учитель	sense:teacher	A teacher and the teaching profession; not opened by учить or ученик.
+учительница	sense:teacher	
+учительская	sense:teacher	
+учительский	sense:teacher	
+учительство	sense:teacher	
+учительствовать	sense:teacher	
+учительша	sense:teacher	
+учебник	sense:textbook	A textbook is a book, not a pupil (complaint #557).
+учебный	sense:schooling	School as an institution: учебный год, учебное заведение, училище.
+училище	sense:schooling	
+училищный	sense:schooling	
 поношение	sense:insult	
 вознамериваться	sense:intent	
 вознамериться	sense:intent	
@@ -8046,7 +8046,7 @@ lemma	senses	note
 соложение	sense:malt	
 соложеный	sense:malt	
 солощий	sense:malt	
-образ	sense:image|sense:manner	Image (образ героя, which изображение opens) or manner (образ жизни); the instrumental «образом» is always the manner by its own context, so изображались does not open «таким образом» (complaint #535, Симулякр).
+образ	sense:image|sense:manner	Image (образ героя) or manner (образ жизни); изображение is a separate sense (complaint #549). The instrumental «образом» is always the manner by its own context, so изображались does not open «таким образом» (complaint #535, Симулякр).
 особняк	sense:mansion	
 особнячок	sense:mansion	
 занаваживать	sense:manure	
