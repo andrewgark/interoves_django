@@ -2224,6 +2224,12 @@ class SemanticsTests(SimpleTestCase):
         self.assertTrue(opens('правила', 'правило'))
         # A second reading of one form opened every token of the lemma.
         self.assertEqual(matching_lemmas(tokenize_text('Иски к судам общей юрисдикции.'), 'судно'), set())
+        # Truth is not the law: «права» is also the short form of правый,
+        # which left the truth sense.
+        self.assertEqual(matching_lemmas(tokenize_text('Существуют нормы права.'), 'правда'), set())
+        self.assertFalse(opens('правда', 'правота'))
+        self.assertTrue(opens('правда', 'правдивый'))
+        self.assertTrue(opens('правый', 'правота'))
         # Bribery, buying off, a kickback and an award: split off buying, rolling, the court.
         for guess, target in (
             ('купец', 'откупа'), ('покупка', 'подкуп'), ('купить', 'подкупать'),
@@ -2489,7 +2495,7 @@ class SemanticsTests(SimpleTestCase):
                 self.assertFalse(opens('Статья', body, guess, surface))
         for guess, body, surface in (
             ('ухо', 'У пауков нет ушей.', 'ушей'), ('доля', 'Тело из двух долей.', 'долей'),
-            ('статья', 'Сборник статей.', 'статей'), ('правда', 'Он прав.', 'прав'),
+            ('статья', 'Сборник статей.', 'статей'), ('правый', 'Он прав.', 'прав'),
         ):
             with self.subTest(guess=guess, surface=surface):
                 self.assertTrue(opens('Статья', body, guess, surface))

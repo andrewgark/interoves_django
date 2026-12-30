@@ -643,7 +643,6 @@ class LexicalResolverTests(SimpleTestCase):
             ('управление', 'управленец'),
             ('правый', 'ультраправый'),
             ('правый', 'правша'),
-            ('правда', 'прав'),
             ('правый', 'правота'),
             ('неправый', 'правда'),
             ('оправиться', 'поправился'),
@@ -682,6 +681,9 @@ class LexicalResolverTests(SimpleTestCase):
             ('справка', 'справить'),
             ('оправа', 'оправиться'),
             ('вправить', 'оправа'),
+            # Audit 2026-12-29 (Коррупция): правый left the truth sense, so
+            # правда no longer opens «прав» (право or the short правый).
+            ('правда', 'прав'),
         )
         def gameplay_opens(guess, target):
             return bool(matching_lemmas(tokenize_text(target), guess))

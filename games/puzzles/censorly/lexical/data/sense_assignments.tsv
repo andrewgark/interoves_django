@@ -12462,7 +12462,7 @@ lemma	senses	note
 правша	sense:right	
 справа	sense:right	
 ультраправый	sense:right	
-правый	sense:right|sense:truth	
+правый	sense:right	Right (side, politics) or correct, not truth: «права», «прав» (also short forms of правый) let правда open every «право» (audit 2026-12-29 (Коррупция)), so правда no longer opens «ты прав» either.
 безотрывный	sense:rip	
 ворваться	sense:rip	
 врываться	sense:rip	
@@ -16524,7 +16524,7 @@ lemma	senses	note
 праведница	sense:truth	
 праведность	sense:truth	
 праведный	sense:truth	
-правота	sense:truth	
+правота	sense:right	Being right, like правый (audit 2026-12-29 (Коррупция)).
 настраивание	sense:tuning	
 настраивать	sense:tuning	
 настраиваться	sense:tuning	
