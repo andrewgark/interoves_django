@@ -79,8 +79,23 @@ def letter_groups(answer) -> list[int]:
 
 
 def mask_format(answer) -> str:
-    """«я из» → «# ##»: клетки в поле ответа после первой подсказки."""
-    return ' '.join('#' * n for n in letter_groups(answer))
+    """«я из» → «# ##», «кое-как» → «###-###»: клетки в поле ответа после первой подсказки.
+
+    Между словами пробел, внутри слова дефис: как маска Криптика.
+    """
+    text = str(answer or '')
+    out, end = '', 0
+    for match in _WORD_RE.finditer(text):
+        if out:
+            out += '-' if '-' in text[end:match.start()] else ' '
+        out += '#' * len(match.group(0))
+        end = match.end()
+    return out
+
+
+def mask_cells(answer) -> str:
+    """«кое-как» → «◼◼◼-◼◼◼»: форма последней строки в тексте подсказки."""
+    return mask_format(answer).replace('#', '◼')
 
 
 def _fits_mask(answer, mask_answer) -> bool:
@@ -181,17 +196,28 @@ def _letters_word(n: int) -> str:
     return 'букв'
 
 
+def _words_word(n: int) -> str:
+    if n % 10 == 1 and n % 100 != 11:
+        return 'слово'
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return 'слова'
+    return 'слов'
+
+
 def letters_hint_text(answer) -> str:
-    """«5 букв», «2 слова: 1 и 2 буквы»."""
-    groups = letter_groups(answer)
-    if not groups:
+    """«5 букв», «2 слова, 1 и 2 буквы», «3 слова, 3, 1 и 3 буквы».
+
+    Слова — через пробел: «кое-как» одно слово из 6 букв, дефис видно в маске.
+    """
+    words = [sum(map(len, _WORD_RE.findall(word))) for word in str(answer or '').split()]
+    words = [n for n in words if n]
+    if not words:
         return ''
-    if len(groups) == 1:
-        return '{} {}'.format(groups[0], _letters_word(groups[0]))
-    return '{} слова: {} {}'.format(
-        len(groups),
-        ' и '.join(str(n) for n in groups),
-        _letters_word(groups[-1]),
+    if len(words) == 1:
+        return '{} {}'.format(words[0], _letters_word(words[0]))
+    counts = [str(n) for n in words]
+    return '{} {}, {} и {} {}'.format(
+        len(words), _words_word(len(words)), ', '.join(counts[:-1]), counts[-1], _letters_word(words[-1]),
     )
 
 
@@ -201,14 +227,16 @@ def first_letter(answer) -> str:
 
 
 def hint_htmls(task) -> list[str] | None:
-    """Тексты 💡 и 💡💡: сколько букв (и клетки в поле), затем первая буква."""
+    """Тексты 💡 и 💡💡: сколько букв и где пробелы и дефисы (и клетки в поле), затем первая буква."""
     answer = getattr(task, 'answer', '') or ''
     letters = letters_hint_text(answer)
     first = first_letter(answer)
     if not letters or not first:
         return None
     return [
-        '<p class="poroshok-hint">В последней строке {}.</p>'.format(escape(letters)),
+        '<p class="poroshok-hint">В последней строке {}: <span class="poroshok-hint__mask">{}</span></p>'.format(
+            escape(letters), escape(mask_cells(answer)),
+        ),
         '<p class="poroshok-hint">Первая буква — <b>{}</b>.</p>'.format(escape(first)),
     ]
 

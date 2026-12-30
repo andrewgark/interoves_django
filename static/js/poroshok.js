@@ -5,7 +5,8 @@
  * task-default.html) до отправки считает слоги по гласным: если их не два,
  * попытка не уходит, а под полем видно «Нужно два слога, а здесь 3».
  * Редактор выключает проверку у дня, где гласных в записи не столько, сколько
- * слогов. Поле получает подсказку «два слога».
+ * слогов. Поле получает подсказку «два слога», пока первая подсказка не
+ * превратила его в клетки букв (answer_mask.js).
  * Локальная проверка: node static/js/poroshok.test.js
  */
 (function (global) {
@@ -43,6 +44,8 @@
   function decorate(root) {
     if (!root || !root.querySelectorAll) return;
     root.querySelectorAll(FORM + ' ' + FIELD).forEach(function (input) {
+      // After «сколько букв» the field is cells (answer_mask.js): its placeholder is the mask.
+      if (input.form && input.form.hasAttribute('data-answer-format')) return;
       // Instead of the generic «Ответ»: the fourth line is always two syllables.
       input.setAttribute('placeholder', 'два слога');
       if (!input.getAttribute('aria-label')) input.setAttribute('aria-label', 'Последняя строка, два слога');

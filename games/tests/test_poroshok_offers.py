@@ -87,7 +87,7 @@ class OfferFlowTests(OfferBase):
         page = friend.get(offer.play_url())
         self.assertContains(page, 'и каждый вечер был привал')
         self.assertContains(page, 'data-poroshok-syllables="2"')
-        self.assertContains(page, 'В последней строке 6 букв.')
+        self.assertContains(page, 'В последней строке 6 букв: <span class="poroshok-hint__mask">◼◼◼◼◼◼</span>')
         self.assertNotContains(page, 'сбежал')
         self.assertEqual(verify(page.context['client_spec'], 'СБЕ-ЖАЛ'), 'Ok')
         self.assertEqual(verify(page.context['client_spec'], 'провал'), 'Ok')

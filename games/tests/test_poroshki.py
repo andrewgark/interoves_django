@@ -40,9 +40,15 @@ class TextTests(SimpleTestCase):
     def test_syllables_and_letters(self):
         self.assertEqual(P.syllable_count('Е Ё'), 2)
         self.assertEqual(P.letters_hint_text('врачи'), '5 букв')
-        self.assertEqual(P.letters_hint_text('я из'), '2 слова: 1 и 2 буквы')
-        self.assertEqual(P.letters_hint_text('рот в рот'), '3 слова: 3 и 1 и 3 буквы')
+        self.assertEqual(P.letters_hint_text('я из'), '2 слова, 1 и 2 буквы')
+        self.assertEqual(P.letters_hint_text('рот в рот'), '3 слова, 3, 1 и 3 буквы')
+        self.assertEqual(P.letters_hint_text('кое-как'), '6 букв')
+        self.assertEqual(P.letters_hint_text('из-за угла'), '2 слова, 4 и 4 буквы')
         self.assertEqual(P.mask_format('я из'), '# ##')
+        self.assertEqual(P.mask_format('кое-как'), '###-###')
+        self.assertEqual(P.mask_format('из-за  угла'), '##-## ####')
+        self.assertEqual(P.mask_cells('я из'), '◼ ◼◼')
+        self.assertTrue(P._fits_mask('кое что', 'кое-как'))
         self.assertEqual(P.first_letter('ёлка'), 'Ё')
         self.assertTrue(P._fits_mask('врач', 'врачи'))
         self.assertTrue(P._fits_mask('я и', 'я из'))
@@ -171,10 +177,15 @@ class PlayPageTests(TestCase):
     def test_letter_hint_turns_the_field_into_cells(self):
         page = self.client.get('/poroshki/1/')
         self.assertContains(page, 'Сколько букв в последней строке')
+        # The card is redrawn in place after the hint: the mask script is already there.
+        self.assertContains(page, 'js/answer_mask.js')
         self.assertNotContains(page, 'data-answer-format="#####"')
-        self.client.post('/send_hint_attempt/{}/'.format(self.task.pk), {'hint_number': '1', 'game_id': 'poroshki'})
+        data = self.client.post(
+            '/send_hint_attempt/{}/'.format(self.task.pk), {'hint_number': '1', 'game_id': 'poroshki'},
+        ).json()
+        self.assertIn('data-answer-format="#####"', data['update_task_html_new'][str(self.task.pk)])
         page = self.client.get('/poroshki/1/')
-        self.assertContains(page, 'В последней строке 5 букв.')
+        self.assertContains(page, 'В последней строке 5 букв: <span class="poroshok-hint__mask">◼◼◼◼◼</span>')
         self.assertContains(page, 'data-answer-format="#####"')
         self.assertContains(page, 'Первая буква')
 

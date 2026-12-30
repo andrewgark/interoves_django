@@ -15813,6 +15813,14 @@ html.new-ui-dark .new-pay-hub__inline-icon {
 .poroshok__author a:focus-visible {
   color: var(--accent);
 }
+/* Форма последней строки в подсказке «сколько букв»: «◼ ◼◼», «◼◼◼-◼◼◼»;
+   моноширинно, чтобы пробел между словами был виден. */
+.poroshok-hint__mask {
+  font-family: var(--new-font-mono);
+  white-space: pre;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
 /* Примеры в правилах: три стишка подряд, мельче и через черту. */
 .poroshok--example {
   margin: 0;
