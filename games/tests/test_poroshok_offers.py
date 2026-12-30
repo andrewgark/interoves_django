@@ -37,8 +37,10 @@ class PreviewTests(SimpleTestCase):
         self.assertIsNone(preview(lines=LINES, answer='сбежали', syllable_check='')['problem'])
         # Команды чекера («?» и «=>») и HTML в ответ не попадают.
         for answer in ('? сбежал', 'у => стал', '<b>сбежал</b>'):
-            self.assertIn('только русские буквы', preview(lines=LINES, answer=answer)['problem'])
-        self.assertIn('только русские буквы', preview(lines=LINES, answer='сбежал', answers='? провал')['problem'])
+            self.assertIn('только буквы', preview(lines=LINES, answer=answer)['problem'])
+        self.assertIn('только буквы', preview(lines=LINES, answer='сбежал', answers='? провал')['problem'])
+        # Концовка латиницей: слоги не считаем.
+        self.assertIsNone(preview(lines=LINES, answer='my love')['problem'])
 
     def test_html_is_escaped(self):
         self.assertNotIn('<img', preview(lines='<img src=x>\nб\nв', answer='<img>')['html'])

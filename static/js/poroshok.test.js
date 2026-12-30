@@ -15,4 +15,7 @@ assert.strictEqual(P.syllableProblem('электричество', 2), 'Нужн
 // Not Russian letters: the server answers as usual.
 assert.strictEqual(P.syllableProblem('', 2), '');
 assert.strictEqual(P.syllableProblem('123', 2), '');
+// Latin ending: English syllables are not counted by vowels.
+assert.strictEqual(P.syllableProblem('my love', 2), '');
+assert.strictEqual(P.syllableProblem('я ok', 2), '');
 console.log('poroshok.test.js: ok');

@@ -307,7 +307,7 @@ def _poroshok_to_task(fields: dict[str, str]) -> TaskContent:
     if not answer:
         raise SimpleDailyError('Нужна последняя строка')
     syllable_check = _flag(fields, 'syllable_check')
-    if syllable_check and P.syllable_count(answer) != P.SYLLABLES:
+    if syllable_check and P.syllable_rule_applies(answer) and P.syllable_count(answer) != P.SYLLABLES:
         raise SimpleDailyError(
             'В «{}» гласных {}, а не две: поправьте ответ или выключите проверку двух слогов'.format(
                 answer, P.syllable_count(answer),

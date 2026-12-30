@@ -56,6 +56,16 @@ class TextTests(SimpleTestCase):
         self.assertFalse(P._fits_mask('он из', 'я из'))
         self.assertFalse(P._fits_mask('я из', 'врачи'))
 
+    def test_latin_ending(self):
+        self.assertEqual(P.letters_hint_text('my love'), '2 слова, 2 и 4 буквы')
+        self.assertEqual(P.mask_format('my love'), '## ####')
+        self.assertEqual(P.first_letter('ok'), 'O')
+        self.assertEqual(P.answer_script('my love'), 'latin')
+        self.assertEqual(P.answer_script('я ok'), 'mixed')
+        self.assertEqual(P.answer_script('врачи'), 'cyrillic')
+        self.assertFalse(P.syllable_rule_applies('my love'))
+        self.assertTrue(P.syllable_rule_applies('врачи'))
+
     def test_source_label(self):
         self.assertEqual(P.source_label('https://www.poetory.ru/content/1'), 'poetory.ru')
         self.assertEqual(P.source_label('https://t.me/igraporoshki/304'), 't.me/igraporoshki')
@@ -137,6 +147,16 @@ class ConsoleTests(TestCase):
         self.assertFalse(P.syllable_check_on(task))
         self.assertEqual(self.console.detail(item['link_id'])['fields']['syllable_check'], '')
 
+    def test_latin_ending_skips_the_syllable_count(self):
+        item = self.console.create(at_number=1, fields={**EXTERNAL, 'answer': 'my love'})
+        task = Task.objects.get(task_group_id=item['task_group_id'])
+        self.assertTrue(P.syllable_check_on(task))
+        hints = sorted(Hint.objects.filter(task=task), key=lambda h: h.number)
+        # «mylove»: буквы со второй по пятую.
+        self.assertEqual([h.desc for h in hints], [*P.HINT_DESCS, 'буква 2', 'буква 3', 'буква 4', 'буква 5'])
+        self.assertIn('2 слова, 2 и 4 буквы, латиницей', hints[0].text)
+        self.assertIn('<b>M</b>', hints[1].text)
+
     def test_bulk_appends_all_or_nothing(self):
         text = BulkParseTests.SHEET
         self.console.create(at_number=1, fields=EXTERNAL)
@@ -188,6 +208,15 @@ class PlayPageTests(TestCase):
         self.assertContains(page, 'В последней строке 5 букв: <span class="poroshok-hint__mask">◼◼◼◼◼</span>')
         self.assertContains(page, 'data-answer-format="#####"')
         self.assertContains(page, 'Первая буква')
+
+    def test_latin_ending_is_solved_and_typed_in_latin_cells(self):
+        self.task.answer = self.task.checker_data = 'my love'
+        self.task.save()
+        P.sync_poroshok_hints(self.task)
+        self.client.post('/send_hint_attempt/{}/'.format(self.task.pk), {'hint_number': '1', 'game_id': 'poroshki'})
+        page = self.client.get('/poroshki/1/')
+        self.assertContains(page, 'data-answer-format="## ####" data-answer-script="latin"')
+        self.assertEqual(self._send('My Love').json().get('attempt_status'), 'Ok')
 
     def _take(self, number):
         return self.client.post(

@@ -35,7 +35,8 @@
 
   /** Текст под полем, если ответ отправлять не нужно, иначе ''. */
   function syllableProblem(text, wanted) {
-    if (!/[а-яё]/i.test(String(text || ''))) return '';
+    // Latin endings («ok», «my love») are not counted: English vowels are not syllables.
+    if (!/[а-яё]/i.test(String(text || '')) || /[a-z]/i.test(String(text || ''))) return '';
     var n = syllables(text);
     if (n === wanted) return '';
     return 'Нужно два слога, а здесь ' + n + ' ' + syllablesWord(n);

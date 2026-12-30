@@ -18,7 +18,8 @@ MAX_LETTER_HINTS = 98
 _DESC_RE = re.compile(r'буква (\d+)')
 # Буква слова Лесенки: «3.слово.буква» (raddle_letter_hint).
 _LADDER_NUMBER_RE = re.compile(r'3\.\d+\.\d+')
-_LETTER_RE = re.compile(r'[А-ЯЁа-яё]')
+# Латиница — для концовок Порошков вроде «ok».
+_LETTER_RE = re.compile(r'[A-Za-zА-ЯЁа-яё]')
 
 
 def letter_desc(position: int) -> str:

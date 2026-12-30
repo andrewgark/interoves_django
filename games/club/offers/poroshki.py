@@ -35,7 +35,7 @@ COMMENT_MAX = 4000
 # Offers waiting for editors from one player: past this, sending waits.
 MAX_PENDING_PER_USER = 10
 # Only letters: a line of checker_data starting with «?» or holding «=>» is a command.
-_ANSWER_RE = re.compile(r'[а-яё]+(?:[ -][а-яё]+)*', re.I)
+_ANSWER_RE = re.compile(r'[a-zа-яё]+(?:[ -][a-zа-яё]+)*', re.I)
 # A new answer makes every player's guesses meaningless: right becomes wrong.
 ANSWER_LOCKED_ERROR = (
     'Порошок выходил в Бездне, и его уже решали: последнюю строку не поменять. '
@@ -218,10 +218,10 @@ def content_error(*, lines: str, answer: str, answers: str = '', syllable_check:
         return 'Напишите последнюю строку'
     for variant in [answer, *P.split_lines(answers)]:
         if not _ANSWER_RE.fullmatch(variant):
-            return 'В «{}» могут быть только русские буквы, пробелы и дефисы'.format(variant)
+            return 'В «{}» могут быть только буквы (русские или латинские), пробелы и дефисы'.format(variant)
         if len(variant) > ANSWER_MAX:
             return 'Слишком длинный ответ: «{}»'.format(variant)
-        if syllable_check and P.syllable_count(variant) != P.SYLLABLES:
+        if syllable_check and P.syllable_rule_applies(variant) and P.syllable_count(variant) != P.SYLLABLES:
             return 'В «{}» гласных {}, а не две: поправьте строку или выключите проверку двух слогов'.format(
                 variant, P.syllable_count(variant),
             )

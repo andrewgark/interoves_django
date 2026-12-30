@@ -49,8 +49,11 @@ HINT_DESCS = ('сколько букв', 'первая буква')
 HINT_BUTTONS = ('Сколько букв в последней строке', 'Первая буква')
 HINT_TITLES = ('Подсказка', 'Подсказки')
 
-_LETTER_RE = re.compile(r'[а-яё]', re.I)
-_WORD_RE = re.compile(r'[а-яё]+', re.I)
+# Последняя строка бывает и латиницей («ok», «my love»): буквы обоих алфавитов.
+_LETTER_RE = re.compile(r'[a-zа-яё]', re.I)
+_WORD_RE = re.compile(r'[a-zа-яё]+', re.I)
+_LATIN_RE = re.compile(r'[a-z]', re.I)
+_CYRILLIC_RE = re.compile(r'[а-яё]', re.I)
 
 
 class PoroshokError(Exception):
@@ -71,6 +74,27 @@ def split_lines(raw) -> list[str]:
 def syllable_count(text) -> int:
     """Слоги по гласным, как их считает и страница перед отправкой."""
     return sum(1 for ch in str(text or '').lower() if ch in VOWELS)
+
+
+def has_latin(text) -> bool:
+    return bool(_LATIN_RE.search(str(text or '')))
+
+
+def syllable_rule_applies(answer) -> bool:
+    """Два слога считаем по русским гласным; концовку с латиницей не проверяем.
+
+    По гласным английские слоги не сосчитать («love» — один слог, две гласные).
+    """
+    return not has_latin(answer)
+
+
+def answer_script(answer) -> str:
+    """Алфавит клеток ответа (answer_mask.js): cyrillic, latin или mixed."""
+    text = str(answer or '')
+    latin, cyrillic = has_latin(text), bool(_CYRILLIC_RE.search(text))
+    if latin and cyrillic:
+        return 'mixed'
+    return 'latin' if latin else 'cyrillic'
 
 
 def letter_groups(answer) -> list[int]:
@@ -233,9 +257,10 @@ def hint_htmls(task) -> list[str] | None:
     first = first_letter(answer)
     if not letters or not first:
         return None
+    script = {'latin': ', латиницей', 'mixed': ', латиницей и кириллицей'}.get(answer_script(answer), '')
     return [
-        '<p class="poroshok-hint">В последней строке {}: <span class="poroshok-hint__mask">{}</span></p>'.format(
-            escape(letters), escape(mask_cells(answer)),
+        '<p class="poroshok-hint">В последней строке {}{}: <span class="poroshok-hint__mask">{}</span></p>'.format(
+            escape(letters), script, escape(mask_cells(answer)),
         ),
         '<p class="poroshok-hint">Первая буква — <b>{}</b>.</p>'.format(escape(first)),
     ]
@@ -319,7 +344,7 @@ def answer_mask(task, info=None) -> dict | None:
     from games.gameplay.letter_hints import opened_letters
 
     letters = opened_letters(task, info) or (first_letter(answer) if HINT_DESCS[1] in taken else '')
-    return {'format': fmt, 'script': 'cyrillic', 'letters': letters}
+    return {'format': fmt, 'script': answer_script(answer), 'letters': letters}
 
 
 # --- страница дня ------------------------------------------------------------
