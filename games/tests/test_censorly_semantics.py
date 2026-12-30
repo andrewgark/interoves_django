@@ -2224,6 +2224,21 @@ class SemanticsTests(SimpleTestCase):
         self.assertTrue(opens('правила', 'правило'))
         # A second reading of one form opened every token of the lemma.
         self.assertEqual(matching_lemmas(tokenize_text('Иски к судам общей юрисдикции.'), 'судно'), set())
+        # Bribery, buying off, a kickback and an award: split off buying, rolling, the court.
+        for guess, target in (
+            ('купец', 'откупа'), ('покупка', 'подкуп'), ('купить', 'подкупать'),
+            ('каток', 'откат'), ('катушка', 'откат'), ('суда', 'присуждение'),
+            ('судить', 'присудить'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        for guess, target in (
+            ('купец', 'закупка'), ('подкупить', 'подкуп'), ('неподкупный', 'подкупать'),
+            ('откупиться', 'откуп'), ('откатить', 'откатывать'),
+            ('присудить', 'присуждение'), ('суд', 'судья'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
         # Rootless words of the article.
         for guess, target in (
             ('лоббировать', 'лоббизм'), ('лихоимствовать', 'лихоимство'),

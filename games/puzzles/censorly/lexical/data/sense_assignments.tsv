@@ -3211,10 +3211,10 @@ lemma	senses	note
 посудиться	sense:court	
 предосудительность	sense:court	
 предосудительный	sense:court	
-присудить	sense:court	
-присуждать	sense:court	
-присуждаться	sense:court	
-присуждение	sense:court	
+присудить	sense:review_award	To award (присудить премию), not to judge: «суда» opened «присуждение» (audit 2026-12-29 (Коррупция)).
+присуждать	sense:review_award	Like присудить.
+присуждаться	sense:review_award	Like присудить.
+присуждение	sense:review_award	Like присудить.
 просудить	sense:court	
 просудиться	sense:court	
 просуживать	sense:court	
@@ -12789,7 +12789,7 @@ lemma	senses	note
 окатиться	sense:roll	
 окачивать	sense:roll	
 окачиваться	sense:roll	
-откат	sense:roll	
+откат	sense:review_kickback	A kickback, recoil or rollback, not rolling: каток, катушка opened «откат» (audit 2026-12-29 (Коррупция)); откатить, откатывать keep rolling.
 откатать	sense:roll	
 откатить	sense:roll	
 откатиться	sense:roll	
@@ -20902,3 +20902,18 @@ lemma	senses	note
 непутный	sense:review_worthwhile	Like путный.
 путевый	sense:review_worthwhile	«Путёвый парень»: decent, like путный; путевой stays with the path.
 величина	sense:review_magnitude	A magnitude or quantity, not greatness: великое opened «величине» (complaint #553).
+подкуп	sense:review_bribe	Bribery, not buying: купец, покупка, покупатель opened «подкуп» (audit 2026-12-29 (Коррупция)).
+подкупать	sense:review_bribe	Like подкуп.
+подкупаться	sense:review_bribe	Like подкуп.
+подкупить	sense:review_bribe	Like подкуп.
+подкупной	sense:review_bribe	Like подкуп.
+подкупщик	sense:review_bribe	Like подкуп.
+подкупающий	sense:review_bribe	Like подкуп.
+неподкупный	sense:review_bribe	Like подкуп.
+откуп	sense:review_buy_off	Buying oneself off, tax farming, not buying goods: купец, покупатель opened «откупа» (audit 2026-12-29 (Коррупция)).
+откупать	sense:review_buy_off	Like откуп.
+откупаться	sense:review_buy_off	Like откуп.
+откупить	sense:review_buy_off	Like откуп.
+откупиться	sense:review_buy_off	Like откуп.
+откупной	sense:review_buy_off	Like откуп.
+откупщик	sense:review_buy_off	Like откуп.
