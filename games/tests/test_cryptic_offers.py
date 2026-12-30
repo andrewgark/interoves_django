@@ -188,8 +188,9 @@ class CrypticOfferFlowTests(TestCase):
         staff = Client()
         staff.force_login(editor)
         dashboard = staff.get('/support/cryptic/')
-        self.assertContains(dashboard, 'Предложения игроков')
-        self.assertEqual([o['clue'] for o in dashboard.context['offers_json']], [CLUE])
+        self.assertContains(dashboard, 'data-tab="revision"')
+        self.assertEqual([o['clue'] for o in dashboard.context['sent_offers_json']], [CLUE])
+        self.assertTrue(dashboard.context['sent_offers_json'][0]['explanation_html'])
         accepted = _json(staff, 'support:cryptic_offer_accept', {}, offer.pk).json()
         self.assertTrue(accepted['ok'], accepted)
         self.assertEqual(accepted['offers'], [])
@@ -220,6 +221,29 @@ class CrypticOfferFlowTests(TestCase):
         self.assertEqual((offer.status, offer.status_label, offer.admin_note),
                          ('draft', 'На доработке', 'Определение слабое'))
         self.assertTrue(_json(self.client, 'ui_create_cryptic_detail', FIELDS, offer.pk).json()['ok'])
+
+    def test_editor_edits_before_accepting_and_takes_the_day_back(self):
+        _cryptic_game(start='2099-12-04T00:00:00+03:00')
+        offer = self._draft()
+        send_offer(offer)
+        editor = _author('cx_editor3')
+        editor.groups.add(Group.objects.get_or_create(name=CRYPTIC_CONSOLE_GROUP)[0])
+        staff = Client()
+        staff.force_login(editor)
+        content = {key: FIELDS.get(key, '') for key in ('clue', 'answer', 'enumeration', 'markup', 'formula')}
+        bad = _json(staff, 'support:cryptic_offer_save', {**content, 'clue': ''}, offer.pk)
+        self.assertEqual(bad.status_code, 400)
+        saved = _json(staff, 'support:cryptic_offer_save', {**content, 'enumeration': '4'}, offer.pk).json()
+        self.assertTrue(saved['ok'], saved)
+        self.assertEqual(saved['offer']['telegram_handle'], self.author.profile.telegram_handle)
+        accepted = _json(staff, 'support:cryptic_offer_accept', {}, offer.pk).json()
+        link_id = accepted['offer']['accepted_link_id']
+        back = _json(staff, 'support:cryptic_link_revision', {'admin_note': 'Ещё раз'}, link_id).json()
+        self.assertEqual([row['id'] for row in back['revisions']], [offer.pk])
+        self.assertEqual(back['rows'], [])
+        offer.refresh_from_db()
+        self.assertEqual((offer.status_label, offer.formula, offer.accepted_link_id),
+                         ('На доработке', FIELDS['formula'], None))
 
     def test_strangers_cannot_touch_offers(self):
         offer = self._draft()

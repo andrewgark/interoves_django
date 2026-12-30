@@ -47,8 +47,6 @@
     },
     onEdit: function (linkId, trigger, item) { editor.open(linkId, trigger, item); },
   });
-  // The players' offers block accepts into this schedule.
-  DC.current = dc;
 
   // A checkbox field is '1' when ticked, '' otherwise (DayField kind 'checkbox').
   function fieldValue(input) {
@@ -127,6 +125,70 @@
       refreshServerPreview(false);
     });
   });
+
+  // Players' offers: tabs and the editor shared with Лесенки (mountOffers).
+  var offerEl = $('dc-offer-modal');
+  if (offerEl) {
+    var offerFields = Array.prototype.slice.call(offerEl.querySelectorAll('[data-offer-field]'));
+    var readOffer = function () {
+      var body = {};
+      offerFields.forEach(function (input) { body[input.getAttribute('data-offer-field')] = fieldValue(input); });
+      return body;
+    };
+    var offerTimer = null;
+    var offerSeq = 0;
+    var refreshOffer = function (now) {
+      clearTimeout(offerTimer);
+      offerTimer = setTimeout(function () {
+        var seq = ++offerSeq;
+        dc.post('offer_preview', null, readOffer()).then(function (data) {
+          if (seq !== offerSeq) return;
+          var check = $('sd-offer-preview-check');
+          $('sd-offer-preview').innerHTML = data.html || '';
+          // Порошки answer with one ``problem`` and advice, Криптики with the breakdown check.
+          if (!('notes' in data)) {
+            window.CrypticPreviewCheck.render(check, data, 'Подробного разбора нет: смотрите комментарий автора.');
+          } else if (data.problem) {
+            renderProblems(check, [data.problem]);
+          } else {
+            renderProblems(check, [], ['Порошок можно принять'].concat(data.notes).join('. ') + '.');
+          }
+        }).catch(function () {});
+      }, now ? 0 : 350);
+    };
+    offerFields.forEach(function (input) {
+      input.addEventListener(input.type === 'checkbox' ? 'change' : 'input', function () { refreshOffer(false); });
+    });
+    DC.mountOffers(dc, {
+      noun: config.offersNoun,
+      initialFocus: '[data-offer-field]',
+      title: function (offer) { return esc(offer.answer || 'Без ответа'); },
+      preview: function (offer) {
+        // poem_html and explanation_html come escaped from the server.
+        var notes = (offer.notes || []).slice();
+        if (offer.answers) notes.unshift('Другие ответы: ' + offer.answers.split('\n').filter(Boolean).join(', '));
+        if (offer.syllable_check === false) notes.push('Проверка двух слогов выключена');
+        return (offer.poem_html || '<p class="cryptic-clue support-cx-offer__clue">' + esc(offer.clue) +
+            ' <span class="cryptic-clue__len">(' + esc(offer.shown_enumeration) + ')</span></p>') +
+          (offer.explanation_html ? '<div class="cx-box">' + offer.explanation_html + '</div>' : '') +
+          notes.map(function (note) { return '<div class="support-hint">' + esc(note) + '</div>'; }).join('');
+      },
+      // An offer has no task of its own: nobody's progress to reset.
+      canReset: function () { return false; },
+      fill: function (offer) {
+        offerFields.forEach(function (input) {
+          var key = input.getAttribute('data-offer-field');
+          setFieldValue(input, offer[key]);
+          input.disabled = key === 'answer' && offer.answer_locked;
+        });
+        $('sd-offer-locked').hidden = !offer.answer_locked;
+        refreshOffer(true);
+      },
+      read: readOffer,
+    });
+    // «#sent» — the link in the editors' Telegram message.
+    if (location.hash === '#sent') dc.setTab('sent');
+  }
 
   // «Добавить пачкой»: «Проверить» shows the days, «Добавить в конец» appends them all.
   var bulkEl = $('sd-bulk-modal');
@@ -235,7 +297,7 @@
     var helpModal = U.mountModal(helpEl, {
       closeSelector: '[data-help-close]',
       onClose: function () {
-        if (modalEl.classList.contains('is-open')) document.body.style.overflow = 'hidden';
+        if (document.querySelector('.new-rules-modal.is-open')) document.body.style.overflow = 'hidden';
       },
     });
     document.addEventListener('keydown', function (event) {
@@ -244,7 +306,7 @@
         helpModal.close();
       }
     }, true);
-    modalEl.addEventListener('click', function (event) {
+    document.addEventListener('click', function (event) {
       var opener = event.target.closest('[data-help-open]');
       if (opener) helpModal.open(opener);
     });

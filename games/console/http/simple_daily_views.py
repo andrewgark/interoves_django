@@ -9,10 +9,14 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
 
+from games.club.offers import editors
 from games.console.games.simple_daily import SimpleDailyError
 from games.console.games.simple_daily_sections import console_for
 from games.console.http.access import limited_console_sections, section_console_required
 from games.site.http.request_util import parse_json_object_body
+
+# С id предложения, у link_revision — с id дня; имена те же, что у Лесенок (daily_views).
+_OFFER_OPS = ('offer_detail', 'offer_save', 'offer_accept', 'offer_revision', 'link_revision')
 
 
 def _error(message, status=400):
@@ -53,6 +57,10 @@ def _endpoints(section):
     }
     if console_for(section).section.has_bulk:
         endpoints['bulk'] = url('bulk')
+    if console_for(section).section.offers_module:
+        endpoints['offer_preview'] = url('offer_preview')
+        for op in _OFFER_OPS:
+            endpoints[op] = url(op, True)
     return endpoints
 
 
@@ -76,14 +84,13 @@ def dashboard(request, *, section):
         } if console.section.manual_hints else None,
     }
     if console.section.offers_module:
-        from django.urls import reverse
-
-        ctx['offers_json'] = _offers(console).sent_offers_for_console()
-        ctx['offers_config'] = {
-            'noun': console.section.offers_noun,
-            'accept': reverse('support:{}_offer_accept'.format(section), args=[0]),
-            'revise': reverse('support:{}_offer_revise'.format(section), args=[0]),
-        }
+        module = _offers(console)
+        offers = editors.payload(module)
+        ctx['sent_offers_json'] = offers['offers']
+        ctx['revision_offers_json'] = offers['revisions']
+        ctx['offer_fields'] = [f for f in console.day_fields() if f.key in module.CONTENT_FIELDS]
+        ctx['console_config']['offersNoun'] = console.section.offers_noun
+        ctx['console_config']['offerByLink'] = editors.by_link(module, (row['link_id'] for row in ctx['rows_json']))
     return render(request, 'support/simple_daily.html', ctx)
 
 
@@ -251,38 +258,76 @@ def _offers(console):
     return import_module(console.section.offers_module)
 
 
-@section_console_required
-@require_POST
-def offer_accept(request, offer_id, *, section):
-    console = console_for(section)
-    offers = _offers(console)
-    offer = offers.OFFER_MODEL.objects.filter(pk=offer_id).first()
-    if offer is None:
-        return _error('Предложение не найдено', status=404)
-    try:
-        offers.accept_offer(offer, reviewer=request.user)
-    except offers.OfferError as exc:
-        return _error(exc)
-    return JsonResponse({
-        'ok': True,
-        'rows': _rows_payload(console),
-        'offers': offers.sent_offers_for_console(),
-    })
+def _offer_response(console, offer=None, *, rows=False):
+    module = _offers(console)
+    data = {'ok': True, **editors.payload(module)}
+    if offer is not None:
+        data['offer'] = editors.row(module, offer)
+    if rows:
+        data['rows'] = _rows_payload(console)
+    return JsonResponse(data)
+
+
+def _offer_action(action):
+    """``action(request, module, offer)`` → предложение после действия; ошибки — текстом."""
+    @section_console_required
+    @require_POST
+    def view(request, offer_id, *, section):
+        console = console_for(section)
+        module = _offers(console)
+        offer = editors.get_offer(module, pk=offer_id)
+        if offer is None:
+            return _error('Предложение не найдено', status=404)
+        try:
+            offer = action(request, module, offer)
+        except module.OfferError as exc:
+            return _error(exc)
+        return _offer_response(console, offer, rows=True)
+    return view
+
+
+def _note(request) -> str:
+    return str((parse_json_object_body(request) or {}).get('admin_note') or '')
+
+
+offer_accept = _offer_action(
+    lambda request, module, offer: module.accept_offer(offer, reviewer=request.user))
+offer_revision = _offer_action(
+    lambda request, module, offer: module.request_revision(offer, admin_note=_note(request), reviewer=request.user))
+offer_save = _offer_action(
+    lambda request, module, offer: editors.save(module, offer, parse_json_object_body(request) or {}))
 
 
 @section_console_required
 @require_POST
-def offer_revise(request, offer_id, *, section):
-    offers = _offers(console_for(section))
-    offer = offers.OFFER_MODEL.objects.filter(pk=offer_id).first()
+def link_revision(request, link_id, *, section):
+    """«На доработку» у строки дня: день уходит из расписания, предложение — автору."""
+    offer = editors.get_offer(_offers(console_for(section)), accepted_link_id=link_id)
+    if offer is None:
+        return _error('У этого дня нет автора в системе', status=404)
+    return offer_revision(request, offer.pk, section=section)
+
+
+@section_console_required
+@require_GET
+def offer_detail(request, offer_id, *, section):
+    module = _offers(console_for(section))
+    offer = editors.get_offer(module, pk=offer_id)
     if offer is None:
         return _error('Предложение не найдено', status=404)
-    body = parse_json_object_body(request) or {}
-    try:
-        offers.request_revision(offer, admin_note=str(body.get('note') or ''), reviewer=request.user)
-    except offers.OfferError as exc:
-        return _error(exc)
-    return JsonResponse({'ok': True, 'offers': offers.sent_offers_for_console()})
+    return JsonResponse({'ok': True, 'offer': editors.row(module, offer)})
+
+
+@section_console_required
+@require_POST
+def offer_preview(request, *, section):
+    module = _offers(console_for(section))
+    body = parse_json_object_body(request)
+    if body is None:
+        return _error('Некорректный JSON')
+    return JsonResponse({'ok': True, **module.preview(**{
+        key: str(body.get(key) or '') for key in module.CONTENT_FIELDS
+    })})
 
 
 def urlpatterns_for(section):
@@ -299,7 +344,12 @@ def urlpatterns_for(section):
         *([path(f'{section}/bulk/', bulk, kw, name=f'{section}_bulk')] if console_for(section).section.has_bulk else []),
         *([
             path(f'{section}/offers/<int:offer_id>/accept/', offer_accept, kw, name=f'{section}_offer_accept'),
-            path(f'{section}/offers/<int:offer_id>/revise/', offer_revise, kw, name=f'{section}_offer_revise'),
+            path(f'{section}/offers/preview/', offer_preview, kw, name=f'{section}_offer_preview'),
+            path(f'{section}/offers/<int:offer_id>/', offer_detail, kw, name=f'{section}_offer_detail'),
+            path(f'{section}/offers/<int:offer_id>/save/', offer_save, kw, name=f'{section}_offer_save'),
+            path(f'{section}/offers/<int:offer_id>/request-revision/', offer_revision, kw,
+                 name=f'{section}_offer_revision'),
+            path(f'{section}/<int:link_id>/request-revision/', link_revision, kw, name=f'{section}_link_revision'),
         ] if console_for(section).section.offers_module else []),
         path(f'{section}/<int:link_id>/', detail, kw, name=f'{section}_detail'),
         path(f'{section}/<int:link_id>/save/', update, kw, name=f'{section}_save'),

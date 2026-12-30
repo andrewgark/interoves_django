@@ -28,6 +28,7 @@ from games.console.http.schedule import (
     restore_deferred_slot,
     save_publish_start_date,
     shift_links,
+    withdraw_offer_slot,
 )
 from games.daily.catalog.poroshki import source_label
 from games.daily.catalog.simple_daily import SECTION_DESCRIPTION_TAG, SHOW_ANSWER_TAG, day_count
@@ -103,8 +104,7 @@ class SimpleDailySection:
     # Шаблон справки, которая открывается ссылкой над предпросмотром.
     help_template: str = ''
     help_label: str = ''
-    # Предложения игроков над расписанием (support/_player_offers.html): модуль с
-    # sent_offers_for_console, accept_offer, request_revision, OFFER_MODEL и OfferError.
+    # Предложения игроков: вкладки и редактор, как у Лесенок (games.club.offers.editors).
     offers_module: str = ''
     offers_noun: str = ''  # «криптик»: мужской род, именительный падеж
     # Баллы за день (Task и TaskGroup).
@@ -606,6 +606,14 @@ class SimpleDailyConsole:
             renumber_links=self._renumber, list_rows=self.rows,
             error_cls=SimpleDailyError, not_found_msg='День не найден',
             published_msg='Нельзя откладывать уже вышедший день №{number}', now=now,
+        )
+
+    def withdraw_for_revision(self, link, *, now=None) -> bool:
+        """Снять ещё не вышедший день игрока, который возвращают на доработку."""
+        return withdraw_offer_slot(
+            link, is_number_published=self.schedule.is_published, delete_slot=self.delete,
+            error_cls=SimpleDailyError,
+            published_msg='День №{number} уже вышел: на доработку его не отправить', now=now,
         )
 
     def restore(self, link_id: int, *, now=None) -> list[DayRow]:

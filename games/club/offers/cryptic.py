@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import logging
+import sys
 from dataclasses import asdict, dataclass
 from typing import Any, Optional
 
@@ -15,6 +16,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 
+from games.club.offers.editors import take_day_back
 from games.club.offers.profiles import profile_display_name, profile_ready_for_offers
 from games.console.games.simple_daily import AUTHOR_FIELD, SimpleDailyError
 from games.daily.catalog.cryptic import CRYPTIC_GAME_ID, answer_error, cryptic_editor_preview
@@ -43,6 +45,9 @@ class CrypticOfferError(Exception):
 
 OfferError = CrypticOfferError
 OFFER_MODEL = CrypticOffer
+KIND = CRYPTIC_GAME_ID
+# Что правят автор и редактор; те же ключи у полей дня в консоли.
+CONTENT_FIELDS = ('clue', 'answer', 'enumeration', 'markup', 'formula')
 
 
 @dataclass
@@ -114,21 +119,11 @@ def list_user_offers(user: User) -> list[OfferRow]:
     return [serialize_offer(o) for o in _base_queryset().filter(user=user).order_by('-updated_at')[:200]]
 
 
-def list_sent_offers() -> list[OfferRow]:
-    qs = _base_queryset().filter(status=CrypticOffer.STATUS_SENT).order_by('sent_at')
-    return [serialize_offer(o) for o in qs]
-
-
-def sent_offers_for_console() -> list[dict[str, Any]]:
-    """Предложения на проверке с готовым HTML разбора для консоли редакторов."""
-    out = []
-    for row in list_sent_offers():
-        data = row.to_dict()
-        data['explanation_html'] = explanation_html(
-            clue=row.clue, answer=row.answer, markup=row.markup, formula=row.formula,
-        )
-        out.append(data)
-    return out
+def editor_extra(offers: list) -> dict[int, dict[str, Any]]:
+    """Готовый HTML разбора для консоли редакторов."""
+    return {offer.pk: {'explanation_html': explanation_html(
+        clue=offer.clue, answer=offer.answer, markup=offer.markup, formula=offer.formula,
+    )} for offer in offers}
 
 
 def get_offer_by_share_hash(share_hash: str) -> Optional[CrypticOffer]:
@@ -345,8 +340,10 @@ def build_abyss_task(offer: CrypticOffer) -> None:
 @transaction.atomic
 def request_revision(offer: CrypticOffer, *, admin_note: str = '', reviewer: User | None = None) -> CrypticOffer:
     offer = CrypticOffer.objects.select_for_update().get(pk=offer.pk)
-    if offer.status != CrypticOffer.STATUS_SENT:
-        raise CrypticOfferError('Вернуть можно только криптик на проверке')
+    if offer.status not in (CrypticOffer.STATUS_SENT, CrypticOffer.STATUS_ACCEPTED):
+        raise CrypticOfferError('Вернуть можно только криптик на проверке или принятый')
+    # Ещё не вышедший день уходит из расписания, после доработки встанет заново.
+    take_day_back(sys.modules[__name__], offer)
     offer.status = CrypticOffer.STATUS_DRAFT
     offer.admin_note = _clean(admin_note, COMMENT_MAX)
     offer.reviewed_by = reviewer

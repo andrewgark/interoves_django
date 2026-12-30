@@ -1,0 +1,30 @@
+{# Поля предложения: те же, что у дня раздела, без автора и служебных (offer_fields). #}
+{% for f in offer_fields %}
+  {% if f.kind == 'checkbox' %}
+  <label class="support-ladders-field--check">
+    <input type="checkbox" data-offer-field="{{ f.key }}">
+    <span>{{ f.label }}</span>
+  </label>
+  {% else %}
+  <label class="support-ladders-field">
+    <span>{{ f.label }}{% if f.required %} *{% endif %}</span>
+    {% if f.kind == 'input' %}
+      <input type="text" data-offer-field="{{ f.key }}" autocomplete="off" placeholder="{{ f.placeholder }}"{% if f.mono %} class="support-cx-mono" spellcheck="false"{% endif %}>
+    {% else %}
+      <textarea data-offer-field="{{ f.key }}" rows="{{ f.rows }}" placeholder="{{ f.placeholder }}"{% if f.mono %} class="support-cx-mono" spellcheck="false"{% endif %}></textarea>
+    {% endif %}
+  </label>
+  {% endif %}
+  {% if f.hint %}<p class="support-hint">{{ f.hint }}</p>{% endif %}
+{% endfor %}
+<p class="support-hint" id="sd-offer-locked" hidden>Это уже решали в Бездне: ответ не поменять.</p>
+<div class="cx-box support-cx-preview">
+  <div class="support-cx-preview__head">
+    <h3 class="cx-box__title">{{ section.preview_title }}</h3>
+    {% if section.help_template %}
+      <button type="button" class="support-cx-help-link" data-help-open><i class="ph ph-book-open-text" aria-hidden="true"></i> {{ section.help_label }}</button>
+    {% endif %}
+  </div>
+  <div id="sd-offer-preview"></div>
+  <div id="sd-offer-preview-check" class="cx-check" role="status" aria-live="polite"></div>
+</div>

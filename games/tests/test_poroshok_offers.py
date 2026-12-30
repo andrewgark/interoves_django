@@ -131,8 +131,8 @@ class OfferFlowTests(OfferBase):
         staff = Client()
         staff.force_login(self._editor())
         dashboard = staff.get('/support/poroshki/')
-        self.assertContains(dashboard, 'Предложения игроков')
-        self.assertIn('сбежал', dashboard.context['offers_json'][0]['poem_html'])
+        self.assertContains(dashboard, 'data-tab="revision"')
+        self.assertIn('сбежал', dashboard.context['sent_offers_json'][0]['poem_html'])
         accepted = _json(staff, 'support:poroshki_offer_accept', {}, offer.pk).json()
         self.assertTrue(accepted['ok'], accepted)
         self.assertEqual(accepted['offers'], [])
@@ -301,7 +301,7 @@ class DuplicateTests(OfferBase):
         self.assertEqual(offer.status, 'draft')
 
     def test_a_future_day_is_told_to_editors_only(self):
-        from games.club.offers.poroshki import sent_offers_for_console
+        from games.club.offers import editors, poroshki
         from games.ops.telegram.bot.notify import format_poroshok_offer_message
 
         self._day(published=False)
@@ -309,7 +309,7 @@ class DuplicateTests(OfferBase):
         self.assertIsNone(self._note(offer.pk))
         with patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True):
             offer = send_offer(offer)
-        [row] = sent_offers_for_console()
+        [row] = editors.payload(poroshki)['offers']
         self.assertEqual(len(row['duplicates']), 1)
         self.assertIn('стоит в расписании, №1', row['duplicates'][0]['text'])
         self.assertIn('Дубль: стоит в расписании, №1', format_poroshok_offer_message(offer))
@@ -339,7 +339,72 @@ class ConsoleAuthorTests(OfferBase):
         self.assertNotIn('Бартос', external.summary)
         self.assertEqual(player.author, own.author)
         self.assertTrue(own.author)
-        self.assertEqual([tag['name'] for tag in player.tags], ['от игрока'])
+
+
+class EditorConsoleTests(OfferBase):
+    """Консоль предложений, как у Лесенок: правка, приём, возврат принятого."""
+
+    def setUp(self):
+        super().setUp()
+        _poroshki_game(start='2099-12-04')
+        self.offer = self._draft(answers='провал')
+        with patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True):
+            send_offer(self.offer)
+        self.staff = Client()
+        self.staff.force_login(self._editor())
+
+    def _call(self, op, body=None, pk=None):
+        return _json(self.staff, 'support:poroshki_' + op, body, pk or self.offer.pk)
+
+    def test_edit_keeps_the_comment_and_checks_the_poem(self):
+        body = {'lines': LINES, 'answer': 'удрал', 'answers': '', 'syllable_check': '1'}
+        saved = self._call('offer_save', body).json()
+        self.assertEqual((saved['offer']['answer'], saved['offer']['comment']), ('удрал', 'первый'))
+        self.assertEqual(saved['offer']['telegram_handle'], 'por_author')
+        self.assertIn('две', self._call('offer_save', {**body, 'answer': 'сбежали'}).json()['error'])
+        self.offer.refresh_from_db()
+        self.assertEqual((self.offer.answer, self.offer.syllable_check), ('удрал', True))
+
+    def test_a_partial_save_does_not_untick_the_syllable_check(self):
+        self.assertTrue(self._call('offer_save', {'answer': 'удрал'}).json()['ok'])
+        self.offer.refresh_from_db()
+        self.assertTrue(self.offer.syllable_check)
+
+    def test_unsent_drafts_and_strangers_are_refused(self):
+        draft = self._draft(lines=_poem(3))
+        self.assertEqual(self._call('offer_save', {'answer': 'удрал'}, draft.pk).status_code, 400)
+        self.assertEqual(self._call('offer_revision', {}, draft.pk).status_code, 400)
+        self.assertEqual(self._call('link_revision', {}, 10 ** 6).status_code, 404)
+        for op in ('offer_save', 'offer_revision', 'offer_accept'):
+            self.assertEqual(_json(self.client, 'support:poroshki_' + op, {}, self.offer.pk).status_code, 403)
+
+    def test_an_accepted_day_goes_back_to_the_author_with_the_editors_changes(self):
+        link_id = self._call('offer_accept').json()['offer']['accepted_link_id']
+        dashboard = self.staff.get('/support/poroshki/')
+        self.assertEqual(dashboard.context['console_config']['offerByLink'][str(link_id)]['telegram_handle'], 'por_author')
+        console = console_for('poroshki')
+        console.update(link_id, fields={'answers': 'удрал'})
+        console.create(at_number=2, fields={**EXTERNAL, 'lines': _poem(4)})
+        back = self._call('link_revision', {'admin_note': 'Рифма'}, link_id).json()
+        self.assertEqual([row['number'] for row in back['rows']], [1])
+        self.assertEqual(([row['id'] for row in back['revisions']], back['offers']), ([self.offer.pk], []))
+        self.offer.refresh_from_db()
+        self.assertEqual((self.offer.status_label, self.offer.admin_note, self.offer.answers, self.offer.syllable_check),
+                         ('На доработке', 'Рифма', 'удрал', True))
+        with patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True):
+            send_offer(self.offer)
+        self.assertTrue(self._call('offer_accept').json()['ok'])
+
+    def test_a_published_day_stays(self):
+        link_id = self._call('offer_accept').json()['offer']['accepted_link_id']
+        game = Game.objects.get(pk=P.POROSHKI_GAME_ID)
+        game.tags = {**game.tags, 'poroshki_publish_start': '2020-12-04T00:00:00+03:00'}
+        game.save(update_fields=['tags'])
+        refused = self._call('link_revision', {}, link_id)
+        self.assertEqual(refused.status_code, 400)
+        self.assertIn('уже вышел', refused.json()['error'])
+        self.offer.refresh_from_db()
+        self.assertEqual((self.offer.status, self.offer.accepted_link_id), ('accepted', link_id))
 
 
 class EnglishTests(SimpleTestCase):

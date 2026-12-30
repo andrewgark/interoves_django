@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import re
+import sys
 from dataclasses import asdict, dataclass
 from typing import Any, Optional
 
@@ -17,6 +18,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from games.club.offers.duplicates import editor_duplicates, poroshok_author_note
+from games.club.offers.editors import take_day_back
 from games.club.offers.profiles import profile_display_name, profile_ready_for_offers
 from games.console.games.simple_daily import AUTHOR_FIELD, SimpleDailyError
 from games.daily.catalog import poroshki as P
@@ -47,6 +49,9 @@ class PoroshokOfferError(Exception):
 
 OfferError = PoroshokOfferError
 OFFER_MODEL = PoroshokOffer
+KIND = P.POROSHKI_GAME_ID
+# Что правят автор и редактор; те же ключи у полей дня в консоли.
+CONTENT_FIELDS = ('lines', 'answer', 'answers', 'syllable_check')
 
 
 @dataclass
@@ -114,18 +119,15 @@ def list_user_offers(user: User) -> list[OfferRow]:
     return [serialize_offer(o) for o in _base_queryset().filter(user=user).order_by('-updated_at')[:200]]
 
 
-def sent_offers_for_console() -> list[dict[str, Any]]:
-    """Предложения на проверке: стих с ответом и замечания о слогах для редакторов."""
-    out = []
-    offers = list(_base_queryset().filter(status=PoroshokOffer.STATUS_SENT).order_by('sent_at'))
-    duplicates = editor_duplicates(P.POROSHKI_GAME_ID, offers)
+def editor_extra(offers: list) -> dict[int, dict[str, Any]]:
+    """Стих с ответом, замечания о слогах и дубли — редакторам, автору не отдавать."""
+    duplicates = editor_duplicates(KIND, offers)
+    out = {}
     for offer in offers:
-        data = serialize_offer(offer).to_dict()
         shown = preview(lines=offer.lines, answer=offer.answer, syllable_check=offer.syllable_check)
-        data['poem_html'] = shown['html']
-        data['notes'] = shown['notes']
-        data['duplicates'] = duplicates[offer.pk]
-        out.append(data)
+        out[offer.pk] = {
+            'poem_html': shown['html'], 'notes': shown['notes'], 'duplicates': duplicates[offer.pk],
+        }
     return out
 
 
@@ -320,8 +322,10 @@ def accept_offer(offer: PoroshokOffer, *, reviewer: User | None = None) -> Poros
 @transaction.atomic
 def request_revision(offer: PoroshokOffer, *, admin_note: str = '', reviewer: User | None = None) -> PoroshokOffer:
     offer = PoroshokOffer.objects.select_for_update().get(pk=offer.pk)
-    if offer.status != PoroshokOffer.STATUS_SENT:
-        raise PoroshokOfferError('Вернуть можно только порошок на проверке')
+    if offer.status not in (PoroshokOffer.STATUS_SENT, PoroshokOffer.STATUS_ACCEPTED):
+        raise PoroshokOfferError('Вернуть можно только порошок на проверке или принятый')
+    # Ещё не вышедший день уходит из расписания, после доработки встанет заново.
+    take_day_back(sys.modules[__name__], offer)
     offer.status = PoroshokOffer.STATUS_DRAFT
     offer.admin_note = str(admin_note or '').strip()[:COMMENT_MAX]
     offer.reviewed_by = reviewer

@@ -6,10 +6,6 @@
   Раздел на сайте: <a class="new-link-dotted" href="{{ section_settings.hub_url }}" target="_blank" rel="noopener">{{ section_settings.hub_url }}</a>
 {% endblock %}
 
-{% block schedule_before_content %}
-{% if section.offers_module %}{% include "support/_player_offers.html" %}{% endif %}
-{% endblock %}
-
 {% block schedule_toolbar %}
 <section class="pal-card support-card">
   <h2 class="support-card__title">Настройки</h2>
@@ -78,6 +74,7 @@
 </div>
 {% endif %}
 {% include "support/partials/daily_edit_modal.html" with fields="support/partials/simple_daily_fields.html" modal_class="support-advent-modal" %}
+{% if section.offers_module %}{% include "support/partials/daily_offer_modal.html" with fields="support/partials/simple_offer_fields.html" %}{% endif %}
 {% if section.help_template %}
 <div id="sd-help-modal" class="new-rules-modal support-cx-help-modal" role="dialog" aria-labelledby="cx-help-title" aria-modal="true" hidden>
   <div class="new-rules-overlay" data-help-close></div>

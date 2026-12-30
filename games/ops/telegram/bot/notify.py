@@ -944,7 +944,7 @@ def format_cryptic_offer_message(offer) -> str:
         offer=offer,
         body=body,
         comment=offer.comment,
-        support_path='/support/cryptic/#offers',
+        support_path='/support/cryptic/#sent',
         play_path=offer.play_url(),
     )
 
@@ -1004,7 +1004,7 @@ def format_poroshok_offer_message(offer) -> str:
         offer=offer,
         body=body,
         comment=offer.comment,
-        support_path='/support/poroshki/#offers',
+        support_path='/support/poroshki/#sent',
         play_path=offer.play_url(),
     )
 

@@ -375,12 +375,9 @@ def _poroshok_summary(task) -> str:
 def _poroshok_tags(task) -> list[dict[str, str]]:
     from games.daily.catalog import poroshki as P
 
-    tags = []
-    if (task.tags or {}).get(P.PLAYER_TAG):
-        tags.append({'name': 'от игрока', 'about': 'Порошок предложил сам автор'})
-    if not P.syllable_check_on(task):
-        tags.append({'name': 'без проверки слогов', 'about': 'Страница не проверяет, что в ответе два слога'})
-    return tags
+    if P.syllable_check_on(task):
+        return []
+    return [{'name': 'без проверки слогов', 'about': 'Страница не проверяет, что в ответе два слога'}]
 
 
 def _poroshok_preview(fields: dict[str, str]) -> dict:

@@ -2122,11 +2122,6 @@ html.new-ui-dark .support-ladder-item__mixed {
   .cx-field-row { grid-template-columns: minmax(0, 1fr); }
 }
 .cx-editor-head { margin-top: 0.75rem; }
-.support-cx-offer {
-  padding: 0.75rem 0;
-  border-top: 1px solid var(--border);
-}
-.support-cx-offer:first-child { border-top: 0; }
 .support-cx-offer__clue { margin: 0 0 0.25rem; }
 
 /* Расписания ежедневных игр: support_daily_console.js */
