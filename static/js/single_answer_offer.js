@@ -159,7 +159,9 @@ window.InterovesSingleAnswerOffer = function (opts) {
     clearTimeout(previewTimer);
     previewTimer = setTimeout(function () {
       var seq = ++previewSeq;
-      postJson(endpoints.preview, readEditorPayload()).then(function (data) {
+      var body = readEditorPayload();
+      body.offer_id = editId;
+      postJson(endpoints.preview, body).then(function (data) {
         if (seq !== previewSeq) return;
         opts.renderPreview(data, el('offer-preview'), el('offer-preview-check'));
       }).catch(function () {});

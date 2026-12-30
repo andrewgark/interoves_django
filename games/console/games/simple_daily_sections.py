@@ -364,15 +364,10 @@ def _poroshok_from_task(task) -> dict[str, str]:
 
 
 def _poroshok_summary(task) -> str:
-    from games.daily.catalog import poroshki as P
-
-    tags = task.tags or {}
     answer = (task.answer or '').strip()
     if not answer:
         return ''
-    author = str(tags.get(AUTHOR_FIELD) or '').strip() or 'свой'
-    source = P.source_label(tags.get(P.SOURCE_TAG))
-    parts = ['Ответ: {}'.format(answer), '© {}{}'.format(author, ', ' + source if source else '')]
+    parts = ['Ответ: {}'.format(answer)]
     usage = _solver_usage(task, hint_levels=('1', '2'))
     return '. '.join(parts + ([usage] if usage else []))
 
@@ -380,9 +375,12 @@ def _poroshok_summary(task) -> str:
 def _poroshok_tags(task) -> list[dict[str, str]]:
     from games.daily.catalog import poroshki as P
 
-    if P.syllable_check_on(task):
-        return []
-    return [{'name': 'без проверки слогов', 'about': 'Страница не проверяет, что в ответе два слога'}]
+    tags = []
+    if (task.tags or {}).get(P.PLAYER_TAG):
+        tags.append({'name': 'от игрока', 'about': 'Порошок предложил сам автор'})
+    if not P.syllable_check_on(task):
+        tags.append({'name': 'без проверки слогов', 'about': 'Страница не проверяет, что в ответе два слога'})
+    return tags
 
 
 def _poroshok_preview(fields: dict[str, str]) -> dict:

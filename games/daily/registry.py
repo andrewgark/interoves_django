@@ -263,6 +263,7 @@ DAILY_GAME_REGISTRY = DailyGameRegistry((
         task_type=None,
         mechanics=MECHANICS_SINGLE_ANSWER,
         title='Порошок',
+        title_en='Poroshok',
         short_title='Порошок',
         edition_title='Порошок',
         pager_label='порошками',

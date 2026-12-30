@@ -244,13 +244,15 @@ def last_redirect(request, game_id, *, digits_only=False):
 
 def newcomer_redirect(request, game_id):
     """/<game>/first/: the free puzzle best suited to a first game (see games.daily.entry)."""
-    from games.daily.entry import NEWCOMER_GAME_IDS, newcomer_placement
+    from games.daily.entry import ENTRY_GAME_IDS, NEWCOMER_GAME_IDS, latest_unfinished_placement, newcomer_placement
 
-    if game_id not in NEWCOMER_GAME_IDS:
+    if game_id not in ENTRY_GAME_IDS:
         raise Http404()
     game, _definition = _require_daily_page(request, game_id)
     user, anon_key = resolve_actor(request)
     link = newcomer_placement(game, user=user, anon_key=anon_key)
+    if link is None and game_id not in NEWCOMER_GAME_IDS:
+        link = latest_unfinished_placement(game, user=user, anon_key=anon_key)
     if link is None:
         return redirect_keeping_query(request, section_last_path(game_id))
     return redirect_keeping_query(request, section_play_path(game_id, link.number))

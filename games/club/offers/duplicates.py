@@ -1,26 +1,41 @@
-"""Была ли уже такая Алфавитка или Цензурка: поиск дублей для автора и редактора.
+"""Была ли уже такая Алфавитка, Цензурка или порошок: поиск дублей для автора и редактора.
 
 ``find_duplicates`` находит всё и предназначен редактору. Автору показывают
 только ``author_note``: слово или статья — это ответ, и честное «занято» про
 сегодняшний или будущий выпуск позволяло бы узнавать ответы перебором. Поэтому
 такие совпадения автор не видит, а чужие предложения и запрещённые слова тоже.
+
+Порошки сравниваем по трём строкам, без ответа: совпадение его не выдаёт,
+поэтому про вышедший порошок автору говорим сразу и с номером.
 """
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
+from difflib import SequenceMatcher
 from typing import Iterable, Optional
 
 from django.utils import timezone
 
 from games.daily.page.section import MOSCOW, SCHEDULES
-from games.models import AbyssEntry, AlphabettyOffer, CensorlyOffer, Game, GameTaskGroup, PlayerCompletedGame, Task
+from games.models import (
+    AbyssEntry,
+    AlphabettyOffer,
+    CensorlyOffer,
+    Game,
+    GameTaskGroup,
+    PlayerCompletedGame,
+    PoroshokOffer,
+    Task,
+)
 from games.puzzles.alphabetty.core import normalize_word
 
 ALPHABETTY = 'alphabetty'
 CENSORLY = 'censorly'
+POROSHKI = 'poroshki'
 NOTHING_FOUND = 'Среди вышедших такой не было.'
 
 DAILY = 'daily'
@@ -67,26 +82,31 @@ def duplicate_key(game_id: str, value: str) -> str:
     return normalize_word(first_line) if game_id == ALPHABETTY else first_line
 
 
-def _daily(game: Game, keys: set[str]):
-    links = {
+def _daily_links(game: Game) -> dict[int, GameTaskGroup]:
+    return {
         link.task_group_id: link for link in GameTaskGroup.objects.filter(game=game)
         if str(link.deferred_number if link.is_deferred else link.number).isdigit()
     }
+
+
+def _daily_match(game: Game, link: GameTaskGroup) -> Duplicate:
+    number = int(link.deferred_number if link.is_deferred else link.number)
+    publish_at = None if link.is_deferred else SCHEDULES[game.pk].publish_at(game, number)
+    return Duplicate(
+        where=DAILY, url='/{}/{}/'.format(game.pk, number), number=number,
+        publish_date=publish_at.astimezone(MOSCOW).date() if publish_at else None,
+        is_deferred=link.is_deferred, link_id=link.pk, task_group_id=link.task_group_id,
+    )
+
+
+def _daily(game: Game, keys: set[str]):
+    links = _daily_links(game)
     # Только answer: в tags Цензурки лежит вся статья (~700 КБ на задание).
     answers = Task.objects.filter(task_group_id__in=list(links), number='1').values_list('task_group_id', 'answer')
-    schedule = SCHEDULES[game.pk]
     for task_group_id, answer in answers:
         key = duplicate_key(game.pk, answer)
-        if key not in keys:
-            continue
-        link = links[task_group_id]
-        number = int(link.deferred_number if link.is_deferred else link.number)
-        publish_at = None if link.is_deferred else schedule.publish_at(game, number)
-        yield key, Duplicate(
-            where=DAILY, url='/{}/{}/'.format(game.pk, number), number=number,
-            publish_date=publish_at.astimezone(MOSCOW).date() if publish_at else None,
-            is_deferred=link.is_deferred, link_id=link.pk, task_group_id=task_group_id,
-        )
+        if key in keys:
+            yield key, _daily_match(game, links[task_group_id])
 
 
 def _offers(game_id: str, keys: set[str]):
@@ -202,6 +222,85 @@ def author_note(game_id: str, matches: Iterable[Duplicate], user) -> Optional[Au
     return None
 
 
+# --- порошки: те же строки, пусть с опечаткой или другим знаком ----------------
+
+# Строка-зачин бывает у разных порошков, поэтому нужны две одинаковые из трёх
+# или почти одинаковые буквы всего стиха.
+SAME_POEM_LINES = 2
+SAME_POEM_RATIO = 0.85
+
+
+def _poem_key(lines) -> tuple[str, ...]:
+    return tuple(re.sub(r'[^а-яa-z0-9]', '', str(line).lower().replace('ё', 'е')) for line in lines)
+
+
+def same_poem(first: tuple[str, ...], second: tuple[str, ...]) -> bool:
+    if len(first) != len(second) or not all(first) or not all(second):
+        return False
+    if sum(a == b for a, b in zip(first, second)) >= SAME_POEM_LINES:
+        return True
+    matcher = SequenceMatcher(None, ''.join(first), ''.join(second), autojunk=False)
+    return matcher.quick_ratio() >= SAME_POEM_RATIO and matcher.ratio() >= SAME_POEM_RATIO
+
+
+def _known_poroshki() -> list[tuple[tuple[str, ...], Duplicate]]:
+    from games.abyss.kinds import author_name
+    from games.abyss.service import LIVE_STATUSES
+    from games.daily.catalog.poroshki import LINES_TAG, split_lines
+
+    game = Game.objects.filter(pk=POROSHKI).first()
+    if game is None:
+        return []
+    links = _daily_links(game)
+    known = [
+        (_poem_key(split_lines((tags or {}).get(LINES_TAG))), _daily_match(game, links[task_group_id]))
+        for task_group_id, tags in Task.objects.filter(
+            task_group_id__in=list(links), is_removed=False,
+        ).values_list('task_group_id', 'tags')
+    ]
+    entries = {
+        entry.offer_id: entry for entry in AbyssEntry.objects.filter(kind=POROSHKI, status__in=LIVE_STATUSES)
+    }
+    for offer in PoroshokOffer.objects.exclude(lines='').select_related('user', 'user__profile'):
+        entry = entries.get(offer.pk)
+        known.append((_poem_key(offer.poem_lines), Duplicate(
+            where=ABYSS if entry else OFFER, url=offer.play_url(), label=entry.label if entry else '',
+            status=entry.status if entry else offer.status,
+            status_label=entry.get_status_display() if entry else offer.status_label,
+            offer_id=offer.pk, user_id=offer.user_id, user_name=author_name(offer),
+            link_id=offer.accepted_link_id,
+        )))
+    return known
+
+
+def poroshok_author_note(lines: Iterable[str], user, offer=None) -> Optional[AuthorNote]:
+    """Что сказать автору порошка; будущие выпуски и чужие предложения не выдаём."""
+    key = _poem_key(lines)
+    if len(key) != 3 or not all(key):
+        return None
+    matches = [match for known, match in _known_poroshki() if same_poem(key, known)]
+    if offer is not None:
+        matches = without_offer(matches, offer)
+    today = _today()
+    for match in matches:
+        if match.where == DAILY and match.publish_date is not None and match.publish_date <= today:
+            return AuthorNote(
+                'Такой порошок уже был: №{}, {}.'.format(match.number, _format_date(match.publish_date)),
+                'уже был, №{}'.format(match.number), match.url, True,
+            )
+    own = [match for match in matches if match.offer_id is not None and match.user_id == user.pk]
+    for match in own:
+        if match.where == OFFER and match.status in ('sent', 'accepted'):
+            return AuthorNote(
+                'Вы его уже предлагали: {}.'.format(match.status_label.lower()), 'вы уже предлагали', match.url, True,
+            )
+    if any(match.where == ABYSS and match.status == AbyssEntry.STATUS_PUBLISHED for match in matches):
+        return AuthorNote('Такой порошок уже есть в Бездне.', 'уже в Бездне')
+    if any(match.status == 'draft' for match in own):
+        return AuthorNote('У вас уже есть такой черновик.', 'ваш черновик')
+    return None
+
+
 def _editor_text(match: Duplicate) -> str:
     if match.where == BANNED:
         return 'слово в запрещённых'
@@ -215,7 +314,8 @@ def _editor_text(match: Duplicate) -> str:
         if match.publish_date == today:
             return 'сегодняшний выпуск №{}'.format(match.number)
         if match.publish_date < today:
-            return 'уже вышла, №{}, {}'.format(match.number, when)
+            verb = 'уже выходил' if match.url.startswith('/{}/'.format(POROSHKI)) else 'уже вышла'
+            return '{}, №{}, {}'.format(verb, match.number, when)
         return 'стоит в расписании, №{}, {}'.format(match.number, when)
     if match.where == ABYSS:
         return ' '.join(filter(None, ['в Бездне', match.label, '({})'.format(match.status_label.lower())]))
@@ -232,6 +332,13 @@ def _for_editor(matches: Iterable[Duplicate]) -> list[dict]:
 
 def editor_duplicates(game_id: str, offers: list) -> dict[int, list[dict]]:
     """{offer.pk: [{text, url}]} для консоли и админ-чата. Автору не отдавать."""
+    if game_id == POROSHKI:
+        known = _known_poroshki() if offers else []
+        return {
+            offer.pk: _for_editor(without_offer(
+                [match for key, match in known if same_poem(_poem_key(offer.poem_lines), key)], offer,
+            )) for offer in offers
+        }
     values = {
         offer.pk: offer.word if game_id == ALPHABETTY else offer.party.wiki_title for offer in offers
     }

@@ -126,10 +126,23 @@ window.InterovesSingleAnswerOffer({
   renderPreview: function (data, box, check) {
     // The server escapes the poem; the notes are plain text.
     box.innerHTML = data.html || '';
-    check.className = 'cx-check' + (data.empty ? '' : (data.problem ? ' cx-check--err' : ' cx-check--ok'));
+    var duplicate = data.duplicate;
+    var problem = data.problem || (duplicate && duplicate.blocks ? duplicate.text : '');
+    check.className = 'cx-check' + (data.empty ? '' : (problem ? ' cx-check--err' : ' cx-check--ok'));
     check.textContent = data.empty ? 'Напишите порошок, и здесь будет видно, сходятся ли слоги.'
-      : (data.problem || 'Порошок можно отправлять.');
-    if (data.empty || !data.notes.length) return;
+      : (problem || 'Порошок можно отправлять.');
+    if (data.empty) return;
+    if (duplicate && duplicate.text !== problem) check.appendChild(document.createTextNode(' ' + duplicate.text));
+    if (duplicate && duplicate.url) {
+      var link = document.createElement('a');
+      link.href = duplicate.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = 'Открыть';
+      check.appendChild(document.createTextNode(' '));
+      check.appendChild(link);
+    }
+    if (!data.notes.length) return;
     var list = document.createElement('ul');
     list.className = 'cx-check__warn';
     data.notes.forEach(function (note) {

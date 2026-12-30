@@ -249,34 +249,36 @@ def _claim_queued_post(network: str, pk: int, now: datetime) -> bool | str:
     ) == 1
 
 
+# Edition title before its number, and the image file name, per daily game.
+_EDITION_NAMES = {
+    SocialQueuePost.SOURCE_LADDER: ('Лесенка №', 'ladder'),
+    SocialQueuePost.SOURCE_WORD_SALAD: ('Салатик №', 'salad'),
+    SocialQueuePost.SOURCE_CENSORLY: ('Цензурка №', 'censorly'),
+    SocialQueuePost.SOURCE_ADVENT: ('Advent Puzzle Hunt, Day ', 'advent'),
+    SocialQueuePost.SOURCE_CRYPTIC: ('Криптик №', 'cryptic'),
+    SocialQueuePost.SOURCE_POROSHKI: ('Порошок №', 'poroshok'),
+}
+
+
+def _edition_names(post: SocialQueuePost) -> tuple[str, str]:
+    # Old numbered posts without a game's source are all Лесенки.
+    return _EDITION_NAMES.get(post.source, _EDITION_NAMES[SocialQueuePost.SOURCE_LADDER])
+
+
 def _plain_caption(post: SocialQueuePost) -> str:
     text = html_caption_to_plain(post.caption)
     if text:
         return text
-    if post.source == SocialQueuePost.SOURCE_WORD_SALAD and post.ladder_number:
-        return 'Салатик №{}\n{}'.format(post.ladder_number, post.play_url)
-    if post.source == SocialQueuePost.SOURCE_CENSORLY and post.ladder_number:
-        return 'Цензурка №{}\n{}'.format(post.ladder_number, post.play_url)
-    if post.source == SocialQueuePost.SOURCE_ADVENT and post.ladder_number:
-        return 'Advent Puzzle Hunt, Day {}\n{}'.format(post.ladder_number, post.play_url)
-    if post.source == SocialQueuePost.SOURCE_CRYPTIC and post.ladder_number:
-        return 'Криптик №{}\n{}'.format(post.ladder_number, post.play_url)
     if post.ladder_number:
-        return 'Лесенка №{}\n{}'.format(post.ladder_number, post.play_url)
+        title, _slug = _edition_names(post)
+        return '{}{}\n{}'.format(title, post.ladder_number, post.play_url)
     return post.caption or ''
 
 
 def _filename(post: SocialQueuePost) -> str:
-    if post.source == SocialQueuePost.SOURCE_WORD_SALAD and post.ladder_number:
-        return 'salad-{}.png'.format(post.ladder_number)
-    if post.source == SocialQueuePost.SOURCE_CENSORLY and post.ladder_number:
-        return 'censorly-{}.png'.format(post.ladder_number)
-    if post.source == SocialQueuePost.SOURCE_ADVENT and post.ladder_number:
-        return 'advent-{}.png'.format(post.ladder_number)
-    if post.source == SocialQueuePost.SOURCE_CRYPTIC and post.ladder_number:
-        return 'cryptic-{}.png'.format(post.ladder_number)
     if post.ladder_number:
-        return 'ladder-{}.png'.format(post.ladder_number)
+        _title, slug = _edition_names(post)
+        return '{}-{}.png'.format(slug, post.ladder_number)
     return 'social-{}.png'.format(post.pk or 'draft')
 
 

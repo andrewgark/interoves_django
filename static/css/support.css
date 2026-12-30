@@ -2175,6 +2175,10 @@ html.new-ui-dark .support-ladder-item__mixed {
   flex-basis: 100%;
 }
 
+.support-row-meta .new-link-dotted {
+  font-size: inherit;
+}
+
 /* Players' own offers have no drag handle: number, text, actions. */
 #offer-list .support-ladder-item {
   grid-template-columns: auto minmax(14rem, 1fr) minmax(0, auto);

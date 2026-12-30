@@ -5,6 +5,7 @@ from __future__ import annotations
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group
+from django.template.loader import render_to_string
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -13,9 +14,9 @@ from games.club.offers.poroshki import PoroshokOfferError, accept_offer, preview
 from games.console.games.simple_daily_sections import console_for
 from games.console.http.constants import POROSHKI_CONSOLE_GROUP
 from games.daily.catalog import poroshki as P
-from games.models import Attempt, GameTaskGroup, PoroshokOffer, Profile, Task
+from games.models import Attempt, Game, GameTaskGroup, PoroshokOffer, Profile, Task
 from games.tests.test_cryptic_offers import _author, _json
-from games.tests.test_poroshki import LINES, _poroshki_game
+from games.tests.test_poroshki import EXTERNAL, LINES, _poroshki_game
 
 FIELDS = {'lines': LINES, 'answer': 'сбежал', 'answers': '', 'syllable_check': '1', 'comment': 'первый'}
 
@@ -41,6 +42,12 @@ class PreviewTests(SimpleTestCase):
 
     def test_html_is_escaped(self):
         self.assertNotIn('<img', preview(lines='<img src=x>\nб\nв', answer='<img>')['html'])
+
+
+# Другие строки: один и тот же стих дважды не отправить (games.club.offers.duplicates).
+def _poem(seed):
+    words = ('берёза', 'паровоз', 'лимонад', 'чемодан', 'сугроб', 'дирижёр', 'кефир', 'маяк', 'ёжик', 'фонтан', 'шкаф', 'грузовик')
+    return '\n'.join('{} {} {}'.format(words[(seed + i) % 12], words[(seed * 5 + i * 3) % 12], words[(seed * 7 + i) % 12]) for i in range(3))
 
 
 class OfferBase(TestCase):
@@ -163,10 +170,10 @@ class OfferFlowTests(OfferBase):
         self.assertEqual((offer.status_label, offer.admin_note), ('На доработке', 'Рифма слабая'))
 
     def test_a_player_waits_after_ten_pending_offers(self):
-        for _ in range(10):
-            send_offer(self._draft())
+        for seed in range(10):
+            send_offer(self._draft(lines=_poem(seed)))
         with self.assertRaisesMessage(PoroshokOfferError, 'Дождитесь ответа'):
-            send_offer(self._draft())
+            send_offer(self._draft(lines=_poem(10)))
 
     def test_author_hears_about_the_decision(self):
         _poroshki_game(start='2099-12-04')
@@ -179,7 +186,7 @@ class OfferFlowTests(OfferBase):
         from games.ops.telegram.bot.offers import handle_offer_callback, handle_revision_reply
 
         _poroshki_game(start='2099-12-04')
-        first, second = self._draft(), self._draft()
+        first, second = self._draft(), self._draft(lines=_poem(1))
         send_offer(first)
         send_offer(second)
         api = 'games.ops.telegram.transport.api.'
@@ -258,3 +265,120 @@ class AbyssTests(OfferBase):
         self.assertEqual(sent.json()['offer']['abyss']['status'], 'fallback')
         offer.refresh_from_db()
         self.assertEqual(publish_offer('poroshki', offer).status, 'published')
+
+
+class DuplicateTests(OfferBase):
+    """Повтор ищем по трём строкам: автору — только открытое, редактору — всё."""
+
+    def _day(self, *, published):
+        game = Game.objects.get(pk=P.POROSHKI_GAME_ID)
+        game.tags = {**game.tags, 'poroshki_publish_start': '2099-01-01T00:00:00+03:00'}
+        game.save(update_fields=['tags'])
+        console_for('poroshki').create(at_number=1, fields={**EXTERNAL, 'lines': LINES})
+        if published:
+            game.refresh_from_db()
+            game.tags = {**game.tags, 'poroshki_publish_start': '2020-01-01T00:00:00+03:00'}
+            game.save(update_fields=['tags'])
+
+    def _note(self, offer_id=None, lines=LINES):
+        return _json(self.client, 'ui_create_poroshki_preview', {
+            **FIELDS, 'lines': lines, 'offer_id': offer_id,
+        }).json()['duplicate']
+
+    def test_a_published_poem_is_named_and_refused_even_with_a_typo(self):
+        self._day(published=True)
+        typo = LINES.replace('каждый вечер', 'кажный вечер').upper() + '!'
+        for lines in (LINES, typo):
+            note = self._note(lines=lines)
+            self.assertTrue(note['blocks'])
+            self.assertIn('№1', note['text'])
+            self.assertEqual(note['url'], '/poroshki/1/')
+        self.assertIsNone(self._note(lines='мы шли в поход на три недели\nа дома ждал голодный кот\nи почтальон принёс газету'))
+        offer = self._draft()
+        with self.assertRaisesMessage(PoroshokOfferError, 'уже был'):
+            send_offer(offer)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, 'draft')
+
+    def test_a_future_day_is_told_to_editors_only(self):
+        from games.club.offers.poroshki import sent_offers_for_console
+        from games.ops.telegram.bot.notify import format_poroshok_offer_message
+
+        self._day(published=False)
+        offer = self._draft()
+        self.assertIsNone(self._note(offer.pk))
+        with patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True):
+            offer = send_offer(offer)
+        [row] = sent_offers_for_console()
+        self.assertEqual(len(row['duplicates']), 1)
+        self.assertIn('стоит в расписании, №1', row['duplicates'][0]['text'])
+        self.assertIn('Дубль: стоит в расписании, №1', format_poroshok_offer_message(offer))
+        self.assertTrue(self._note()['blocks'])
+        self.client.force_login(_author('por_rival'))
+        self.assertIsNone(self._note())
+        self.assertIsNone(self._note(offer.pk))
+
+
+class ConsoleAuthorTests(OfferBase):
+    def test_rows_name_the_author_and_the_source(self):
+        console = console_for('poroshki')
+        console.create(at_number=1, fields=EXTERNAL)
+        offer = self._draft(lines='первая строка\nвторая строка\nтретья строка')
+        with patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True):
+            send_offer(offer)
+        offer.refresh_from_db()
+        accept_offer(offer)
+        with patch.object(type(console), '_default_author', return_value=self.author.profile):
+            console.create(at_number=3, fields={
+                **EXTERNAL, 'lines': 'раз\nдва\nтри', 'author': '', 'source_url': '', 'own': '1',
+            })
+        external, player, own = console.rows()
+        self.assertEqual(external.author, 'H_N muzz Бартос')
+        self.assertTrue(external.source_url)
+        self.assertTrue(external.source_label)
+        self.assertNotIn('Бартос', external.summary)
+        self.assertEqual(player.author, own.author)
+        self.assertTrue(own.author)
+        self.assertEqual([tag['name'] for tag in player.tags], ['от игрока'])
+
+
+class EnglishTests(SimpleTestCase):
+    def test_menu_and_hub_strings_are_translated(self):
+        from games.sections.hub import SECTION_HUB_META
+        from games.site.ui_copy import ui
+
+        meta = SECTION_HUB_META['poroshki']
+        for key in ('title', 'description', 'cta_today', 'cta_latest', 'all_link_label', 'create_label'):
+            self.assertNotEqual(ui(meta[key], 'en'), meta[key], key)
+
+
+class AnotherEditionTests(OfferBase):
+    def test_first_opens_a_free_edition_not_finished_yet(self):
+        console = console_for('poroshki')
+        console.create(at_number=1, fields=EXTERNAL)
+        hint = {'daily_player': {'days': 1}, 'game': Game.objects.get(pk='poroshki')}
+        card = 'site/partials/another_game_hint.html'
+        self.assertIn('data-cross-only data-other-game', render_to_string(card, hint))
+        console.create(at_number=2, fields={**EXTERNAL, 'lines': 'раз\nдва\nтри'})
+        html = render_to_string(card, hint)
+        self.assertNotIn('data-cross-only data-other-game', html)
+        self.assertIn('href="/poroshki/first/"', html)
+        self.assertEqual(self.client.get('/poroshki/first/')['Location'], '/poroshki/2/')
+        task = Task.objects.get(task_group__label='poroshki:2')
+        self.client.post('/send_attempt/{}/'.format(task.pk), {'text': task.answer, 'game_id': 'poroshki'})
+        self.assertEqual(self.client.get('/poroshki/first/')['Location'], '/poroshki/1/')
+
+
+class SocialCaptionTests(SimpleTestCase):
+    def test_a_post_without_text_is_named_after_its_game(self):
+        from games.ops.social.models import SocialQueuePost
+        from games.ops.social.publish import _filename, _plain_caption
+
+        for source, title, filename in (
+            ('poroshki', 'Порошок №5', 'poroshok-5.png'), ('cryptic', 'Криптик №5', 'cryptic-5.png'),
+            ('word_salad', 'Салатик №5', 'salad-5.png'), ('advent', 'Advent Puzzle Hunt, Day 5', 'advent-5.png'),
+            ('ladder', 'Лесенка №5', 'ladder-5.png'), ('manual', 'Лесенка №5', 'ladder-5.png'),
+        ):
+            post = SocialQueuePost(source=source, ladder_number=5, play_url='https://x/5/')
+            self.assertEqual(_plain_caption(post), title + '\nhttps://x/5/')
+            self.assertEqual(_filename(post), filename)

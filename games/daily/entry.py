@@ -37,6 +37,9 @@ from games.daily.registry import get_daily_game
 from games.models import GameTaskGroup, Like, PlayerCompletedGame, PlayerStartedGame, Task
 
 NEWCOMER_GAME_IDS = ('ladder', 'salad', 'alphabetty', 'censorly')
+# /<game>/first/ also answers here: the card after a newcomer's first game offers
+# another edition (another_game_hint.html). Ads, /start/ and the hub experiment do not.
+ENTRY_GAME_IDS = (*NEWCOMER_GAME_IDS, 'cryptic', 'poroshki')
 ELIGIBLE_STARS = (1, 2, 3, 4)
 # Usual like share per game (all numbered puzzles, Nov 2026) and the weight,
 # in votes, of that prior.
@@ -157,6 +160,31 @@ def salad_word_counts(links):
     return counts
 
 
+def has_another_edition(game) -> bool:
+    """A newcomer who finished one edition has another free one to open."""
+    return getattr(game, 'id', None) in ENTRY_GAME_IDS and len(free_published_placements(game)) > 1
+
+
+def _finished_group_ids(candidates, *, user=None, anon_key=None) -> set:
+    finished = PlayerCompletedGame.objects.filter(
+        task_group_id__in=[link.task_group_id for link in candidates],
+    )
+    if user is not None and getattr(user, 'is_authenticated', False):
+        finished = finished.filter(user=user)
+    elif anon_key:
+        finished = finished.filter(anon_key=anon_key, user__isnull=True)
+    else:
+        return set()
+    return set(finished.values_list('task_group_id', flat=True))
+
+
+def latest_unfinished_placement(game, *, user=None, anon_key=None):
+    """Newest free edition the actor has not finished: a young game has no ratings to choose by."""
+    candidates = free_published_placements(game)
+    done = _finished_group_ids(candidates, user=user, anon_key=anon_key)
+    return next((link for link in candidates if link.task_group_id not in done), None)
+
+
 def newcomer_placement(game, *, user=None, anon_key=None):
     """Best-scoring free puzzle the actor has not finished (see module docstring).
 
@@ -166,16 +194,7 @@ def newcomer_placement(game, *, user=None, anon_key=None):
     candidates = free_published_placements(game)
     if not candidates:
         return None
-    finished = PlayerCompletedGame.objects.filter(
-        task_group_id__in=[link.task_group_id for link in candidates],
-    )
-    if user is not None and getattr(user, 'is_authenticated', False):
-        finished = finished.filter(user=user)
-    elif anon_key:
-        finished = finished.filter(anon_key=anon_key, user__isnull=True)
-    else:
-        finished = finished.none()
-    done = set(finished.values_list('task_group_id', flat=True))
+    done = _finished_group_ids(candidates, user=user, anon_key=anon_key)
     difficulties = get_cached_game_difficulties(candidates)
     rated = []
     for order, link in enumerate(candidates):

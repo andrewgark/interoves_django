@@ -29,6 +29,7 @@ from games.console.http.schedule import (
     save_publish_start_date,
     shift_links,
 )
+from games.daily.catalog.poroshki import source_label
 from games.daily.catalog.simple_daily import SECTION_DESCRIPTION_TAG, SHOW_ANSWER_TAG, day_count
 from games.daily.page.section import BoundedDailySchedule
 from games.models import Audio, CheckerType, Game, GameTaskGroup, Image, Task, TaskGroup
@@ -161,6 +162,10 @@ class DayRow:
     is_deferred: bool = False
     hint_count: int = 0
     tags: list[dict[str, str]] = field(default_factory=list)
+    # Кто автор дня: внешний из тега или игроки сайта; источник — если указан.
+    author: str = ''
+    source_url: str = ''
+    source_label: str = ''
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -223,7 +228,8 @@ class SimpleDailyConsole:
         today_num = self.schedule.current_number(game, now)
         count = day_count(game)
         links = GameTaskGroup.sorted_links(
-            GameTaskGroup.objects.filter(game=game).select_related('task_group'),
+            GameTaskGroup.objects.filter(game=game).select_related('task_group')
+            .prefetch_related('task_group__authors__user'),
             reverse=False, include_deferred=True,
         )
         tasks = {}
@@ -257,8 +263,20 @@ class SimpleDailyConsole:
                 is_deferred=link.is_deferred,
                 hint_count=hint_counts.get(task.pk, 0) if task else 0,
                 tags=self.section.row_tags(task) if task and self.section.row_tags else [],
+                author=self._row_author(link.task_group, task),
+                source_url=(source_url := str(((task.tags if task else None) or {}).get('source_url') or '')),
+                source_label=source_label(source_url),
             ))
         return rows
+
+    @staticmethod
+    def _row_author(task_group, task) -> str:
+        from games.club.offers.profiles import profile_display_name
+
+        named = str(((task.tags if task else None) or {}).get(AUTHOR_FIELD) or '').strip()
+        if named or task_group is None:
+            return named
+        return ', '.join(filter(None, (profile_display_name(p) for p in task_group.authors.all())))
 
     def _hint_counts(self, tasks) -> dict[int, int]:
         if not self.section.manual_hints:

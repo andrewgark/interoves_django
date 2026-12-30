@@ -12,7 +12,9 @@ from games.abyss.editing import live_edit_allowed, was_published
 from games.abyss.service import abyss_visible_to, attach_states
 from games.abyss.views import apply_send_choice, edited_offer_row, offer_row
 from games.club.link import offer_profile_error
+from games.club.offers.duplicates import poroshok_author_note
 from games.club.offers.poroshki import (
+    LINES_MAX,
     PoroshokOfferError,
     check_draft_answer,
     content_ready,
@@ -27,7 +29,7 @@ from games.club.offers.poroshki import (
     update_offer_content,
 )
 from games.club.offers.profiles import profile_ready_for_offers, update_offer_profile_names
-from games.daily.catalog.poroshki import POROSHKI_GAME_ID
+from games.daily.catalog.poroshki import POROSHKI_GAME_ID, split_lines
 from games.identity import has_profile
 from games.models import PoroshokOffer
 from games.sections.paths import section_hub_path
@@ -142,9 +144,12 @@ def offer_poroshok_preview(request):
     body = parse_json_object_body(request)
     if body is None:
         return _error('Некорректный JSON')
-    return JsonResponse({'ok': True, **preview(**{
-        key: str(body.get(key) or '') for key in _PREVIEW_FIELDS
-    })})
+    data = preview(**{key: str(body.get(key) or '') for key in _PREVIEW_FIELDS})
+    # The draft being edited is not a duplicate of itself.
+    offer_id = body.get('offer_id')
+    offer = _own_offer(request, offer_id) if isinstance(offer_id, int) else None
+    note = poroshok_author_note(split_lines(str(body.get('lines') or '')[:LINES_MAX]), request.user, offer)
+    return JsonResponse({'ok': True, **data, 'duplicate': note.to_dict() if note else None})
 
 
 def draft_offer_for_segment(segment: str):

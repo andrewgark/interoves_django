@@ -888,6 +888,14 @@ def has_bulb_hints(game):
 
 
 @register.filter
+def has_another_edition(game):
+    """Новичку после выпуска есть какой ещё бесплатный открыть (/<игра>/first/)."""
+    from games.daily.entry import has_another_edition as _has
+
+    return _has(game)
+
+
+@register.filter
 def single_answer_game(game):
     """Ежедневная игра с одним заданием и одним ответом (адвент, Криптики…)."""
     from games.daily.catalog.simple_daily import is_simple_daily_game

@@ -50,6 +50,10 @@
           ' <span class="cryptic-clue__len">(' + esc(o.shown_enumeration) + ')</span></p>') +
         '<p class="support-hint">' + (o.poem_html ? '' : 'Ответ: <strong>' + esc(o.answer) + '</strong>. ') +
           'Автор: ' + esc(o.user_name) + '. Отправлен ' + esc((o.sent_at || '').slice(0, 10)) + '.</p>' +
+        (o.duplicates || []).map(function (d) {
+          return '<p class="support-hint"><span class="support-flag support-flag--warn">дубль</span> ' +
+            (d.url ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.text) + '</a>' : esc(d.text)) + '</p>';
+        }).join('') +
         (o.answers ? '<p class="support-hint">Другие ответы: ' + esc(o.answers.split('\n').filter(Boolean).join(', ')) + '</p>' : '') +
         ((o.notes || []).length ? '<p class="support-hint">' + esc(o.notes.join('. ')) + '.</p>' : '') +
         (o.syllable_check === false ? '<p class="support-hint">Проверка двух слогов выключена.</p>' : '') +

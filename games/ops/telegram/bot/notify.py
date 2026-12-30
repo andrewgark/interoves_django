@@ -998,6 +998,7 @@ def format_poroshok_offer_message(offer) -> str:
         body.append('Также подойдут: {}'.format(_escape(', '.join(others))))
     if not offer.syllable_check:
         body.append('Проверка двух слогов выключена.')
+    body += _duplicate_lines('poroshki', offer)
     return _offer_message(
         title='🪶 <b>Новый порошок на проверку</b>',
         offer=offer,

@@ -35,6 +35,14 @@
         });
         return out;
       },
+      meta: function (row) {
+        if (!row.author) return '';
+        // The server saves only http(s) links as a source.
+        return /^https?:\/\//i.test(row.source_url || '')
+          ? [esc(row.author), '<a class="new-link-dotted" href="' + esc(row.source_url) +
+            '" target="_blank" rel="noopener">' + esc(row.source_label || 'источник') + '</a>']
+          : esc(row.author);
+      },
       preview: function (row) { return row.summary ? esc(row.summary) : '<em>ответ не задан</em>'; },
     },
     onEdit: function (linkId, trigger, item) { editor.open(linkId, trigger, item); },

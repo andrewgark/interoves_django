@@ -16,6 +16,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 
+from games.club.offers.duplicates import editor_duplicates, poroshok_author_note
 from games.club.offers.profiles import profile_display_name, profile_ready_for_offers
 from games.console.games.simple_daily import AUTHOR_FIELD, SimpleDailyError
 from games.daily.catalog import poroshki as P
@@ -116,11 +117,14 @@ def list_user_offers(user: User) -> list[OfferRow]:
 def sent_offers_for_console() -> list[dict[str, Any]]:
     """Предложения на проверке: стих с ответом и замечания о слогах для редакторов."""
     out = []
-    for offer in _base_queryset().filter(status=PoroshokOffer.STATUS_SENT).order_by('sent_at'):
+    offers = list(_base_queryset().filter(status=PoroshokOffer.STATUS_SENT).order_by('sent_at'))
+    duplicates = editor_duplicates(P.POROSHKI_GAME_ID, offers)
+    for offer in offers:
         data = serialize_offer(offer).to_dict()
         shown = preview(lines=offer.lines, answer=offer.answer, syllable_check=offer.syllable_check)
         data['poem_html'] = shown['html']
         data['notes'] = shown['notes']
+        data['duplicates'] = duplicates[offer.pk]
         out.append(data)
     return out
 
@@ -255,6 +259,9 @@ def send_offer(offer: PoroshokOffer) -> PoroshokOffer:
     if offer.status != PoroshokOffer.STATUS_DRAFT:
         raise PoroshokOfferError('Отправить можно только черновик')
     check_offer(offer)
+    note = poroshok_author_note(offer.poem_lines, offer.user, offer)
+    if note is not None and note.blocks:
+        raise PoroshokOfferError(note.text)
     pending = PoroshokOffer.objects.filter(user_id=offer.user_id, status=PoroshokOffer.STATUS_SENT).count()
     if pending >= MAX_PENDING_PER_USER:
         raise PoroshokOfferError('У редакторов уже {} ваших порошков. Дождитесь ответа по ним'.format(pending))
