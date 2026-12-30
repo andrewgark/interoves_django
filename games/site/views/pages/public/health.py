@@ -12,11 +12,11 @@ from games.ops.health import ru_proxy
 def live(request):
     """ALB liveness: prove Django/Daphne responds, without external dependencies.
 
-    The one exception is UltraVDS's own tunnel check, which leaves a mark in
+    The one exception is UltraVDS's own check, which leaves a mark in
     the shared cache for the ru.interoves.com probe (games/ops/health/ru_proxy.py).
     """
     if request.META.get('HTTP_USER_AGENT') == ru_proxy.VPS_USER_AGENT:
-        ru_proxy.record_vps_beat(timezone.now())
+        ru_proxy.record_vps_beat(timezone.now(), request.headers.get(ru_proxy.VISITOR_AGE_HEADER))
     return HttpResponse('ok', content_type='text/plain')
 
 

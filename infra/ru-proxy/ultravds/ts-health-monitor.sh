@@ -2,13 +2,17 @@
 # UltraVDS: watch the Tailscale path to the AWS gateway (ru.interoves.com upstream).
 #
 # Every run (ts-health-monitor.timer, 30 s) appends one line to $LOG:
-#   2026-12-03T14:00:00Z home=hel peer_relay=fra via=DERP(fra) ping_ms=48 http=200 t=0.118 fails=0
+#   2026-12-03T14:00:00Z home=hel peer_relay=fra via=DERP(fra) ping_ms=48 http=200 t=0.118 tunnel=- visitor_age=3 fails=0
 # home       this node's home DERP region; peer_relay the gateway's
 # via        path of a fresh `tailscale ping` (DERP(xxx) or a direct ip:port)
-# http/t     GET /health/live/ through the tunnel, status and seconds. Its
-#            User-Agent tells the app the VPS is alive, so the AWS-side probe
-#            can tell a blocked AWS → UltraVDS path from a dark VPS
-#            (games/ops/health/ru_proxy.py, VPS_USER_AGENT).
+# http/t     GET https://ru.interoves.com/health/live/ through this host's own
+#            nginx (loopback), status and seconds: nginx, certificate, tunnel
+#            and app. Its User-Agent and X-Interoves-Visitor-Age header tell
+#            the app that the VPS is alive and reachable from outside; alerts
+#            rely on that (games/ops/health/ru_proxy.py, VPS_USER_AGENT).
+# tunnel     only when http fails: the same page past nginx, straight through
+#            the tunnel, to tell a broken nginx from a broken tunnel
+# visitor_age  seconds since nginx last served a request from outside
 # fails      consecutive failed runs
 #
 # After $FAILS_TO_ALERT failed runs in a row it can send one Telegram message,
@@ -35,6 +39,8 @@ STATE_DIR="${STATE_DIR:-/run/interoves-ts-health}"
 UPSTREAMS="${UPSTREAMS:-/etc/nginx/interoves-upstreams.conf}"
 FAILS_TO_ALERT="${FAILS_TO_ALERT:-2}"
 HTTP_TIMEOUT="${HTTP_TIMEOUT:-8}"
+ACCESS_LOG="${ACCESS_LOG:-/var/log/nginx/access.log}"
+SITE="${SITE:-ru.interoves.com}"
 
 mkdir -p "$(dirname "$LOG")" "$STATE_DIR"
 
@@ -53,14 +59,35 @@ ping_line="$(grep -m 1 '^pong' <<<"$ping_out" || tail -n 1 <<<"$ping_out")"
 via="$(grep -oE 'via [^ ]+' <<<"$ping_line" | head -n 1 | cut -d' ' -f2)"
 ping_ms="$(grep -oE 'in [0-9.]+ms' <<<"$ping_line" | grep -oE '[0-9.]+' | head -n 1)"
 
-http="$(curl -s -o /dev/null -m "$HTTP_TIMEOUT" -H 'Host: ru.interoves.com' -A 'interoves-ru-vps-health/1' \
-    -w '%{http_code} %{time_total}' "http://$gw/health/live/" 2>/dev/null || true)"
+# The newest request that came from outside: not this check, not the AWS probe.
+# tac stops at the first match; the rotated log covers the minutes after midnight.
+visitor_age=
+seen="$(tac "$ACCESS_LOG" "$ACCESS_LOG.1" 2>/dev/null \
+    | awk '$1 !~ /^127\./ && $1 != "::1" && !/interoves-ru-(proxy|vps)-health/ && $4 ~ /^\[/ { print substr($4, 2); exit }')"
+if [[ "$seen" =~ ^([0-9]{2})/([A-Z][a-z]{2})/([0-9]{4}):([0-9:]{8})$ ]]; then
+    tz="$(date +%z)"  # nginx logs local time
+    seen_at="$(date -d "${BASH_REMATCH[1]} ${BASH_REMATCH[2]} ${BASH_REMATCH[3]} ${BASH_REMATCH[4]} $tz" +%s 2>/dev/null)"
+    if [[ -n "$seen_at" ]]; then
+        visitor_age=$(( $(date +%s) - seen_at ))
+        (( visitor_age >= 0 )) || visitor_age=0
+    fi
+fi
+
+http="$(curl -s -o /dev/null -m "$HTTP_TIMEOUT" --resolve "$SITE:443:127.0.0.1" \
+    -A 'interoves-ru-vps-health/1' -H "X-Interoves-Visitor-Age: $visitor_age" \
+    -w '%{http_code} %{time_total}' "https://$SITE/health/live/" 2>/dev/null || true)"
 code="${http%% *}"
 took="${http##* }"
 [[ -n "$code" ]] || code=000
 
+tunnel=-
+if [[ "$code" != "200" && -n "$gw" ]]; then
+    tunnel="$(curl -s -o /dev/null -m "$HTTP_TIMEOUT" -H "Host: $SITE" \
+        -w '%{http_code}' "http://$gw/health/live/" 2>/dev/null || true)"
+fi
+
 fails="$(cat "$STATE_DIR/fails" 2>/dev/null || echo 0)"
-if [[ -n "$gw" && "$code" == "200" ]]; then
+if [[ "$code" == "200" ]]; then
     ok=1
 else
     ok=0
@@ -90,4 +117,4 @@ else
 fi
 echo "$fails" > "$STATE_DIR/fails"
 
-echo "$now home=$home peer_relay=$peer_relay via=${via:--} ping_ms=${ping_ms:--} http=$code t=${took:--} fails=$fails" >> "$LOG"
+echo "$now home=$home peer_relay=$peer_relay via=${via:--} ping_ms=${ping_ms:--} http=$code t=${took:--} tunnel=${tunnel:--} visitor_age=${visitor_age:--} fails=$fails" >> "$LOG"

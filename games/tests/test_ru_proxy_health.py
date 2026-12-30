@@ -12,6 +12,7 @@ from games.ops.health.ru_proxy import (
     STATE_KEY,
     VPS_BEAT_KEY,
     VPS_USER_AGENT,
+    VPS_VISITOR_KEY,
     ProbeResult,
     record_vps_beat,
     run_ru_proxy_health_check,
@@ -34,15 +35,16 @@ LOCMEM_CACHES = {
 class RuProxyHealthTests(SimpleTestCase):
     def setUp(self):
         cache.delete(STATE_KEY)
-        caches['shared'].delete(VPS_BEAT_KEY)
+        caches['shared'].delete_many([VPS_BEAT_KEY, VPS_VISITOR_KEY])
         sender = patch.object(ru_proxy, '_send', return_value=True)
         self.send = sender.start()
         self.addCleanup(sender.stop)
 
     def run_at(self, minute, result):
-        return run_ru_proxy_health_check(
-            now=T0 + timedelta(minutes=minute), probe_fn=lambda url: result, ip_fn=lambda: '18.199.101.175',
-        )
+        return run_ru_proxy_health_check(now=T0 + timedelta(minutes=minute), probe_fn=lambda url: result)
+
+    def beat(self, minute, visitor_age='20'):
+        record_vps_beat(T0 + timedelta(minutes=minute), visitor_age)
 
     def test_healthy_sends_nothing(self):
         for minute in range(3):
@@ -68,71 +70,71 @@ class RuProxyHealthTests(SimpleTestCase):
         recovery = self.send.call_args.args[0]
         self.assertIn('~4 мин', recovery)
         self.assertIn('19:05 UTC', recovery)
-        self.assertEqual(cache.get(STATE_KEY), {'fails': 0})
+        self.assertNotIn('alerted', cache.get(STATE_KEY))
 
     def test_dark_vps_names_ultravds(self):
         self.run_at(0, DARK)
         self.run_at(1, DARK)
         self.assertIn('UltraVDS не отвечает', self.send.call_args.args[0])
 
-    def test_dark_probe_with_fresh_vps_beat_blames_the_path(self):
-        record_vps_beat(T0 + timedelta(seconds=30))
-        self.run_at(0, DARK)
-        self.run_at(1, DARK)
-        alert = self.send.call_args.args[0]
-        self.assertIn('UltraVDS жив: 30 с назад', alert)
-        self.assertIn('18.199.101.175', alert)
-        self.assertNotIn('баланс', alert)
+    def test_blocked_probe_address_is_not_an_outage(self):
+        # 2026-12-29: a third of the probes got through from the task's new IP.
+        for minute in range(60):
+            self.beat(minute)
+            result = self.run_at(minute, OK if minute % 3 == 2 else DARK)
+            self.assertTrue(result['ok'])
+        self.assertEqual(self.run_at(60, DARK)['verdict'], 'path')
+        self.send.assert_not_called()
 
-    def test_flapping_path_alerts_once_and_recovers_after_a_steady_run(self):
-        # 2026-12-29: a third of the probes got through from a blocked IP.
-        def run(minute, result):
-            record_vps_beat(T0 + timedelta(minutes=minute))
-            self.run_at(minute, result)
-
-        for minute in range(30):
-            run(minute, OK if minute % 3 == 2 else DARK)
+    def test_no_outside_visitors_is_an_outage(self):
+        for minute in range(3):
+            self.beat(minute, visitor_age='1000')
+            self.run_at(minute, DARK)
         self.assertEqual(self.send.call_count, 1)
-        run(30, DARK)
-        for minute in range(31, 40):
-            run(minute, OK)
-        self.assertEqual(self.send.call_count, 1)
-        run(40, OK)
+        self.assertIn('входящий доступ', self.send.call_args.args[0])
+        # Visitors are back; the probe's own address may stay blocked.
+        self.beat(3)
+        self.run_at(3, DARK)
         self.assertEqual(self.send.call_count, 2)
-        self.assertIn('~31 мин, с 19:05 UTC', self.send.call_args.args[0])
-        self.assertEqual(cache.get(STATE_KEY), {'fails': 0})
+        self.assertIn('снова доступен', self.send.call_args.args[0])
 
-    def test_proxy_failure_during_a_blocked_path_is_alerted(self):
-        record_vps_beat(T0)
-        self.run_at(0, DARK)
-        self.run_at(1, DARK)
+    def test_unknown_visitors_do_not_hide_a_failed_probe(self):
+        for minute in range(2):
+            self.beat(minute, visitor_age='junk')
+            self.run_at(minute, DARK)
         self.assertEqual(self.send.call_count, 1)
-        # The VPS falls silent: its last beat goes stale.
-        self.run_at(5, DARK)
-        self.assertEqual(self.send.call_count, 1)
-        self.send.return_value = False
-        self.run_at(6, DARK)
-        self.send.return_value = True
-        self.run_at(7, DARK)
-        self.run_at(8, DARK)
-        self.assertEqual(self.send.call_count, 3)
-        self.assertIn('UltraVDS не отвечает', self.send.call_args.args[0])
-        # A real outage ends with the first good probe.
-        self.run_at(9, OK)
-        self.assertEqual(self.send.call_count, 4)
-        self.assertIn('~4 мин, с 19:10 UTC', self.send.call_args.args[0])
 
-    def test_stale_vps_beat_still_names_ultravds(self):
-        record_vps_beat(T0 - timedelta(minutes=5))
-        self.run_at(0, DARK)
-        self.run_at(1, DARK)
+    def test_vps_going_dark_alerts_once_the_beat_is_stale(self):
+        self.beat(0)
+        for minute in range(3):
+            self.run_at(minute, DARK)
+        self.send.assert_not_called()
+        self.run_at(3, DARK)
+        self.run_at(4, DARK)
+        self.assertEqual(self.send.call_count, 1)
         self.assertIn('UltraVDS не отвечает', self.send.call_args.args[0])
 
-    def test_vps_beat_does_not_change_a_tailscale_stall(self):
-        record_vps_beat(T0)
+    def test_vps_beat_does_not_hide_a_tailscale_stall(self):
+        self.beat(0)
         self.run_at(0, STALL)
         self.run_at(1, STALL)
         self.assertIn('Tailscale', self.send.call_args.args[0])
+        # The beat predates the failures, so it does not prove a recovery.
+        self.run_at(2, DARK)
+        self.assertEqual(self.send.call_count, 1)
+        self.beat(3)
+        self.run_at(3, DARK)
+        self.assertEqual(self.send.call_count, 2)
+
+    def test_silent_monitor_is_reported_once_while_the_site_works(self):
+        self.beat(0)
+        for minute in range(60):
+            self.run_at(minute, OK)
+        self.assertEqual(self.send.call_count, 1)
+        self.assertIn('монитор на UltraVDS молчит уже 30 мин', self.send.call_args.args[0])
+        self.beat(60)
+        self.run_at(60, OK)
+        self.assertNotIn('silent_since', cache.get(STATE_KEY))
 
     def test_failed_delivery_is_retried_next_minute(self):
         self.send.return_value = False
@@ -159,12 +161,16 @@ class RuProxyHealthTests(SimpleTestCase):
 @override_settings(ROOT_URLCONF='interoves_django.urls', CACHES=LOCMEM_CACHES)
 class VpsBeatViewTests(SimpleTestCase):
     def setUp(self):
-        caches['shared'].delete(VPS_BEAT_KEY)
+        caches['shared'].delete_many([VPS_BEAT_KEY, VPS_VISITOR_KEY])
 
     def test_vps_tunnel_check_records_a_beat(self):
-        response = Client().get('/health/live/', HTTP_USER_AGENT=VPS_USER_AGENT)
+        response = Client().get(
+            '/health/live/', HTTP_USER_AGENT=VPS_USER_AGENT, HTTP_X_INTEROVES_VISITOR_AGE='60',
+        )
         self.assertEqual(response.status_code, 200)
-        self.assertIsNotNone(caches['shared'].get(VPS_BEAT_KEY))
+        beat = datetime.fromisoformat(caches['shared'].get(VPS_BEAT_KEY))
+        visitor = datetime.fromisoformat(caches['shared'].get(VPS_VISITOR_KEY))
+        self.assertEqual(beat - visitor, timedelta(seconds=60))
 
     def test_other_liveness_checks_leave_no_beat(self):
         Client().get('/health/live/', HTTP_USER_AGENT='ELB-HealthChecker/2.0')
