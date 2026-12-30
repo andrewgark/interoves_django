@@ -236,6 +236,32 @@ class LanguageTests(SimpleTestCase):
         self.assertIn('все буквы', first_error('без_букв[без третьей](РУЧКА, 1 2 3 4 5)'))
         self.assertIn('Формула даёт', first_error('без_букв[без третьей](РУЧКА, 2)'))
 
+    def test_repeat(self):
+        clue, markup = 'Дважды там — барабан', '*Дважды* (там) — | {барабан}'
+        res = analyze(clue=clue, answer='ТАМТАМ', markup=markup, formula='повтор[Дважды](ТАМ)')
+        self.assertEqual((res.errors, res.warnings, res.tags), ([], [], ['Повтор']))
+        self.assertEqual((res.steps[-1].name, res.steps[-1].output), ('повтор', 'ТАМТАМ'))
+        # вместе с другим приёмом: ЯСНО без Я, дважды
+        res = analyze(clue='Нормально повторите без меня, ясно?', answer='СНОСНО',
+                      markup='{Нормально} | *повторите* *без* (меня), (ясно)?',
+                      formula='повтор[повторите](убрать[без](ЯСНО, МЕНЯ=Я))')
+        self.assertEqual((res.errors, res.tags), ([], ['Без букв', 'Повтор', 'Подстановка']))
+        self.assertEqual([s.output for s in res.steps], ['Я', 'СНО', 'СНОСНО'])
+        res = analyze(clue='Трижды ха — смех', answer='ХАХАХА', markup='*Трижды* (ха) — | {смех}',
+                      formula='повтор3[Трижды](ХА)')
+        self.assertEqual((res.errors, res.steps[-1].name), ([], 'повтор ×3'))
+
+    def test_repeat_errors(self):
+        clue, markup = 'Дважды там — барабан', '*Дважды* (там) — | {барабан}'
+        for formula, message in (
+            ('повтор1[Дважды](ТАМ)', 'от 2'),
+            ('повтор3[Дважды](ТАМ)', 'Формула даёт ТАМТАМТАМ'),
+            ('повтор99[Дважды](повтор99(ТАМ))', 'слишком длинное'),
+        ):
+            with self.subTest(formula=formula):
+                errors = analyze(clue=clue, answer='ТАМТАМ', markup=markup, formula=formula).errors
+                self.assertIn(message, errors[0])
+
     def test_removed_letters_may_come_from_the_indicator(self):
         res = analyze(clue='Безрогий порог — река', answer='ПО', markup='*Безрогий* (порог) — | {река}',
                       formula='убрать[Безрогий](ПОРОГ, РОГ)')

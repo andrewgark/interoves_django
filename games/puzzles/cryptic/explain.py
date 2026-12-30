@@ -69,6 +69,8 @@ OPS: dict[str, Op] = {
     'без_букв': Op('без букв', arity=2),
     'вокруг': Op('вставить внутрь', arity=2),
     'замена': Op('замена', arity=2),
+    # Кусок подряд дважды; ``повтор3`` — трижды.
+    'повтор': Op('повтор'),
     'звук': Op('звучит как', trusted=True),
     # Омоглиф: знак похож на буквы формой (0 — О, ручка — П). Индикатора часто нет.
     'вид': Op('на вид', trusted=True),
@@ -105,6 +107,7 @@ _OP_TAGS = {
     'вокруг': 'Вставка',
     'звук': 'Созвучие',
     'замена': 'Замена',
+    'повтор': 'Повтор',
     'вид': 'Омоглиф',
 }
 TAG_ORDER = tuple(dict.fromkeys(
@@ -125,6 +128,7 @@ TAG_ABOUT = {
     'Вставка': 'Одно слово помещается внутрь другого.',
     'Созвучие': 'Ответ звучит так же, как кусок фразы.',
     'Замена': 'Одна буква меняется на другую.',
+    'Повтор': 'Один и тот же кусок берётся дважды или несколько раз подряд.',
     'Омоглиф': 'Знак или предмет заменяется буквой, похожей на него формой.',
     TAG_SUBSTITUTION: 'Слово фразы заменяется связанным с ним коротким: синонимом, сокращением, символом.',
     TAG_DOUBLE_DEFINITION: 'Обе части — определения одного слова в разных смыслах.',
@@ -134,6 +138,7 @@ TAG_ABOUT = {
 
 PALETTE_SIZE = 4
 _VARIANT_LIMIT = 400
+_REPEAT_LIMIT = 200  # букв после «повтор»: вложенные повторы растут степенями
 # Сколько вариантов и проб можно перебрать за один разбор: вложенные вставки
 # множат варианты, а предпросмотр считается на каждое нажатие клавиши.
 WORK_BUDGET = 50_000
@@ -335,7 +340,7 @@ class FNode:
     args: list['FNode'] = field(default_factory=list)
     swap: tuple[str, str] = ('', '')
     result: str = ''
-    count: int = 1  # нач2 / кон2: сколько букв с краю каждого слова
+    count: int = 1  # нач2 / кон2: сколько букв с краю каждого слова; повтор3: сколько раз
     positions: tuple[int, ...] = ()  # буквы / без_букв: номера букв с единицы
 
 
@@ -404,7 +409,12 @@ class _FormulaParser:
         name = self.tokens[self.p][1].lower()
         name = _OP_ALIASES.get(name, name)
         nxt = self.tokens[self.p + 1][0] if self.p + 1 < len(self.tokens) else ''
-        count = 1
+        count = 2 if name == 'повтор' else 1
+        times = re.fullmatch(r'повтор(\d{1,2})', name)
+        if times and nxt in ('(', '['):
+            name, count = 'повтор', int(times.group(1))
+            if count < 2:
+                raise ExplainError('У «повтор» число раз — от 2')
         edge = re.fullmatch(r'(нач|кон)(\d{1,2})', name)
         if edge and nxt in ('(', '['):
             name, count = edge.group(1), int(edge.group(2))
@@ -665,7 +675,11 @@ def _evaluate_raw(node: FNode) -> list[_Variant]:
             continue
         text, words = _fixed(variant, '«{}»'.format(op))
         picks = variant.picks
-        if op == 'обр':
+        if op == 'повтор':
+            if len(text) * node.count > _REPEAT_LIMIT:
+                raise ExplainError('«повтор» даёт слишком длинное слово')
+            out.append(_fix(text * node.count, picks, node.id))
+        elif op == 'обр':
             out.append(_fix(text[::-1], picks, node.id))
         elif op == 'нач':
             out.append(_fix(''.join(w[:node.count] for w in words), picks, node.id))
@@ -744,6 +758,8 @@ def _op_name(node: FNode, picks: Optional[dict] = None) -> str:
         return 'первая буква' if node.op == 'нач' else 'последняя буква'
     if node.op == 'замена':
         return 'замена {}→{}'.format(*node.swap)
+    if node.op == 'повтор' and node.count > 2:
+        return 'повтор ×{}'.format(node.count)
     if node.op in _POSITION_OPS:
         one = len(node.positions) == 1
         noun = ('буква' if one else 'буквы') if node.op == 'буквы' else ('без буквы' if one else 'без букв')
