@@ -29,6 +29,10 @@ class BulbHintSet:
     shown_html: Optional[Callable[[list[str], set[int]], str]] = None
     # Уровни, которые открывают букву: на кнопке лампочка с «А».
     letter_levels: frozenset[int] = frozenset()
+    # Буквы (games.gameplay.letter_hints) продолжают уровни, а не выбираются вместе с ними.
+    letters_after_levels: bool = False
+    # Task, взятые номера → HTML открытых букв под текстами уровней.
+    letters_html: Optional[Callable[[object, set[str]], str]] = None
 
     def level(self, hint, position: int) -> int:
         if hint.desc in self.descs:
@@ -56,9 +60,12 @@ def _cryptic_set() -> BulbHintSet:
 
 
 def _poroshki_set() -> BulbHintSet:
-    from games.daily.catalog.poroshki import HINT_BUTTONS, HINT_DESCS, HINT_TITLES, hint_htmls
+    from games.daily.catalog.poroshki import HINT_BUTTONS, HINT_DESCS, HINT_TITLES, hint_htmls, letters_html
 
-    return BulbHintSet(HINT_DESCS, HINT_BUTTONS, HINT_TITLES, hint_htmls, letter_levels=frozenset({2}))
+    return BulbHintSet(
+        HINT_DESCS, HINT_BUTTONS, HINT_TITLES, hint_htmls, letter_levels=frozenset({2}),
+        letters_after_levels=True, letters_html=letters_html,
+    )
 
 
 _SETS: dict[str, Callable[[], BulbHintSet]] = {
@@ -112,10 +119,15 @@ def bulb_hints_state(game, task, ai) -> dict | None:
     level = max(levels, default=0)
     next_index, nxt = next(((lvl, h) for lvl, h in leveled if h.number not in taken), (0, None))
     letter = next((h for h in letter_hints(task) if h.number not in taken), None)
+    if hint_set.letters_after_levels and nxt is not None:
+        letter = None
+    html = hint_set.shown(htmls, levels) if level else ''
+    if html and hint_set.letters_html is not None:
+        html += hint_set.letters_html(task, taken)
     return {
         'level': level,
         'title': hint_set.titles[level - 1] if level else '',
-        'html': mark_safe(hint_set.shown(htmls, levels)) if level else '',
+        'html': mark_safe(html),
         'next': nxt,
         'opens_letter': next_index in hint_set.letter_levels,
         'button': hint_set.buttons[next_index - 1] if nxt else '',

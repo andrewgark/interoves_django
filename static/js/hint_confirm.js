@@ -71,6 +71,18 @@
     return 'Сейчас за ' + (what === 'word' ? 'слово' : 'задание') + ' ' + amount + ' ' + pointsWord(amount) + '. ';
   }
 
+  // Nothing left to lose: the hint is free, do not threaten with a penalty.
+  function noPointsLeft(value) {
+    return value != null && value !== '' && Number(normalizeNumberString(value)) === 0;
+  }
+
+  function freeNote() {
+    var ui = global.interovesUi;
+    return ui && ui.isEnglish
+      ? 'No points are left for this task, so the hint costs nothing.'
+      : 'Баллов за задание уже не осталось, подсказка ничего не снимет.';
+  }
+
   function create(options) {
     options = options || {};
     var doc = options.document || global.document;
@@ -149,6 +161,7 @@
         // ``choices``: [{label, penalty, pointsWord, onConfirm}], two or more.
         var choices = choicesBox && params.choices && params.choices.length > 1 ? params.choices : [];
         var copy = params.message && !choices.length ? params.message
+          : !choices.length && params.pointsFor !== 'word' && noPointsLeft(params.pointsLeft) ? freeNote()
           : pointsLeftNote(params.pointsLeft, params.pointsFor) +
             (choices.length ? floorNote() : message(params.penalty, params.pointsWord));
         if (!modal || !text) {
@@ -183,6 +196,7 @@
     message: message,
     price: price,
     pointsLeftNote: pointsLeftNote,
+    noPointsLeft: noPointsLeft,
     create: create,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -34,4 +34,8 @@ assert.strictEqual(hints.pointsLeftNote('0.80', 'word'), 'Сейчас за сл
 assert.strictEqual(hints.pointsLeftNote(20), 'Сейчас за задание 20 баллов. ');
 assert.strictEqual(hints.pointsLeftNote(null), '');
 
+assert.strictEqual(hints.noPointsLeft('0'), true);
+assert.strictEqual(hints.noPointsLeft('0.5'), false);
+assert.strictEqual(hints.noPointsLeft(null), false);
+
 console.log('hint_confirm.test.js: ok');

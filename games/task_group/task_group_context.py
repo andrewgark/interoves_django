@@ -172,7 +172,7 @@ def collect_answer_masks(game, tasks, attempts_info_by_task_id):
             continue
         mask = provider(task, info)
         if mask:
-            masks[task.id] = {**mask, 'letters': opened_letters(task, info)}
+            masks[task.id] = {'letters': opened_letters(task, info), **mask}
     return masks
 
 

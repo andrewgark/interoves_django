@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
+from io import StringIO
 
 from django.test import Client, SimpleTestCase, TestCase
 
@@ -11,7 +12,7 @@ from games.console.games.simple_daily import SimpleDailyError
 from games.console.games.simple_daily_sections import console_for, parse_poroshki_bulk
 from games.daily.catalog import poroshki as P
 from games.daily.page.section import MOSCOW
-from games.models import Game, GameTaskGroup, Hint, Profile, Project, Task
+from games.models import Attempt, Game, GameTaskGroup, Hint, Profile, Project, Task
 from games.tests.test_advent import _user
 
 LINES = 'мы шли в поход на три недели\nи каждый вечер был привал\nа утром долго собирали'
@@ -102,7 +103,10 @@ class ConsoleTests(TestCase):
         self.assertEqual(task.checker_data, 'устал\nпровал\n? провалы => Почти')
         self.assertEqual(task.points, 4)
         hints = sorted(Hint.objects.filter(task=task), key=lambda h: h.number)
-        self.assertEqual([h.desc for h in hints], list(P.HINT_DESCS))
+        # «устал»: буквы со второй по четвёртую, последнюю не продаём.
+        self.assertEqual([h.desc for h in hints], [*P.HINT_DESCS, 'буква 2', 'буква 3', 'буква 4'])
+        self.assertEqual({h.points_penalty for h in hints}, {1})
+        self.assertEqual(list(hints[2].required_hints.all()), [hints[1]])
         self.assertEqual(list(hints[1].required_hints.all()), [hints[0]])
         self.assertEqual(self.console.detail(item['link_id'])['fields']['answers'], 'провал')
         # Чужой автор: автор раздела днём не записан.
@@ -173,6 +177,51 @@ class PlayPageTests(TestCase):
         self.assertContains(page, 'В последней строке 5 букв.')
         self.assertContains(page, 'data-answer-format="#####"')
         self.assertContains(page, 'Первая буква')
+
+    def _take(self, number):
+        return self.client.post(
+            '/send_hint_attempt/{}/'.format(self.task.pk), {'hint_number': number, 'game_id': 'poroshki'},
+        ).json()['status']
+
+    def test_letters_go_on_after_the_first_even_without_points(self):
+        self._take('1')
+        page = self.client.get('/poroshki/1/')
+        self.assertNotContains(page, 'data-choice-form')
+        self.assertNotContains(page, 'data-answer-letters')
+        self.assertEqual(self._take('902'), 'not_all_required_hints_taken')
+        self._take('2')
+        page = self.client.get('/poroshki/1/')
+        self.assertContains(page, 'data-answer-letters="У"')
+        self.assertContains(page, 'Открыть 2-ю букву')
+        self.assertContains(page, 'give-up-btn')
+        for number in ('902', '903', '904'):
+            self.assertEqual(self._take(number), 'ok')
+        page = self.client.get('/poroshki/1/')
+        self.assertContains(page, 'data-answer-letters="УСТА"')
+        self.assertContains(page, '2-я буква — <b>С</b>.')
+        self.assertContains(page, '4-я буква — <b>А</b>.')
+        self.assertNotContains(page, 'cryptic-hint-btn')
+        self._send('устал')
+        info = Attempt.manager.get_attempts_info(
+            team=None, user=page.wsgi_request.user, task=self.task, mode='general',
+            game=Game.objects.get(pk=P.POROSHKI_GAME_ID),
+        )
+        self.assertTrue(info.is_solved())
+        self.assertEqual(info.get_result_points(), 0)
+
+    def test_backfill_adds_letters_and_keeps_taken_hints(self):
+        from django.core.management import call_command
+
+        self._take('1')
+        before = set(Hint.objects.filter(task=self.task, number__in=['1', '2']).values_list('pk', flat=True))
+        Hint.objects.filter(task=self.task, number__startswith='90').delete()
+        call_command('poroshki_hints_backfill', stdout=StringIO())
+        self.assertEqual(Hint.objects.filter(task=self.task).count(), 2)
+        call_command('poroshki_hints_backfill', '--apply', stdout=StringIO())
+        self.assertEqual(Hint.objects.filter(task=self.task).count(), 5)
+        self.assertEqual(
+            set(Hint.objects.filter(task=self.task, number__in=['1', '2']).values_list('pk', flat=True)), before)
+        self.assertContains(self.client.get('/poroshki/1/'), 'data-answer-format="#####"')
 
     def test_share_card_has_the_lines_and_no_answer(self):
         self._send('устал')

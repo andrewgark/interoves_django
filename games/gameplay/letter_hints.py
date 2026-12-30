@@ -1,4 +1,4 @@
-"""Подсказка «открыть букву» у заданий с одним ответом (Криптики).
+"""Подсказка «открыть букву» у заданий с одним ответом (Криптики, Порошки).
 
 Каждая буква — своя строка ``Hint`` («буква 1», «буква 2»…), и каждая
 следующая требует предыдущую. Поэтому штрафы, порядок и результаты считает
@@ -61,12 +61,17 @@ def opened_letters(task, ai) -> str:
     taken = set(taken_hint_numbers(ai))
     if not taken:
         return ''
-    count = sum(1 for hint in letter_hints(task) if hint.number in taken)
+    # Буквы открываются по порядку: последняя взятая — их число.
+    count = max((letter_position(hint) for hint in letter_hints(task) if hint.number in taken), default=0)
     return answer_letters(task.answer)[:count]
 
 
-def sync_letter_hints(task, *, penalty) -> None:
-    """Привести строки букв к длине ответа. Взятые остаются теми же строками."""
+def sync_letter_hints(task, *, penalty, first=1, after=None) -> None:
+    """Привести строки букв к длине ответа. Взятые остаются теми же строками.
+
+    ``first`` — с какой буквы начинать, если предыдущие открывает обычная
+    подсказка ``after``: тогда первая из строк требует её.
+    """
     from games.models import Hint
 
     wanted = min(max(0, len(answer_letters(task.answer)) - 1), MAX_LETTER_HINTS)
@@ -75,12 +80,12 @@ def sync_letter_hints(task, *, penalty) -> None:
         position = letter_position(hint)
         if position is None:
             continue
-        if position > wanted or position in existing:
+        if not first <= position <= wanted or position in existing:
             hint.delete()
         else:
             existing[position] = hint
-    previous = None
-    for position in range(1, wanted + 1):
+    previous = after
+    for position in range(first, wanted + 1):
         number = str(LETTER_NUMBER_BASE + position)
         hint = existing.get(position) or Hint(task=task, desc=letter_desc(position), text='')
         if hint.pk is None or hint.number != number or hint.points_penalty != penalty:

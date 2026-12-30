@@ -40,7 +40,8 @@ VOWELS = 'аеёиоуыэюя'
 # Размер порошка: слоги в каждой из четырёх строк.
 LINE_SYLLABLES = (9, 8, 9, SYLLABLES)
 
-# Порошок стоит 4 балла, как криптик; две подсказки по −1, «Сдаться» снимает всё.
+# Порошок стоит 4 балла, как криптик; подсказки по −1: две обычные, затем буквы со второй
+# (games.gameplay.letter_hints), даже когда баллов уже не осталось. «Сдаться» снимает всё.
 POROSHKI_POINTS = 4
 HINT_PENALTY = 1
 # desc — ключ строки Hint (games.daily.bulb_hints).
@@ -212,9 +213,25 @@ def hint_htmls(task) -> list[str] | None:
     ]
 
 
+def letters_html(task, taken) -> str:
+    """Буквы после первой, открытые подсказками: «2-я буква — С.»"""
+    from games.gameplay.letter_hints import answer_letters, letter_hints, letter_position
+
+    letters = answer_letters(getattr(task, 'answer', ''))
+    positions = [letter_position(hint) for hint in letter_hints(task) if hint.number in taken]
+    return ''.join(
+        '<p class="poroshok-hint">{}-я буква — <b>{}</b>.</p>'.format(position, escape(letters[position - 1]))
+        for position in positions if position <= len(letters)
+    )
+
+
 def sync_poroshok_hints(task) -> None:
-    """Две строки ``Hint`` по −1, вторая открывается после первой; «Сдаться» не трогаем."""
+    """Строки ``Hint`` по −1: сколько букв, первая буква, затем вторая и дальше.
+
+    Каждая открывается после предыдущей; последнюю букву не продаём, «Сдаться» не трогаем.
+    """
     from games.gameplay.give_up import GIVE_UP_DESC
+    from games.gameplay.letter_hints import is_letter_hint, sync_letter_hints
     from games.models import Hint
 
     rows = list(Hint.objects.filter(task=task).exclude(desc=GIVE_UP_DESC).order_by('pk'))
@@ -223,6 +240,8 @@ def sync_poroshok_hints(task) -> None:
         for hint in rows:
             hint.delete()
         return
+    # Буквы со второй ведёт sync_letter_hints.
+    rows = [hint for hint in rows if not is_letter_hint(hint)]
     by_desc = {}
     for hint in rows:
         by_desc.setdefault(hint.desc, hint)
@@ -242,18 +261,23 @@ def sync_poroshok_hints(task) -> None:
     for previous, hint in zip(saved, saved[1:]):
         if set(hint.required_hints.values_list('pk', flat=True)) != {previous.pk}:
             hint.required_hints.set([previous])
+    sync_letter_hints(task, penalty=HINT_PENALTY, first=2, after=saved[-1])
 
 
-def _taken_letters_hint(task, info) -> bool:
+def _taken_descs(task, info) -> set[str]:
     from games.gameplay.give_up import taken_hint_numbers
 
     taken = set(taken_hint_numbers(info))
-    return any(hint.desc == HINT_DESCS[0] and hint.number in taken for hint in task.get_hints())
+    return {hint.desc for hint in task.get_hints() if hint.number in taken}
 
 
 def answer_mask(task, info=None) -> dict | None:
-    """Клетки букв в поле ответа — после первой подсказки (``collect_answer_masks``)."""
-    if info is None or not _taken_letters_hint(task, info):
+    """Клетки букв в поле ответа — после первой подсказки (``collect_answer_masks``).
+
+    Открытые буквы, первая тоже, стоят на своих местах.
+    """
+    taken = _taken_descs(task, info) if info is not None else set()
+    if HINT_DESCS[0] not in taken:
         return None
     from games.gameplay.answer_suggestions import other_accepted_answers
 
@@ -262,7 +286,12 @@ def answer_mask(task, info=None) -> dict | None:
     if not all(_fits_mask(other, answer) for other in other_accepted_answers(task)):
         return None
     fmt = mask_format(answer)
-    return {'format': fmt, 'script': 'cyrillic'} if fmt else None
+    if not fmt:
+        return None
+    from games.gameplay.letter_hints import opened_letters
+
+    letters = opened_letters(task, info) or (first_letter(answer) if HINT_DESCS[1] in taken else '')
+    return {'format': fmt, 'script': 'cyrillic', 'letters': letters}
 
 
 # --- страница дня ------------------------------------------------------------
