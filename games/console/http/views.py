@@ -287,6 +287,7 @@ def pending_queue(request):
 def bug_report_detail(request, report_id):
     from games.models import BugReport
     from games.ops.telegram.links import game_site_url, task_play_url
+    from games.site.pages.play.bug_diagnostics import diagnostic_view
 
     report = (
         BugReport.objects
@@ -321,6 +322,7 @@ def bug_report_detail(request, report_id):
         'game_url': game_site_url(report.game) if report.game_id else '',
         'task_url': task_play_url(report.game, report.task) if report.game_id and report.task_id else '',
         'is_pending': report.status == BugReport.STATUS_PENDING,
+        'client': diagnostic_view(report.metadata),
     })
 
 

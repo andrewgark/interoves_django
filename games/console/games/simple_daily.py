@@ -102,8 +102,10 @@ class SimpleDailySection:
     # Шаблон справки, которая открывается ссылкой над предпросмотром.
     help_template: str = ''
     help_label: str = ''
-    # Блок предложений игроков над расписанием (шаблон консоли).
-    offers_template: str = ''
+    # Предложения игроков над расписанием (support/_player_offers.html): модуль с
+    # sent_offers_for_console, accept_offer, request_revision, OFFER_MODEL и OfferError.
+    offers_module: str = ''
+    offers_noun: str = ''  # «криптик»: мужской род, именительный падеж
     # Баллы за день (Task и TaskGroup).
     day_points: int = DAY_POINTS
     # Что ещё собрать по сохранённому заданию (подсказки криптика).
@@ -332,11 +334,15 @@ class SimpleDailyConsole:
 
     def _sync_authors(self, task_group: TaskGroup, author_text: str) -> None:
         """The section's default author, unless the day names someone else."""
+        from games.club.offers.profiles import profile_display_name
+
         default = self._default_author()
         if default is None:
             return
         if author_text:
-            task_group.authors.remove(default)
+            # Their own offer is signed with their name: they stay the day's author.
+            if author_text != profile_display_name(default):
+                task_group.authors.remove(default)
         elif not task_group.authors.exists():
             task_group.authors.add(default)
 

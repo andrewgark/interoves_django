@@ -76,14 +76,30 @@ def other_accepted_answers(task) -> list[str]:
 
 
 def _game_takes_suggestions(task) -> bool:
+    from games.abyss.kinds import get_kind
     from games.daily.registry import get_daily_game
     from games.models import GameTaskGroup
 
-    game_ids = GameTaskGroup.objects.filter(task_group_id=task.task_group_id).values_list('game_id', flat=True)
+    game_ids = list(
+        GameTaskGroup.objects.filter(task_group_id=task.task_group_id).values_list('game_id', flat=True)
+    )
+    entry = _abyss_entry(task)
+    kind = get_kind(entry.kind) if entry is not None else None
+    if kind is not None:
+        game_ids.append(kind.game_id)
     return any(
         (definition := get_daily_game(game_id)) is not None and definition.answer_suggestions
         for game_id in game_ids
     )
+
+
+def _abyss_entry(task):
+    """Запись Бездны, где задание решают без места в расписании, или None."""
+    from games.abyss.models import AbyssEntry
+
+    return AbyssEntry.objects.filter(
+        task_group_id=task.task_group_id, status=AbyssEntry.STATUS_PUBLISHED,
+    ).first()
 
 
 def _finished(task, *, user, anon_key) -> bool:
@@ -213,7 +229,8 @@ def notify_voters(suggestion_id: int) -> None:
 
 
 def edition_title(suggestion: AnswerSuggestion) -> str:
-    """«Порошок №12»: номер выпуска, где задание стоит в расписании."""
+    """«Порошок №12»: номер выпуска, где задание стоит в расписании; в Бездне — «Порошок №Б-3»."""
+    from games.abyss.kinds import get_kind
     from games.models import GameTaskGroup
     from games.task_group.titles import edition_game_title
 
@@ -222,7 +239,9 @@ def edition_title(suggestion: AnswerSuggestion) -> str:
         .filter(task_group_id=suggestion.task.task_group_id).order_by('pk').first()
     )
     if link is None:
-        return 'Задание'
+        entry = _abyss_entry(suggestion.task)
+        kind = get_kind(entry.kind) if entry is not None else None
+        return '{} №{}'.format(kind.label, entry.label) if kind is not None else 'Задание'
     return '{} №{}'.format(edition_game_title(link.game), link.number)
 
 

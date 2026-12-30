@@ -61,6 +61,12 @@ def _cryptic():
     return cryptic.accept_offer, cryptic.request_revision
 
 
+def _poroshki():
+    from games.club.offers import poroshki
+
+    return poroshki.accept_offer, poroshki.request_revision
+
+
 def _censorly_accept(offer):
     from games.console.games.censorly import accept_censorly_offer
 
@@ -78,6 +84,7 @@ def _kinds() -> dict[str, OfferKind]:
     salad_accept, salad_revise = _salad()
     alphabetty_accept, alphabetty_revise = _alphabetty()
     cryptic_accept, cryptic_revise = _cryptic()
+    poroshki_accept, poroshki_revise = _poroshki()
     return {
         'ladder': OfferKind('ladder', 'лесенка', 'LadderOffer', ladder_accept,
                             lambda offer, note: ladder_revise(offer, admin_note=note), None, 'Принята'),
@@ -89,11 +96,14 @@ def _kinds() -> dict[str, OfferKind]:
                               None, _censorly_reject, 'Принята'),
         'cryptic': OfferKind('cryptic', 'криптик', 'CrypticOffer', cryptic_accept,
                              lambda offer, note: cryptic_revise(offer, admin_note=note), None, 'Принят'),
+        'poroshki': OfferKind('poroshki', 'порошок', 'PoroshokOffer', poroshki_accept,
+                              lambda offer, note: poroshki_revise(offer, admin_note=note), None, 'Принят'),
     }
 
 
 KIND_BY_LABEL = {
     'лесенка': 'ladder', 'салатик': 'salad', 'алфавитка': 'alphabetty', 'цензурка': 'censorly', 'криптик': 'cryptic',
+    'порошок': 'poroshki',
 }
 
 

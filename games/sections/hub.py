@@ -280,6 +280,9 @@ SECTION_HUB_META = {
             'Ещё больше порошков, например, в телеграм-канале '
             '<a href="https://t.me/igraporoshki" target="_blank" rel="noopener noreferrer">igraporoshki</a>'
         ),
+        'create_url_name': 'ui_create_poroshki',
+        'create_label': 'Создать свой порошок',
+        'create_after_start': True,
         'nav_after_start': True,
     },
 }

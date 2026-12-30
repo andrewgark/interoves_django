@@ -126,7 +126,8 @@ def poroshok_lines(task) -> tuple[list[str], bool]:
     tags = task.tags or {}
     author = P.author_byline(task)['name']
     source = str(tags.get(P.SOURCE_TAG) or '').strip()
-    external = bool(str(tags.get(AUTHOR_TAG) or '').strip())
+    # Порошок игрока подписан, но источника у него нет и не нужно.
+    external = bool(str(tags.get(AUTHOR_TAG) or '').strip()) and not tags.get(P.PLAYER_TAG)
     lines = [escape(line) for line in poem] or ['⚠️ Нет строк порошка.']
     lines.append('Ответ: {}'.format(spoiler(answer) if answer else '⚠️ не заполнен'))
     attribution_ok = bool(author) and (bool(source) or not external)

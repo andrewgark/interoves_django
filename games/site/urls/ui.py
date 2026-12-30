@@ -11,11 +11,11 @@ from games.site.views.account.team import (
     reject_user_joining_team,
 )
 from games.site.views.game import censorly as game_censorly
-from games.site.views.offers import cryptic as cryptic_offers
+from games.site.views.offers import cryptic as cryptic_offers, poroshki as poroshki_offers
 from games.site.views.pages import ui
 
 # Project-scoped UI prefixes like /glowbyte/..., must not swallow built-in roots like /games/ or /section/.
-_PROJECT_ID_RE = r'(?P<project_id>(?!admin|accounts|old|games|section|sections|start|ladder|alphabetty|salad|word_salad|censorly|walls|replacements|palindromes|week_task|' + '|'.join(sorted(single_answer_game_ids())) + r'|team|profile|friends|notifications|pay|subscription|answer|like-dislike|bug-report|play-mode|migrate-anon-attempts|anon-migrate-count|club-archive-offer-action|anon-merge-jobs|health|meta|inline-edit|explorer|support|yookassa|nowpayments|tribute|privacy-policy|terms-of-use|tickets|ticket-agreement|vpn|donate|order-game|corporate|logout|nutrimatic-ru|eurovision_booklet|offer_ladder|create_ladder|create_alphabetty|offer_alphabetty|create_salad|create_censorly|create_cryptic|abyss)[a-zA-Z0-9_-]+)'
+_PROJECT_ID_RE = r'(?P<project_id>(?!admin|accounts|old|games|section|sections|start|ladder|alphabetty|salad|word_salad|censorly|walls|replacements|palindromes|week_task|' + '|'.join(sorted(single_answer_game_ids())) + r'|team|profile|friends|notifications|pay|subscription|answer|like-dislike|bug-report|play-mode|migrate-anon-attempts|anon-migrate-count|club-archive-offer-action|anon-merge-jobs|health|meta|inline-edit|explorer|support|yookassa|nowpayments|tribute|privacy-policy|terms-of-use|tickets|ticket-agreement|vpn|donate|order-game|corporate|logout|nutrimatic-ru|eurovision_booklet|offer_ladder|create_ladder|create_alphabetty|offer_alphabetty|create_salad|create_censorly|create_cryptic|create_poroshki|abyss)[a-zA-Z0-9_-]+)'
 
 urlpatterns = [
     path('start/', ui.start, name='ui_start'),
@@ -134,6 +134,15 @@ urlpatterns = [
     path(
         'create_cryptic/check/<str:share_hash>/', cryptic_offers.offer_cryptic_check,
         name='ui_cryptic_offer_check',
+    ),
+    path('create_poroshki/', poroshki_offers.offer_poroshok_page, name='ui_create_poroshki'),
+    path('create_poroshki/create/', poroshki_offers.offer_poroshok_create, name='ui_create_poroshki_create'),
+    path('create_poroshki/preview/', poroshki_offers.offer_poroshok_preview, name='ui_create_poroshki_preview'),
+    path('create_poroshki/<int:offer_id>/', poroshki_offers.offer_poroshok_detail, name='ui_create_poroshki_detail'),
+    path('create_poroshki/<int:offer_id>/send/', poroshki_offers.offer_poroshok_send, name='ui_create_poroshki_send'),
+    path(
+        'create_poroshki/check/<str:share_hash>/', poroshki_offers.offer_poroshok_check,
+        name='ui_poroshok_offer_check',
     ),
     path('create_censorly/', ui.offer_censorly_page, name='ui_create_censorly'),
     path('create_censorly/create/', ui.offer_censorly_create, name='ui_create_censorly_create'),

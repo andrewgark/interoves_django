@@ -58,6 +58,13 @@ def _offer_public_identity(game, task_group):
         offer = CrypticOffer.objects.select_related('user__profile').filter(task_group_id=task_group.pk).first()
         if offer is not None:
             return offer.share_hash, author_name(offer) or 'Криптик'
+    elif game.id == 'poroshki':
+        from games.abyss.kinds import author_name
+        from games.models import PoroshokOffer
+
+        offer = PoroshokOffer.objects.select_related('user__profile').filter(task_group_id=task_group.pk).first()
+        if offer is not None:
+            return offer.share_hash, author_name(offer) or 'Порошок'
     elif game.id == 'alphabetty':
         from games.models import AlphabettyOffer
 

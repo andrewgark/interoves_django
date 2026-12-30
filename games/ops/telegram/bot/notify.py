@@ -766,13 +766,13 @@ def _offer_keyboard(kind: str, offer) -> dict:
 
 
 def _offer_puzzle_lines(task_group_id, task_type: str) -> list[str]:
-    from games.ops.telegram.channels.puzzle_text import PUZZLE_LINES, first_task, single_answer_lines
+    from games.ops.telegram.channels.puzzle_text import GAME_LINES, PUZZLE_LINES, first_task, single_answer_lines
 
     task = first_task(task_group_id, task_type) if task_group_id else None
     if task is None:
         return ['⚠️ Задание не найдено.']
-    # Криптик в Бездне — обычное задание с одним ответом.
-    lines, _ready = PUZZLE_LINES.get(task_type, single_answer_lines)(task)
+    # Криптик и порошок в Бездне — обычные задания с одним ответом.
+    lines, _ready = (PUZZLE_LINES.get(task_type) or GAME_LINES.get(task_type) or single_answer_lines)(task)
     return lines
 
 
@@ -949,39 +949,71 @@ def format_cryptic_offer_message(offer) -> str:
     )
 
 
-def cryptic_editor_chat_ids() -> list[int]:
-    """Редакторы криптиков с привязанным Telegram: им пишет бот в личку."""
-    from games.console.http.constants import CRYPTIC_CONSOLE_GROUP
+def section_editor_chat_ids(console_group: str) -> list[int]:
+    """Редакторы раздела (группа консоли) с привязанным Telegram: им пишет бот в личку."""
     from games.models import Profile
 
     return list(
         Profile.objects.filter(
-            user__groups__name=CRYPTIC_CONSOLE_GROUP, user__is_active=True, telegram_user_id__isnull=False,
+            user__groups__name=console_group, user__is_active=True, telegram_user_id__isnull=False,
         ).values_list('telegram_user_id', flat=True).distinct()
     )
 
 
-def notify_new_cryptic_offer(offer_id: int) -> bool:
+def _send_section_offer(kind: str, offer, text: str, console_group: str) -> bool:
     """Админский чат — с кнопками; редакторам в личку — со ссылкой на консоль.
 
     Кнопки работают только в админском чате (webhook принимает callback'и
-    только оттуда), поэтому редакторы решают в /support/cryptic/.
+    только оттуда), поэтому редакторы решают в /support/<раздел>/.
     """
-    from games.models import CrypticOffer
     from games.ops.telegram.transport.api import send_message
 
-    offer = CrypticOffer.objects.select_related('user', 'user__profile').get(pk=offer_id)
-    text = format_cryptic_offer_message(offer)
-    sent = send_admin_message(text, reply_markup=_offer_keyboard('cryptic', offer))
+    sent = send_admin_message(text, reply_markup=_offer_keyboard(kind, offer))
     admin = str(admin_chat_id() or '')
-    for chat_id in cryptic_editor_chat_ids():
+    for chat_id in section_editor_chat_ids(console_group):
         if str(chat_id) == admin:
             continue
         try:
             sent = send_message(chat_id, text) or sent
         except Exception:
-            logger.exception('Failed to notify cryptic editor %s about offer %s', chat_id, offer_id)
+            logger.exception('Failed to notify %s editor %s about offer %s', kind, chat_id, offer.pk)
     return sent
+
+
+def notify_new_cryptic_offer(offer_id: int) -> bool:
+    from games.console.http.constants import CRYPTIC_CONSOLE_GROUP
+    from games.models import CrypticOffer
+
+    offer = CrypticOffer.objects.select_related('user', 'user__profile').get(pk=offer_id)
+    return _send_section_offer('cryptic', offer, format_cryptic_offer_message(offer), CRYPTIC_CONSOLE_GROUP)
+
+
+def format_poroshok_offer_message(offer) -> str:
+    from games.daily.catalog.poroshki import split_lines
+
+    body = ['', *('<i>{}</i>'.format(_escape(line)) for line in offer.poem_lines),
+            'Ответ: <b>{}</b>'.format(_escape(offer.answer))]
+    others = split_lines(offer.answers)
+    if others:
+        body.append('Также подойдут: {}'.format(_escape(', '.join(others))))
+    if not offer.syllable_check:
+        body.append('Проверка двух слогов выключена.')
+    return _offer_message(
+        title='🪶 <b>Новый порошок на проверку</b>',
+        offer=offer,
+        body=body,
+        comment=offer.comment,
+        support_path='/support/poroshki/#offers',
+        play_path=offer.play_url(),
+    )
+
+
+def notify_new_poroshok_offer(offer_id: int) -> bool:
+    from games.console.http.constants import POROSHKI_CONSOLE_GROUP
+    from games.models import PoroshokOffer
+
+    offer = PoroshokOffer.objects.select_related('user', 'user__profile').get(pk=offer_id)
+    return _send_section_offer('poroshki', offer, format_poroshok_offer_message(offer), POROSHKI_CONSOLE_GROUP)
 
 
 # --- Bug reports ----------------------------------------------------------
@@ -1014,6 +1046,14 @@ def bug_report_id_from_message_text(text: str) -> int | None:
     return int(match.group(1)) if match else None
 
 
+def _report_client_line(report: BugReport):
+    """Browser and JS errors of the reporter; None (dropped) for old reports."""
+    from games.site.pages.play.bug_diagnostics import client_summary_line
+
+    line = client_summary_line(report.metadata)
+    return 'Браузер: {}'.format(_escape(line)) if line else None
+
+
 def format_bug_report_message(report: BugReport) -> str:
     if report.report_type == BugReport.REPORT_TYPE_CENSORLY_WORD_MATCH:
         return format_censorly_word_report_message(report)
@@ -1037,6 +1077,7 @@ def format_bug_report_message(report: BugReport) -> str:
         ),
         'Автор: {}'.format(_bug_report_reporter(report)),
         _report_page_line(report),
+        _report_client_line(report),
         '',
         _escape(report.text[:3500]),
         '',

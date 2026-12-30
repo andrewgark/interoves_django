@@ -266,7 +266,7 @@ class AuthorPublishTests(AbyssTestBase):
 
 class TelegramTests(AbyssTestBase):
     def test_offer_keyboard_has_the_abyss_for_every_offer_kind(self):
-        for kind in ('ladder', 'salad', 'alphabetty', 'censorly', 'cryptic'):
+        for kind in ('ladder', 'salad', 'alphabetty', 'censorly', 'cryptic', 'poroshki'):
             rows = offer_keyboard(kind, 7)['inline_keyboard']
             self.assertEqual(rows[1][0]['callback_data'], 'offer:{}.abyss:7'.format(kind))
 
@@ -2130,6 +2130,16 @@ class TimerByNumberTests(AbyssTestBase):
         values = {key: FIELDS[key] for key in ('clue', 'answer', 'enumeration', 'markup', 'formula')}
         self._publish('cryptic', CrypticOffer.objects.create(
             user=self.author, share_hash=allocate_share_hash(), **values,
+        ))
+
+    def _publish_poroshki(self):
+        from games.models import PoroshokOffer
+        from games.sections.placement_share import allocate_share_hash
+        from games.tests.test_poroshki import LINES, _poroshki_game
+
+        _poroshki_game()
+        self._publish('poroshki', PoroshokOffer.objects.create(
+            user=self.author, share_hash=allocate_share_hash(), lines=LINES, answer='сбежал',
         ))
 
     def test_every_kind_starts_its_timer_by_number(self):

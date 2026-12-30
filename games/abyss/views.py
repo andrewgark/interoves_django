@@ -86,6 +86,7 @@ _CREATE_LINKS = {
     'salad': ('ui_create_salad', 'bowl-food', 'Салатик'),
     'censorly': ('ui_create_censorly', 'newspaper', 'Цензурку'),
     'cryptic': ('ui_create_cryptic', 'key', 'Криптик'),
+    'poroshki': ('ui_create_poroshki', 'feather', 'Порошок'),
     'alphabetty': ('ui_create_alphabetty', 'text-aa', 'Алфавитку'),
 }
 

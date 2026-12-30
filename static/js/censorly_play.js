@@ -1461,7 +1461,15 @@
     (state.title_tokens || []).concat(state.body_tokens || []).forEach(function (token) {
       token.opened_by_guess = openingGuessByToken[token.id] || '';
     });
-    var redrawn = renderArticle(root, state, changedTokenIds(previous, state, data.state_delta));
+    var changedIds = changedTokenIds(previous, state, data.state_delta);
+    var redrawn = renderArticle(root, state, changedIds);
+    // For bug reports: a patch that fell back to a full render shows up here.
+    root._censorlyLastRender = {
+      mode: redrawn ? 'patch' : 'full',
+      patch_fallback: !!changedIds && !redrawn,
+      changed: changedIds ? changedIds.length : null,
+      at: Date.now(),
+    };
     var fetched = root.querySelector('#censorly-fetched');
     if (fetched) {
       var fetchedLabel = state.wiki_fetched_label || '';
@@ -1672,6 +1680,52 @@
     });
   }
 
+  function secondsSince(at) {
+    return at ? Math.round((Date.now() - at) / 1000) : null;
+  }
+
+  // What a bug report says about the board: is the text in the DOM, does it
+  // take space, is it on screen, and what the last move and redraw were.
+  // Text in the DOM with a sane box while the player sees nothing points at
+  // the browser's painting, not at this script.
+  function censorlyDiagnostics(root) {
+    var body = root.querySelector('#censorly-body');
+    var rect = body ? body.getBoundingClientRect() : null;
+    var state = root._censorlyState || {};
+    var lastGuess = root._censorlyLastGuess || null;
+    var lastRender = root._censorlyLastRender || null;
+    return {
+      body: body ? {
+        children: body.childElementCount,
+        nodes: body.getElementsByTagName('*').length,
+        text_chars: (body.textContent || '').length,
+        rect: [Math.round(rect.top), Math.round(rect.bottom), Math.round(rect.width)],
+        hidden: body.hidden || window.getComputedStyle(body).visibility !== 'visible' ||
+          window.getComputedStyle(body).display === 'none',
+      } : null,
+      tokens: (state.title_tokens || []).length + (state.body_tokens || []).length,
+      guesses: (state.guesses || []).length,
+      won: !!state.won,
+      last_guess: lastGuess ? {
+        word: lastGuess.word,
+        status: lastGuess.status,
+        hits: lastGuess.hits,
+        ago_s: secondsSince(lastGuess.at),
+      } : null,
+      last_render: lastRender ? {
+        mode: lastRender.mode,
+        patch_fallback: lastRender.patch_fallback,
+        changed: lastRender.changed,
+        ago_s: secondsSince(lastRender.at),
+      } : null,
+      scroll_mode: root.getAttribute('data-submit-scroll-mode') || '',
+      lengths: root.classList.contains('censorly--show-lengths'),
+      endings: root.classList.contains('censorly--show-endings'),
+      bars: root.classList.contains('censorly--bars'),
+      paused: root.closest('[data-daily-paused]') !== null,
+    };
+  }
+
   function boot() {
     var root = document.getElementById('censorly-root');
     if (!root) return;
@@ -1707,6 +1761,12 @@
       ? preferences.showEndings
       : state.show_mask_endings !== false;
     var showLengths = preferences.showLengths === true;
+
+    if (window.InterovesBugDiagnostics) {
+      window.InterovesBugDiagnostics.register('censorly', function () {
+        return censorlyDiagnostics(root);
+      });
+    }
 
     function syncActorState() {
       if (!stateUrl) return Promise.reject(new Error('state unavailable'));
@@ -2169,6 +2229,9 @@
         input.value = '';
         runMove(guessUrl, { word: word }, function (data) {
           outcome = (data && data.status) || 'error';
+          root._censorlyLastGuess = {
+            word: word, status: outcome, hits: data && data.hits, at: Date.now(),
+          };
           revealTokenIds = showGuessResult(data, word);
         }, function () {
           setSubmitBusy(submit, false);

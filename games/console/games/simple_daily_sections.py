@@ -277,7 +277,8 @@ CRYPTIC_SECTION = SimpleDailySection(
     preview_title='Так увидят разбор',
     help_template='site/_cryptic_explain_help.html',
     help_label='Как записывать разбор',
-    offers_template='support/_cryptic_offers.html',
+    offers_module='games.club.offers.cryptic',
+    offers_noun='криптик',
     day_points=CRYPTIC_POINTS,
     after_save=sync_cryptic_hints,
     row_tags=_cryptic_tags,
@@ -286,6 +287,8 @@ CRYPTIC_SECTION = SimpleDailySection(
 # --- Порошки: три строки, ответ, автор и источник ------------------------------
 
 POROSHOK_OWN_TAG = 'poroshok_own'
+# Не в форме: стоит у порошков игроков (games.club.offers.poroshki) и переживает правку дня.
+POROSHOK_PLAYER_FIELD = 'player'
 _BULK_NUMBER_RE = re.compile(r'^(\d+)\t(.*)$')
 _URL_RE = re.compile(r'^https?://\S+$', re.I)
 
@@ -312,7 +315,10 @@ def _poroshok_to_task(fields: dict[str, str]) -> TaskContent:
         )
     own = _flag(fields, 'own')
     source_url = str(fields.get('source_url') or '').strip()
-    error = P.attribution_error(own=own, author=fields.get(AUTHOR_FIELD) or '', source_url=source_url)
+    player = _flag(fields, POROSHOK_PLAYER_FIELD) and not own
+    error = P.attribution_error(
+        own=own, author=fields.get(AUTHOR_FIELD) or '', source_url=source_url, player=player,
+    )
     if error:
         raise SimpleDailyError(error)
     alternates = [P.clean_line(line) for line in _lines(fields.get('answers'))]
@@ -328,6 +334,7 @@ def _poroshok_to_task(fields: dict[str, str]) -> TaskContent:
             P.SOURCE_TAG: source_url,
             P.SYLLABLE_CHECK_TAG: syllable_check,
             POROSHOK_OWN_TAG: own,
+            P.PLAYER_TAG: player,
         },
     )
 
@@ -350,6 +357,7 @@ def _poroshok_from_task(task) -> dict[str, str]:
         'keep_going': '\n'.join(keep_going),
         'syllable_check': '1' if P.syllable_check_on(task) else '',
         'own': '1' if tags.get(POROSHOK_OWN_TAG) else '',
+        POROSHOK_PLAYER_FIELD: '1' if tags.get(P.PLAYER_TAG) else '',
         'source_url': str(tags.get(P.SOURCE_TAG) or ''),
         'answer_comment': task.answer_comment or '',
     }
@@ -383,10 +391,7 @@ def _poroshok_preview(fields: dict[str, str]) -> dict:
 
     lines = P.split_lines(fields.get('lines'))
     answer = P.clean_line(fields.get('answer'))
-    html = '<div class="poroshok">{}{}</div>'.format(
-        ''.join('<p class="poroshok__line">{}</p>'.format(escape(line)) for line in lines),
-        '<p class="poroshok__line poroshok__line--answer">{}</p>'.format(escape(answer)) if answer else '',
-    )
+    html = P.solved_poem_html(lines, answer)
     try:
         _poroshok_to_task(fields)
         problems = []
@@ -516,6 +521,8 @@ POROSHKI_SECTION = SimpleDailySection(
     day_points=_poroshki_points(),
     after_save=_sync_poroshok_hints,
     row_tags=_poroshok_tags,
+    offers_module='games.club.offers.poroshki',
+    offers_noun='порошок',
     parse_bulk=parse_poroshki_bulk,
     bulk_help=(
         'Скопируйте строки из таблицы: номер в первом столбце, затем четыре строки порошка, '

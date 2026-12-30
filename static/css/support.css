@@ -2175,6 +2175,16 @@ html.new-ui-dark .support-ladder-item__mixed {
   flex-basis: 100%;
 }
 
+/* Players' own offers have no drag handle: number, text, actions. */
+#offer-list .support-ladder-item {
+  grid-template-columns: auto minmax(14rem, 1fr) minmax(0, auto);
+}
+@media (max-width: 640px) {
+  #offer-list .support-ladder-item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+
 /* Many row actions must not squeeze the title into a column. */
 @media (min-width: 641px) {
   .support-schedule-list .support-ladder-item {

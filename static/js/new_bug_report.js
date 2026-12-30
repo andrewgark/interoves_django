@@ -41,6 +41,17 @@
     }
   }
 
+  // The page as the player sees it (viewport, recent JS errors, the game's
+  // own state). Never blocks the report: on any failure it goes without.
+  function clientDiagnostics() {
+    try {
+      var api = window.InterovesBugDiagnostics;
+      return api ? JSON.stringify(api.collect()) : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
   function endpoint() {
     var template = modal.getAttribute('data-bug-report-url-template') || '';
     return template.replace('/0/', '/' + encodeURIComponent(currentTaskId) + '/');
@@ -89,6 +100,8 @@
     body.set('anon_key', anonKey(root));
     var shareHash = document.body.getAttribute('data-offer-share-hash');
     if (shareHash) body.set('offer_share', shareHash);
+    var diagnostics = clientDiagnostics();
+    if (diagnostics) body.set('diagnostics', diagnostics);
     return fetch(endpoint(), {
       method: 'POST',
       credentials: 'same-origin',

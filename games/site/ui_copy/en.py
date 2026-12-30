@@ -396,6 +396,7 @@ EN = {
     'Сегодняшняя Лесенка': 'Today’s Ladder',
     'Сегодняшняя Цензурка': 'Today’s Censorly',
     'Создать свой Криптик': 'Create your own Cryptic',
+    'Создать свой порошок': 'Write your own poroshok',
     'Создать свой Салатик': 'Create your own Word Salad',
     'Создать свою Алфавитку': 'Create your own Alphabetty',
     'Создать свою Лесенку': 'Create your own Ladder',

@@ -41,6 +41,10 @@ class CrypticOfferError(Exception):
     """Сообщение показывается игроку или редактору как есть."""
 
 
+OfferError = CrypticOfferError
+OFFER_MODEL = CrypticOffer
+
+
 @dataclass
 class OfferRow:
     id: int

@@ -48,7 +48,7 @@ COMPLAINTS_TO_HOLD = 3
 # Автор без проверки: столько его заданий уже вышло (в Бездне или в ежедневных).
 TRUSTED_AFTER = 2
 # Предложения всех типов: принятое в ежедневные тоже делает автора проверенным.
-OFFER_MODELS = ('LadderOffer', 'WordSaladOffer', 'AlphabettyOffer', 'CrypticOffer', 'CensorlyOffer')
+OFFER_MODELS = ('LadderOffer', 'WordSaladOffer', 'AlphabettyOffer', 'CrypticOffer', 'CensorlyOffer', 'PoroshokOffer')
 
 
 class AbyssError(Exception):

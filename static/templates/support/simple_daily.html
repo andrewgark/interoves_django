@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block schedule_before_content %}
-{% if section.offers_template %}{% include section.offers_template %}{% endif %}
+{% if section.offers_module %}{% include "support/_player_offers.html" %}{% endif %}
 {% endblock %}
 
 {% block schedule_toolbar %}

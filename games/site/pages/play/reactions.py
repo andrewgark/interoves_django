@@ -56,11 +56,15 @@ def _reaction_task_and_actor(request, task_id):
             from games.models import CrypticOffer
             if not CrypticOffer.objects.filter(task_group_id=task.task_group_id).exists():
                 raise Http404()
+        elif game_hint == 'poroshki':
+            from games.models import PoroshokOffer
+            if not PoroshokOffer.objects.filter(task_group_id=task.task_group_id).exists():
+                raise Http404()
         else:
             raise Http404()
     game = game_from_request_for_task(request, task)
     if game is None:
-        if game_hint in (ALPHABETTY_GAME_ID, LADDER_GAME_ID, WORD_SALAD_GAME_ID, 'cryptic'):
+        if game_hint in (ALPHABETTY_GAME_ID, LADDER_GAME_ID, WORD_SALAD_GAME_ID, 'cryptic', 'poroshki'):
             game = Game.objects.filter(id=game_hint).first()
         if game is None:
             raise Http404()

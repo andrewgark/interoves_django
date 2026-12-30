@@ -31,10 +31,14 @@ LINES_TAG = 'poroshok_lines'
 SOURCE_TAG = 'source_url'
 SYLLABLE_CHECK_TAG = 'poroshok_syllable_check'
 AUTHOR_TAG = 'author'
+# Порошок предложил сам игрок: автор подписан, источник не нужен.
+PLAYER_TAG = 'poroshok_player'
 
 POEM_LINES = 3
 SYLLABLES = 2
 VOWELS = 'аеёиоуыэюя'
+# Размер порошка: слоги в каждой из четырёх строк.
+LINE_SYLLABLES = (9, 8, 9, SYLLABLES)
 
 # Порошок стоит 4 балла, как криптик; две подсказки по −1, «Сдаться» снимает всё.
 POROSHKI_POINTS = 4
@@ -113,6 +117,29 @@ def poem_html(lines) -> str:
     ))
 
 
+def solved_poem_html(lines, answer) -> str:
+    """Стих с последней строкой, как после решения: предпросмотр автору и редактору."""
+    return '<div class="poroshok">{}{}</div>'.format(
+        ''.join('<p class="poroshok__line">{}</p>'.format(escape(line)) for line in lines),
+        '<p class="poroshok__line poroshok__line--answer">{}</p>'.format(escape(answer)) if answer else '',
+    )
+
+
+def form_notes(lines, answer) -> list[str]:
+    """Чем стих отличается от порошка: размер, заглавные, знаки. Советы, а не запреты."""
+    notes = []
+    for number, (line, wanted) in enumerate(zip(lines, LINE_SYLLABLES[:POEM_LINES]), start=1):
+        count = syllable_count(line)
+        if count != wanted:
+            notes.append('Гласных в строке {}: {}, а в порошке обычно {}'.format(number, count, wanted))
+    text = ' '.join([*lines, answer])
+    if text != text.lower():
+        notes.append('В порошках обычно нет заглавных букв')
+    if re.search(r'[.,!?;:…«»"()]|(?:^|\s)[—–-](?:\s|$)', text):
+        notes.append('В порошках обычно нет знаков препинания')
+    return notes
+
+
 def task_lines(task) -> list[str]:
     return split_lines((getattr(task, 'tags', None) or {}).get(LINES_TAG))
 
@@ -123,8 +150,11 @@ def syllable_check_on(task) -> bool:
 
 # --- автор -------------------------------------------------------------------
 
-def attribution_error(*, own: bool, author: str, source_url: str) -> str | None:
-    """Свой порошок — без чужого автора; чужой — с автором и ссылкой на источник."""
+def attribution_error(*, own: bool, author: str, source_url: str, player: bool = False) -> str | None:
+    """Свой порошок — без чужого автора; чужой — с автором и ссылкой на источник.
+
+    ``player`` — автор сам предложил порошок на сайте: ссылка не обязательна.
+    """
     author = clean_line(author)
     source_url = str(source_url or '').strip()
     if own:
@@ -134,6 +164,8 @@ def attribution_error(*, own: bool, author: str, source_url: str) -> str | None:
     if not author:
         return 'Укажите автора порошка или отметьте «Мой порошок»'
     if not source_url:
+        if player:
+            return None
         return 'У чужого порошка нужна ссылка на источник'
     return source_url_error(source_url)
 
@@ -236,9 +268,13 @@ def answer_mask(task, info=None) -> dict | None:
 # --- страница дня ------------------------------------------------------------
 
 def author_byline(task, *, viewer=None) -> dict:
-    """``{'name', 'url'}``: внешний автор из тега, иначе авторы дня с сайта."""
-    name = clean_line((getattr(task, 'tags', None) or {}).get(AUTHOR_TAG))
-    if name:
+    """``{'name', 'url'}``: внешний автор из тега, иначе авторы дня с сайта.
+
+    Игрок, предложивший порошок, подписан тегом, а ссылка ведёт на его страницу.
+    """
+    tags = getattr(task, 'tags', None) or {}
+    name = clean_line(tags.get(AUTHOR_TAG))
+    if name and not tags.get(PLAYER_TAG):
         return {'name': name, 'url': ''}
     from games.club.offers.profiles import profile_display_name
     from games.community.visibility import player_urls_for_users
@@ -246,11 +282,11 @@ def author_byline(task, *, viewer=None) -> dict:
     group = getattr(task, 'task_group', None)
     profiles = list(group.authors.select_related('user')) if group is not None else []
     if not profiles:
-        return {'name': '', 'url': ''}
+        return {'name': name, 'url': ''}
     urls = player_urls_for_users([profile.user_id for profile in profiles], viewer=viewer)
     first = profiles[0]
     return {
-        'name': ', '.join(filter(None, (profile_display_name(p) for p in profiles))),
+        'name': name or ', '.join(filter(None, (profile_display_name(p) for p in profiles))),
         'url': urls.get(first.user_id, '') if len(profiles) == 1 else '',
     }
 

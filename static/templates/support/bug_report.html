@@ -29,6 +29,36 @@
   {% endfor %}
 </section>
 
+{% if client %}
+<section class="pal-card support-card">
+  <h2 class="pal-title">Браузер</h2>
+  <p>{{ client.device|default:"Браузер не определён" }}{% if client.server_version %}, сервер <code>{{ client.server_version }}</code>{% endif %}</p>
+  {% if client.has_diagnostics %}
+    {% if client.errors %}
+      <p class="support-hint">Последние ошибки JS на странице:</p>
+      <ul>
+        {% for error in client.errors %}
+          <li><code>{{ error.message }}</code>{% if error.source %} в <code>{{ error.source }}</code>{% endif %}{% if error.ago_s is not None %}, {{ error.ago_s }} с до репорта{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="support-hint">Ошибок JS на странице не было.</p>
+    {% endif %}
+    <div class="support-table-wrap">
+      <table class="support-table">
+        <tbody>
+          {% for key, value in client.rows %}
+            <tr><td><code>{{ key }}</code></td><td>{{ value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="support-hint">Страница не прислала диагностику (старая вкладка или ошибка до загрузки скрипта).</p>
+  {% endif %}
+</section>
+{% endif %}
+
 <section class="pal-card support-card">
   <h2 class="pal-title">Ответить</h2>
   {% if can_reply %}

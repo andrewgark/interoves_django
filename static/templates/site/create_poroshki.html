@@ -1,0 +1,149 @@
+{% extends "site/base.html" %}
+{% load static %}
+{% block title %}Создать свой порошок{% endblock %}
+{% block extrahead %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/support.css' %}?v={{ site_deploy_version|default:'0'|urlencode }}">
+  <script src="{% static 'js/offer_draft_autosave.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
+  <script src="{% static 'js/abyss_author.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
+  <script src="{% static 'js/single_answer_offer.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
+{% endblock %}
+{% block content %}
+{% csrf_token %}
+{{ offers_json|json_script:"poroshok-offers-bootstrap" }}
+<h1 class="new-heading new-heading--page">Создать свой порошок</h1>
+
+{% if not profile_ready %}
+<section class="pal-card new-card">
+  <p class="pal-lead">Чтобы предлагать порошки, укажите имя, фамилию и привяжите Telegram.</p>
+  {% if profile_error %}<p class="new-field-error">{{ profile_error }}</p>{% endif %}
+  <form method="post" class="new-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_profile">
+    <div class="new-two">
+      <div>
+        <label for="offer-first-name">Имя</label>
+        <input id="offer-first-name" type="text" name="first_name" value="{{ profile.first_name }}" required>
+      </div>
+      <div>
+        <label for="offer-last-name">Фамилия</label>
+        <input id="offer-last-name" type="text" name="last_name" value="{{ profile.last_name }}" required>
+      </div>
+    </div>
+    {% include "site/offer_telegram_link.html" %}
+    <button type="submit" class="new-btn">Сохранить и продолжить</button>
+  </form>
+</section>
+{% else %}
+<p class="new-login-hint new-stack-gap">
+  Напишите свои порошки. Можно их редактировать, решать, делиться с друзьями и предлагать сделать одним из ежедневных.
+  Предложенный порошок посмотрят редакторы раздела.
+</p>
+<div class="new-stack-gap new-stack-gap--after-button">
+  <button type="button" class="new-btn" id="offer-create-btn">Добавить порошок</button>
+</div>
+<section class="pal-card new-card new-stack-gap" id="offer-list" aria-label="Ваши порошки"></section>
+
+<div id="offer-edit-modal" class="new-rules-modal" role="dialog" aria-labelledby="offer-edit-title" aria-modal="true" hidden>
+  <div class="new-rules-overlay" data-offer-close></div>
+  <div class="new-rules-modal__box pal-card support-ladder-modal">
+    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-offer-close>×</button>
+    <h2 id="offer-edit-title" class="support-page-title support-page-title--modal">Порошок</h2>
+    <p class="support-hint" id="offer-edit-sub"></p>
+    <label class="support-ladders-field">
+      <span>Первые три строки: 9, 8 и 9 слогов</span>
+      <textarea id="offer-edit-lines" rows="3" maxlength="600" placeholder="без заглавных букв&#10;и знаков препинания&#10;каждая с новой строки"></textarea>
+    </label>
+    <label class="support-ladders-field">
+      <span>Последняя строка: 2 слога, рифма ко второй. Её угадывают</span>
+      <input type="text" id="offer-edit-answer" maxlength="60" autocomplete="off">
+    </label>
+    <p class="support-hint" id="offer-edit-answer-locked" hidden>Порошок выходил в Бездне, и его уже решали: последнюю строку не поменять. Остальное править можно, а другую концовку — выложить новым порошком.</p>
+    <label class="support-ladders-field">
+      <span>Другие правильные ответы, каждый с новой строки (необязательно)</span>
+      <textarea id="offer-edit-answers" rows="2" maxlength="600"></textarea>
+    </label>
+    <label class="support-ladders-field support-ladders-field--check">
+      <input type="checkbox" id="offer-edit-syllable_check">
+      <span>Проверять, что в ответе два слога</span>
+    </label>
+    <p class="support-hint">
+      Страница считает гласные и не тратит попытку на ответ не из двух слогов.
+      Выключите, если в записи ответа гласных не столько, сколько слогов.
+    </p>
+    <label class="support-ladders-field">
+      <span>Комментарий для редакторов (необязательно)</span>
+      <textarea id="offer-edit-comment" rows="2" maxlength="4000"></textarea>
+    </label>
+    <div class="cx-box support-cx-preview">
+      <h3 class="cx-box__title">Так увидят порошок после решения</h3>
+      <div id="offer-preview"></div>
+      <div id="offer-preview-check" class="cx-check" role="status" aria-live="polite"></div>
+    </div>
+    <p class="support-hint support-ladder-edit-error" id="offer-edit-error" hidden></p>
+    <div class="support-autosave" id="offer-autosave-status" role="status" aria-live="polite">
+      <span class="support-autosave__icon" aria-hidden="true"><i class="ph ph-cloud-check"></i></span>
+      <span class="support-autosave__copy">
+        <strong id="offer-autosave-title">Автосохранение включено</strong>
+        <span id="offer-autosave-detail">Можно спокойно закрыть окно — изменения не пропадут.</span>
+      </span>
+    </div>
+    <div class="support-action-row support-action-row--mt">
+      <button type="button" class="new-btn" id="offer-edit-save">Сохранить</button>
+      <button type="button" class="new-btn new-btn--ghost" id="offer-edit-send">Предложить опубликовать</button>
+      {% if abyss_enabled %}<button type="button" class="new-btn new-btn--ghost" id="offer-edit-abyss"><i class="ph ph-spiral" aria-hidden="true"></i> В Бездну</button>{% endif %}
+      <a href="#" target="_blank" rel="noopener" class="new-btn new-btn--mini new-btn--ghost" id="offer-edit-preview">Решать порошок</a>
+      <button type="button" class="new-btn new-btn--ghost" data-offer-close>Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.InterovesSingleAnswerOffer({
+  bootstrapId: 'poroshok-offers-bootstrap',
+  kind: 'poroshki',
+  userId: '{{ user.pk }}',
+  abyssEnabled: {{ abyss_enabled|yesno:"true,false" }},
+  abyssUrlTpl: "{% url 'ui_abyss_author_action' 'poroshki' 0 'publish' %}",
+  fields: ['lines', 'answer', 'answers', 'syllable_check', 'comment'],
+  endpoints: {
+    create: "{% url 'ui_create_poroshki_create' %}",
+    preview: "{% url 'ui_create_poroshki_preview' %}",
+    detailTpl: "{% url 'ui_create_poroshki_detail' 0 %}".replace('/0/', '/{id}/'),
+    sendTpl: "{% url 'ui_create_poroshki_send' 0 %}".replace('/0/', '/{id}/')
+  },
+  texts: {
+    empty: 'Пока нет порошков. Нажмите «Добавить порошок».',
+    play: 'Решать порошок',
+    sendQuestion: 'Предложить порошок редакторам? Пока он на проверке, редактировать нельзя.'
+  },
+  row: function (o) {
+    return {
+      title: o.answer || 'Порошок',
+      preview: (o.lines || '').split('\n').filter(function (line) { return line.trim(); }).join(' / ') || 'Строки не написаны'
+    };
+  },
+  renderPreview: function (data, box, check) {
+    // The server escapes the poem; the notes are plain text.
+    box.innerHTML = data.html || '';
+    check.className = 'cx-check' + (data.empty ? '' : (data.problem ? ' cx-check--err' : ' cx-check--ok'));
+    check.textContent = data.empty ? 'Напишите порошок, и здесь будет видно, сходятся ли слоги.'
+      : (data.problem || 'Порошок можно отправлять.');
+    if (data.empty || !data.notes.length) return;
+    var list = document.createElement('ul');
+    list.className = 'cx-check__warn';
+    data.notes.forEach(function (note) {
+      var item = document.createElement('li');
+      item.textContent = note;
+      list.appendChild(item);
+    });
+    check.appendChild(list);
+  }
+});
+</script>
+{% endif %}
+
+<p class="new-tg-back new-tg-back--footer">
+  <a href="{{ back_url }}" class="new-tg-back__link new-back"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ back_label }}</a>
+</p>
+{% endblock %}

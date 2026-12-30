@@ -30,7 +30,7 @@ def is_share_hash_segment(segment: str) -> bool:
 
 
 def allocate_share_hash() -> str:
-    from games.models import AlphabettyOffer, CrypticOffer, GameTaskGroup, LadderOffer, WordSaladOffer
+    from games.models import AlphabettyOffer, CrypticOffer, GameTaskGroup, LadderOffer, PoroshokOffer, WordSaladOffer
 
     for _ in range(20):
         token = secrets.token_hex(8)
@@ -43,6 +43,7 @@ def allocate_share_hash() -> str:
             or LadderOffer.objects.filter(share_hash=token).exists()
             or AlphabettyOffer.objects.filter(share_hash=token).exists()
             or CrypticOffer.objects.filter(share_hash=token).exists()
+            or PoroshokOffer.objects.filter(share_hash=token).exists()
         ):
             continue
         return token

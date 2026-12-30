@@ -1,4 +1,5 @@
 """Кабинет обращений: список, права, тред, атрибуция user в команде."""
+import json
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -356,6 +357,91 @@ class FeedbackBugReportSubmitTests(TestCase):
         self.assertEqual(report.team, self.team)
         listed = client.get(reverse('new_profile_reports'))
         self.assertContains(listed, 'Командный баг')
+
+
+IPHONE_CHROME_UA = (
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 '
+    '(KHTML, like Gecko) CriOS/159.0.7000.1 Mobile/15E148 Safari/604.1'
+)
+
+
+class FeedbackBugReportDiagnosticsTests(TestCase):
+    """Bug #556: a report carries the reporter's browser and page state."""
+
+    @classmethod
+    def setUpTestData(cls):
+        _ensure_reference_rows()
+        cls.game, cls.task = _make_playable_game('fb_diag')
+        cls.user = User.objects.create_user('fb-diag', 'diag@example.com', 'secret')
+        Profile.objects.create(user=cls.user, first_name='Дина', last_name='Гност')
+
+    def _post(self, **extra):
+        client = Client(HTTP_USER_AGENT=IPHONE_CHROME_UA)
+        client.force_login(self.user)
+        response = client.post(
+            reverse('new_bug_report', args=[self.task.pk]),
+            {'text': 'Текст пропал', 'game_id': self.game.id, **extra},
+        )
+        self.assertEqual(response.status_code, 200)
+        return BugReport.objects.get(pk=response.json()['report_id'])
+
+    def test_stores_normalized_device_and_pruned_diagnostics(self):
+        diagnostics = {
+            'page': {'viewport': [390, 664], 'scroll_y': 1200},
+            'errors': [{'kind': 'error', 'message': 'x' * 1000, 'ago_s': 3}],
+            'censorly': {'body': {'nodes': 19432, 'text_chars': 30786}, 'deep': {'a': {'b': {'c': 1}}}},
+            'list': list(range(50)),
+        }
+        report = self._post(diagnostics=json.dumps(diagnostics))
+        client = report.metadata['client']
+        self.assertEqual(client['user_agent'], {
+            'browser_family': 'Chrome', 'browser_major': '159',
+            'os_family': 'iOS', 'device_family': 'iPhone',
+        })
+        self.assertNotIn('CriOS', json.dumps(report.metadata))
+        stored = client['diagnostics']
+        self.assertEqual(stored['page']['viewport'], [390, 664])
+        self.assertEqual(len(stored['errors'][0]['message']), 300)
+        self.assertEqual(stored['censorly']['body']['nodes'], 19432)
+        self.assertIsNone(stored['censorly']['deep']['a']['b'])
+        self.assertEqual(len(stored['list']), 10)
+
+    def test_malformed_or_missing_diagnostics_still_files_the_report(self):
+        for raw in ('', 'not json', '[1, 2]', '{"a": "' + 'x' * 20000 + '"}'):
+            with self.subTest(raw=raw[:20]):
+                client = self._post(diagnostics=raw).metadata['client']
+                self.assertNotIn('diagnostics', client)
+                self.assertEqual(client['user_agent']['device_family'], 'iPhone')
+
+    def test_admin_message_and_support_page_show_the_client(self):
+        from games.ops.telegram.bot.notify import format_bug_report_message
+
+        report = self._post(diagnostics=json.dumps({
+            'page': {'scroll_y': 1200},
+            'errors': [{'kind': 'error', 'message': 'TypeError: anchor is undefined',
+                        'source': '/static/js/censorly_play.js:702:7', 'ago_s': 41}],
+            'censorly': {'last_render': {'mode': 'patch', 'patch_fallback': False}},
+        }))
+        self.assertIn('Браузер: Chrome 159, iPhone (iOS); ошибок JS: 1', format_bug_report_message(report))
+
+        staff = User.objects.create_user('fb-diag-staff', password='secret', is_staff=True)
+        Group.objects.get_or_create(name=SUPPORT_CONSOLE_GROUP)[0].user_set.add(staff)
+        support = Client()
+        support.force_login(staff)
+        page = support.get(reverse('support:bug_report', args=[report.pk]))
+        self.assertContains(page, 'Chrome 159, iPhone (iOS)')
+        self.assertContains(page, 'TypeError: anchor is undefined')
+        self.assertContains(page, '/static/js/censorly_play.js:702:7')
+        self.assertContains(page, 'censorly.last_render.mode')
+        self.assertContains(page, 'page.scroll_y')
+
+    def test_old_report_without_client_data_has_no_browser_line(self):
+        from games.ops.telegram.bot.notify import format_bug_report_message
+
+        report = BugReport.objects.create(
+            task=self.task, game=self.game, user=self.user, text='старый', status='Reviewed',
+        )
+        self.assertNotIn('Браузер:', format_bug_report_message(report))
 
 
 class FeedbackNotifyTests(TestCase):

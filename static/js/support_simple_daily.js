@@ -39,7 +39,7 @@
     },
     onEdit: function (linkId, trigger, item) { editor.open(linkId, trigger, item); },
   });
-  // The cryptic offers block accepts into this schedule.
+  // The players' offers block accepts into this schedule.
   DC.current = dc;
 
   // A checkbox field is '1' when ticked, '' otherwise (DayField kind 'checkbox').

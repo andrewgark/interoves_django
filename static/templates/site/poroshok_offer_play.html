@@ -1,0 +1,88 @@
+{% extends "site/base.html" %}
+{% load static %}
+{% block title %}Порошок{% endblock %}
+{% block content %}
+{% csrf_token %}
+<div class="new-section-header new-tg-heading">
+  <h1 class="new-heading new-heading--page new-tg-heading__title new-cell-row"><span class="new-cell new-tg-heading__game">Порошки</span><span class="new-cell-row__text">Порошок игрока</span></h1>
+  <button type="button" class="new-rules-trigger" aria-label="Правила" data-tooltip="Правила" data-rules-open><i class="ph ph-question" aria-hidden="true"></i></button>
+</div>
+<p class="new-login-hint new-stack-gap">
+  {% if is_author %}Ваш черновик: его видят все, у кого есть ссылка.{% else %}Порошок от {{ author_name }}. Его ещё не смотрели редакторы.{% endif %}
+  Ответы здесь не сохраняются и не попадают в результаты.
+</p>
+
+<article class="new-taskcard pal-card cryptic-draft" id="cryptic-draft">
+  {% if ready %}
+    <div class="poroshok">
+      {% for line in offer.poem_lines %}<p class="poroshok__line">{{ line }}</p>{% endfor %}
+      <div id="cryptic-draft-solved" hidden><p class="poroshok__line poroshok__line--answer" id="cryptic-draft-answer"></p></div>
+      {% if author_name %}<p class="poroshok__author">©&nbsp;{{ author_name }}</p>{% endif %}
+    </div>
+    <form class="new-attempt-form new-attempt-form--poem" id="cryptic-draft-form" action="{{ check_url }}" method="post" data-give-up-question="Сдаться и посмотреть последнюю строку?" data-offline-solved="Верно! Последнюю строку покажем, когда появится связь."{% if offer.syllable_check %} data-poroshok-syllables="2"{% endif %}>
+      <div class="new-attempt-row">
+        <input type="text" name="text" autocomplete="off">
+        <button type="submit" class="new-btn new-btn--mini">Проверить</button>
+        {% if hints %}<button type="button" class="new-raddle-assist-btn cryptic-hint-btn" data-draft-hint-open data-tooltip="{{ hints.0.button }}" aria-label="{{ hints.0.button }}"><i class="ph ph-lightbulb" aria-hidden="true"></i></button>{% endif %}
+        {# Как в дне: после всех подсказок (без подсказок — сразу); здесь без штрафа. #}
+        <button type="button" class="new-btn new-btn--mini new-btn--danger give-up-btn" data-draft-give-up{% if hints %} hidden{% endif %}>Сдаться</button>
+      </div>
+      <div class="new-attempt-msg" aria-live="polite"></div>
+    </form>
+    {% if hints %}
+    {# Подсказки дня: сколько букв, затем первая буква. Id общие с черновиком Криптика (static/js/cryptic_draft.js). #}
+    <section class="cx-box cryptic-hint-box" id="cryptic-draft-hint" aria-label="Подсказка" hidden>
+      <h3 class="cx-box__title"></h3>
+      <div data-draft-hint-body></div>
+    </section>
+    {% for hint in hints %}<template data-draft-hint="{{ hint.number }}" data-title="{{ hint.title }}" data-button="{{ hint.button }}">{{ hint.html|safe }}</template>{% endfor %}
+    <p class="new-login-hint" id="cryptic-draft-hint-note">В дне каждая подсказка будет стоить балл, здесь они бесплатные.</p>
+    {% endif %}
+  {% else %}
+    <p class="new-login-hint">Автор ещё не дописал этот порошок.</p>
+  {% endif %}
+</article>
+
+{% if is_author %}
+<p class="new-stack-gap"><a class="new-link-dotted" href="{% url 'ui_create_poroshki' %}#offer-{{ offer.pk }}">Вернуться к редактированию</a></p>
+{% endif %}
+
+<div id="rules-modal" class="new-rules-modal" role="dialog" aria-labelledby="rules-modal-title" aria-modal="true" hidden>
+  <div class="new-rules-overlay" data-rules-close></div>
+  <div class="new-rules-modal__box pal-card">
+    <button type="button" class="new-rules-modal__close" aria-label="Закрыть" data-rules-close><i class="ph ph-x" aria-hidden="true"></i></button>
+    <h2 id="rules-modal-title" class="pal-title new-cell-row"><span class="new-cell">Порошки</span><span class="new-cell-row__text">как играть</span></h2>
+    {% include "site/_poroshki_rules_body.html" %}
+  </div>
+</div>
+
+<p class="new-tg-back new-tg-back--footer">
+  <a href="{{ back_url }}" class="new-tg-back__link new-back"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ back_label }}</a>
+</p>
+
+{% if client_spec %}{{ client_spec|json_script:"cryptic-draft-spec" }}{% endif %}
+<script src="{% static 'js/offline_normalize.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
+<script src="{% static 'js/offline_verify.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
+<script src="{% static 'js/poroshok.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
+<script src="{% static 'js/cryptic_draft.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}" defer></script>
+<script>
+(function () {
+  var rules = document.getElementById('rules-modal');
+  function setRules(open) {
+    rules.hidden = !open;
+    rules.classList.toggle('is-open', open);
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+  document.querySelectorAll('[data-rules-open]').forEach(function (b) {
+    b.addEventListener('click', function () { setRules(true); });
+  });
+  rules.querySelectorAll('[data-rules-close]').forEach(function (b) {
+    b.addEventListener('click', function () { setRules(false); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && rules.classList.contains('is-open')) setRules(false);
+  });
+
+})();
+</script>
+{% endblock %}

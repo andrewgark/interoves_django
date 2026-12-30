@@ -75,10 +75,15 @@ def dashboard(request, *, section):
             'dayPoints': console.section.day_points,
         } if console.section.manual_hints else None,
     }
-    if console.section.offers_template:
-        from games.club.offers.cryptic import sent_offers_for_console
+    if console.section.offers_module:
+        from django.urls import reverse
 
-        ctx['offers_json'] = sent_offers_for_console()
+        ctx['offers_json'] = _offers(console).sent_offers_for_console()
+        ctx['offers_config'] = {
+            'noun': console.section.offers_noun,
+            'accept': reverse('support:{}_offer_accept'.format(section), args=[0]),
+            'revise': reverse('support:{}_offer_revise'.format(section), args=[0]),
+        }
     return render(request, 'support/simple_daily.html', ctx)
 
 
@@ -239,45 +244,45 @@ def upload(request, *, section):
     return JsonResponse({'ok': True, **media})
 
 
-def _cryptic_offer(offer_id):
-    from games.models import CrypticOffer
+def _offers(console):
+    """Модуль предложений раздела (``SimpleDailySection.offers_module``)."""
+    from importlib import import_module
 
-    return CrypticOffer.objects.filter(pk=offer_id).first()
+    return import_module(console.section.offers_module)
 
 
 @section_console_required
 @require_POST
 def offer_accept(request, offer_id, *, section):
-    from games.club.offers.cryptic import CrypticOfferError, accept_offer, sent_offers_for_console
-
-    offer = _cryptic_offer(offer_id)
+    console = console_for(section)
+    offers = _offers(console)
+    offer = offers.OFFER_MODEL.objects.filter(pk=offer_id).first()
     if offer is None:
         return _error('Предложение не найдено', status=404)
     try:
-        accept_offer(offer, reviewer=request.user)
-    except CrypticOfferError as exc:
+        offers.accept_offer(offer, reviewer=request.user)
+    except offers.OfferError as exc:
         return _error(exc)
     return JsonResponse({
         'ok': True,
-        'rows': _rows_payload(console_for(section)),
-        'offers': sent_offers_for_console(),
+        'rows': _rows_payload(console),
+        'offers': offers.sent_offers_for_console(),
     })
 
 
 @section_console_required
 @require_POST
 def offer_revise(request, offer_id, *, section):
-    from games.club.offers.cryptic import CrypticOfferError, request_revision, sent_offers_for_console
-
-    offer = _cryptic_offer(offer_id)
+    offers = _offers(console_for(section))
+    offer = offers.OFFER_MODEL.objects.filter(pk=offer_id).first()
     if offer is None:
         return _error('Предложение не найдено', status=404)
     body = parse_json_object_body(request) or {}
     try:
-        request_revision(offer, admin_note=str(body.get('note') or ''), reviewer=request.user)
-    except CrypticOfferError as exc:
+        offers.request_revision(offer, admin_note=str(body.get('note') or ''), reviewer=request.user)
+    except offers.OfferError as exc:
         return _error(exc)
-    return JsonResponse({'ok': True, 'offers': sent_offers_for_console()})
+    return JsonResponse({'ok': True, 'offers': offers.sent_offers_for_console()})
 
 
 def urlpatterns_for(section):
@@ -295,7 +300,7 @@ def urlpatterns_for(section):
         *([
             path(f'{section}/offers/<int:offer_id>/accept/', offer_accept, kw, name=f'{section}_offer_accept'),
             path(f'{section}/offers/<int:offer_id>/revise/', offer_revise, kw, name=f'{section}_offer_revise'),
-        ] if section == 'cryptic' else []),
+        ] if console_for(section).section.offers_module else []),
         path(f'{section}/<int:link_id>/', detail, kw, name=f'{section}_detail'),
         path(f'{section}/<int:link_id>/save/', update, kw, name=f'{section}_save'),
         path(f'{section}/<int:link_id>/delete/', delete, kw, name=f'{section}_delete'),

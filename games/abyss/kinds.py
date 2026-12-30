@@ -15,7 +15,7 @@
 становится «не выбранным» (``return_status``). Задание — партия по статье;
 её может предложить и другой игрок, но в Бездне одна статья лежит один раз.
 
-У черновика Криптика нет задания: его собирает ``build_abyss_task`` модуля
+У черновиков Криптика и порошка нет задания: его собирает ``build_abyss_task`` модуля
 предложений при каждой публикации (``builds_task``).
 
 Задание, которое уже в Бездне, автор правит сам, как админ в консоли
@@ -198,6 +198,22 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             error_name='CrypticOfferError',
             task_type='cryptic',
             author_page='ui_create_cryptic',
+            builds_task=True,
+            live_edit=True,
+        ),
+        AbyssKind(
+            key='poroshki',
+            label='Порошок',
+            plural='Порошки',
+            ph_icon='feather',
+            game_id='poroshki',
+            model_path='games.puzzles.poroshki.models.PoroshokOffer',
+            title=lambda offer: _clip(next(iter(offer.poem_lines), '')),  # первая строка, не ответ
+            play_url=lambda offer: offer.play_url(),
+            offers_module='games.club.offers.poroshki',
+            error_name='PoroshokOfferError',
+            task_type='poroshki',
+            author_page='ui_create_poroshki',
             builds_task=True,
             live_edit=True,
         ),

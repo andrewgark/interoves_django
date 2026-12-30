@@ -1,5 +1,6 @@
 /**
- * Страница криптика игрока до приёма (site/cryptic_offer_play.html).
+ * Страница криптика или порошка игрока до приёма (site/cryptic_offer_play.html,
+ * site/poroshok_offer_play.html). Тексты порошка — в data-атрибутах формы.
  *
  * Попыток нет: ответ проверяется на странице по солёному хешу
  * (#cryptic-draft-spec, static/js/offline_verify.js) — неверный без сети,
@@ -63,7 +64,7 @@
   var giveUpButton = form.querySelector('[data-draft-give-up]');
   if (giveUpButton) {
     giveUpButton.addEventListener('click', function () {
-      if (!window.confirm('Сдаться и посмотреть ответ с разбором?')) return;
+      if (!window.confirm(form.getAttribute('data-give-up-question') || 'Сдаться и посмотреть ответ с разбором?')) return;
       giveUpButton.disabled = true;
       postCheck({ text: '', give_up: '1' }).then(function (data) {
         giveUpButton.disabled = false;
@@ -89,7 +90,7 @@
         else showWrong();
       }).catch(function () {
         showMessage(verdict === 'Ok'
-          ? 'Верно! Разбор покажем, когда появится связь.'
+          ? (form.getAttribute('data-offline-solved') || 'Верно! Разбор покажем, когда появится связь.')
           : 'Не получилось проверить, попробуйте ещё раз');
       });
     });

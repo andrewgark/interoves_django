@@ -1,5 +1,6 @@
 """Main UI: hub, games folder, profile, team."""
 import logging
+from importlib import import_module
 
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -238,6 +239,14 @@ def statistics_response(request, game, task_group, *, published_at=None):
     return JsonResponse(payload)
 
 
+# Games whose offers have no task of their own until accepted or put in the Abyss:
+# view module (draft_offer_for_segment, draft_offer_page), author page, its label.
+_SINGLE_ANSWER_OFFERS = {
+    'cryptic': ('games.site.views.offers.cryptic', 'ui_create_cryptic', 'Мои Криптики'),
+    'poroshki': ('games.site.views.offers.poroshki', 'ui_create_poroshki', 'Мои порошки'),
+}
+
+
 def task_group_page(
     request, game_id, task_group_number, ladder_tutorial_task=None, ladder_tutorial_return_to=None,
 ):
@@ -252,17 +261,16 @@ def task_group_page(
         id=game_id,
     )
     from games.sections.paths import section_play_path
-    cryptic_offer = None
-    if game_id == 'cryptic' and ladder_tutorial_task is None:
-        # A player's cryptic before an editor takes it: its own light page;
-        # one in the Abyss has its own task and plays as a day.
-        from games.site.views.offers.cryptic import draft_offer_for_segment, draft_offer_page
-
-        draft_cryptic = draft_offer_for_segment(str(task_group_number))
-        if draft_cryptic is not None:
-            if draft_cryptic.status != draft_cryptic.STATUS_ABYSS or not draft_cryptic.task_group_id:
-                return draft_offer_page(request, draft_cryptic)
-            cryptic_offer = draft_cryptic
+    single_answer_offer = None
+    if game_id in _SINGLE_ANSWER_OFFERS and ladder_tutorial_task is None:
+        # A player's cryptic or poroshok before an editor takes it: its own light
+        # page; one in the Abyss has its own task and plays as a day.
+        offer_views = import_module(_SINGLE_ANSWER_OFFERS[game_id][0])
+        draft = offer_views.draft_offer_for_segment(str(task_group_number))
+        if draft is not None:
+            if draft.status != draft.STATUS_ABYSS or not draft.task_group_id:
+                return offer_views.draft_offer_page(request, draft)
+            single_answer_offer = draft
     project_redirect = _root_project_game_redirect(
         request, game, '{}/'.format(task_group_number),
     )
@@ -328,7 +336,7 @@ def task_group_page(
         )
         share_placement = None
         segment = str(task_group_number)
-        if ladder_tutorial_task is not None or cryptic_offer is not None:
+        if ladder_tutorial_task is not None or single_answer_offer is not None:
             pass
         elif game_id == LADDER_GAME_ID and is_share_hash_segment(segment):
             from games.club.offers.ladder import can_access_offer_hash, get_offer_by_share_hash
@@ -370,7 +378,7 @@ def task_group_page(
             raise Http404()
         if (
             ladder_offer is None and salad_offer is None and share_placement is None
-            and ladder_tutorial_task is None and cryptic_offer is None
+            and ladder_tutorial_task is None and single_answer_offer is None
         ):
             from games.club.access.archive import reject_if_club_archive_blocked
 
@@ -390,7 +398,7 @@ def task_group_page(
                 raise Http404()
 
     mode = game.get_current_mode(Attempt(time=timezone.now()))
-    draft_offer = ladder_offer or salad_offer or cryptic_offer
+    draft_offer = ladder_offer or salad_offer or single_answer_offer
     if ladder_tutorial_task is not None:
         from types import SimpleNamespace
         reset_ladder_tutorial_progress(
@@ -422,15 +430,15 @@ def task_group_page(
                 name=(ladder_offer.author or 'Лесенка').strip() or 'Лесенка',
                 task_group=ladder_offer.task_group,
             )
-    elif cryptic_offer is not None:
+    elif single_answer_offer is not None:
         from types import SimpleNamespace
 
         from games.abyss.kinds import author_name
         placement = SimpleNamespace(
             pk=None,
-            number=cryptic_offer.share_hash,
-            name=author_name(cryptic_offer) or 'Криптик',
-            task_group=cryptic_offer.task_group,
+            number=single_answer_offer.share_hash,
+            name=author_name(single_answer_offer) or section_nav_title(game.id),
+            task_group=single_answer_offer.task_group,
         )
     elif salad_offer is not None:
         from types import SimpleNamespace
@@ -470,7 +478,7 @@ def task_group_page(
     abyss_kind_key = (
         'ladder' if ladder_offer is not None
         else 'salad' if salad_offer is not None
-        else 'cryptic' if cryptic_offer is not None
+        else game.id if single_answer_offer is not None
         else None
     )
     abyss_entry = None
@@ -496,7 +504,7 @@ def task_group_page(
     task_group = placement.task_group
     if ladder_tutorial_task is not None or (game.id == LADDER_GAME_ID and ladder_offer is not None) or (
         game.id == WORD_SALAD_GAME_ID and salad_offer is not None
-    ) or cryptic_offer is not None:
+    ) or single_answer_offer is not None:
         prev_tg, next_tg = None, None
     elif is_scheduled_game(game.id):
         published_nav = list(visible_links(_game_task_group_links(game), game))
@@ -735,9 +743,9 @@ def task_group_page(
     elif salad_offer is not None and request.user.is_authenticated and salad_offer.user_id == request.user.id:
         back_url = reverse('ui_create_salad')
         back_label = 'Мои Салатики'
-    elif cryptic_offer is not None and request.user.is_authenticated and cryptic_offer.user_id == request.user.id:
-        back_url = reverse('ui_create_cryptic')
-        back_label = 'Мои Криптики'
+    elif single_answer_offer is not None and request.user.is_authenticated and single_answer_offer.user_id == request.user.id:
+        _views, create_url_name, back_label = _SINGLE_ANSWER_OFFERS[game.id]
+        back_url = reverse(create_url_name)
     elif game.project_id not in (NEW_UI_SECTIONS_PROJECT, NEW_UI_PROJECT):
         back_label = 'Все игры'
     else:
