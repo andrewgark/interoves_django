@@ -127,3 +127,5 @@ surface	article_lemma	allowed	mode	note
 дорогой	дорога	дорога	filter	the road («этой дорогой»), not the adjective дорогой: дорого opened every «дорога» (audit 2026-12-28 (Эльбрус))
 горе	гора	гора	filter	«на горе» is the mountain, not grief: горя opened every «гора» (audit 2026-12-28 (Эльбрус))
 дороги	дорога	дорога	filter	the roads, not the short plural of дорогой: дорого opened every «дорога» (audit 2026-12-28 (Эльбрус))
+судам	суд	суд	filter	the courts, not судно (ships): судно opened every «суд» (audit 2026-12-29 (Коррупция))
+совершенного	совершить	совершить	filter	«совершённого преступления» is совершить, not совершенный: совершенство opened every «совершить» (audit 2026-12-29 (Коррупция))

@@ -2198,6 +2198,47 @@ class SemanticsTests(SimpleTestCase):
                 opened = matching_lemmas(tokens, guess)
                 self.assertTrue(opened, hidden)
 
+    def test_audit_corruption_and_complaints_549_553(self):
+        # Root pairs whose modern meanings differ.
+        for guess, target in (
+            ('одержать', 'сдерживание'), ('одержимость', 'сдерживающим'), ('одре', 'сдерживание'),
+            ('продвигать', 'недвижимого'), ('сводный', 'ведет'), ('сводка', 'ведущие'),
+            ('хищник', 'хищение'), ('хищный', 'расхищении'), ('великое', 'величине'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        for guess, target in (
+            ('держать', 'сдерживание'), ('одержать', 'одерживать'), ('одержимый', 'одержимость'),
+            ('недвижимость', 'недвижимого'), ('сводка', 'сводный'), ('хищник', 'хищный'),
+            ('похищать', 'хищение'), ('увеличить', 'великий'), ('величина', 'величины'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+        # Complaint #549: a typed «образом» is the manner, not the image.
+        self.assertFalse(opens('образом', 'изображение'))
+        self.assertTrue(opens('образом', 'образ'))
+        self.assertTrue(opens('образа', 'изображение'))
+        # A typed homograph keeps its usual meaning.
+        self.assertFalse(opens('правила', 'исправности'))
+        self.assertFalse(opens('правила', 'правительство'))
+        self.assertTrue(opens('правила', 'правило'))
+        # A second reading of one form opened every token of the lemma.
+        self.assertEqual(matching_lemmas(tokenize_text('Иски к судам общей юрисдикции.'), 'судно'), set())
+        # Rootless words of the article.
+        for guess, target in (
+            ('лоббировать', 'лоббизм'), ('лихоимствовать', 'лихоимство'),
+            ('монополия', 'монопольной'), ('фиктивность', 'фиктивные'),
+            ('коррупция', 'антикоррупционные'), ('благоволение', 'благоволит'),
+            ('благодушный', 'благодушия'), ('затрата', 'затратна'),
+            ('игнорировать', 'игнорируются'), ('Канзас', 'канзасского'),
+            ('экономика', 'макроэкономическим'), ('мафия', 'мафиозных'),
+            ('открытый', 'открытости'), ('политэкономия', 'политэкономическим'),
+            ('приватизировать', 'приватизация'), ('размытый', 'размытости'),
+            ('регулятор', 'регуляторным'), ('системный', 'системности'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+
     def test_audits_blood_elbrus_and_complaints_543_547_548(self):
         # Root pairs whose modern meanings differ.
         for guess, target in (
@@ -2211,7 +2252,7 @@ class SemanticsTests(SimpleTestCase):
                 self.assertFalse(opens(guess, target))
         for guess, target in (
             ('перевалить', 'перевал'), ('свалить', 'свалки'), ('развалить', 'развалинами'),
-            ('держать', 'удерживать'), ('гореть', 'сгоревшего'), ('свести', 'сводный'),
+            ('держать', 'удерживать'), ('гореть', 'сгоревшего'), ('свести', 'сводить'),
             ('сводчатый', 'своды'), ('исходный', 'исходные'),
         ):
             with self.subTest(guess=guess, target=target):

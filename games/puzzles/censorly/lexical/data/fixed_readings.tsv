@@ -114,3 +114,4 @@ surface	lemma	capitalized	note
 церматту	церматт	yes	pymorphy does not read «церматту» as церматт (audit 2026-12-28 (Эльбрус))
 церматтом	церматт	yes	pymorphy does not read «церматтом» as церматт (audit 2026-12-28 (Эльбрус))
 церматте	церматт	yes	pymorphy does not read «церматте» as церматт (audit 2026-12-28 (Эльбрус))
+правила	правило		a typed «правила» is the rules, not править: it opened «исправности», «правительство» (audit 2026-12-29 (Коррупция))

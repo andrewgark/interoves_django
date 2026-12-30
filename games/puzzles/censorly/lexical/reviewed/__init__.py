@@ -51,6 +51,9 @@ FIXED_READINGS = ReviewedTable('fixed_readings.tsv', ('surface', 'lemma', 'capit
 # label/short spelling → full lemma: stubs (фр), compound halves (юго),
 # homographic language labels (кит.).
 LABELS = ReviewedTable('labels.tsv', ('label', 'lemma', 'kind', 'note'))
+# typed spelling → the only senses it reaches (образом → sense:manner, so
+# «образом» does not open «изображение»). Structures without a sense stay.
+GUESS_SENSES = ReviewedTable('guess_senses.tsv', ('surface', 'senses', 'note'))
 
 # ── Question 3: which root structures a lemma has ──────────────────────────
 
@@ -125,6 +128,7 @@ __all__ = [
     'EXISTING_ROOTS',
     'FIXED_READINGS',
     'GRAMMAR_GROUPS',
+    'GUESS_SENSES',
     'HALF_COMPOUNDS',
     'LABELS',
     'NEGATIONS',

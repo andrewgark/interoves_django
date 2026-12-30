@@ -4210,3 +4210,37 @@ lemma	root_structure	note
 практично	root:practical_sensible	The adverb of практичный (complaint #538).
 непрактично	root:practical_sensible	The adverb of непрактичный (complaint #538).
 архипрактичный	root:practical_sensible	Like практичный (complaint #538).
+лобби	root:lobby	Lobby; joins лоббист, лоббизм, лоббировать (audit 2026-12-29 (Коррупция)).
+лоббист	root:lobby	Like лобби (audit 2026-12-29 (Коррупция)).
+лоббистский	root:lobby	Like лобби (audit 2026-12-29 (Коррупция)).
+лоббизм	root:lobby	Like лобби (audit 2026-12-29 (Коррупция)).
+лоббировать	root:lobby	Like лобби (audit 2026-12-29 (Коррупция)).
+пролоббировать	root:lobby	Like лобби (audit 2026-12-29 (Коррупция)).
+лоббирование	root:lobby	Like лобби (audit 2026-12-29 (Коррупция)).
+лихоимство	root:лихоим	Extortion by officials; joins лихоимец, лихоимствовать (audit 2026-12-29 (Коррупция)).
+лихоимец	root:лихоим	Like лихоимство (audit 2026-12-29 (Коррупция)).
+лихоимствовать	root:лихоим	Like лихоимство (audit 2026-12-29 (Коррупция)).
+монопольный	tikh:монопол	Like монополия (audit 2026-12-29 (Коррупция)).
+фикция	root:fiction	A fiction; joins фиктивный (audit 2026-12-29 (Коррупция)).
+фиктивный	root:fiction	«Фиктивные сделки» (audit 2026-12-29 (Коррупция)).
+фиктивность	root:fiction	Like фиктивный (audit 2026-12-29 (Коррупция)).
+антикоррупционный	tikh:корруп	Anti-corruption; bound анти-, like коррупционный (audit 2026-12-29 (Коррупция)).
+благоволить	root:благовол	To favour; joins благоволение (audit 2026-12-29 (Коррупция)).
+благоволение	root:благовол	Like благоволить (audit 2026-12-29 (Коррупция)).
+благодушие	root:благодуш	Complacency; joins благодушный (audit 2026-12-29 (Коррупция)).
+благодушный	root:благодуш	Like благодушие (audit 2026-12-29 (Коррупция)).
+затратный	fam:трат|трач	Costly, like затрата (audit 2026-12-29 (Коррупция)).
+затратность	fam:трат|трач	Like затратный (audit 2026-12-29 (Коррупция)).
+игнорировать	root:ignore	To ignore; joins игнорирование (audit 2026-12-29 (Коррупция)).
+проигнорировать	root:ignore	Like игнорировать (audit 2026-12-29 (Коррупция)).
+игнорироваться	root:ignore	Like игнорировать: «игнорируются» (audit 2026-12-29 (Коррупция)).
+игнорирование	root:ignore	Like игнорировать (audit 2026-12-29 (Коррупция)).
+канзас	root:proper_kansas	Kansas; joins канзасский (audit 2026-12-29 (Коррупция)).
+канзасский	root:proper_kansas	Like канзас (audit 2026-12-29 (Коррупция)).
+макроэкономика	tikh:эконом	Macroeconomics; bound макро-, like экономика (audit 2026-12-29 (Коррупция)).
+макроэкономический	tikh:эконом	Like макроэкономика (audit 2026-12-29 (Коррупция)).
+мафия	root:mafia	Mafia; joins мафиозный, мафиози (audit 2026-12-29 (Коррупция)).
+мафиозный	root:mafia	Like мафия (audit 2026-12-29 (Коррупция)).
+мафиози	root:mafia	Like мафия (audit 2026-12-29 (Коррупция)).
+приватизация	root:privatize	Privatization; joins приватизировать (audit 2026-12-29 (Коррупция)).
+приватизировать	root:privatize	Like приватизация (audit 2026-12-29 (Коррупция)).

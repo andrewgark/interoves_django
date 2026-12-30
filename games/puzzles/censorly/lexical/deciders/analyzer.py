@@ -227,6 +227,7 @@ class WordAnalyzer:
             roots = set(ROOT_BANK.structures_of(fixed))
         else:
             roots = self.structures(reads, surface, include_surface=not contextual or not reads)
+        roots = _keep_guess_senses(folded, roots)
         lexemes_by_fold: dict[str, set] = {}
         # A fixed reading (Трои → троя) also decides which citation forms the
         # guess reaches; the spelling's other parses (троить) do not.
@@ -267,6 +268,26 @@ class WordAnalyzer:
 
 
 ANALYZER = WordAnalyzer()
+
+
+@lru_cache(maxsize=1)
+def _guess_senses() -> dict[str, frozenset[str]]:
+    return {
+        fold(row['surface']): frozenset(row['senses'].split('|'))
+        for row in reviewed.GUESS_SENSES.data
+    }
+
+
+def _keep_guess_senses(folded: str, roots: set) -> set:
+    """A typed spelling listed in ``guess_senses.tsv`` reaches only those senses."""
+    allowed = _guess_senses().get(folded)
+    if not allowed:
+        return roots
+    return {
+        structure for structure in roots
+        if not any(part.startswith('sense:') for part in structure)
+        or any(part in allowed for part in structure)
+    }
 
 
 @lru_cache(maxsize=512)

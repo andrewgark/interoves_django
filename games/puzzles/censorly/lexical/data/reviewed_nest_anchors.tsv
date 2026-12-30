@@ -528,3 +528,8 @@ lemma	anchor	nest	note
 рысцой	рысца	рысь	Bug #520 (2026-12-22): instrumental adverb of the noun, pymorphy hides the noun reading
 заграницей	заграница	гран	Bug #520 (2026-12-22): instrumental adverb of the noun, pymorphy hides the noun reading
 дичком	дичок	дик	Bug #520 (2026-12-22): instrumental adverb of the noun, pymorphy hides the noun reading
+открытость	открытый	-	Openness, like открытый (audit 2026-12-29 (Коррупция)).
+системность	системный	-	Like системный (audit 2026-12-29 (Коррупция)).
+размытость	размытый	-	Like размытый (audit 2026-12-29 (Коррупция)).
+регуляторный	регулятор	-	Like регулятор (audit 2026-12-29 (Коррупция)).
+политэкономический	политэкономия	-	Like политэкономия (audit 2026-12-29 (Коррупция)).

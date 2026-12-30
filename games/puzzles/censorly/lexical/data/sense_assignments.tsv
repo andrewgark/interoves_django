@@ -2882,8 +2882,8 @@ lemma	senses	note
 свод	sense:review_vault	A vault or a code of laws, not leading: свод opened «ведет» (audit 2026-12-28 (Эльбрус)). сводный keeps bring_together (свести).
 сводить	sense:bring_together	
 сводиться	sense:bring_together	
-сводка	sense:bring_together	
-сводный	sense:bring_together	
+сводка	sense:review_summary	A summary or report, not leading: сводка opened «ведущие» (audit 2026-12-29 (Коррупция)).
+сводный	sense:review_summary	Consolidated or step- («сводная таблица», «сводный брат»), not leading: сводный opened «ведет», «ведущие» (audit 2026-12-28 (Эльбрус), audit 2026-12-29 (Коррупция)).
 сводчатый	sense:review_vault	Vaulted, like свод.
 сводчик	sense:bring_together	
 увести	sense:lead_off	
@@ -6664,11 +6664,11 @@ lemma	senses	note
 ободранец	sense:hold	
 ободранка	sense:hold	
 ободранный	sense:hold	
-одер	sense:hold	
-одержать	sense:hold	
-одерживать	sense:hold	
-одержимость	sense:hold	
-одержимый	sense:hold	
+одер	sense:review_nag	An old nag (одёр), not holding: «одре» opened «сдерживание», «издержек» (audit 2026-12-28 (Эльбрус), audit 2026-12-29 (Коррупция)).
+одержать	sense:review_win	To win («одержать победу»), not to hold back: одержать opened «сдерживание» (audit 2026-12-29 (Коррупция)).
+одерживать	sense:review_win	Like одержать.
+одержимость	sense:review_obsession	Obsession, not holding: одержимость opened «сдерживающим» (audit 2026-12-29 (Коррупция)).
+одержимый	sense:review_obsession	Like одержимость.
 передержать	sense:hold	
 передерживать	sense:hold	
 передерживаться	sense:hold	
@@ -8686,7 +8686,7 @@ lemma	senses	note
 надвинуть	sense:move	
 надвинуться	sense:move	
 недвижимость	sense:review_real_estate	Real estate, not motion: двигатель, продвигать opened «недвижимости» (audit 2026-12-26 (Таллин)).
-недвижимый	sense:move	
+недвижимый	sense:review_real_estate	«Недвижимое имущество», like недвижимость: продвигать opened «недвижимого» (audit 2026-12-29 (Коррупция)). недвижный keeps motion.
 недвижный	sense:move	
 отдвигать	sense:move	
 отдвигаться	sense:move	
@@ -20901,3 +20901,4 @@ lemma	senses	note
 путный	sense:review_worthwhile	«Ничего путного»: sensible, worthwhile; not a path (sense audit 2026-12-29).
 непутный	sense:review_worthwhile	Like путный.
 путевый	sense:review_worthwhile	«Путёвый парень»: decent, like путный; путевой stays with the path.
+величина	sense:review_magnitude	A magnitude or quantity, not greatness: великое opened «величине» (complaint #553).

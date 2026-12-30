@@ -299,6 +299,7 @@ family	pattern	sense	note
 черт¹|черч	(?!(?:черти|чертеж|чертеч))(?:черт|чёрт).*	sense:review_devil	
 черт¹|черч	.*	sense:review_drawing	
 хит|хич|хищ	(?:восхит|восхищ).*	sense:review_admiration	
+хит|хич|хищ	хищн.*	sense:review_predator	A predator, not theft: хищник, хищный opened «хищение» (audit 2026-12-29 (Коррупция)); хищение, похищать stay theft.
 хит|хич|хищ	(?:похит|похищ|расхит|расхищ|хищ).*	sense:review_theft	
 хит|хич|хищ	предвосхи[тщ].*	sense:review_anticipation	предвосхитить (anticipate) is not расхищать.
 хит|хич|хищ	.*	sense:review_cunning	
