@@ -357,11 +357,11 @@ def guess_words(index: ArticleIndex, guess: str, *, include_pronouns: bool) -> l
       guess also reads as the context's lemma (португальский).
     """
     article_lemmas = {index.lemmas[word_id] for word_id in index.postings[EXACT].get(fold(guess), ())}
-    words = [ANALYZER.guess(
-        guess,
-        article_lemma=next(iter(article_lemmas)) if len(article_lemmas) == 1 else '',
-        include_pronouns=include_pronouns,
-    )]
+    settled = next(iter(article_lemmas)) if len(article_lemmas) == 1 else ''
+    settled_context = context_of(settled) if settled else None
+    if settled_context is not None and not settled_context.settles_guess:
+        settled = ''
+    words = [ANALYZER.guess(guess, article_lemma=settled, include_pronouns=include_pronouns)]
     for lemma in sorted(article_lemmas):
         context = context_of(lemma)
         if context is not None and context.expands_guess:

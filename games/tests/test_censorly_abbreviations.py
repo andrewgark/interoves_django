@@ -235,6 +235,29 @@ class CensorlyLanguageLabelRootTests(SimpleTestCase):
                 )
 
 
+    def test_pol_is_polish_only_as_a_label(self):
+        # Complaint #560 (Коперник): польша did not open «пол. Mikołaj Kopernik».
+        marker = LANGUAGE_LABELS['пол'].marker
+        tokens = tokenize_text(
+            'Николай Коперник (пол. Mikołaj Kopernik) — польский астроном. '
+            'Слово пришло через пол. kazarma. Карпаты, нем. Karpaten, пол., чеш. Karpaty.'
+        )
+        labels = [token['lemma'] for token in tokens if token['surface'] == 'пол']
+        self.assertEqual(labels, [marker] * 3)
+        for guess in ('польша', 'польский', 'поляк'):
+            with self.subTest(guess=guess):
+                self.assertIn(marker, matching_lemmas(tokens, guess))
+        # The floor does not expand to польский, unlike «порт» or «кит»,
+        # even where every «пол» of the article is the label.
+        self.assertNotIn('польский', matching_lemmas(tokens, 'пол'))
+        for text in (
+            'Он упал на пол. Затем встал.', 'Мужской пол. Слово.',
+            'Пейзаж перв. пол. XX века.', 'Эмблематы 2-й пол. XVI в.',
+            'Аэропорт Миннеаполис/Сент-Пол. Этот город.',
+        ):
+            with self.subTest(ordinary=text):
+                self.assertFalse(matching_lemmas(tokenize_text(text), 'польша'))
+
     def test_dr_before_a_hyphenated_language_reads_ancient(self):
         for text in (
             'Электрон (от др.-греч. ἤλεκτρον — янтарь).',

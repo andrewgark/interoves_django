@@ -3701,7 +3701,9 @@ class ReviewedHomonymClusterTests(SimpleTestCase):
 
         for guess, target in (
             ('вместе', 'совместный'),
-            ('место', 'местный'),
+            # место and местный are separate senses since complaint #541.
+            ('место', 'местечко'),
+            ('местный', 'местность'),
             ('источник', 'исток'),
             ('включать', 'выключить'),
             ('исключать', 'исключение'),

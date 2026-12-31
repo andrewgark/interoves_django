@@ -7762,16 +7762,16 @@ lemma	senses	note
 ссужаться	sense:loan	
 местечко	sense:location	
 местишко	sense:location	
-местность	sense:location	
-местный	sense:location	
 место	sense:location	
-предместник	sense:location	
-предместница	sense:location	
-предместье	sense:location	
-местечковый	sense:location	
-местнический	sense:location	
-местничать	sense:location	
-местничество	sense:location	
+местность	sense:local	Complaint #541 (2026-12-27, Пряник): местах opened «местного». Местный, местность, предместье: the local area, not a place or seat.
+местный	sense:local	
+предместник	sense:local	
+предместница	sense:local	
+предместье	sense:local	
+местечковый	sense:local	
+местнический	sense:local	
+местничать	sense:local	
+местничество	sense:local	
 замкнутость	sense:lock	
 замкнутый	sense:lock	
 замкнуть	sense:lock	

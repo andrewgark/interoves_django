@@ -84,6 +84,30 @@ class ReviewedSemanticSplitTests(SimpleTestCase):
         self.assertIn('__censorly_mera_degree__', matching_lemmas(tokens, 'мера'))
         self.assertIn('мера', matching_lemmas(tokens, 'мера'))
 
+    def test_complaints_541_559_562_stay_closed_in_their_sentences(self):
+        # #541 (Пряник): местах opened «местного»; место and местный are
+        # separate senses, местный still opens местность and предместье.
+        tokens = tokenize_text('Пряник местного изготовления продают в разных местах.')
+        self.assertNotIn('местный', matching_lemmas(tokens, 'местах'))
+        self.assertIn('место', matching_lemmas(tokens, 'место'))
+        for guess in ('местность', 'предместье', 'местечковый'):
+            with self.subTest(local=guess):
+                self.assertIn('местный', matching_lemmas(tokens, guess))
+        # #559 (Омар Хайям): поразил opened the scholar «Рази» read as разить.
+        tokens = tokenize_text('Статуи учёных: Авиценны, Бируни, Закарии Рази (Рейз) и Омара Хайяма.')
+        for guess in ('поразил', 'разить', 'разя'):
+            with self.subTest(razi=guess):
+                self.assertFalse(matching_lemmas(tokens, guess) & {'разить', 'рази'})
+        self.assertTrue(matching_lemmas(tokens, 'рази'))
+        # #562 (Парус): укрытие opened «кроя» through the gerund of крыть.
+        tokens = tokenize_text('Парус не требует сложного кроя и суперсовременных материалов.')
+        for guess in ('укрытие', 'крыть', 'покрытие'):
+            with self.subTest(kroya=guess):
+                self.assertFalse(matching_lemmas(tokens, guess))
+        for guess in ('крой', 'кроить', 'выкройка'):
+            with self.subTest(cut=guess):
+                self.assertIn('крой', matching_lemmas(tokens, guess))
+
     def test_reported_censorly_false_positives_stay_closed(self):
         from games.puzzles.censorly.lexical.match import ANALYZER, MATCHER
 

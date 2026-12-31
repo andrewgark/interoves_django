@@ -855,7 +855,11 @@ def _is_language_label_position(
         if normalize_surface(surface) in {'от', 'из'}:
             return True
     if next_word < len(tokens):
-        first = (tokens[next_word].get('surface') or '')[:1]
+        following = tokens[next_word].get('surface') or ''
+        # «2-й пол. XVI в.»: a Roman numeral is a century, not a gloss.
+        if _ROMAN_NUMERAL_RE.fullmatch(following):
+            return False
+        first = following[:1]
         return first.isalpha() and not ('а' <= first.lower() <= 'я' or first.lower() == 'ё')
     return False
 

@@ -1603,7 +1603,7 @@ family	sense	lemmas	verdict	note
 мес¹|мех²|меш¹	sense:mix	мешалка	keep	2026-12-09 thirteenth pass: same meaning
 мес¹|мех²|меш¹	sense:mix	помесить	keep	2026-12-09 thirteenth pass: same meaning
 мес¹|мех²|меш¹	sense:mix	помешивать	keep	2026-12-09 thirteenth pass: same meaning
-мест¹|мещ¹	sense:location	местнический местничество	keep	2026-12-09 thirteenth pass: same meaning
+мест¹|мещ¹	sense:local	местнический местничество	keep	2026-12-09 thirteenth pass: same meaning
 мешк	-	промешкать	keep	2026-12-09 thirteenth pass: same meaning
 мин²|мя¹	-	переминаться	keep	2026-12-09 thirteenth pass: same meaning
 мин¹|мн|мя²	sense:remember	воспоминаться воспоминать	keep	2026-12-09 thirteenth pass: same meaning
@@ -1880,3 +1880,4 @@ family	sense	lemmas	verdict	note
 ста(j)|сто(j)	sense:catch	заставать	keep	2026-12-11 coherence review: заставать is the imperfective of застать
 хлыст|хлыщ	sense:khlyst_sect	хлыстовский	keep	2026-12-11 coherence review: the Khlysty sect, one meaning
 чист|чищ	sense:review_cleaning	подчистить подчиститься	keep	2026-12-11 coherence review: подчистить is cleaning like чистить
+мест¹|мещ¹	sense:local	местность	keep	2026-12-31 complaint #541 split: the local area, together with местный

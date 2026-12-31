@@ -16,6 +16,9 @@ the single description of what that occurrence means to the matcher.
 * ``expands_guess``: in an article that has such a token, a guess spelled
   the same also reads as ``lemmas`` («порт» in an article with «порт.»
   also means португальский). Elsewhere «порт», «кит», «нем» stay ordinary.
+* ``settles_guess``: when every token of that spelling is this context, a
+  guess spelled the same reads as the context too. Off for a label spelled
+  as a frequent word: the guess «пол» stays the floor beside «пол.».
 * ``guess_lemmas``: only a guess that reads as one of these lemmas opens
   the token («о нём» opens from он/оно, not from немой). An empty set means
   only the exact spelling opens it (initials: «Д.» opens from «д» alone).
@@ -46,6 +49,7 @@ class TokenContext:
     closed: bool = True
     exact_opens: bool = True
     expands_guess: bool = False
+    settles_guess: bool = True
     guess_lemmas: frozenset[str] | None = None
     # Spellings that open the token even when they are not one of its lemmas
     # («ивуара» opens the «Кот» of «Кот-д'Ивуара»).
@@ -125,14 +129,19 @@ def _language_labels() -> dict[str, TokenContext]:
 
     return {
         row['label']: _ctx(
-            f'{row["label"]}_language', row['label'], lemmas=(row['lemma'],), expands_guess=True,
+            f'{row["label"]}_language', row['label'], lemmas=(row['lemma'],),
+            expands_guess=row['kind'] == 'language_label',
+            settles_guess=row['kind'] == 'language_label',
         )
         for row in LABELS.data
-        if row['kind'] == 'language_label'
+        if row['kind'] in ('language_label', 'common_word_label')
     }
 
 
 # Homographic language labels before a gloss: «(кит. 北京)», «от лат. felis».
+# A ``common_word_label`` is a label whose spelling is a frequent word
+# («пол.» for польский): in label position it still opens from польша, but
+# the guess «пол» stays the floor and does not expand to польский.
 LANGUAGE_LABELS = _language_labels()
 
 _REGISTRY: dict[str, TokenContext] = {
