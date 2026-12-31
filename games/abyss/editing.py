@@ -20,15 +20,35 @@ def live_status_editable(kind, entry_status: str) -> bool:
     return kind is not None and kind.live_edit and entry_status in LIVE_STATUSES
 
 
-def was_published(kind_key: str, offer) -> bool:
-    """Задание выходило в Бездне, и его решали игроки, даже если его потом сняли.
+def was_played(kind_key: str, offer) -> bool:
+    """Задание выходило в Бездне, и его начинал кто-то, кроме автора, даже если его потом сняли.
 
     Снятое становится черновиком, но игроки остаются: по ссылке оно решается, а
     выложенное снова — то же задание с их посылками. Поэтому правка такого
-    черновика перепроверяет игроков, а не стирает их прогресс, и у Салатика не
-    меняется сетка (``update_offer_content(played=True)``).
+    задания перепроверяет игроков, а не стирает их прогресс, ответ не меняется,
+    а у Салатика — сетка (``update_offer_content(played=True)``). Пока задание
+    никто, кроме автора, не начинал, его правят как черновик: автор, заметивший
+    опечатку в ответе через минуту после публикации, не должен выкладывать задание
+    заново под новым номером.
     """
-    return AbyssEntry.objects.filter(kind=kind_key, offer_id=offer.pk, published_at__isnull=False).exists()
+    entry = AbyssEntry.objects.filter(kind=kind_key, offer_id=offer.pk, published_at__isnull=False).first()
+    return entry is not None and entry_played(entry)
+
+
+def entry_played(entry: AbyssEntry) -> bool:
+    """Кто-то, кроме автора, отвечал, брал подсказку или начинал задание (игроки, команды, анонимы)."""
+    from games.models import Attempt, HintAttempt, PlayerStartedGame, Task
+
+    if entry.published_at is None or entry.task_group_id is None:
+        return False
+    # exclude(user_id=...) оставляет анонимов и команды (user_id IS NULL).
+    others = {'user_id': entry.author_id}
+    task_ids = list(Task.objects.filter(task_group_id=entry.task_group_id).values_list('pk', flat=True))
+    return (
+        PlayerStartedGame.objects.filter(task_group_id=entry.task_group_id).exclude(**others).exists()
+        or Attempt.manager.filter(task_id__in=task_ids).exclude(**others).exists()
+        or HintAttempt.objects.filter(hint__task_id__in=task_ids).exclude(**others).exists()
+    )
 
 
 def live_edit_allowed(kind_key: str, offer) -> bool:

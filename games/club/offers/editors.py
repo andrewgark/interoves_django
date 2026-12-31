@@ -21,7 +21,7 @@ def _queryset(module):
 
 
 def _rows(module, offers: Iterable) -> list[dict[str, Any]]:
-    from games.abyss.editing import was_published
+    from games.abyss.editing import was_played
 
     offers = list(offers)
     extra = module.editor_extra(offers)
@@ -35,7 +35,7 @@ def _rows(module, offers: Iterable) -> list[dict[str, Any]]:
             'accepted_link_id': offer.accepted_link_id,
             'production_number': offer.accepted_link.number if offer.accepted_link_id else None,
             # Уже решали в Бездне: ответ не меняет и редактор.
-            'answer_locked': was_published(module.KIND, offer),
+            'answer_locked': was_played(module.KIND, offer),
             **extra.get(offer.pk, {}),
         })
     return rows
@@ -74,7 +74,7 @@ def row(module, offer) -> dict[str, Any]:
 
 def save(module, offer, fields: dict[str, str]):
     """Правка редактором до приёма; комментарий автора не трогаем."""
-    from games.abyss.editing import was_published
+    from games.abyss.editing import was_played
 
     model = module.OFFER_MODEL
     # Отправленное или возвращённое: черновик, который не присылали, — дело автора.
@@ -85,7 +85,7 @@ def save(module, offer, fields: dict[str, str]):
     content = {key: '1' if value is True else str(value or '') for key, value in raw.items()}
     return module.update_offer_content(
         offer, **content, comment=offer.comment, allow_non_draft=True,
-        played=was_published(module.KIND, offer),
+        played=was_played(module.KIND, offer),
     )
 
 
@@ -94,7 +94,7 @@ def take_day_back(module, offer) -> None:
 
     Вызывают под блокировкой предложения. Вышедший день снять нельзя.
     """
-    from games.abyss.editing import was_published
+    from games.abyss.editing import was_played
     from games.console.games.simple_daily import SimpleDailyError
     from games.console.games.simple_daily_sections import console_for
 
@@ -109,7 +109,7 @@ def take_day_back(module, offer) -> None:
         raise module.OfferError(str(exc)) from exc
     # Удаление слота вернуло предложение в очередь (cascade_delete_link).
     offer.refresh_from_db()
-    keep = {'answer', 'answers'} if was_published(module.KIND, offer) else set()
+    keep = {'answer', 'answers'} if was_played(module.KIND, offer) else set()
     for key in module.CONTENT_FIELDS:
         if key in fields and key not in keep:
             setattr(offer, key, fields[key] == '1' if key == 'syllable_check' else fields[key])

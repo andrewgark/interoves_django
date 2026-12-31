@@ -8,7 +8,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
-from games.abyss.editing import live_edit_allowed, was_published
+from games.abyss.editing import live_edit_allowed, was_played
 from games.abyss.service import abyss_visible_to, attach_states
 from games.abyss.views import apply_send_choice, edited_offer_row, offer_row
 from games.club.link import offer_profile_error
@@ -117,7 +117,7 @@ def offer_poroshok_detail(request, offer_id):
     try:
         offer = update_offer_content(
             offer, **{key: str(body.get(key) or '') for key in _FIELDS},
-            allow_non_draft=live, played=was_published('poroshki', offer),
+            allow_non_draft=live, played=was_played('poroshki', offer),
         )
     except PoroshokOfferError as exc:
         return _error(exc)

@@ -79,14 +79,17 @@ editableLive.abyss.editable = true;
 assert.strictEqual(on.liveEdit(editableLive), true);
 assert.strictEqual(on.editable(editableLive), true);
 assert.deepStrictEqual(on.editorMode(editableLive), { canEdit: true, live: true, autosave: false, published: false });
+// Вышло, но никто, кроме автора, не решал: ответ ещё правится.
 editableLive.abyss.was_published = true;
+assert.strictEqual(on.editorMode(editableLive).published, false);
+editableLive.abyss.played = true;
 assert.strictEqual(on.editorMode(editableLive).published, true);
 assert.strictEqual(on.liveEdit(published), false);
 assert.strictEqual(on.editable(published), false);
 assert.deepStrictEqual(on.editorMode(draft), { canEdit: true, live: false, autosave: true, published: false });
 // Снятое из Бездны — уже черновик: правится как черновик, а не «вживую»,
 // но его решали, и это помнится (у Салатика не меняется сетка).
-var withdrawnDraft = { id: 9, status: 'draft', can_edit: true, abyss: { status: 'withdrawn', editable: false, was_published: true } };
+var withdrawnDraft = { id: 9, status: 'draft', can_edit: true, abyss: { status: 'withdrawn', editable: false, was_published: true, played: true } };
 assert.strictEqual(on.liveEdit(withdrawnDraft), false);
 assert.deepStrictEqual(on.editorMode(withdrawnDraft), { canEdit: true, live: false, autosave: true, published: true });
 // До запуска Бездны (не staff) — как раньше.

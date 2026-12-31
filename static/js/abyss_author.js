@@ -228,12 +228,12 @@
         setHidden('offer-autosave-status', !draft);
         var note = live ? liveNoteElement() : (typeof document === 'undefined' ? null : document.getElementById('offer-edit-live'));
         if (note) note.hidden = !live;
-        // published: задание выходило в Бездне и его решали, даже если его потом
-        // сняли (у Салатика тогда не меняется сетка).
+        // published: задание выходило в Бездне и его решал кто-то, кроме автора,
+        // даже если его потом сняли (ответ и сетка Салатика тогда не меняются).
         var a = state(o);
         return {
           canEdit: draft || live, live: live, autosave: draft,
-          published: !!(a && a.was_published)
+          published: !!(a && a.played)
         };
       },
       // Правки задания в Бездне живут только в форме, без автосохранения.

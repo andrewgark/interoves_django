@@ -595,7 +595,7 @@ def author_states(kind_key: str, offer_ids) -> dict[int, dict]:
     ``path`` и ``results_url`` — номерной адрес задания и его таблицы («» до первого выхода).
     """
     from games.abyss.catalog import shared_rows
-    from games.abyss.editing import live_status_editable
+    from games.abyss.editing import entry_played, live_status_editable
     from games.abyss.results import results_url
 
     kind = get_kind(kind_key)
@@ -611,6 +611,8 @@ def author_states(kind_key: str, offer_ids) -> dict[int, dict]:
             hint = published_hint(rows.get(entry.pk))
         states[entry.offer_id] = {
             'status': entry.status, 'label': label, 'hint': hint, 'was_published': entry.published_at is not None,
+            # Решали не только автор: ответ (сетка Салатика) не меняется (games.abyss.editing).
+            'played': entry_played(entry),
             'editable': live_status_editable(kind, entry.status),
             'path': entry.path, 'results_url': results_url(entry),
         }

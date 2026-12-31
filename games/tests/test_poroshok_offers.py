@@ -237,7 +237,14 @@ class AbyssTests(OfferBase):
         self.assertEqual(self.client.get(self.offer.play_url()).context['back_url'], '/create_poroshki/')
 
     def test_the_answer_is_locked_but_the_rest_can_change(self):
-        refused = _json(self.client, 'ui_create_poroshki_detail', {**FIELDS, 'answer': 'провал'}, self.offer.pk)
+        # Пока порошок никто, кроме автора, не начинал, опечатку в концовке можно исправить
+        # (автор Б-1 2026-12-30 не смог и выложил порошок заново под другим номером).
+        fixed = _json(self.client, 'ui_create_poroshki_detail', {**FIELDS, 'answer': 'провал'}, self.offer.pk)
+        self.assertEqual(fixed.status_code, 200, fixed.content)
+        self.offer.refresh_from_db()
+        self.assertEqual(self.offer.answer, 'провал')
+        self.assertEqual(self._send('провал').status_code, 200)
+        refused = _json(self.client, 'ui_create_poroshki_detail', {**FIELDS, 'answer': 'сбежал'}, self.offer.pk)
         self.assertIn('последнюю строку не поменять', refused.json()['error'])
         withdraw('poroshki', self.offer, self.author)
         self.offer.refresh_from_db()

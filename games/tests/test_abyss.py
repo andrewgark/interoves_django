@@ -1699,6 +1699,13 @@ class LiveEditTests(AbyssTestBase):
 
         return WordSaladRecheckJob.objects.filter(task=task)
 
+    def _someone_played(self, offer):
+        """Игрок, не автор, ответил: с этого момента ответ (и сетка Салатика) закреплён."""
+        from games.models import Attempt
+
+        task = Task.objects.filter(task_group_id=offer.task_group_id).order_by('pk').first()
+        Attempt.manager.create(task=task, user=self.player, text='x', status='Wrong')
+
     def test_ladder_in_the_abyss_is_edited_and_players_are_rechecked(self):
         offer = self._published()
         task = Task.objects.get(task_group=offer.task_group, number='1')
@@ -1819,8 +1826,14 @@ class LiveEditTests(AbyssTestBase):
         salad = self._published_salad()
         task = Task.objects.get(task_group=salad.task_group, number='1')
         before = task.checker_data
+        # Автор сам решал своё задание: это ещё не игроки.
+        from games.models import Attempt
+        Attempt.manager.create(task=task, user=self.author, text='x', status='Wrong')
         page = self.client.get('/create_salad/')
-        self.assertTrue({r['id']: r for r in page.context['offers_json']}[salad.pk]['abyss']['was_published'])
+        self.assertFalse({r['id']: r for r in page.context['offers_json']}[salad.pk]['abyss']['played'])
+        self._someone_played(salad)
+        page = self.client.get('/create_salad/')
+        self.assertTrue({r['id']: r for r in page.context['offers_json']}[salad.pk]['abyss']['played'])
         response = self._post('/create_salad/{}/'.format(salad.pk), self._salad_body(
             grid_text='A C D E\nI H G F\nJ K L M\nQ P O N', words_text='ACDE\nFGHI\nJKLM\nNOPQ',
         ))
@@ -1853,6 +1866,7 @@ class LiveEditTests(AbyssTestBase):
         """Снятый Салатик — черновик, но его решали: сетка та же, игроков перепроверяют."""
         salad = self._published_salad()
         task = Task.objects.get(task_group=salad.task_group, number='1')
+        self._someone_played(salad)
         withdraw('salad', salad, self.author)
         salad.refresh_from_db()
         self.assertEqual(salad.status, 'draft')
@@ -1884,6 +1898,7 @@ class LiveEditTests(AbyssTestBase):
     def test_a_withdrawn_ladder_is_rechecked_not_reset(self):
         offer = self._published()
         task = Task.objects.get(task_group=offer.task_group, number='1')
+        self._someone_played(offer)
         withdraw('ladder', offer, self.author)
         with patch('games.club.offers.ladder.reset_all_raddle_progress') as reset_all:
             response = self._post(
@@ -1942,8 +1957,9 @@ class LiveEditTests(AbyssTestBase):
         offer = CrypticOffer.objects.create(user=self.author, share_hash=allocate_share_hash(), **values)
         moderate(request_publication('cryptic', offer, self.author).pk, approve=True)
         url = '/create_cryptic/{}/'.format(offer.pk)
+        self._someone_played(CrypticOffer.objects.get(pk=offer.pk))
         page = self.client.get('/create_cryptic/')
-        self.assertTrue({r['id']: r for r in page.context['offers_json']}[offer.pk]['abyss']['was_published'])
+        self.assertTrue({r['id']: r for r in page.context['offers_json']}[offer.pk]['abyss']['played'])
 
         refused = self._post(url, {**values, 'answer': 'КЛОПЫ'})
         self.assertEqual(refused.status_code, 400)
