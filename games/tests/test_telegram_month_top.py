@@ -203,3 +203,41 @@ class CrypticMonthTopTests(TestCase):
         cards = build_cards(top)
         self.assertEqual(len(cards), 1)
         self.assertIn('Решили все 21 криптик', card_html(cards[0]))
+
+
+class HuntMonthTopTests(TestCase):
+    def _build(self, month):
+        from games.models import Game, Project
+
+        project, _ = Project.objects.get_or_create(id='sections')
+        for game_id in ('ladder', 'advent'):
+            Game.objects.update_or_create(
+                id=game_id, defaults={'name': game_id, 'author': 'test', 'project': project},
+            )
+
+        def read(game, definition, asked):
+            hunt = definition.game_id == 'advent'
+            played = not hunt or asked.month == 12
+            return board(
+                definition.game_id, definition.title,
+                (('time', (row('Ольга', '1:30'), row('Пётр', ''))),) if played else (),
+                releases=25 if played else 0,
+            )
+
+        with patch.object(month_top, '_read_board', side_effect=read):
+            return month_top.build_month_top(month)
+
+    def test_hunt_closes_the_december_post(self):
+        top = self._build(date(2026, 12, 1))
+        self.assertEqual(top.boards[-1].game_id, 'advent')
+        page = card_html(build_cards(top)[-1])
+        self.assertIn('Решили все 25 заданий', page)
+        self.assertIn('<div class="val">—</div>', page)
+        caption = build_caption(top)
+        self.assertIn('🎄 New Year Hunt: быстрее всех Ольга (1:30)', caption)
+        self.assertIn('>New Year Hunt</a>', caption)
+        self.assertIn('>лесенка</a>', caption)
+
+    def test_hunt_is_absent_from_other_months(self):
+        top = self._build(date(2027, 1, 1))
+        self.assertNotIn('advent', [item.game_id for item in top.boards])

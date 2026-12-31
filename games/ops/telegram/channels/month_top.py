@@ -73,6 +73,8 @@ GAME_STYLES = {
     'alphabetty': GameStyle('🔤', '#6b4fa0', ('алфавитку', 'алфавитки', 'алфавиток')),
     'cryptic': GameStyle('🔑', '#9a6b1f', ('криптик', 'криптика', 'криптиков')),
     'poroshki': GameStyle('🪶', '#8a4f7d', ('порошок', 'порошка', 'порошков')),
+    # Runs only in December; a month without its releases gets no card.
+    'advent': GameStyle('🎄', '#1f6f78', ('задание', 'задания', 'заданий')),
 }
 
 
@@ -201,7 +203,9 @@ def build_month_top(month: date) -> MonthTop:
 
     boards = []
     for definition in DAILY_GAME_REGISTRY.all():
-        if definition.game_id not in GAME_STYLES or not definition.capabilities.aggregate_results:
+        # Not ``capabilities.aggregate_results``: the hunt has a monthly table on
+        # the site but stays out of the profile months that flag controls.
+        if definition.game_id not in GAME_STYLES:
             continue
         game = Game.objects.filter(pk=definition.game_id).first()
         if game is None:
@@ -327,7 +331,7 @@ def build_caption(top: MonthTop) -> str:
         '',
         'Полные таблицы: ' + ', '.join(
             '<a href="https://{}">{}</a>'.format(
-                results_url(board.game_id, top.month), html.escape(board.title).lower(),
+                results_url(board.game_id, top.month), html.escape(_title_in_sentence(board.title)),
             )
             for board in top.boards
         ),
@@ -344,6 +348,11 @@ def build_caption(top: MonthTop) -> str:
 
 
 CAPTION_LIMIT = 1024
+
+
+def _title_in_sentence(title: str) -> str:
+    """«Лесенка» -> «лесенка»; an English name keeps its capitals."""
+    return title if title.isascii() else title.lower()
 
 
 def _visible_length(caption: str) -> int:

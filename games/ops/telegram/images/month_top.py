@@ -211,7 +211,8 @@ def _value_html(row: TopRow, metric: str) -> str:
     if metric == 'attempts':
         main, note = row.attempts_display, row.time_display
     else:
-        main, note = row.time_display, ''
+        # Solved everything, but no timer: the site shows a dash too.
+        main, note = row.time_display or '—', ''
     note_html = '<small>{}</small>'.format(html.escape(note)) if note else ''
     return '<div class="val">{}{}</div>'.format(html.escape(main), note_html)
 
