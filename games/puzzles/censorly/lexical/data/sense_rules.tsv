@@ -32,6 +32,7 @@ family	pattern	sense	note
 рук|руч¹|руш¹	(?:обручальный|обручать|обручаться|обручение|обрученный|обручить|обручиться)	sense:review_betrothal	
 рук|руч¹|руш¹	(?:подпоручик|поручик)	sense:review_officer_rank	
 рук|руч¹|руш¹	(?:порука|ручательство|ручаться)|(?!(?:поручень|поручи)$)(?:заруч|перепоруч|препоруч|поруч).*	sense:review_entrust	
+рук|руч¹|руш¹	(?:рушник|рушничок)	sense:review_towel	An embroidered towel, not a hand: рушник opened «рука», «подручными» (audit 2026-12-30 (Бриллиантовая рука)).
 рук|руч¹|руш¹	.*	sense:review_hand	
 облад|област	областнич.*	sense:review_regionalism	
 облад|област	област.*	sense:review_territory	

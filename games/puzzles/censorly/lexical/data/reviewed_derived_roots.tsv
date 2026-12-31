@@ -71,7 +71,7 @@ lemma	root_structure	note
 арифметический	root:арифмет	Reviewed derivation linking арифметический and арифметика.
 ветровый	fam:ветер|ветр	Transparent adjective with the existing complete alternant structure.
 грязевый	fam:гряз	Transparent adjective from грязь/гряз-; unique existing fam:гряз.
-донский	fam:дн²|дон	Reviewed adjective variant; existing Дон root family is authoritative.
+донский	root:don_river	pymorphy's variant lemma of донской: the river Дон, not дно (fam:дн²|дон); день, «дне» opened «Донской» (audit 2026-12-30 (Бриллиантовая рука)).
 зобик	fam:зоб	Transparent diminutive of зоб; unique existing fam:зоб.
 иволговый	fam:иволг	transparent reviewed derivation from иволга
 империя	tikh:импер	Reviewed stem alternation linking империя (импери-) to the opaque root импер used by император.
@@ -4244,3 +4244,67 @@ lemma	root_structure	note
 мафиози	root:mafia	Like мафия (audit 2026-12-29 (Коррупция)).
 приватизация	root:privatize	Privatization; joins приватизировать (audit 2026-12-29 (Коррупция)).
 приватизировать	root:privatize	Like приватизация (audit 2026-12-29 (Коррупция)).
+подводной	fam:вод²|вож²	pymorphy's lemma for «подводная», «подводных»: under water, like подводный, not подводить: подводный opened «ведя» (audit 2026-12-30 (Бриллиантовая рука)).
+репетиция	root:rehearsal	A rehearsal; joins репетировать (audit 2026-12-30 (Бриллиантовая рука)).
+репетировать	root:rehearsal	Like репетиция (audit 2026-12-30 (Бриллиантовая рука)).
+отрепетировать	root:rehearsal	Like репетиция (audit 2026-12-30 (Бриллиантовая рука)).
+репетироваться	root:rehearsal	Like репетиция (audit 2026-12-30 (Бриллиантовая рука)).
+репетирование	root:rehearsal	Like репетиция (audit 2026-12-30 (Бриллиантовая рука)).
+репетиционный	root:rehearsal	Like репетиция (audit 2026-12-30 (Бриллиантовая рука)).
+импровизация	root:improvise	Improvisation; joins импровизировать (audit 2026-12-30 (Бриллиантовая рука)).
+импровизировать	root:improvise	Like импровизация (audit 2026-12-30 (Бриллиантовая рука)).
+сымпровизировать	root:improvise	Like импровизация (audit 2026-12-30 (Бриллиантовая рука)).
+импровизационный	root:improvise	Like импровизация (audit 2026-12-30 (Бриллиантовая рука)).
+импровизатор	root:improvise	Like импровизация (audit 2026-12-30 (Бриллиантовая рука)).
+кошмар	root:nightmare	A nightmare; joins кошмарный (audit 2026-12-30 (Бриллиантовая рука)).
+кошмарный	root:nightmare	Like кошмар (audit 2026-12-30 (Бриллиантовая рука)).
+кошмарно	root:nightmare	Like кошмар (audit 2026-12-30 (Бриллиантовая рука)).
+аппетит	root:appetite	Appetite; joins аппетитный (audit 2026-12-30 (Бриллиантовая рука)).
+аппетитный	root:appetite	Like аппетит (audit 2026-12-30 (Бриллиантовая рука)).
+аппетитно	root:appetite	Like аппетит (audit 2026-12-30 (Бриллиантовая рука)).
+колорит	root:colorit	Colour, flavour; joins колоритный (audit 2026-12-30 (Бриллиантовая рука)).
+колоритный	root:colorit	Like колорит (audit 2026-12-30 (Бриллиантовая рука)).
+колоритность	root:colorit	Like колорит (audit 2026-12-30 (Бриллиантовая рука)).
+фельетон	root:feuilleton	A feuilleton; joins фельетонный, фельетонист (audit 2026-12-30 (Бриллиантовая рука)).
+фельетонный	root:feuilleton	Like фельетон (audit 2026-12-30 (Бриллиантовая рука)).
+фельетонист	root:feuilleton	Like фельетон (audit 2026-12-30 (Бриллиантовая рука)).
+фельетонность	root:feuilleton	«Фельетонность возведена…» (audit 2026-12-30 (Бриллиантовая рука)).
+грим	root:makeup	Stage make-up; joins гримёр, гримировать (audit 2026-12-30 (Бриллиантовая рука)).
+гример	root:makeup	Like грим (audit 2026-12-30 (Бриллиантовая рука)).
+гримерка	root:makeup	Like грим (audit 2026-12-30 (Бриллиантовая рука)).
+гримерный	root:makeup	Like грим (audit 2026-12-30 (Бриллиантовая рука)).
+гримировать	root:makeup	Like грим (audit 2026-12-30 (Бриллиантовая рука)).
+загримировать	root:makeup	Like грим: «загримированный» (audit 2026-12-30 (Бриллиантовая рука)).
+загримироваться	root:makeup	Like грим (audit 2026-12-30 (Бриллиантовая рука)).
+латекс	root:latex	Latex; joins латексный (audit 2026-12-30 (Бриллиантовая рука)).
+латексный	root:latex	Like латекс (audit 2026-12-30 (Бриллиантовая рука)).
+герметичный	root:hermetic	Airtight; joins герметический, герметизация (audit 2026-12-30 (Бриллиантовая рука)).
+герметический	root:hermetic	Like герметичный (audit 2026-12-30 (Бриллиантовая рука)).
+герметичность	root:hermetic	Like герметичный (audit 2026-12-30 (Бриллиантовая рука)).
+герметизация	root:hermetic	Like герметичный (audit 2026-12-30 (Бриллиантовая рука)).
+мотор	root:motor	A motor; joins моторный, электромотор (audit 2026-12-30 (Бриллиантовая рука)).
+моторный	root:motor	Like мотор (audit 2026-12-30 (Бриллиантовая рука)).
+моторчик	root:motor	Like мотор (audit 2026-12-30 (Бриллиантовая рука)).
+электромотор	root:motor	An electric motor, like мотор (audit 2026-12-30 (Бриллиантовая рука)).
+экспромт	root:impromptu	An impromptu; «экспромтом» and «экспромты» (audit 2026-12-30 (Бриллиантовая рука)).
+экспромтом	root:impromptu	Like экспромт (audit 2026-12-30 (Бриллиантовая рука)).
+констатировать	root:constate	To state a fact; joins констатация (audit 2026-12-30 (Бриллиантовая рука)).
+констатация	root:constate	Like констатировать (audit 2026-12-30 (Бриллиантовая рука)).
+констатирование	root:constate	Like констатировать (audit 2026-12-30 (Бриллиантовая рука)).
+преждевременный	root:premature	Premature; joins преждевременно, преждевременность (audit 2026-12-30 (Бриллиантовая рука)).
+преждевременно	root:premature	Like преждевременный (audit 2026-12-30 (Бриллиантовая рука)).
+преждевременность	root:premature	Like преждевременный (audit 2026-12-30 (Бриллиантовая рука)).
+непрофессиональный	tikh:професси	Like профессиональный (audit 2026-12-30 (Бриллиантовая рука)).
+непрофессионал	tikh:професси	Like профессионал (audit 2026-12-30 (Бриллиантовая рука)).
+непрофессионализм	tikh:професси	Like профессионал (audit 2026-12-30 (Бриллиантовая рука)).
+подкорректировать	root:correct_edit	Like корректировать (audit 2026-12-30 (Бриллиантовая рука)).
+отреагировать	root:реакц	Like реагировать (audit 2026-12-30 (Бриллиантовая рука)).
+гайдай	root:proper_gaidai	The director Леонид Гайдай; joins гайдаевский (audit 2026-12-30 (Бриллиантовая рука)).
+гайдаевский	root:proper_gaidai	Like гайдай (audit 2026-12-30 (Бриллиантовая рука)).
+хичкок	root:proper_hitchcock	Alfred Hitchcock; joins хичкоковский (audit 2026-12-30 (Бриллиантовая рука)).
+хичкоковский	root:proper_hitchcock	Like хичкок (audit 2026-12-30 (Бриллиантовая рука)).
+булгаков	root:proper_bulgakov	Михаил Булгаков; joins булгаковский (audit 2026-12-30 (Бриллиантовая рука)).
+булгаковский	root:proper_bulgakov	Like булгаков (audit 2026-12-30 (Бриллиантовая рука)).
+хрущев	root:proper_khrushchev	Никита Хрущёв; joins хрущёвский, хрущёвка (audit 2026-12-30 (Бриллиантовая рука)).
+хрущевский	root:proper_khrushchev	Like хрущёв (audit 2026-12-30 (Бриллиантовая рука)).
+хрущевка	root:proper_khrushchev	A Khrushchev-era block of flats, named after him (audit 2026-12-30 (Бриллиантовая рука)).

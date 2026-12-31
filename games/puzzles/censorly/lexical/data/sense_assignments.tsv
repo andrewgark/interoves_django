@@ -2856,7 +2856,6 @@ lemma	senses	note
 подводить	sense:bring_under	
 подводиться	sense:bring_under	
 подводка	sense:bring_under	
-подводной	sense:bring_under	
 подводчик	sense:bring_under	
 понавести	sense:aim	
 приваживать	sense:bring	
@@ -3082,6 +3081,7 @@ lemma	senses	note
 поместительный	sense:containment	
 контрабанда	sense:contraband	
 контрабандист	sense:contraband	
+контрабандный	sense:contraband	Like контрабанда (audit 2026-12-30 (Бриллиантовая рука)).
 подрядить	sense:contract	
 подрядиться	sense:contract	
 подрядничать	sense:contract	
@@ -15462,9 +15462,9 @@ lemma	senses	note
 отплывать	sense:swim	
 отплытие	sense:swim	
 отплыть	sense:swim	
-переплавить	sense:swim	
+переплавить	sense:melt	To remelt, not to swim (audit 2026-12-30 (Бриллиантовая рука)).
 переплавиться	sense:swim	
-переплавка	sense:swim	
+переплавка	sense:melt	Remelting, like плавить: переплавка opened «уплывающим» (audit 2026-12-30 (Бриллиантовая рука)).
 переплавлять	sense:swim	
 переплавляться	sense:swim	
 переплавной	sense:swim	
@@ -20917,3 +20917,4 @@ lemma	senses	note
 откупиться	sense:review_buy_off	Like откуп.
 откупной	sense:review_buy_off	Like откуп.
 откупщик	sense:review_buy_off	Like откуп.
+подводной	-	Under water: reviewed_derived_roots gives it the water family, not подводить (audit 2026-12-30 (Бриллиантовая рука)).

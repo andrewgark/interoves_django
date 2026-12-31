@@ -129,3 +129,5 @@ surface	article_lemma	allowed	mode	note
 дороги	дорога	дорога	filter	the roads, not the short plural of дорогой: дорого opened every «дорога» (audit 2026-12-28 (Эльбрус))
 судам	суд	суд	filter	the courts, not судно (ships): судно opened every «суд» (audit 2026-12-29 (Коррупция))
 совершенного	совершить	совершить	filter	«совершённого преступления» is совершить, not совершенный: совершенство opened every «совершить» (audit 2026-12-29 (Коррупция))
+семена	семен	семен	filter	«Семёна» is Семён, not the seeds: семя, семечки opened every «Семён» (audit 2026-12-30 (Бриллиантовая рука))
+отдали	отдать	отдать	filter	«отдали предпочтение» is отдать, not отдалить: дальний, далеко opened «отдали» (audit 2026-12-30 (Бриллиантовая рука))

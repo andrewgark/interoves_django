@@ -671,7 +671,8 @@ class SemanticsTests(SimpleTestCase):
         from games.puzzles.censorly.lexical.match.rootbank import assignment_of, structures_of
 
         self.assertEqual(assignment_of('донский')['source'], 'REVIEWED_DERIVED_ROOT')
-        self.assertEqual(structures_of('донский'), (('fam:дн²|дон',),))
+        # The river Дон, not дно (audit 2026-12-30 (Бриллиантовая рука)).
+        self.assertEqual(structures_of('донский'), (('root:don_river',),))
         self.assertTrue(opens('донской', 'донский'))
         self.assertTrue(opens('донский', 'донской'))
 
@@ -2223,6 +2224,51 @@ class SemanticsTests(SimpleTestCase):
         ):
             with self.subTest(guess=guess, target=target):
                 self.assertTrue(opens(guess, target))
+
+    def test_audit_diamond_arm(self):
+        # Root pairs whose modern meanings differ.
+        for guess, target in (
+            ('переплавка', 'уплывающим'), ('рушник', 'рука'), ('рукав', 'рушник'),
+            ('подводный', 'ведя'), ('подводная', 'подводить'), ('дно', 'донской'),
+            ('день', 'Донской'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+        for guess, target in (
+            ('плавить', 'переплавка'), ('плавник', 'уплывающим'), ('рука', 'подручными'),
+            ('вода', 'подводная'), ('подводный', 'подводных'), ('Дон', 'Донской'),
+            ('дно', 'донный'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+        # A second reading of one form opened every token of the lemma.
+        semyon = tokenize_text('Семён Семёнович. Историю Семёна знают все.')
+        self.assertEqual(matching_lemmas(semyon, 'семя'), set())
+        self.assertTrue(matching_lemmas(semyon, 'Семён'))
+        gave = tokenize_text('Соавторы отдали предпочтение Романову.')
+        self.assertEqual(matching_lemmas(gave, 'дальний'), set())
+        self.assertTrue(matching_lemmas(gave, 'отдать'))
+        self.assertEqual(matching_lemmas(tokenize_text('Шефа сыграл Николай Романов.'), 'романтизм'), set())
+        # Rootless words of the article.
+        for guess, target in (
+            ('проба', 'кинопробы'), ('драматургический', 'кинодраматургическое'),
+            ('произведение', 'кинопроизведении'), ('комедия', 'кинокомедий'),
+            ('путёвка', 'турпутёвке'), ('мотор', 'электромотор'), ('база', 'автобазы'),
+            ('репетировать', 'репетиции'), ('импровизировать', 'импровизации'),
+            ('кошмар', 'кошмарном'), ('аппетит', 'аппетитная'), ('колорит', 'колоритными'),
+            ('фельетон', 'фельетонность'), ('грим', 'загримированный'),
+            ('герметический', 'герметичный'), ('экспромтом', 'экспромты'),
+            ('констатирование', 'констатировал'), ('преждевременность', 'преждевременной'),
+            ('профессионал', 'непрофессиональные'), ('корректировать', 'подкорректировать'),
+            ('реагировать', 'отреагировали'), ('контрабанда', 'контрабандного'),
+            ('снять', 'отснята'), ('избыток', 'избыточность'),
+            ('опосредовать', 'опосредованно'), ('Гайдай', 'гайдаевской'),
+            ('Хичкок', 'хичкоковской'), ('Хрущёв', 'хрущёвки'), ('Булгаков', 'булгаковской'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+        # A part does not open the compound in reverse.
+        self.assertFalse(opens('кинопробы', 'проба'))
 
     def test_audit_corruption_and_complaints_549_553(self):
         # Root pairs whose modern meanings differ.
