@@ -78,6 +78,11 @@ GAME_STYLES = {
 }
 
 
+# Left out of the «Во все N списков» line: a once-a-year hunt few people finish
+# would otherwise leave nobody to cheer.
+CHEER_EXCLUDED = frozenset({'advent'})
+
+
 @dataclass(frozen=True)
 class RankedRow:
     name: str
@@ -309,7 +314,12 @@ def build_caption(top: MonthTop) -> str:
     # Players named on every card's every list (anonymous rows have no name to cheer).
     list_count = 0
     seen = Counter()
+    excluded = []
     for board in top.boards:
+        if board.game_id in CHEER_EXCLUDED:
+            if any(rows for _, rows in board.rankings):
+                excluded.append(html.escape(_title_in_sentence(board.title)))
+            continue
         for sort, rows in board.rankings:
             if not rows:
                 continue
@@ -320,8 +330,15 @@ def build_caption(top: MonthTop) -> str:
     everywhere = [name for name, count in seen.items() if count == list_count]
     cheer = []
     if list_count > 1 and everywhere:
-        cheer = ['', 'Во все {} {} попали {}. Вы кошмар какие крутые 🔥'.format(
-            list_count, _ru_plural(list_count, 'список', 'списка', 'списков'),
+        # One name gets wording without a gender or a plural verb.
+        phrase = (
+            'Во все {} {}{} попали {}. Вы кошмар какие крутые 🔥' if len(everywhere) > 1
+            else 'Во всех {} {}{} есть {}. Кошмар как круто 🔥'
+        )
+        forms = ('список', 'списка', 'списков') if len(everywhere) > 1 else ('списке', 'списках', 'списках')
+        cheer = ['', phrase.format(
+            list_count, _ru_plural(list_count, *forms),
+            ' (не считая {})'.format(', '.join(excluded)) if excluded else '',
             _join_names(everywhere),
         )]
     footer = [

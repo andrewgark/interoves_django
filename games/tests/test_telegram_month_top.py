@@ -67,6 +67,19 @@ class MonthTopTextTests(TestCase):
         self.assertIn('Во все 4 списка попали Askar и Gleb.', caption)
         self.assertNotIn('Ольга и', caption.split('Во все')[1])
 
+    def test_cheer_leaves_the_hunt_out_and_says_so(self):
+        top = sample_top()
+        hunt = board('advent', 'New Year Hunt', (('time', (row('Ольга'),)),))
+        caption = build_caption(MonthTop(date(2026, 12, 1), top.boards + (hunt,)))
+        self.assertIn('Во все 4 списка (не считая New Year Hunt) попали Askar и Gleb.', caption)
+        self.assertNotIn('не считая', build_caption(top))
+
+    def test_cheer_for_one_player(self):
+        top = MonthTop(NOVEMBER, tuple(
+            board(game_id, title, (('time', (row('Gleb'), row(game_id))),))
+            for game_id, title in (('ladder', 'Лесенка'), ('salad', 'Салатик'))))
+        self.assertIn('Во всех 2 списках есть Gleb. Кошмар как круто 🔥', build_caption(top))
+
     def test_long_ties_are_shortened(self):
         top = MonthTop(NOVEMBER, (board('ladder', 'Лесенка', (('time', tuple(
             row('p{}'.format(i)) for i in range(7))),)),))
