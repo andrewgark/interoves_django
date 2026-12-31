@@ -28,6 +28,7 @@ from games.daily.difficulty.core import (
     observe_actor_results,
     paired_difficulty_ratios,
     persist_difficulty_snapshot,
+    rank_rating,
     rate_difficulty_metrics,
     ratio_score,
     refresh_due_daily_difficulties,
@@ -269,6 +270,35 @@ class ContinuousRatioScoreTests(SimpleTestCase):
         self.assertEqual((scores[0], scores[-1]), (1.0, 5.0))
         self.assertAlmostEqual(ratio_score(1.0, bounds), 3.0)
         self.assertLess(ratio_score(1.6, bounds), ratio_score(1.9, bounds))
+
+
+class UnclampedSaladRankTests(SimpleTestCase):
+    def _rating(self, game_id, seconds, *, n=300, **norm):
+        return rate_difficulty_metrics(
+            game_id,
+            _metrics(n=n, median_time=seconds, help_rate=0.0, unfinished_rate=0.0),
+            _norm(median_time=200, help_rate=0.5, unfinished_rate=0.5, **norm),
+        )
+
+    def test_salad_tells_very_easy_editions_apart(self):
+        # Both sit at the bottom of the public scale; more players used to
+        # make the slower one look easier.
+        slower, faster = self._rating('salad', 60, n=600), self._rating('salad', 25, n=200)
+        self.assertLess(slower['adjusted_rating'], faster['adjusted_rating'])
+        self.assertGreater(rank_rating('salad', slower), rank_rating('salad', faster))
+
+    def test_salad_stars_follow_the_unclamped_rank(self):
+        rank = rank_rating('salad', self._rating('salad', 60))
+        self.assertLess(rank, 1.0)
+        above = self._rating('salad', 60, star_cutoffs=[rank - 0.1, 2.0, 3.0, 4.0])
+        below = self._rating('salad', 60, star_cutoffs=[rank + 0.1, 2.0, 3.0, 4.0])
+        self.assertEqual((above['stars'], below['stars']), (2, 1))
+
+    def test_other_games_and_payloads_without_ratios_keep_the_rating(self):
+        ladder = self._rating('ladder', 25)
+        self.assertEqual(rank_rating('ladder', ladder), ladder['adjusted_rating'])
+        self.assertEqual(rank_rating('salad', {'adjusted_rating': 1.2}), 1.2)
+        self.assertIsNone(rank_rating('salad', {}))
 
 
 class CensoredAttemptsTests(SimpleTestCase):
@@ -1651,6 +1681,29 @@ class CrypticDifficultyObservationTests(TestCase):
         self.assertFalse(rows['anon:quitter']['completed'])
         self.assertTrue(rows['anon:quitter']['abandoned'])
         self.assertTrue(rows['anon:quitter']['unfinished'])
+
+    def test_time_comes_from_the_page_timer(self):
+        from games.models import DailySolveTiming
+
+        base = timezone.now() - timedelta(hours=2)
+        for anon_key in ('timed', 'untimed', 'playing'):
+            self._attempt(anon_key, base, 'Wrong' if anon_key == 'playing' else 'Ok')
+        common = {'game': self.game, 'task_group': self.placement.task_group}
+        DailySolveTiming.objects.create(
+            anon_key='timed', status='completed', accumulated_ms=95000, frozen_ms=90000, **common,
+        )
+        DailySolveTiming.objects.create(anon_key='playing', accumulated_ms=30000, **common)
+        DailySolveTiming.objects.create(
+            anon_key='opened-only', status='completed', frozen_ms=5000, **common,
+        )
+
+        rows = {row['actor']: row for row in observe_actor_results(self.placement, now=timezone.now())}
+
+        self.assertEqual(set(rows), {'anon:timed', 'anon:untimed', 'anon:playing'})
+        # Solved with the first attempt: the gap between attempts would be 0.
+        self.assertEqual(rows['anon:timed']['time_seconds'], 90.0)
+        self.assertIsNone(rows['anon:untimed']['time_seconds'])
+        self.assertEqual(rows['anon:playing']['time_seconds'], 30.0)
 
 
 class AdventDifficultyTests(CrypticDifficultyObservationTests):

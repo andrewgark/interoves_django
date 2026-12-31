@@ -29,6 +29,7 @@ from games.models import (
     ChainTaskState,
     DailyDifficultyActorResult,
     DailyGameDifficulty,
+    DailySolveTiming,
     GameDifficultyNorm,
     GameTaskGroup,
     HiddenAnonKey,
@@ -47,6 +48,14 @@ class _DifficultyObservation:
     # «Сдаться» (games.gameplay.give_up) sends the author's answer: the Ok it
     # leaves is not a solve, so such a player counts as never solving.
     give_up_unsolved: bool = False
+    # Take the active time from the page timer (DailySolveTiming). In a
+    # single-answer game most players solve with their first attempt, so the
+    # gaps between attempts read 0 seconds and miss all the thinking.
+    page_timer: bool = False
+    # Rank editions by component scores that are not clamped at 1 and 5.
+    # Salad ratings pile up at both ends, where the clamped ones tie and only
+    # the player count (through the shrinkage) told them apart.
+    rank_unclamped: bool = False
 
 
 # Adapter keys match DailyGameDefinition.difficulty_adapter_key.
@@ -55,7 +64,7 @@ _DIFFICULTY_ORDER = ('ladder', 'alphabetty', 'salad', 'censorly', 'cryptic', 'po
 _DIFFICULTY_OBSERVATIONS = {
     'ladder': _DifficultyObservation(help='hint_rows', errors='raddle'),
     'alphabetty': _DifficultyObservation(help='chain_hints', errors='non_ok'),
-    'salad': _DifficultyObservation(help='salad_payload'),
+    'salad': _DifficultyObservation(help='salad_payload', rank_unclamped=True),
     'censorly': _DifficultyObservation(
         help='hint_prefix',
         errors='wrong_guess',
@@ -63,7 +72,7 @@ _DIFFICULTY_OBSERVATIONS = {
         median_attempts=True,
     ),
     # One answer: wrong answers are errors, hints are hint rows.
-    'cryptic': _DifficultyObservation(help='hint_rows', errors='non_ok', give_up_unsolved=True),
+    'cryptic': _DifficultyObservation(help='hint_rows', errors='non_ok', give_up_unsolved=True, page_timer=True),
 }
 
 
@@ -291,6 +300,22 @@ def _active_seconds(attempts, completed_index):
     return total
 
 
+def _page_timer_seconds(placement, actors):
+    """``{actor: seconds}`` from the page timer; players without one are absent."""
+    rows = DailySolveTiming.objects.filter(
+        game_id=placement.game_id,
+        task_group=placement.task_group,
+        replay_slot__isnull=True,
+    ).only('user_id', 'anon_key', 'team_id', 'frozen_ms', 'accumulated_ms')
+    seconds = {}
+    for row in rows.iterator():
+        actor = _actor_bucket(row)
+        milliseconds = row.frozen_ms if row.frozen_ms is not None else row.accumulated_ms
+        if actor in actors and milliseconds and milliseconds > 0:
+            seconds[actor] = max(seconds.get(actor, 0.0), milliseconds / 1000.0)
+    return seconds
+
+
 def _played_seconds(attempts, now):
     """Active time of a player who is still playing, including the open gap."""
     since_last = max(0.0, (now - attempts[-1].time).total_seconds())
@@ -466,6 +491,8 @@ def observe_actor_results(placement, *, now=None):
         from games.puzzles.raddle.engine import parse_raddle_data
         parsed_raddles = {task.pk: parse_raddle_data(task) for task in tasks}
 
+    timer_seconds = _page_timer_seconds(placement, attempts_by_actor) if profile.page_timer else {}
+
     rows = []
     for actor, actor_attempts in attempts_by_actor.items():
         completed_index = None if actor in gave_up_actors else next(
@@ -493,7 +520,10 @@ def observe_actor_results(placement, *, now=None):
         abandoned = actor in gave_up_actors or (
             not completed and now - actor_attempts[-1].time >= UNFINISHED_WINDOW
         )
-        if completed:
+        if profile.page_timer:
+            # No timer means the time is unknown, not zero.
+            time_seconds = timer_seconds.get(actor)
+        elif completed:
             time_seconds = _active_seconds(actor_attempts, completed_index)
         elif abandoned:
             time_seconds = _active_seconds(actor_attempts, len(actor_attempts) - 1)
@@ -577,14 +607,15 @@ def calculate_observed_metrics(placement, *, now=None):
     )
 
 
-def ratio_score(ratio, bounds):
+def ratio_score(ratio, bounds, *, clamp=True):
     """Continuous 1..5 component score, linear in the log of the ratio.
 
     Each bound sits halfway between two whole scores (1.5, 2.5, 3.5, 4.5), so
     rounding reproduces the former bucket. Past the outer bounds the nearest
     slope continues until the score clamps at 1 or 5. Whole-number buckets made
     many editions tie, and the per-game star ranking then sorted the ties by
-    player count through the shrinkage.
+    player count through the shrinkage. ``clamp=False`` keeps the outer slopes
+    going, for ranking only.
     """
     if ratio is None or not math.isfinite(float(ratio)):
         return None
@@ -598,7 +629,33 @@ def ratio_score(ratio, bounds):
         segment += 1
     low, high = logs[segment], logs[segment + 1]
     score = 1.5 + segment + (position - low) / (high - low)
-    return min(5.0, max(1.0, score))
+    return min(5.0, max(1.0, score)) if clamp else score
+
+
+def _component_bounds(component):
+    return TIME_RATIO_BOUNDS if component == 'time' else EFFORT_RATIO_BOUNDS
+
+
+def rank_rating(game_id, payload):
+    """The rating stars are ranked by: ``adjusted_rating``, unclamped where asked.
+
+    Derived from the ratios stored in the snapshot payload, so the daily norm
+    refresh ranks old snapshots the same way without recalculating them.
+    """
+    adjusted = payload.get('adjusted_rating')
+    profile = _observation(game_id)
+    ratios = payload.get('ratios') or {}
+    weights = payload.get('weights') or {}
+    if adjusted is None or profile is None or not profile.rank_unclamped or not weights:
+        return None if adjusted is None else float(adjusted)
+    raw = 0.0
+    for component, weight in weights.items():
+        score = ratio_score(ratios.get(component), _component_bounds(component), clamp=False)
+        if score is None:
+            return float(adjusted)
+        raw += weight * score
+    confidence = float(payload.get('confidence') or 0.0)
+    return confidence * raw + (1.0 - confidence) * 3.0
 
 
 def _ratio(value, typical, *, additive=0.0):
@@ -633,14 +690,14 @@ def _norm_values_from_snapshots(game_id):
                 available[metric].append(number)
             if row.n >= MATURE_GAME_N:
                 mature[metric].append(number)
-        rating = payload.get('adjusted_rating')
+        rating = rank_rating(game_id, payload)
         if row.n >= MATURE_GAME_N and payload.get('is_visible') and rating is not None:
             ratings.append(float(rating))
     return mature, available, ratings
 
 
 def star_cutoffs(ratings):
-    """Adjusted-rating thresholds for 2..5 stars, or None while history is short."""
+    """Rank-rating thresholds for 2..5 stars, or None while history is short."""
     if len(ratings) < MIN_MATURE_GAMES_FOR_STAR_QUANTILES:
         return None
     ordered = sorted(ratings)
@@ -664,7 +721,7 @@ def restar_game_snapshots(game_id, cutoffs):
     """Re-rank stored ratings after the game's star cutoffs move.
 
     Only the star mapping changes, so this rewrites ``stars`` from the stored
-    ``adjusted_rating`` without recalculating or dirtying the snapshot.
+    ratios (``rank_rating``) without recalculating or dirtying the snapshot.
     """
     changed = 0
     rows = DailyGameDifficulty.objects.filter(
@@ -672,10 +729,10 @@ def restar_game_snapshots(game_id, cutoffs):
     ).only('stars', 'payload', 'calculated_at')
     for row in rows.iterator():
         payload = row.payload or {}
-        adjusted = payload.get('adjusted_rating')
-        if adjusted is None:
+        rating = rank_rating(game_id, payload) if cutoffs else payload.get('adjusted_rating')
+        if rating is None:
             continue
-        stars = stars_for_rating(float(adjusted), cutoffs)
+        stars = stars_for_rating(float(rating), cutoffs)
         if stars == row.stars and payload.get('stars') == stars:
             continue
         payload['stars'] = stars
@@ -943,11 +1000,8 @@ def rate_difficulty_metrics(game_id, metrics, norm, *, ratios=None):
     if ratios is None:
         ratios = classic_difficulty_ratios(metrics, norm)
     scores = {
-        'time': ratio_score(ratios['time'], TIME_RATIO_BOUNDS),
-        'attempts': ratio_score(ratios['attempts'], EFFORT_RATIO_BOUNDS),
-        'errors': ratio_score(ratios['errors'], EFFORT_RATIO_BOUNDS),
-        'help': ratio_score(ratios['help'], EFFORT_RATIO_BOUNDS),
-        'unfinished': ratio_score(ratios['unfinished'], EFFORT_RATIO_BOUNDS),
+        component: ratio_score(ratios[component], _component_bounds(component))
+        for component in PAIRED_COMPONENTS
     }
     configured = BASE_WEIGHTS[_adapter_key(game_id)]
     available_weights = {
@@ -970,7 +1024,13 @@ def rate_difficulty_metrics(game_id, metrics, norm, *, ratios=None):
     confidence = n / (n + SHRINKAGE_PRIOR_N) if n else 0.0
     adjusted = confidence * raw_rating + (1.0 - confidence) * 3.0
     adjusted = min(5.0, max(1.0, adjusted))
-    stars = stars_for_rating(adjusted, norm.get('star_cutoffs'))
+    cutoffs = norm.get('star_cutoffs')
+    ranked = adjusted
+    if cutoffs:
+        ranked = rank_rating(game_id, {
+            'ratios': ratios, 'weights': weights, 'confidence': confidence, 'adjusted_rating': adjusted,
+        })
+    stars = stars_for_rating(ranked, cutoffs)
     # Help alone is not an outcome: right after release nobody has finished or
     # given up yet, and a rating built on hints only used to read as "easy".
     has_outcome = scores['time'] is not None or scores['unfinished'] is not None

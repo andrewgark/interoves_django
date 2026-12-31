@@ -341,6 +341,18 @@ counts only when it is already at or above the norm; below it, time is
 unknown. Right after release this shows a hard edition as hard before anyone
 finishes it.
 
+**Single-answer games use the page timer.** Криптики, Порошки and New Year Hunt
+take a player's time from `DailySolveTiming` (`page_timer` in
+`_DIFFICULTY_OBSERVATIONS`): most players solve with the first attempt, and
+the gaps between attempts would read 0 seconds. A player without a timer has
+an unknown time and is left out of the time component.
+
+**Salad ranks unclamped.** The public rating stays within 1–5, but many Salad
+editions hit its ends. Star cutoffs and stars there use `rank_rating`: the
+same formula with component scores that continue past 1 and 5. It is derived
+from the stored `ratios`, so the daily norm refresh applies it to old
+snapshots without a rebuild.
+
 **A rating needs an outcome.** A badge is visible only with `n >= 5` and a
 time or unfinished score. Help alone (the first minutes) is not enough.
 
