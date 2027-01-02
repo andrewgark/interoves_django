@@ -1,5 +1,5 @@
-{# Ответ начинается в третьей строке (games.daily.catalog.poroshki.answer_parts): видимая часть и первое поле. Настоящее поле text заполняет static/js/poroshok.js. #}
+{# Ответ начинается в третьей строке (games.daily.catalog.poroshki.answer_parts): видимая часть и первое поле. Настоящее поле text заполняет static/js/poroshok.js. vowels — сколько слогов требовать (0: проверка выключена), size — сколько написать в поле. #}
 <div class="new-attempt-row poroshok__line poroshok__gap-line{% if gap.glued %} poroshok__gap-line--glued{% endif %}">
   <span class="poroshok__gap-text">{{ gap.line }}</span>
-  <input type="text" data-poroshok-part="head" data-poroshok-vowels="{% if check %}{{ gap.syllables }}{% else %}0{% endif %}" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="{% ui "Конец третьей строки" %}">
+  <input type="text" data-poroshok-part="head" data-poroshok-vowels="{% if check %}{{ gap.syllables }}{% else %}0{% endif %}" data-poroshok-size="{{ gap.syllables }}" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="{% ui "Конец третьей строки" %}">
 </div>

@@ -3,7 +3,7 @@
  *
  * Форма ответа с data-poroshok-syllables="2" (games.daily.catalog.poroshki,
  * task-default.html) до отправки считает слоги по гласным: если их не два,
- * попытка не уходит, а под полем видно «Нужно два слога, а здесь 3».
+ * попытка не уходит, а под полем видно «Нужно два слога, а здесь три».
  * Редактор выключает проверку у дня, где гласных в записи не столько, сколько
  * слогов. Поле получает подсказку «два слога», пока первая подсказка не
  * превратила его в клетки букв (answer_mask.js).
@@ -38,13 +38,20 @@
     return 'слогов';
   }
 
+  var NUMBERS = ['ни одного', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять'];
+
+  /** «два слога», «один слог»: словами, как в подписи последней строки. */
+  function syllablesText(n) {
+    return (NUMBERS[n] || n) + ' ' + syllablesWord(n);
+  }
+
   /** Текст под полем, если ответ отправлять не нужно, иначе ''. */
   function syllableProblem(text, wanted) {
     // Latin endings («ok», «my love») are not counted: English vowels are not syllables.
     if (!/[а-яё]/i.test(String(text || '')) || /[a-z]/i.test(String(text || ''))) return '';
     var n = syllables(text);
     if (n === wanted) return '';
-    return 'Нужно два слога, а здесь ' + n + ' ' + syllablesWord(n);
+    return 'Нужно два слога, а здесь ' + (NUMBERS[n] || n);
   }
 
   // --- ответ на две строки ---
@@ -76,10 +83,10 @@
     if (/[a-z]/i.test(head + tail)) return '';
     if (headWanted && inHead !== headWanted) {
       return 'В третьей строке ' + (syllablesWord(headWanted) === 'слог' ? 'нужен ' : 'нужно ') +
-        headWanted + ' ' + syllablesWord(headWanted) + ', а здесь ' + inHead;
+        syllablesText(headWanted) + ', а здесь ' + (NUMBERS[inHead] || inHead);
     }
     var inTail = syllables(tail);
-    if (tailWanted && inTail !== tailWanted) return 'В последней строке нужно два слога, а здесь ' + inTail;
+    if (tailWanted && inTail !== tailWanted) return 'В последней строке нужно два слога, а здесь ' + (NUMBERS[inTail] || inTail);
     return '';
   }
 
@@ -120,13 +127,14 @@
     real.select = function () { head.focus(); head.select(); };
     if (native.get.call(real)) real.value = native.get.call(real);
 
-    var wanted = parseInt(head.getAttribute('data-poroshok-vowels') || '0', 10);
+    // Shown even when the day does not check syllables, like «два слога» below.
+    var size = parseInt(head.getAttribute('data-poroshok-size') || '0', 10);
     if (!form.hasAttribute('data-answer-format')) {
-      head.setAttribute('placeholder', wanted ? wanted + ' ' + syllablesWord(wanted) : '…');
+      head.setAttribute('placeholder', size ? syllablesText(size) : '…');
       tail.setAttribute('placeholder', 'два слога');
     }
-    if (wanted) {
-      head.setAttribute('aria-label', head.getAttribute('aria-label') + ', слогов: ' + wanted);
+    if (size) {
+      head.setAttribute('aria-label', head.getAttribute('aria-label') + ', ' + syllablesText(size));
     }
     // On the form, not on the fields: the letter mask (IMask) has already
     // dropped extra letters and put the opened ones back.

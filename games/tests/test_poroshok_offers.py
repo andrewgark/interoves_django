@@ -124,6 +124,10 @@ class OfferFlowTests(OfferBase):
         offer.refresh_from_db()
         task = Task.objects.get(task_group_id=offer.accepted_link.task_group_id)
         self.assertEqual(task.checker_data, '-оло / гия')
+        # Проверка слогов выключена: требовать нечего, но сколько их, поле пишет.
+        loose = self._draft(lines=SPLIT_LINES, answer='биоло / гия', syllable_check=False)
+        self.assertContains(
+            self.client.get(loose.play_url()), 'data-poroshok-vowels="0" data-poroshok-size="3"')
         # Без последней строки решать нечего.
         half = self._draft(lines=SPLIT_LINES, answer='биоло / ')
         self.assertContains(self.client.get(half.play_url()), 'ещё не дописал')
