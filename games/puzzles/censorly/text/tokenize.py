@@ -216,7 +216,7 @@ def _split_heading_marker(raw: str) -> tuple[int, str]:
     level = 2
     if HEADING_LEVEL_SEP in text:
         level_s, name = text.split(HEADING_LEVEL_SEP, 1)
-        if level_s.isdigit():
+        if level_s.isdecimal():
             level = int(level_s)
         text = strip_combining_marks(name.strip())
     return min(max(level, 2), 6), text
@@ -250,7 +250,7 @@ def _block_token(marker: str, attrs: str, tid: int) -> dict[str, Any]:
     elif attrs:
         colspan, _, rowspan = attrs.partition(',')
         for key, value in (('colspan', colspan), ('rowspan', rowspan)):
-            if value.isdigit() and 1 < int(value) <= 100:
+            if value.isdecimal() and 1 < int(value) <= 100:
                 tok[key] = int(value)
     return tok
 
@@ -1197,8 +1197,12 @@ def _is_gram_position(tokens: list[dict[str, Any]], previous: int, has_period: b
     number = tokens[previous].get('surface') or ''
     if not number[-1:].isdigit():
         return False
+    if not number[-1:].isdecimal():
+        # «10²⁶ г»: an exponent is never a year, and int() rejects «²⁶»
+        # although isdigit() accepts it.
+        return True
     cursor = _previous_nonspace(tokens, previous)
-    if has_period and number.isdigit() and 1000 <= int(number) <= 2100:
+    if has_period and number.isdecimal() and 1000 <= int(number) <= 2100:
         return False
     if cursor >= 0 and normalize_surface(tokens[cursor].get('surface') or '') == 'в':
         return False
@@ -1220,7 +1224,7 @@ def _is_gram_position(tokens: list[dict[str, Any]], previous: int, has_period: b
         cursor = _previous_nonspace(tokens, cursor)
     if has_period:
         return False
-    return not (number.isdigit() and 100 <= int(number) <= 2100)
+    return not (number.isdecimal() and 100 <= int(number) <= 2100)
 
 
 def _is_unit_position(tokens: list[dict[str, Any]], previous: int, following: int) -> bool:

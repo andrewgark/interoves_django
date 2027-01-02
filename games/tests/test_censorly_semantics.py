@@ -2247,6 +2247,11 @@ class SemanticsTests(SimpleTestCase):
             with self.subTest(text=text):
                 self.assertTrue(matching_lemmas(tokenize_text(text), 'год'))
         self.assertTrue(matching_lemmas(tokenize_text('Масса 0,5 г.'), 'грамм'))
+        # Superscripts pass isdigit() but not int(): this used to crash the page.
+        for text in ('Масса 10²⁶ г.', 'Это 10²⁶ г вещества.', 'Всего 2×10²⁶ г.'):
+            with self.subTest(text=text):
+                self.assertTrue(matching_lemmas(tokenize_text(text), 'грамм'))
+                self.assertFalse(matching_lemmas(tokenize_text(text), 'год'))
         # Complaints #566–570 and rootless words of the articles.
         for guess, target in (
             ('Нарушение', 'правонарушителя'), ('нарушитель', 'правонарушение'),
