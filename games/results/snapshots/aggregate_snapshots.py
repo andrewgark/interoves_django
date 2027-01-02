@@ -109,6 +109,12 @@ def _signature(columns, states):
 # 4: authored releases receive their maximum score; ranking uses score sums.
 ROW_FORMAT = 4
 
+# Games written as one set by one author. Whoever wrote every release (and a
+# team with that author) has nothing to play, so a row made only of author
+# credit would claim a perfect month. Daily games keep such rows: early in a
+# month the author of its only release still belongs in the table.
+SOLE_AUTHOR_HIDDEN_GAMES = frozenset({'advent'})
+
 
 def _policy_signature(group_ids):
     """Authorship affects eligibility even without new attempt publications."""
@@ -488,9 +494,13 @@ def _publish(snapshot):
         existing_users = set(version.rows.filter(actor_type='user').values_list('user_id', flat=True))
         existing_teams = set(version.rows.filter(actor_type='team').values_list('team_id', flat=True))
         author_only = []
+
+        def wrote_everything(groups):
+            return game.pk in SOLE_AUTHOR_HIDDEN_GAMES and set(usable) <= set(groups)
+
         for user_id, groups in authored[0].items():
             credited = {group_id: maximum_by_group[group_id] for group_id in groups if group_id in maximum_by_group}
-            if user_id not in existing_users and credited:
+            if user_id not in existing_users and credited and not wrote_everything(groups):
                 author_only.append(DailyAggregateSnapshotRow(
                     version=version, actor_type='user', actor_key=str(user_id), user_id=user_id,
                     score=sum((Decimal(str(value)) for value in credited.values()), Decimal('0')),
@@ -498,7 +508,7 @@ def _publish(snapshot):
                 ))
         for team_id, groups in authored[1].items():
             credited = {group_id: maximum_by_group[group_id] for group_id in groups if group_id in maximum_by_group}
-            if team_id not in existing_teams and credited:
+            if team_id not in existing_teams and credited and not wrote_everything(groups):
                 author_only.append(DailyAggregateSnapshotRow(
                     version=version, actor_type='team', actor_key=str(team_id), team_id=team_id,
                     score=sum((Decimal(str(value)) for value in credited.values()), Decimal('0')),

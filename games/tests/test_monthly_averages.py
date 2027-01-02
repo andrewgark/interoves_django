@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
@@ -25,6 +26,7 @@ from games.results.snapshots.aggregate_snapshots import (
     _eligible_count,
     _policy_signature,
     _prepublication_groups,
+    _publish,
     request_monthly_snapshot,
 )
 from games.results.standings.aggregate_leaderboard import _average_display, _projection_rank_page
@@ -190,3 +192,42 @@ class PrepublicationAndDisplayTests(TestCase):
         self.assertEqual(_average_display(Decimal('19.000')), 19)
         self.assertEqual(_average_display(19.333), 19.3)
         self.assertIsNone(_average_display(None))
+
+
+class SoleAuthorRowTests(TestCase):
+    """Who wrote a whole hunt is not listed as having solved all of it."""
+
+    def _published_rows(self, game_id, written):
+        game = Game.objects.filter(pk=game_id).first() or make_game(game_id)
+        profile = Profile.objects.create(
+            user=User.objects.create_user('sole_author'), first_name='A', last_name='B')
+        profile.add_team_membership(Team.objects.create(name='sole_team'), make_primary=True)
+        groups = [TaskGroup.objects.create(label='sole-{}'.format(i)) for i in range(3)]
+        for group in groups[:written]:
+            group.authors.add(profile)
+        ids = [group.pk for group in groups]
+        month = date(2026, 12, 1)
+        snapshot = DailyAggregateSnapshot.objects.create(game=game, month=month)
+        builder = 'games.results.snapshots.aggregate_snapshots.'
+        board = 'games.results.standings.aggregate_leaderboard.'
+        columns = [SimpleNamespace(link=SimpleNamespace(task_group_id=pk)) for pk in ids]
+        with patch(board + '_monthly_columns', return_value=(columns, month)), \
+                patch(board + '_projection_rank_page', return_value=([], 0, 1)), \
+                patch(builder + '_states', return_value={}), \
+                patch(builder + '_source_versions', return_value={str(pk): 1 for pk in ids}), \
+                patch(builder + '_serialize_columns',
+                      return_value=[{'group_id': pk, 'max_score': 10} for pk in ids]), \
+                patch(builder + '_queue_release_repairs', return_value=[]), \
+                patch(builder + '_finish_publication'):
+            self.assertEqual(_publish(snapshot), 'published')
+        return sorted(DailyAggregateSnapshotRow.objects.filter(
+            version__snapshot=snapshot).values_list('actor_type', flat=True))
+
+    def test_hunt_author_and_team_are_left_out(self):
+        self.assertEqual(self._published_rows('advent', 3), [])
+
+    def test_author_of_a_part_of_the_hunt_stays(self):
+        self.assertEqual(self._published_rows('advent', 2), ['team', 'user'])
+
+    def test_daily_game_keeps_its_author(self):
+        self.assertEqual(self._published_rows('sole_test', 3), ['team', 'user'])
