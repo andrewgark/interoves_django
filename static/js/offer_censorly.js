@@ -109,7 +109,7 @@
     renderOffers();
   }
   // Бездна (static/js/abyss_author.js): у Цензурки нет черновика, выложить можно
-  // отправленную или «не выбранную»; снятая становится «не выбранной».
+  // отправленную, отозванную или «не выбранную»; снятая становится «не выбранной».
   var abyss = window.InterovesAbyssAuthor ? window.InterovesAbyssAuthor({
     enabled: config.dataset.abyssEnabled === '1',
     urlTpl: config.dataset.abyssUrl || '',
@@ -121,7 +121,7 @@
       });
     },
     onOffer: upsert,
-    canPublish: function (o) { return o.status === 'sent' || o.status === 'rejected'; },
+    canPublish: function (o) { return o.status === 'sent' || o.status === 'withdrawn' || o.status === 'rejected'; },
     confirm: {
       publish: 'Выложить Цензурку в Бездну? Её увидят все, а в ежедневные она уже не попадёт.',
       withdraw: 'Убрать Цензурку из Бездны?'
@@ -137,10 +137,39 @@
         (abyss ? abyss.hintHtml(offer) : '') +
         (offer.comment ? '<div class="support-ladder-item__preview">' + esc(offer.comment) + '</div>' : '') + '</div>' +
         '<div class="support-ladder-item__actions">' + (abyss ? abyss.actionsHtml(offer) : '') +
+        (offer.status === 'sent' ? '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-censorly-withdraw="' + offer.id + '">Отозвать</button>' : '') +
         '<a class="new-btn new-btn--mini new-btn--ghost" href="' + esc(offer.play_url) + '" target="_blank" rel="noopener">Решить</a></div></div>';
     }).join('') : '<p class="support-empty">Пока нет предложений. Выберите статью выше.</p>';
   }
+  // Отозвать отправленное, пока редактор не решил: передумал, статья не та.
+  var withdrawing = false;
+  function withdraw(button) {
+    if (withdrawing) return;
+    var question = abyss && abyss.enabled
+      ? 'Отозвать предложение? Редактор его не увидит. Выложить Цензурку в Бездну можно и потом.'
+      : 'Отозвать предложение? Редактор его не увидит.';
+    if (!window.confirm(question)) return;
+    withdrawing = true;
+    button.disabled = true;
+    requestJson(config.dataset.withdrawUrl.replace('/0/withdraw/', '/' + button.dataset.censorlyWithdraw + '/withdraw/'), {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+      body: '{}'
+    }).then(function (data) {
+      upsert(data.offer);
+    }).catch(function (error) {
+      button.disabled = false;
+      window.alert(error.message);
+    }).finally(function () {
+      withdrawing = false;
+    });
+  }
   offerList.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-censorly-withdraw]');
+    if (button) {
+      withdraw(button);
+      return;
+    }
     if (abyss) abyss.handleClick(event);
   });
 

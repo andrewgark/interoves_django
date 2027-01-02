@@ -12,11 +12,14 @@ class CensorlyOffer(models.Model):
     STATUS_REJECTED = 'rejected'
     # В ежедневные не взяли, партия лежит в Бездне (games.abyss).
     STATUS_ABYSS = 'abyss'
+    # Автор передумал до решения редактора; в Бездну выложить её ещё можно.
+    STATUS_WITHDRAWN = 'withdrawn'
     STATUS_VARIANTS = (
         (STATUS_SENT, 'Отправлена'),
         (STATUS_ACCEPTED, 'Принята'),
         (STATUS_REJECTED, 'Не выбрана'),
         (STATUS_ABYSS, 'В Бездне'),
+        (STATUS_WITHDRAWN, 'Отозвана'),
     )
 
     user = models.ForeignKey(

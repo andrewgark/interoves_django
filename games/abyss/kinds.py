@@ -11,7 +11,7 @@
 проверке у нового автора (``max_pending``): иначе Бездну быстро завалило бы.
 
 У Цензурки нет черновика: предложение сразу отправлено. Автор выкладывает
-отправленное или «не выбранное» (``publishable_statuses``), снятое и скрытое
+отправленное, отозванное или «не выбранное» (``publishable_statuses``), снятое и скрытое
 становится «не выбранным» (``return_status``). Задание — партия по статье;
 её может предложить и другой игрок, но в Бездне одна статья лежит один раз.
 
@@ -178,7 +178,7 @@ ABYSS_KINDS: dict[str, AbyssKind] = {
             author_page='ui_create_censorly',
             weekly_limit=3,
             max_pending=2,
-            publishable_statuses=('sent', 'rejected'),
+            publishable_statuses=('sent', 'withdrawn', 'rejected'),
             return_status='rejected',
             related=('party',),
             # Статья — общая партия, её могут предложить и другие: автор её не правит.

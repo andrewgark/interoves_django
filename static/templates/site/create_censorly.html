@@ -61,5 +61,6 @@
      data-abyss-enabled="{{ abyss_enabled|yesno:'1,' }}"
      data-abyss-url="{% url 'ui_abyss_author_action' 'censorly' 0 'publish' %}"
      data-create-url="{% url 'ui_create_censorly_create' %}"
-     data-suggest-url="{% url 'ui_create_censorly_suggest' %}"></div>
+     data-suggest-url="{% url 'ui_create_censorly_suggest' %}"
+     data-withdraw-url="{% url 'ui_create_censorly_withdraw' 0 %}"></div>
 {% endblock %}

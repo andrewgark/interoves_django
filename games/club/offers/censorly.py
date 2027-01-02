@@ -85,6 +85,26 @@ def create_offer(
     return offer
 
 
+@transaction.atomic
+def withdraw_offer(user: User, offer_id: int) -> CensorlyOffer:
+    """Автор забирает отправленное предложение, пока редактор его не посмотрел.
+
+    Галочка «если не возьмут — в Бездну» снимается вместе с ним: выложить
+    в Бездну автор может и сам, отозванное для этого годится.
+    """
+    from games.abyss.models import AbyssEntry
+
+    offer = CensorlyOffer.objects.select_for_update().select_related('party').filter(pk=offer_id, user=user).first()
+    if offer is None:
+        raise CensorlyOfferError('Предложение не найдено')
+    if offer.status != CensorlyOffer.STATUS_SENT:
+        raise CensorlyOfferError('Отозвать можно только предложение, которое ещё ждёт решения')
+    offer.status = CensorlyOffer.STATUS_WITHDRAWN
+    offer.save(update_fields=['status', 'updated_at'])
+    AbyssEntry.objects.filter(kind='censorly', offer_id=offer.pk, status=AbyssEntry.STATUS_FALLBACK).delete()
+    return offer
+
+
 def serialize_offer(offer: CensorlyOffer) -> CensorlyOfferRow:
     created = offer.created_at.strftime('%Y-%m-%d') if offer.created_at else None
     number = offer.accepted_link.number if offer.accepted_link_id else None

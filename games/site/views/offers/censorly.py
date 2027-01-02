@@ -10,7 +10,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from games.abyss.service import abyss_visible_to, attach_states, quota_text
 from games.abyss.views import apply_send_choice, offer_row
 from games.club.link import offer_profile_error
-from games.club.offers.censorly import create_offer, list_user_offers
+from games.club.offers.censorly import CensorlyOfferError, create_offer, list_user_offers, withdraw_offer
 from games.club.offers.duplicates import NOTHING_FOUND, author_note, find_duplicates
 from games.club.offers.profiles import profile_ready_for_offers, update_offer_profile_names
 from games.daily.catalog.censorly import CENSORLY_GAME_ID
@@ -132,4 +132,14 @@ def offer_censorly_create(request):
         return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
     if offer.status == offer.STATUS_SENT:
         apply_send_choice(request, 'censorly', offer)
+    return JsonResponse({'ok': True, 'offer': offer_row('censorly', offer)})
+
+
+@login_required
+@require_POST
+def offer_censorly_withdraw(request, offer_id):
+    try:
+        offer = withdraw_offer(request.user, offer_id)
+    except CensorlyOfferError as exc:
+        return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
     return JsonResponse({'ok': True, 'offer': offer_row('censorly', offer)})

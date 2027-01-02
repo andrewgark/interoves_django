@@ -14,6 +14,7 @@ from games.abyss.service import (
     AbyssError,
     accept_invitation,
     author_is_trusted,
+    entry_for_offer,
     moderate,
     publish_offer,
     request_publication,
@@ -1103,6 +1104,34 @@ class CensorlyTests(AbyssTestBase):
         offer = CensorlyOffer.objects.get(pk=offer.pk)
         self.assertEqual(offer.status, CensorlyOffer.STATUS_REJECTED)
         self.assertEqual(offer_row('censorly', offer)['status_label'], 'Снято из Бездны')
+
+    def test_author_withdraws_a_sent_offer_and_can_still_put_it_in(self):
+        from games.console.games.censorly import CensorlySupportError, accept_censorly_offer
+        from games.models import CensorlyOffer
+
+        offer = self._offer()
+        set_fallback('censorly', offer, True)
+        stranger = Client()
+        stranger.force_login(self.player)
+        self.assertEqual(stranger.post('/create_censorly/{}/withdraw/'.format(offer.pk)).status_code, 400)
+
+        self.client.force_login(self.author)
+        response = self.client.post('/create_censorly/{}/withdraw/'.format(offer.pk))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['offer']['status_label'], 'Отозвана')
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, CensorlyOffer.STATUS_WITHDRAWN)
+        # Согласие на Бездну уходит вместе с предложением, редактор его уже не примет.
+        self.assertIsNone(entry_for_offer('censorly', offer.pk))
+        with self.assertRaisesMessage(CensorlySupportError, 'уже обработано'):
+            accept_censorly_offer(offer.pk)
+        self.assertEqual(self.client.post('/create_censorly/{}/withdraw/'.format(offer.pk)).status_code, 400)
+
+        # Выложить в Бездну самому можно, а снятая до проверки возвращается отозванной.
+        request_publication('censorly', offer, self.author)
+        withdraw('censorly', offer, self.author)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, CensorlyOffer.STATUS_WITHDRAWN)
 
     def test_one_article_lies_in_the_abyss_once(self):
         party = self._party()
