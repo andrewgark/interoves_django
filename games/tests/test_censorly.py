@@ -5328,6 +5328,23 @@ class CensorlyOfferSlotTests(TestCase):
         offer = accept_censorly_offer(offer.pk)
         self.assertEqual(GameTaskGroup.objects.get(pk=offer.accepted_link_id).number, '1')
 
+    def test_accepting_tells_the_author_and_forgets_the_abyss_consent(self):
+        from games.abyss.models import AbyssEntry
+        from games.abyss.service import set_fallback
+        from games.console.games.censorly import accept_censorly_offer
+        from games.notifications.models import Notification
+
+        game, task, _share_hash, _puzzle = _make_puzzle_task()
+        game.tags = {'censorly_publish_start': '2099-01-01T00:00:00+03:00'}
+        game.save(update_fields=['tags'])
+        offer = self._sent_offer(task)
+        set_fallback('censorly', offer, True)
+        accept_censorly_offer(offer.pk)
+        self.assertEqual(
+            list(Notification.objects.filter(user=offer.user).values_list('kind', flat=True)), ['offer.accepted'],
+        )
+        self.assertFalse(AbyssEntry.objects.filter(kind='censorly', offer_id=offer.pk).exists())
+
     def _sent_offer(self, task):
         from games.models import CensorlyOffer
 

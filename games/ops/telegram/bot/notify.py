@@ -765,6 +765,14 @@ def _offer_keyboard(kind: str, offer) -> dict:
     return offer_keyboard(kind, offer.pk)
 
 
+def _send_offer_to_admin(kind: str, offer, text: str) -> bool:
+    """Сообщение с кнопками решения; его id остаётся у предложения (games.ops.telegram.bot.offers.mark_withdrawn)."""
+    sent = send_admin_message_result(text, reply_markup=_offer_keyboard(kind, offer))
+    message_id = (sent or {}).get('message_id')
+    type(offer).objects.filter(pk=offer.pk).update(admin_message_id=message_id)
+    return sent is not None
+
+
 def _offer_puzzle_lines(task_group_id, task_type: str) -> list[str]:
     from games.ops.telegram.channels.puzzle_text import GAME_LINES, PUZZLE_LINES, first_task, single_answer_lines
 
@@ -798,7 +806,7 @@ def format_alphabetty_offer_message(offer: AlphabettyOffer) -> str:
 
 def notify_new_alphabetty_offer(offer_id: int) -> bool:
     offer = AlphabettyOffer.objects.select_related('user', 'user__profile').get(pk=offer_id)
-    return send_admin_message(format_alphabetty_offer_message(offer), reply_markup=_offer_keyboard('alphabetty', offer))
+    return _send_offer_to_admin('alphabetty', offer, format_alphabetty_offer_message(offer))
 
 
 def format_ladder_offer_message(offer: LadderOffer) -> str:
@@ -814,7 +822,7 @@ def format_ladder_offer_message(offer: LadderOffer) -> str:
 
 def notify_new_ladder_offer(offer_id: int) -> bool:
     offer = LadderOffer.objects.select_related('user', 'user__profile').get(pk=offer_id)
-    return send_admin_message(format_ladder_offer_message(offer), reply_markup=_offer_keyboard('ladder', offer))
+    return _send_offer_to_admin('ladder', offer, format_ladder_offer_message(offer))
 
 
 def format_word_salad_offer_message(offer: WordSaladOffer) -> str:
@@ -849,7 +857,7 @@ def format_word_salad_offer_message(offer: WordSaladOffer) -> str:
 
 def notify_new_word_salad_offer(offer_id: int) -> bool:
     offer = WordSaladOffer.objects.select_related('user', 'user__profile').get(pk=offer_id)
-    return send_admin_message(format_word_salad_offer_message(offer), reply_markup=_offer_keyboard('salad', offer))
+    return _send_offer_to_admin('salad', offer, format_word_salad_offer_message(offer))
 
 
 def format_abyss_entry_message(entry, offer, kind, *, edited=False) -> str:
@@ -924,7 +932,7 @@ def format_censorly_offer_message(offer: CensorlyOffer) -> str:
 
 def notify_new_censorly_offer(offer_id: int) -> bool:
     offer = CensorlyOffer.objects.select_related('user', 'user__profile', 'party').get(pk=offer_id)
-    return send_admin_message(format_censorly_offer_message(offer), reply_markup=_offer_keyboard('censorly', offer))
+    return _send_offer_to_admin('censorly', offer, format_censorly_offer_message(offer))
 
 
 def format_cryptic_offer_message(offer) -> str:
@@ -968,7 +976,7 @@ def _send_section_offer(kind: str, offer, text: str, console_group: str) -> bool
     """
     from games.ops.telegram.transport.api import send_message
 
-    sent = send_admin_message(text, reply_markup=_offer_keyboard(kind, offer))
+    sent = _send_offer_to_admin(kind, offer, text)
     admin = str(admin_chat_id() or '')
     for chat_id in section_editor_chat_ids(console_group):
         if str(chat_id) == admin:

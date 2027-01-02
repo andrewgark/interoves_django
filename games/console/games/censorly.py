@@ -11,6 +11,7 @@ from typing import Any, Optional
 from django.db import transaction
 from django.utils import timezone
 
+from games.abyss.service import drops_fallback
 from games.club.offers.duplicates import editor_duplicates
 from games.console.http.schedule import (
     SlotTitles,
@@ -259,7 +260,10 @@ def restore_censorly(link_id: int, *, now=None):
 
 
 def list_censorly_offers(*, limit: int = 100) -> list[dict[str, Any]]:
-    offers = CensorlyOffer.objects.select_related('user', 'user__profile', 'party', 'accepted_link')[:limit]
+    # Черновики редакторам не показываем: автор их ещё не отправил.
+    offers = CensorlyOffer.objects.exclude(status=CensorlyOffer.STATUS_DRAFT).select_related(
+        'user', 'user__profile', 'party', 'accepted_link',
+    )[:limit]
     offers = list(offers)
     duplicates = editor_duplicates(CENSORLY_GAME_ID, [o for o in offers if o.status == CensorlyOffer.STATUS_SENT])
     rows = []
@@ -287,7 +291,6 @@ def list_censorly_offers(*, limit: int = 100) -> list[dict[str, Any]]:
     return rows
 
 
-@notifies_author('offer.accepted', 'censorly')
 def _scheduled_slot_for_title(game: Game, title: str) -> Optional[str]:
     """Where the article already sits in the schedule (numbered or deferred), if anywhere."""
     links = [
@@ -306,6 +309,8 @@ def _scheduled_slot_for_title(game: Game, title: str) -> Optional[str]:
     return '№{}'.format(effective_schedule_number(link))
 
 
+@notifies_author('offer.accepted', 'censorly')
+@drops_fallback('censorly')
 @transaction.atomic
 def accept_censorly_offer(offer_id: int) -> CensorlyOffer:
     offer = CensorlyOffer.objects.select_for_update().select_related('party').filter(pk=offer_id).first()
@@ -357,6 +362,7 @@ def accept_censorly_offer(offer_id: int) -> CensorlyOffer:
 
 
 @notifies_author('offer.rejected', 'censorly')
+@drops_fallback('censorly')
 @transaction.atomic
 def reject_censorly_offer(offer_id: int, *, note: str = '') -> CensorlyOffer:
     offer = CensorlyOffer.objects.select_for_update().filter(pk=offer_id).first()

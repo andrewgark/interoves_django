@@ -232,3 +232,22 @@ def handle_revision_reply(message: dict, prompt_text: str) -> bool:
         reply_to_message_id=reply_to,
     )
     return True
+
+
+WITHDRAWN_LABEL = '↩️ Автор отозвал'
+
+
+def mark_withdrawn(kind_key: str, offer_id: int, message_id: int | None) -> None:
+    """Автор отозвал предложение: кнопки решения в админ-чате гаснут."""
+    from games.ops.telegram.bot.notify import resolved_keyboard
+    from games.ops.telegram.transport.api import edit_message_reply_markup
+    from games.ops.telegram.transport.config import admin_chat_id, telegram_admin_configured
+
+    if not message_id or not telegram_admin_configured():
+        return
+    try:
+        edit_message_reply_markup(
+            admin_chat_id(), message_id, reply_markup=resolved_keyboard(WITHDRAWN_LABEL, DOMAIN, offer_id),
+        )
+    except Exception:
+        logger.exception('Failed to mark withdrawn offer in admin chat: %s:%s', kind_key, offer_id)

@@ -111,7 +111,7 @@ class OfferFlowTests(OfferBase):
         refused = self._draft(answer='сбежали')
         self.assertIn('гласных 3', _json(self.client, 'ui_create_poroshki_send', {}, refused.pk).json()['error'])
         offer = self._draft()
-        with patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True) as admin, \
+        with patch('games.ops.telegram.bot.notify.send_admin_message_result', return_value={'message_id': 7}) as admin, \
                 patch('games.ops.telegram.transport.api.send_message', return_value=True) as dm, \
                 self.captureOnCommitCallbacks(execute=True):
             sent = _json(self.client, 'ui_create_poroshki_send', {}, offer.pk).json()

@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="{% static 'css/support.css' %}?v={{ site_deploy_version|default:'0'|urlencode }}">
   <script src="{% static 'js/offer_draft_autosave.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
   <script src="{% static 'js/abyss_author.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
+  <script src="{% static 'js/offer_withdraw.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
 {% endblock %}
 {% block content %}
 {% csrf_token %}
@@ -154,6 +155,7 @@
     postJson: postJson,
     onOffer: upsert
   });
+  var withdraw = window.InterovesOfferWithdraw({ kind: 'ladder', postJson: postJson, onOffer: upsert });
   function renderList() {
     listEl.innerHTML = '';
     if (!offers.length) {
@@ -181,6 +183,7 @@
           (abyss.editable(o) ? '<button type="button" class="new-btn new-btn--mini" data-edit="' + o.id + '">Править</button>' : '') +
           (o.can_edit ? '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-send="' + o.id + '">Предложить опубликовать</button>' : '') +
           abyss.actionsHtml(o) +
+          withdraw.buttonHtml(o) +
           '<a class="new-btn new-btn--mini new-btn--ghost" href="' + escapeHtml(o.play_url) + '" target="_blank" rel="noopener">Решать Лесенку</a>' +
         '</div>';
       listEl.appendChild(item);
@@ -521,6 +524,7 @@
   }
 
   listEl.addEventListener('click', function (e) {
+    if (withdraw.handleClick(e)) return;
     if (abyss.handleClick(e)) return;
     var editBtn = e.target.closest('[data-edit]');
     if (editBtn) {

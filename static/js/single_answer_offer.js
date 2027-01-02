@@ -74,6 +74,7 @@ window.InterovesSingleAnswerOffer = function (opts) {
     postJson: postJson,
     onOffer: upsert
   });
+  var withdraw = window.InterovesOfferWithdraw({ kind: opts.kind, postJson: postJson, onOffer: upsert });
   function renderList() {
     listEl.innerHTML = '';
     if (!offers.length) {
@@ -101,6 +102,7 @@ window.InterovesSingleAnswerOffer = function (opts) {
           (abyss.editable(o) ? '<button type="button" class="new-btn new-btn--mini" data-edit="' + o.id + '">править</button>' : '') +
           (o.can_edit ? '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-send="' + o.id + '">Предложить опубликовать</button>' : '') +
           abyss.actionsHtml(o) +
+          withdraw.buttonHtml(o) +
           '<a class="new-btn new-btn--mini new-btn--ghost" href="' + escapeHtml(o.play_url) + '" target="_blank" rel="noopener">' + escapeHtml(opts.texts.play) + '</a>' +
         '</div>';
       listEl.appendChild(item);
@@ -280,6 +282,7 @@ window.InterovesSingleAnswerOffer = function (opts) {
   }
 
   listEl.addEventListener('click', function (e) {
+    if (withdraw.handleClick(e)) return;
     if (abyss.handleClick(e)) return;
     var editBtn = e.target.closest('[data-edit]');
     if (editBtn) {

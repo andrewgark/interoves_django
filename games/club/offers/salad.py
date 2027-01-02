@@ -11,6 +11,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 
+from games.abyss.service import drops_fallback
 from games.club.offers.profiles import (
     normalize_telegram_handle,
     profile_display_name,
@@ -556,6 +557,7 @@ def send_offer(offer: WordSaladOffer) -> WordSaladOffer:
 
 
 @notifies_author('offer.accepted', 'salad')
+@drops_fallback('salad')
 @transaction.atomic
 def accept_offer(offer: WordSaladOffer, *, at_number: int | None = None) -> WordSaladOffer:
     from django.db import IntegrityError
@@ -609,6 +611,7 @@ def accept_offer(offer: WordSaladOffer, *, at_number: int | None = None) -> Word
 
 
 @notifies_author('offer.returned', 'salad')
+@drops_fallback('salad')
 @transaction.atomic
 def request_revision(offer: WordSaladOffer, *, admin_note: str = '') -> WordSaladOffer:
     # Under the lock accept takes: a concurrent accept must not leave a draft with a slot.

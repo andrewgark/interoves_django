@@ -41,6 +41,9 @@ if command -v node >/dev/null 2>&1; then
   "$PYTHON" scripts/check_inline_js_syntax.py static/templates/site/offer_ladder.html static/templates/site/create_salad.html static/templates/site/create_alphabetty.html static/templates/site/create_cryptic.html static/templates/site/create_poroshki.html static/templates/site/abyss.html static/templates/site/partials/hub_abyss.html static/templates/site/partials/abyss_play.html
   node --check static/js/single_answer_offer.js
   node static/js/abyss_author.test.js
+  # «Отозвать» on the same pages.
+  node --check static/js/offer_censorly.js
+  node static/js/offer_withdraw.test.js
 fi
 TEST_SETTINGS="${DJANGO_TEST_SETTINGS:-interoves_django.test_settings}"
 exec "$PYTHON" manage.py test --settings="$TEST_SETTINGS" --keepdb "$@"

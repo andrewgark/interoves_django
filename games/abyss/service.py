@@ -251,6 +251,28 @@ def set_fallback(kind_key: str, offer, enabled: bool) -> None:
         entry.delete()
 
 
+def drop_fallback(kind_key: str, offer_id: int) -> None:
+    """Предложение больше не ждёт решения по ежедневным: согласие «если не возьмут — в Бездну» не нужно.
+
+    Его спрашивают заново при каждой отправке (``set_fallback``).
+    """
+    AbyssEntry.objects.filter(kind=kind_key, offer_id=offer_id, status=AbyssEntry.STATUS_FALLBACK).delete()
+
+
+def drops_fallback(kind_key: str):
+    """Декоратор решения редакторов (принять, не брать, на доработку), которое возвращает предложение."""
+    import functools
+
+    def decorate(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            offer = func(*args, **kwargs)
+            drop_fallback(kind_key, offer.pk)
+            return offer
+        return wrapper
+    return decorate
+
+
 @transaction.atomic
 def publish_offer(kind_key: str, offer, *, by=None, note: str = '') -> AbyssEntry:
     """Модератор: «в ежедневные не берём, но в Бездну — да».

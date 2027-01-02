@@ -5,6 +5,7 @@
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/support.css' %}?v={{ site_deploy_version|default:'0'|urlencode }}">
   <script src="{% static 'js/abyss_author.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}" defer></script>
+  <script src="{% static 'js/offer_withdraw.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}" defer></script>
   <script src="{% static 'js/offer_censorly.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}" defer></script>
 {% endblock %}
 {% block content %}
@@ -29,7 +30,7 @@
   </form>
 </section>
 {% else %}
-<p class="new-login-hint new-stack-gap">Выберите статью русской Википедии — мы соберём по ней Цензурку. Её можно решить по ссылке и предложить в ежедневное расписание.</p>
+<p class="new-login-hint new-stack-gap">Выберите статью русской Википедии — мы соберём по ней Цензурку. Посмотрите, как она вышла, и если нравится, предложите её в ежедневное расписание{% if abyss_enabled %} или выложите в Бездну{% endif %}.</p>
 <section class="pal-card new-card new-stack-gap" aria-labelledby="censorly-create-title">
   <h2 id="censorly-create-title" class="pal-title">Новая Цензурка</h2>
   <label class="support-ladders-field" for="censorly-wiki-title">
@@ -42,14 +43,8 @@
     <span>Комментарий для редактора (необязательно)</span>
     <textarea id="censorly-offer-comment" rows="2" maxlength="4000" placeholder="Почему стоит взять эту статью"></textarea>
   </label>
-  {% if abyss_enabled %}
-  <label class="abyss-send__check">
-    <input type="checkbox" id="censorly-abyss-fallback" checked>
-    <span>Если не возьмут в ежедневные, опубликовать в Бездне: там её решат все желающие</span>
-  </label>
-  {% endif %}
   <p id="censorly-create-status" class="support-hint" role="status" aria-live="polite"></p>
-  <button type="button" class="new-btn" id="censorly-create-submit" disabled>Создать и предложить в ежедневные</button>
+  <button type="button" class="new-btn" id="censorly-create-submit" disabled>Создать</button>
 </section>
 <section class="pal-card new-card new-stack-gap" aria-labelledby="censorly-my-offers-title">
   <h2 id="censorly-my-offers-title" class="pal-title">Мои предложения</h2>
@@ -62,5 +57,5 @@
      data-abyss-url="{% url 'ui_abyss_author_action' 'censorly' 0 'publish' %}"
      data-create-url="{% url 'ui_create_censorly_create' %}"
      data-suggest-url="{% url 'ui_create_censorly_suggest' %}"
-     data-withdraw-url="{% url 'ui_create_censorly_withdraw' 0 %}"></div>
+     data-send-url="{% url 'ui_create_censorly_send' 0 %}"></div>
 {% endblock %}

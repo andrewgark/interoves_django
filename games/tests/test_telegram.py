@@ -360,10 +360,10 @@ class TelegramNotifyTests(TestCase):
         )
         self.assertNotIn('/sections/', text)
 
-    @patch('games.ops.telegram.bot.notify.send_message', return_value=True)
+    @patch('games.ops.telegram.bot.notify.send_message_result', return_value={'message_id': 71})
     def test_censorly_offer_is_announced_with_the_article_under_a_spoiler(self, send_message_mock):
-        from games.club.offers.censorly import create_offer
-        from games.models import Profile, RandomCensorlyGame
+        from games.club.offers.censorly import create_offer, send_offer
+        from games.models import CensorlyOffer, Profile, RandomCensorlyGame
 
         user = User.objects.create(username='censorly_author')
         Profile.objects.create(user=user, first_name='Цен', last_name='Зор', telegram_username='cenzor')
@@ -374,9 +374,13 @@ class TelegramNotifyTests(TestCase):
         with patch('games.club.offers.censorly.profile_ready_for_offers', return_value=(True, [])), \
                 patch('games.puzzles.censorly.play.puzzle_from_task', return_value=puzzle), \
                 self.captureOnCommitCallbacks(execute=True):
-            create_offer(user, party, comment='Хорошая статья')
+            offer = create_offer(user, party, comment='Хорошая статья')
+            # Черновик редакторам не показывают: сообщение уходит при отправке.
+            self.assertEqual(send_message_mock.call_count, 0)
+            send_offer(offer)
             create_offer(user, party)  # the same article again: no second alert
         send_message_mock.assert_called_once()
+        self.assertEqual(CensorlyOffer.objects.get(pk=offer.pk).admin_message_id, 71)
         text = send_message_mock.call_args.args[1]
         self.assertIn('Новая цензурка на проверку', text)
         self.assertIn('(@cenzor)', text)

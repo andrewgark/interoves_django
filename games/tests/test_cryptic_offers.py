@@ -145,7 +145,7 @@ class CrypticOfferFlowTests(TestCase):
         editor = _author('cx_editor')
         editor.groups.add(Group.objects.get_or_create(name=CRYPTIC_CONSOLE_GROUP)[0])
         Profile.objects.filter(user=editor).update(telegram_user_id=555)
-        with patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True) as admin, \
+        with patch('games.ops.telegram.bot.notify.send_admin_message_result', return_value={'message_id': 7}) as admin, \
                 patch('games.ops.telegram.transport.api.send_message', return_value=True) as dm, \
                 self.captureOnCommitCallbacks(execute=True):
             sent = _json(self.client, 'ui_create_cryptic_send', {}, offer.pk).json()
@@ -163,7 +163,7 @@ class CrypticOfferFlowTests(TestCase):
         half = self._draft(formula='', comment='анаграмма ПОЛК')
         self.assertIn('Допишите подробный разбор', _json(self.client, 'ui_create_cryptic_send', {}, half.pk).json()['error'])
         offer = self._draft(markup='', formula='', comment='анаграмма ПОЛК, определение в конце')
-        with patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True) as admin, \
+        with patch('games.ops.telegram.bot.notify.send_admin_message_result', return_value={'message_id': 7}) as admin, \
                 self.captureOnCommitCallbacks(execute=True):
             sent = _json(self.client, 'ui_create_cryptic_send', {}, offer.pk).json()
         self.assertEqual(sent['offer']['status'], CrypticOffer.STATUS_SENT)

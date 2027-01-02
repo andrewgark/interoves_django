@@ -87,6 +87,8 @@ class WordSaladOffer(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     sent_at = models.DateTimeField(blank=True, null=True)
+    # Сообщение о нём в админ-чате: его кнопки гаснут, когда автор отзывает предложение.
+    admin_message_id = models.BigIntegerField(blank=True, null=True)
     accepted_at = models.DateTimeField(blank=True, null=True)
 
     class Meta:

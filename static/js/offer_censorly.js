@@ -10,7 +10,6 @@
   var status = document.getElementById('censorly-create-status');
   var submit = document.getElementById('censorly-create-submit');
   var comment = document.getElementById('censorly-offer-comment');
-  var abyssFallback = document.getElementById('censorly-abyss-fallback');
   var timer = null;
   var controller = null;
   var busy = false;
@@ -108,69 +107,79 @@
     offers.unshift(offer);
     renderOffers();
   }
-  // Бездна (static/js/abyss_author.js): у Цензурки нет черновика, выложить можно
-  // отправленную, отозванную или «не выбранную»; снятая становится «не выбранной».
-  var abyss = window.InterovesAbyssAuthor ? window.InterovesAbyssAuthor({
+  function postJson(url, body) {
+    return requestJson(url, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+      body: JSON.stringify(body || {})
+    });
+  }
+  // Бездна (static/js/abyss_author.js): выложить можно черновик, отправленную
+  // или «не выбранную»; снятая становится «не выбранной».
+  var abyss = window.InterovesAbyssAuthor({
     enabled: config.dataset.abyssEnabled === '1',
     urlTpl: config.dataset.abyssUrl || '',
-    postJson: function (url, body) {
-      return requestJson(url, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
-        body: JSON.stringify(body || {})
-      });
-    },
+    postJson: postJson,
     onOffer: upsert,
-    canPublish: function (o) { return o.status === 'sent' || o.status === 'withdrawn' || o.status === 'rejected'; },
+    canPublish: function (o) { return o.status === 'draft' || o.status === 'sent' || o.status === 'rejected'; },
     confirm: {
       publish: 'Выложить Цензурку в Бездну? Её увидят все, а в ежедневные она уже не попадёт.',
       withdraw: 'Убрать Цензурку из Бездны?'
     }
-  }) : null;
+  });
+  var withdraw = window.InterovesOfferWithdraw({
+    kind: 'censorly',
+    postJson: postJson,
+    onOffer: upsert,
+    question: abyss.enabled
+      ? 'Отозвать предложение? Оно вернётся в черновики, редактор его не увидит. Выложить Цензурку в Бездну можно и потом.'
+      : 'Отозвать предложение? Оно вернётся в черновики, редактор его не увидит.'
+  });
+  var DRAFT_HINT = 'Редактор её пока не видит. Откройте и посмотрите, как она вышла, а потом решите, куда её отправить.';
   function renderOffers() {
     offerList.innerHTML = offers.length ? offers.map(function (offer) {
       var number = offer.accepted_number ? '№' + esc(offer.accepted_number) : '#' + offer.id;
+      var draft = offer.status === 'draft';
       return '<div class="support-ladder-item"><div class="support-ladder-item__num">' + number + '</div>' +
         '<div class="support-ladder-item__body"><div class="support-ladder-item__title">' + esc(offer.wiki_title) +
-        ' <span class="support-flag">' + esc(abyss ? abyss.flag(offer) : offer.status_label) + '</span></div><div class="support-ladder-item__meta">' +
+        ' <span class="support-flag">' + esc(abyss.flag(offer)) + '</span></div><div class="support-ladder-item__meta">' +
         esc(offer.created_at || '') + (offer.admin_note ? ' — ' + esc(offer.admin_note) : '') + '</div>' +
-        (abyss ? abyss.hintHtml(offer) : '') +
+        (draft ? '<div class="support-ladder-item__meta">' + esc(DRAFT_HINT) + '</div>' : abyss.hintHtml(offer)) +
         (offer.comment ? '<div class="support-ladder-item__preview">' + esc(offer.comment) + '</div>' : '') + '</div>' +
-        '<div class="support-ladder-item__actions">' + (abyss ? abyss.actionsHtml(offer) : '') +
-        (offer.status === 'sent' ? '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-censorly-withdraw="' + offer.id + '">Отозвать</button>' : '') +
-        '<a class="new-btn new-btn--mini new-btn--ghost" href="' + esc(offer.play_url) + '" target="_blank" rel="noopener">Решить</a></div></div>';
+        '<div class="support-ladder-item__actions">' +
+        (draft ? '<button type="button" class="new-btn new-btn--mini" data-censorly-send="' + offer.id + '">Предложить в ежедневные</button>' : '') +
+        abyss.actionsHtml(offer) + withdraw.buttonHtml(offer) +
+        '<a class="new-btn new-btn--mini new-btn--ghost" href="' + esc(offer.play_url) + '" target="_blank" rel="noopener">' +
+        (draft ? 'Посмотреть' : 'Решить') + '</a></div></div>';
     }).join('') : '<p class="support-empty">Пока нет предложений. Выберите статью выше.</p>';
   }
-  // Отозвать отправленное, пока редактор не решил: передумал, статья не та.
-  var withdrawing = false;
-  function withdraw(button) {
-    if (withdrawing) return;
-    var question = abyss && abyss.enabled
-      ? 'Отозвать предложение? Редактор его не увидит. Выложить Цензурку в Бездну можно и потом.'
-      : 'Отозвать предложение? Редактор его не увидит.';
-    if (!window.confirm(question)) return;
-    withdrawing = true;
-    button.disabled = true;
-    requestJson(config.dataset.withdrawUrl.replace('/0/withdraw/', '/' + button.dataset.censorlyWithdraw + '/withdraw/'), {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
-      body: '{}'
-    }).then(function (data) {
-      upsert(data.offer);
+  var sending = false;
+  function send(button) {
+    if (sending) return;
+    var id = parseInt(button.dataset.censorlySend, 10);
+    var offer = offers.find(function (o) { return o.id === id; });
+    abyss.confirmSend('Предложить «' + (offer ? offer.wiki_title : 'Цензурку') + '» в ежедневные?').then(function (body) {
+      if (!body) return null;
+      sending = true;
+      button.disabled = true;
+      return postJson(config.dataset.sendUrl.replace('/0/send/', '/' + id + '/send/'), body).then(function (data) {
+        upsert(data.offer);
+      });
     }).catch(function (error) {
       button.disabled = false;
       window.alert(error.message);
     }).finally(function () {
-      withdrawing = false;
+      sending = false;
     });
   }
   offerList.addEventListener('click', function (event) {
-    var button = event.target.closest('[data-censorly-withdraw]');
+    var button = event.target.closest('[data-censorly-send]');
     if (button) {
-      withdraw(button);
+      send(button);
       return;
     }
-    if (abyss) abyss.handleClick(event);
+    if (withdraw.handleClick(event)) return;
+    abyss.handleClick(event);
   });
 
   input.setAttribute('aria-expanded', 'false');
@@ -210,18 +219,17 @@
     requestJson(config.dataset.createUrl, {
       method: 'POST',
       headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
-      body: JSON.stringify(Object.assign(
-        {title: input.value.trim(), comment: comment.value.trim()},
-        abyssFallback ? {abyss_fallback: abyssFallback.checked} : {}
-      ))
+      body: JSON.stringify({title: input.value.trim(), comment: comment.value.trim()})
     }).then(function (data) {
       upsert(data.offer);
       input.value = '';
       comment.value = '';
       closeSuggestions();
-      setStatus(data.offer.status === 'accepted'
-        ? 'Эта Цензурка уже принята в ежедневное расписание.'
-        : 'Цензурка создана и отправлена редактору. Спасибо!');
+      setStatus({
+        draft: 'Цензурка создана. Посмотрите, как она вышла, и предложите её в ежедневные, если нравится.',
+        accepted: 'Эта Цензурка уже принята в ежедневное расписание.',
+        sent: 'Эта Цензурка уже отправлена редактору.'
+      }[data.offer.status] || 'Эта Цензурка уже есть в списке ниже.');
     }).catch(function (error) {
       setStatus(error.message, true);
     }).finally(function () {

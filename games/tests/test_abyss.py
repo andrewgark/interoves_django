@@ -159,6 +159,36 @@ class ModeratorPublishTests(AbyssTestBase):
         self.assertEqual(kinds, ['offer.abyss', 'offer.abyss_invite'])
 
 
+
+class OfferWithdrawTests(AbyssTestBase):
+    def test_a_sent_ladder_goes_back_to_drafts(self):
+        from games.club.offers.ladder import list_revision_offers
+
+        offer = self._sent(fallback=True)
+        self.client.force_login(self.author)
+        response = self.client.post('/offers/ladder/{}/withdraw/'.format(offer.pk))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['offer']['can_edit'])
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, LadderOffer.STATUS_DRAFT)
+        # Не «на доработке»: редакторы его больше не видят.
+        self.assertIsNone(offer.sent_at)
+        self.assertEqual(list_revision_offers(), [])
+        self.assertIsNone(entry_for_offer('ladder', offer.pk))
+        # Черновик отзывать нечего, а отправить снова можно.
+        self.assertEqual(self.client.post('/offers/ladder/{}/withdraw/'.format(offer.pk)).status_code, 400)
+        self.assertEqual(send_offer(offer).status, LadderOffer.STATUS_SENT)
+
+    def test_a_decision_forgets_the_abyss_consent(self):
+        from games.club.offers.ladder import accept_offer, request_revision
+
+        returned = self._sent(title='Вернули', fallback=True)
+        request_revision(returned, admin_note='поправьте')
+        self.assertIsNone(entry_for_offer('ladder', returned.pk))
+        accepted = self._sent(title='Взяли', fallback=True)
+        accept_offer(LadderOffer.objects.get(pk=accepted.pk))
+        self.assertIsNone(entry_for_offer('ladder', accepted.pk))
+
 @patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True)
 class AuthorPublishTests(AbyssTestBase):
     def test_new_author_waits_for_a_check(self, send_admin):
@@ -1076,9 +1106,9 @@ class CensorlyTests(AbyssTestBase):
         return RandomCensorlyGame.objects.get(share_hash=share_hash)
 
     def _offer(self, party=None, user=None):
-        from games.club.offers.censorly import create_offer as create_cz
+        from games.club.offers.censorly import create_offer as create_cz, send_offer
 
-        return create_cz(user or self.author, party or self._party())
+        return send_offer(create_cz(user or self.author, party or self._party()))
 
     @patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True)
     def test_a_sent_or_passed_over_article_goes_in_with_its_title_closed(self, send_admin):
@@ -1125,33 +1155,52 @@ class CensorlyTests(AbyssTestBase):
         self.assertEqual(offer.status, CensorlyOffer.STATUS_REJECTED)
         self.assertEqual(offer_row('censorly', offer)['status_label'], 'Снято из Бездны')
 
-    def test_author_withdraws_a_sent_offer_and_can_still_put_it_in(self):
+    def test_author_withdraws_a_sent_offer_back_to_a_draft(self):
         from games.console.games.censorly import CensorlySupportError, accept_censorly_offer
         from games.models import CensorlyOffer
 
         offer = self._offer()
         set_fallback('censorly', offer, True)
+        CensorlyOffer.objects.filter(pk=offer.pk).update(admin_message_id=55)
+        url = '/offers/censorly/{}/withdraw/'.format(offer.pk)
         stranger = Client()
         stranger.force_login(self.player)
-        self.assertEqual(stranger.post('/create_censorly/{}/withdraw/'.format(offer.pk)).status_code, 400)
+        self.assertEqual(stranger.post(url).status_code, 400)
 
         self.client.force_login(self.author)
-        response = self.client.post('/create_censorly/{}/withdraw/'.format(offer.pk))
+        with patch('games.ops.telegram.transport.api.edit_message_reply_markup', return_value=True) as edit, \
+                patch('games.ops.telegram.transport.config.telegram_admin_configured', return_value=True), \
+                patch('games.ops.telegram.transport.config.admin_chat_id', return_value='-100'), \
+                self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(url)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()['offer']['status_label'], 'Отозвана')
+        self.assertEqual(response.json()['offer']['status_label'], 'Черновик')
         offer.refresh_from_db()
-        self.assertEqual(offer.status, CensorlyOffer.STATUS_WITHDRAWN)
+        self.assertEqual((offer.status, offer.admin_message_id), (CensorlyOffer.STATUS_DRAFT, None))
+        # Кнопки решения в админ-чате гаснут.
+        self.assertEqual(edit.call_args.args[:2], ('-100', 55))
+        self.assertIn('Автор отозвал', json.dumps(edit.call_args.kwargs['reply_markup'], ensure_ascii=False))
         # Согласие на Бездну уходит вместе с предложением, редактор его уже не примет.
         self.assertIsNone(entry_for_offer('censorly', offer.pk))
         with self.assertRaisesMessage(CensorlySupportError, 'уже обработано'):
             accept_censorly_offer(offer.pk)
-        self.assertEqual(self.client.post('/create_censorly/{}/withdraw/'.format(offer.pk)).status_code, 400)
+        self.assertEqual(self.client.post(url).status_code, 400)
+        self.assertEqual(self.client.post('/offers/nope/1/withdraw/').status_code, 404)
 
-        # Выложить в Бездну самому можно, а снятая до проверки возвращается отозванной.
+        # Черновик можно выложить в Бездну самому, снятый до проверки снова черновик.
         request_publication('censorly', offer, self.author)
         withdraw('censorly', offer, self.author)
         offer.refresh_from_db()
-        self.assertEqual(offer.status, CensorlyOffer.STATUS_WITHDRAWN)
+        self.assertEqual(offer.status, CensorlyOffer.STATUS_DRAFT)
+
+    def test_a_draft_is_not_shown_to_the_editors(self):
+        from games.club.offers.censorly import create_offer as create_cz
+        from games.console.games.censorly import list_censorly_offers
+
+        draft = create_cz(self.author, self._party())
+        self.assertEqual(list_censorly_offers(), [])
+        with self.assertRaisesMessage(AbyssError, 'только отправленное'):
+            publish_offer('censorly', draft)
 
     def test_one_article_lies_in_the_abyss_once(self):
         party = self._party()
@@ -1201,11 +1250,20 @@ class CensorlyTests(AbyssTestBase):
         with patch('games.site.views.offers.censorly.create_from_title', return_value=party), \
                 patch('games.site.views.offers.censorly.article_redirect_titles', return_value=[]):
             response = self.client.post(
-                '/create_censorly/create/', data=json.dumps({'title': 'Москва', 'abyss_fallback': True}),
+                '/create_censorly/create/', data=json.dumps({'title': 'Москва'}),
                 content_type='application/json',
             )
         offer_json = response.json()['offer']
+        # Сначала черновик: автор смотрит партию, согласие на Бездну спрашивают при отправке.
+        self.assertEqual((offer_json['status'], offer_json['abyss']), ('draft', None))
+        response = self.client.post(
+            '/create_censorly/{}/send/'.format(offer_json['id']), data=json.dumps({'abyss_fallback': True}),
+            content_type='application/json',
+        )
+        offer_json = response.json()['offer']
+        self.assertEqual(offer_json['status'], 'sent')
         self.assertEqual(offer_json['abyss']['status'], AbyssEntry.STATUS_FALLBACK)
+        self.assertEqual(self.client.post('/create_censorly/{}/send/'.format(offer_json['id'])).status_code, 400)
         from games.models import CensorlyOffer
 
         publish_offer('censorly', CensorlyOffer.objects.get(pk=offer_json['id']))

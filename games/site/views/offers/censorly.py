@@ -10,11 +10,12 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from games.abyss.service import abyss_visible_to, attach_states, quota_text
 from games.abyss.views import apply_send_choice, offer_row
 from games.club.link import offer_profile_error
-from games.club.offers.censorly import CensorlyOfferError, create_offer, list_user_offers, withdraw_offer
+from games.club.offers.censorly import CensorlyOfferError, create_offer, list_user_offers, send_offer
 from games.club.offers.duplicates import NOTHING_FOUND, author_note, find_duplicates
 from games.club.offers.profiles import profile_ready_for_offers, update_offer_profile_names
 from games.daily.catalog.censorly import CENSORLY_GAME_ID
 from games.identity import has_profile
+from games.models import CensorlyOffer
 from games.puzzles.censorly.article.wiki import WikiFetchError, article_redirect_titles, suggest_article_titles
 from games.puzzles.censorly.random_game import create_from_title
 from games.sections.paths import section_hub_path
@@ -130,16 +131,18 @@ def offer_censorly_create(request):
         )
     except ValueError as exc:
         return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
-    if offer.status == offer.STATUS_SENT:
-        apply_send_choice(request, 'censorly', offer)
     return JsonResponse({'ok': True, 'offer': offer_row('censorly', offer)})
 
 
 @login_required
 @require_POST
-def offer_censorly_withdraw(request, offer_id):
+def offer_censorly_send(request, offer_id):
+    offer = CensorlyOffer.objects.filter(pk=offer_id, user=request.user).first()
+    if offer is None:
+        return JsonResponse({'ok': False, 'error': 'Не найдено'}, status=404)
     try:
-        offer = withdraw_offer(request.user, offer_id)
+        offer = send_offer(offer)
     except CensorlyOfferError as exc:
         return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
+    apply_send_choice(request, 'censorly', offer)
     return JsonResponse({'ok': True, 'offer': offer_row('censorly', offer)})

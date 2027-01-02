@@ -16,6 +16,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 
+from games.abyss.service import drops_fallback
 from games.club.offers.editors import take_day_back
 from games.club.offers.profiles import profile_display_name, profile_ready_for_offers
 from games.console.games.simple_daily import AUTHOR_FIELD, SimpleDailyError
@@ -269,6 +270,7 @@ def send_offer(offer: CrypticOffer) -> CrypticOffer:
 
 
 @notifies_author('offer.accepted', 'cryptic')
+@drops_fallback('cryptic')
 @transaction.atomic
 def accept_offer(offer: CrypticOffer, *, reviewer: User | None = None) -> CrypticOffer:
     """В конец расписания; автор дня — предложивший игрок."""
@@ -337,6 +339,7 @@ def build_abyss_task(offer: CrypticOffer) -> None:
 
 
 @notifies_author('offer.returned', 'cryptic')
+@drops_fallback('cryptic')
 @transaction.atomic
 def request_revision(offer: CrypticOffer, *, admin_note: str = '', reviewer: User | None = None) -> CrypticOffer:
     offer = CrypticOffer.objects.select_for_update().get(pk=offer.pk)

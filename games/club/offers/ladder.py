@@ -12,6 +12,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 
+from games.abyss.service import drops_fallback
 from games.club.offers.profiles import (
     normalize_telegram_handle,
     profile_display_name,
@@ -418,6 +419,7 @@ def send_offer(offer: LadderOffer) -> LadderOffer:
 
 
 @notifies_author('offer.accepted', 'ladder')
+@drops_fallback('ladder')
 @transaction.atomic
 def accept_offer(offer: LadderOffer, *, at_number: int | None = None) -> LadderOffer:
     """Принять отправленную лесенку: привязать тот же TaskGroup к номеру в расписании."""
@@ -458,6 +460,7 @@ def accept_offer(offer: LadderOffer, *, at_number: int | None = None) -> LadderO
 
 
 @notifies_author('offer.returned', 'ladder')
+@drops_fallback('ladder')
 @transaction.atomic
 def request_revision(offer: LadderOffer, *, admin_note: str = '') -> LadderOffer:
     # Under the lock accept takes: a concurrent accept must not leave a draft with a slot.

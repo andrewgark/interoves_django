@@ -17,6 +17,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 
+from games.abyss.service import drops_fallback
 from games.club.offers.duplicates import editor_duplicates, poroshok_author_note
 from games.club.offers.editors import take_day_back
 from games.club.offers.profiles import profile_display_name, profile_ready_for_offers
@@ -287,6 +288,7 @@ def send_offer(offer: PoroshokOffer) -> PoroshokOffer:
 
 
 @notifies_author('offer.accepted', 'poroshki')
+@drops_fallback('poroshki')
 @transaction.atomic
 def accept_offer(offer: PoroshokOffer, *, reviewer: User | None = None) -> PoroshokOffer:
     """В конец расписания; автор дня — предложивший игрок."""
@@ -319,6 +321,7 @@ def accept_offer(offer: PoroshokOffer, *, reviewer: User | None = None) -> Poros
 
 
 @notifies_author('offer.returned', 'poroshki')
+@drops_fallback('poroshki')
 @transaction.atomic
 def request_revision(offer: PoroshokOffer, *, admin_note: str = '', reviewer: User | None = None) -> PoroshokOffer:
     offer = PoroshokOffer.objects.select_for_update().get(pk=offer.pk)

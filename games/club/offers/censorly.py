@@ -47,11 +47,21 @@ class CensorlyOfferRow:
         return asdict(self)
 
 
+def _check_not_taken(user: User, titles: Iterable[str]) -> None:
+    found = find_duplicates(CENSORLY, list(titles))
+    note = author_note(CENSORLY, [match for matches in found.values() for match in matches], user)
+    if note is not None and note.blocks:
+        raise CensorlyOfferError(note.text)
+
+
 @transaction.atomic
 def create_offer(
     user: User, party: RandomCensorlyGame, *, comment: str = '', other_titles: Iterable[str] = (),
 ) -> CensorlyOffer:
-    """``other_titles`` — прежние названия статьи: выпуск мог выйти до переименования."""
+    """Черновик: автор смотрит, как вышла партия, и сам решает, отправить ли её (``send_offer``).
+
+    ``other_titles`` — прежние названия статьи: выпуск мог выйти до переименования.
+    """
     if not hasattr(user, 'profile'):
         raise ValueError('Нужен профиль')
     ready, _missing = profile_ready_for_offers(user.profile)
@@ -61,15 +71,31 @@ def create_offer(
     existing = CensorlyOffer.objects.filter(
         user=user,
         party=party,
-        status__in=(CensorlyOffer.STATUS_SENT, CensorlyOffer.STATUS_ACCEPTED),
+        status__in=(CensorlyOffer.STATUS_DRAFT, CensorlyOffer.STATUS_SENT, CensorlyOffer.STATUS_ACCEPTED),
     ).order_by('-updated_at').first()
     if existing is not None:
         return existing
-    found = find_duplicates(CENSORLY, [party.wiki_title, *other_titles])
-    note = author_note(CENSORLY, [match for matches in found.values() for match in matches], user)
+    _check_not_taken(user, [party.wiki_title, *other_titles])
+    return CensorlyOffer.objects.create(
+        user=user, party=party, status=CensorlyOffer.STATUS_DRAFT, comment=(comment or '').strip()[:4000],
+    )
+
+
+@transaction.atomic
+def send_offer(offer: CensorlyOffer) -> CensorlyOffer:
+    """Черновик уходит редакторам. Прежние названия статьи проверили при создании."""
+    offer = CensorlyOffer.objects.select_for_update().select_related('party', 'user').get(pk=offer.pk)
+    if offer.status != CensorlyOffer.STATUS_DRAFT:
+        raise CensorlyOfferError('Отправить можно только черновик')
+    # Пока черновик лежал, статью могли принять или выложить в Бездну.
+    found = find_duplicates(CENSORLY, [offer.party.wiki_title])
+    matches = [match for match in found.get(offer.party.wiki_title, ()) if match.offer_id != offer.pk]
+    note = author_note(CENSORLY, matches, offer.user)
     if note is not None and note.blocks:
         raise CensorlyOfferError(note.text)
-    offer = CensorlyOffer.objects.create(user=user, party=party, comment=(comment or '').strip()[:4000])
+    offer.status = CensorlyOffer.STATUS_SENT
+    offer.admin_note = ''
+    offer.save(update_fields=['status', 'admin_note', 'updated_at'])
     offer_id = offer.pk
 
     def _notify():
@@ -82,26 +108,6 @@ def create_offer(
             logger.exception('Failed to notify admin about censorly offer %s', offer_id)
 
     transaction.on_commit(_notify)
-    return offer
-
-
-@transaction.atomic
-def withdraw_offer(user: User, offer_id: int) -> CensorlyOffer:
-    """Автор забирает отправленное предложение, пока редактор его не посмотрел.
-
-    Галочка «если не возьмут — в Бездну» снимается вместе с ним: выложить
-    в Бездну автор может и сам, отозванное для этого годится.
-    """
-    from games.abyss.models import AbyssEntry
-
-    offer = CensorlyOffer.objects.select_for_update().select_related('party').filter(pk=offer_id, user=user).first()
-    if offer is None:
-        raise CensorlyOfferError('Предложение не найдено')
-    if offer.status != CensorlyOffer.STATUS_SENT:
-        raise CensorlyOfferError('Отозвать можно только предложение, которое ещё ждёт решения')
-    offer.status = CensorlyOffer.STATUS_WITHDRAWN
-    offer.save(update_fields=['status', 'updated_at'])
-    AbyssEntry.objects.filter(kind='censorly', offer_id=offer.pk, status=AbyssEntry.STATUS_FALLBACK).delete()
     return offer
 
 

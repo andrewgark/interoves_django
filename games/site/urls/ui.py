@@ -147,10 +147,8 @@ urlpatterns = [
     path('create_censorly/', ui.offer_censorly_page, name='ui_create_censorly'),
     path('create_censorly/create/', ui.offer_censorly_create, name='ui_create_censorly_create'),
     path('create_censorly/suggest/', ui.offer_censorly_suggest, name='ui_create_censorly_suggest'),
-    path(
-        'create_censorly/<int:offer_id>/withdraw/', ui.offer_censorly_withdraw,
-        name='ui_create_censorly_withdraw',
-    ),
+    path('create_censorly/<int:offer_id>/send/', ui.offer_censorly_send, name='ui_create_censorly_send'),
+    path('offers/<str:kind>/<int:offer_id>/withdraw/', ui.offer_withdraw, name='ui_offer_withdraw'),
     re_path(
         r'^salad/(?P<task_group_number>[a-f0-9]{16,32})/$',
         ui.task_group_page,

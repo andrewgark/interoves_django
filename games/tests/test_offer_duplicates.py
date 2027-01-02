@@ -174,7 +174,7 @@ class CensorlyDuplicateTests(TestCase):
 
     def test_future_article_is_sent_and_flagged_for_the_editor(self):
         party = self._daily('Москва', days_ago=-3)
-        offer = censorly.create_offer(self.author, party)
+        offer = censorly.send_offer(censorly.create_offer(self.author, party))
         self.assertEqual(offer.status, CensorlyOffer.STATUS_SENT)
         self.assertNotIn('duplicates', censorly.serialize_offer(offer).to_dict())
         self.assertIn('стоит в расписании, №1', list_censorly_offers()[0]['duplicates'][0]['text'])

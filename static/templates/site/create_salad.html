@@ -7,6 +7,7 @@
   <script src="{% static 'js/offer_draft_autosave.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
   <script src="{% static 'js/word_salad_grid_editor.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
   <script src="{% static 'js/abyss_author.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
+  <script src="{% static 'js/offer_withdraw.js' %}?v={{ site_deploy_version|default:'0'|urlencode }}"></script>
 {% endblock %}
 {% block content %}
 {% csrf_token %}
@@ -186,6 +187,7 @@
     postJson: postJson,
     onOffer: upsert
   });
+  var withdraw = window.InterovesOfferWithdraw({ kind: 'salad', postJson: postJson, onOffer: upsert });
   function renderList() {
     listEl.innerHTML = '';
     var visibleOffers = activeTab === 'accepted'
@@ -225,6 +227,7 @@
           (abyss.editable(o) ? '<button type="button" class="new-btn new-btn--mini" data-edit="' + o.id + '">править</button>' : '') +
           (o.can_edit ? '<button type="button" class="new-btn new-btn--mini new-btn--ghost" data-send="' + o.id + '">Предложить опубликовать</button>' : '') +
           abyss.actionsHtml(o) +
+          withdraw.buttonHtml(o) +
           convert +
           play +
         '</div>';
@@ -553,6 +556,7 @@
   }
 
   listEl.addEventListener('click', function (e) {
+    if (withdraw.handleClick(e)) return;
     if (abyss.handleClick(e)) return;
     var editBtn = e.target.closest('[data-edit]');
     if (editBtn) {
