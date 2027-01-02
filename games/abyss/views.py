@@ -45,12 +45,12 @@ def _paywall_lead(days: int) -> str:
 def abyss_page(request):
     if not abyss_visible_to(request.user):
         raise Http404()
+    # Раскрыт ли блок «Утонувшие»; фильтры и порядок сохраняют это состояние.
     sunk = request.GET.get('sunk') == '1'
     # Решённые скрывает кнопка с глазом в браузере (общая настройка сайта), сервер отдаёт все.
     data = catalog(
         kind=(request.GET.get('kind') or '').strip() or None,
         sort=(request.GET.get('sort') or '').strip() or None,
-        sunk=sunk,
         **request_actor(request),
     )
     kind, sort = data['kind'], data['sort']
@@ -71,7 +71,7 @@ def abyss_page(request):
         'create_links': create_links,
         # Выбранный тип пуст: вместо списка — ссылка на его конструктор.
         'kind_create': next((link for link in create_links if link['key'] == kind), None),
-        'toggle_sunk_url': _query(None, sort_param, not sunk),
+        'sunk_open': sunk,
         'abyss_preview': not abyss_public(),
         'abyss_paywall_lead': _paywall_lead(data['free_days']),
         'abyss_paywall_benefit': 'Вся Бездна, а не только свежие задания' if data['deep_count'] else '',

@@ -779,14 +779,34 @@ class SinkAndRateTests(AbyssTestBase):
 
         rows = catalog()
         self.assertEqual([row.title for row in rows['rows']], ['Держится'])
-        self.assertEqual(rows['sunk_count'], 1)
-        self.assertEqual([row.title for row in catalog(sunk=True)['rows']], ['Тонет'])
+        self.assertEqual([row.title for row in rows['sunk_rows']], ['Тонет'])
+        self.assertEqual(rows['total'], 1)
         self.assertNotIn('Тонет', [row.title for row in hub_teaser(user=self.player)])
 
         staff = Client()
         staff.force_login(self.staff)
-        self.assertContains(staff.get('/abyss/'), 'Утонувшие (1)')
-        self.assertContains(staff.get('/abyss/?sunk=1'), 'Тонет')
+        page = staff.get('/abyss/?kind=ladder&sort=new')
+        self.assertContains(page, 'Утонувшие (1)')
+        self.assertNotContains(page, 'data-abyss-sunk open')
+        # Раскрытый блок не убирает остальные задания, а фильтры его не сворачивают.
+        opened = staff.get('/abyss/?kind=ladder&sort=best&sunk=1')
+        self.assertContains(opened, 'data-abyss-sunk open')
+        self.assertContains(opened, 'Держится')
+        self.assertContains(opened, 'href="?sunk=1&amp;kind=salad&amp;sort=best"')
+        # В типе без утонувших блока нет.
+        for query in ('?kind=salad', '?kind=salad&sunk=1'):
+            self.assertNotContains(staff.get('/abyss/' + query), 'Утонувшие (')
+
+    def test_kind_with_only_sunk_puzzles_says_so(self):
+        offer = self._published(title='Тонет')
+        for user in self._voters(8, -1):
+            self._like(offer, user, value=-1)
+            self._complete(offer, user)
+        staff = Client()
+        staff.force_login(self.staff)
+        page = staff.get('/abyss/?kind=ladder')
+        self.assertContains(page, 'Здесь остались только утонувшие задания')
+        self.assertContains(page, 'Утонувшие (1)')
 
     def test_few_dislikes_do_not_sink(self):
         offer = self._published()

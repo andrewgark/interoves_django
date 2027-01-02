@@ -16453,7 +16453,13 @@ a.abyss-hub__author:hover, a.abyss-hub__author:focus-visible { color: var(--acce
 .abyss-next { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; margin: 1.25rem auto 0; text-align: center; }
 .abyss-next[hidden] { display: none; }
 .abyss-next__title { max-width: 32rem; color: var(--muted); font-size: 0.85rem; overflow-wrap: break-word; }
-.abyss-sunk-link { margin: -0.75rem 0 1.5rem; color: var(--muted); font-size: 0.85rem; }
+/* «Утонувшие»: сворачиваемый хвост каталога за такой же чертой, как «глубина». */
+.abyss-sunk { margin: 0 0 1.5rem; }
+.abyss-sunk__toggle { list-style: none; cursor: pointer; }
+.abyss-sunk__toggle::-webkit-details-marker { display: none; }
+.abyss-sunk__toggle:hover .abyss-depth__label { color: var(--accent); }
+.abyss-sunk[open] .abyss-sunk__caret { transform: rotate(180deg); }
+.abyss-sunk__note { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.85rem; text-align: center; }
 
 /* Салатик: «Предложить как находку» (salad_find_suggest.js) */
 .new-word-salad__suggest-btn {

@@ -15,7 +15,8 @@
 Задание «тонет», когда голосов набралось ``SINK_MIN_VOTES``, а даже
 оптимистичная оценка доли лайков (верхняя граница Уилсона) ниже
 ``SINK_BELOW``: его нет в списках, на главной и в «Следующем», но ссылка
-работает. Каталог показывает их по ссылке «утонувшие».
+работает. Каталог держит их в свёрнутом блоке «Утонувшие» под списком, с тем же
+типом игр и порядком.
 
 «Глубина»: при ``ABYSS_FREE_DAYS`` задания старше стольких дней в каталоге
 открыты только клубу. Остальным они видны под чертой «Глубже — для клуба»
@@ -465,21 +466,20 @@ def _with_answers(rows):
 
 
 def catalog(*, kind: str | None = None, sort: str | None = SORT_BEST, hide_solved: bool = False,
-            sunk: bool = False, user=None, anon_key=None) -> dict:
-    """Строки каталога; ``sunk`` — только утонувшие вместо остальных.
+            user=None, anon_key=None) -> dict:
+    """Строки каталога; утонувшие того же типа — отдельно, в ``sunk_rows``.
 
     ``sort=None`` — порядок по умолчанию: «Новые», пока заданий мало, иначе «Лучшие».
     """
     if kind not in ABYSS_KINDS:
         kind = None
     every_row = rows_for(user=user, anon_key=anon_key)
-    few = sum(1 for row in every_row if not row.is_sunk) < FEW_ROWS
+    afloat = [row for row in every_row if not row.is_sunk]
+    few = len(afloat) < FEW_ROWS
     default_sort = SORT_NEW if few else SORT_BEST
     if sort not in SORTS:
         sort = default_sort
-    sunk_count = sum(1 for row in every_row if row.is_sunk)
-    everything = [row for row in every_row if row.is_sunk == sunk]
-    rows = sort_rows([row for row in everything if kind is None or row.kind == kind], sort)
+    rows = sort_rows([row for row in every_row if kind is None or row.kind == kind], sort)
     solved_hidden = 0
     if hide_solved:
         solved_hidden = sum(1 for row in rows if row.is_solved)
@@ -490,21 +490,20 @@ def catalog(*, kind: str | None = None, sort: str | None = SORT_BEST, hide_solve
         rows = [row for row in rows if not row.is_deep] + [row for row in rows if row.is_deep]
     rows = with_author_urls(_with_answers(rows), user)
     return {
-        'rows': rows,
+        'rows': [row for row in rows if not row.is_sunk],
+        'sunk_rows': [row for row in rows if row.is_sunk],
         'few': few,
         'default_sort': default_sort,
         'has_answers': any(row.answers for row in rows),
         'deep_count': deep_count,
         'free_days': free_days(),
         'new_hours': NEW_HOURS,
-        'chips': kind_chips(everything, kind),
-        'total': len(everything),
+        'chips': kind_chips(afloat, kind),
+        'total': len(afloat),
         'kind': kind,
         'sort': sort,
         'hide_solved': hide_solved,
         'solved_hidden': solved_hidden,
-        'sunk': sunk,
-        'sunk_count': sunk_count,
     }
 
 

@@ -6,9 +6,6 @@
 <p class="abyss-preview-note"><i class="ph ph-eye-slash" aria-hidden="true"></i> Бездна пока скрыта: её видят только staff. Открыть всем — <code>ABYSS_PUBLIC</code>.</p>
 {% endif %}
 
-{% if sunk %}
-<p class="abyss-preview-note"><i class="ph ph-arrow-down" aria-hidden="true"></i> Утонувшие: задания, которым поставили много дизлайков. Их нет в общем списке, но решить можно. <a href="{{ toggle_sunk_url }}">Ко всем заданиям</a></p>
-{% endif %}
 {# Шапка как у разделов: глаз скрывает решённые, «Т» — ответы, «?» открывает «что это такое». #}
 <header class="abyss-head">
   {% include "site/partials/page_heading.html" with heading="Бездна" tagline="Задания от игроков без редактуры. Бывает гениально, бывает странно." archive_answers_toggle=has_answers show_rules=True %}
@@ -42,7 +39,7 @@
 </nav>
 
 {% if rows %}
-<ol class="abyss-list">
+<ol class="abyss-list" data-abyss-main>
   {% for row in rows %}
   {% ifchanged row.is_deep %}{% if row.is_deep %}
   <li class="abyss-depth">
@@ -51,40 +48,32 @@
     <span class="abyss-depth__line" aria-hidden="true"></span>
   </li>
   {% endif %}{% endifchanged %}
-  <li class="abyss-row{% if row.is_solved %} is-solved{% elif row.is_started %} is-started{% endif %}{% if row.is_deep %} is-deep{% endif %}"{% if row.is_solved %} data-fully-solved="1"{% endif %}>
-    <div class="abyss-row__link">
-      <span class="abyss-row__type abyss-row__type--{{ row.kind }}"><i class="ph ph-{{ row.ph_icon }}" aria-hidden="true"></i>{{ row.kind_label }}</span>
-      <span class="abyss-row__main">
-        <a class="abyss-row__title" href="{{ row.play_url }}"{% if row.is_deep %} data-club-paywall-open="abyss"{% endif %}>{{ row.title|default:row.kind_label|masked_blocks }}</a>
-        <span class="abyss-row__meta">
-          {% if row.label %}<span>№{{ row.label }}</span>{% endif %}
-          {% if row.author_url %}<a class="abyss-row__author" href="{{ row.author_url }}#author">{{ row.author }}</a>{% elif row.author %}<span>{{ row.author }}</span>{% endif %}
-          {% if row.published_at %}<time datetime="{{ row.published_at|date:'c' }}">{{ row.published_at|date:"j E Y" }}</time>{% endif %}
-        </span>
-        {% if row.answers %}<span class="new-task__answers abyss-row__answers" data-task-answers>{% for answer in row.answers %}<span class="new-task__answer">{{ answer }}</span>{% endfor %}</span>{% endif %}
-      </span>
-      <span class="abyss-row__stats">
-        {% if row.difficulty %}{% include "site/partials/difficulty_badge.html" with difficulty=row.difficulty %}{% endif %}
-        {% if row.is_new %}<span class="task-stat task-stat--new" data-tooltip="Вышло за последние {{ new_hours }} {{ new_hours|ru_plural:'час,часа,часов' }}">новое</span>{% endif %}
-        {% if row.votes %}{% include "site/partials/like_totals_badge.html" with like_totals=row %}{% endif %}
-        {% if row.solve_starts %}<span class="task-stat" data-tooltip="Решили {{ row.solves }} из {{ row.solve_starts }} начавших{% if row.solve_percent is not None %} ({{ row.solve_percent }}%){% endif %}"><i class="ph ph-users" aria-hidden="true"></i>{{ row.solves }} из {{ row.solve_starts }}</span>{% endif %}
-        {# Статус как в архиве ежедневных: решённое — зелёная карточка и «ок», начатое — жёлтая карточка. #}
-        {% if row.is_deep %}<span class="club-lock-badge" data-tooltip="Задания старше {{ free_days }} {{ free_days|ru_plural:'дня,дней,дней' }} открыты в клубе"><i class="ph ph-lock-key" aria-hidden="true"></i><span class="new-visually-hidden">Для клуба</span></span>{% elif row.is_solved %}<span class="new-pill new-pill--ok" data-tooltip="Решено">ок</span>{% endif %}
-      </span>
-    </div>
-  </li>
+  {% include "site/partials/abyss_row.html" %}
   {% endfor %}
 </ol>
 <p class="abyss-empty" data-abyss-all-solved hidden>Здесь вы решили всё. Решённые снова покажет кнопка с глазом вверху.</p>
-{% elif sunk %}
-<p class="abyss-empty">Утонувших нет.</p>
+{% elif sunk_rows %}
+<p class="abyss-empty">Здесь остались только утонувшие задания.</p>
 {% elif kind_create %}
 <p class="abyss-empty">Таких заданий в Бездне пока нет. <a class="new-link-dotted" href="{{ kind_create.url }}">Придумать {{ kind_create.label }}</a></p>
 {% else %}
 <p class="abyss-empty">В Бездне пока пусто. Станьте первым автором.</p>
 {% endif %}
-{% if sunk_count and not sunk %}
-<p class="abyss-sunk-link"><a class="new-link-dotted" href="{{ toggle_sunk_url }}">Утонувшие ({{ sunk_count }})</a>: задания с большим числом дизлайков</p>
+{% if sunk_rows %}
+{# Не отдельный режим, а хвост списка: тот же тип игр и порядок. Без JS раскрывается так же. #}
+<details class="abyss-sunk" data-abyss-sunk{% if sunk_open %} open{% endif %}>
+  <summary class="abyss-depth abyss-sunk__toggle">
+    <span class="abyss-depth__line" aria-hidden="true"></span>
+    <span class="abyss-depth__label"><i class="ph ph-caret-down abyss-sunk__caret" aria-hidden="true"></i> Утонувшие ({{ sunk_rows|length }})</span>
+    <span class="abyss-depth__line" aria-hidden="true"></span>
+  </summary>
+  <p class="abyss-sunk__note">Задания, которым поставили много дизлайков. Решить их всё равно можно.</p>
+  <ol class="abyss-list">
+    {% for row in sunk_rows %}
+    {% include "site/partials/abyss_row.html" %}
+    {% endfor %}
+  </ol>
+</details>
 {% endif %}
 
 <section id="abyss-create" class="abyss-create pal-card new-card" aria-labelledby="abyss-create-title">
@@ -105,15 +94,21 @@
   function applyHideSolved() {
     var hide = false;
     try { hide = localStorage.getItem(HIDE_KEY) === '1'; } catch (e) {}
-    var rows = document.querySelectorAll('.abyss-row');
-    var hidden = 0;
-    rows.forEach(function (el) {
-      var off = hide && el.getAttribute('data-fully-solved') === '1';
-      el.classList.toggle('is-hidden', off);
-      if (off) hidden += 1;
-    });
+    // true — в списке есть строки и все они скрыты.
+    function hideIn(rows) {
+      var hidden = 0;
+      rows.forEach(function (el) {
+        var off = hide && el.getAttribute('data-fully-solved') === '1';
+        el.classList.toggle('is-hidden', off);
+        if (off) hidden += 1;
+      });
+      return rows.length > 0 && hidden === rows.length;
+    }
+    var allHidden = hideIn(document.querySelectorAll('[data-abyss-main] .abyss-row'));
     var empty = document.querySelector('[data-abyss-all-solved]');
-    if (empty) empty.hidden = !(rows.length && hidden === rows.length);
+    if (empty) empty.hidden = !allHidden;
+    var sunk = document.querySelector('[data-abyss-sunk]');
+    if (sunk) sunk.hidden = hideIn(sunk.querySelectorAll('.abyss-row'));
     var btn = document.querySelector('[data-hide-solved-toggle]');
     if (btn) btn.innerHTML = hide ? '<i class="ph ph-eye-slash" aria-hidden="true"></i>' : '<i class="ph ph-eye" aria-hidden="true"></i>';
   }
@@ -127,6 +122,23 @@
     });
   });
   applyHideSolved();
+})();
+(function () {
+  // Раскрытые «Утонувшие» переживают смену типа, порядка и возврат из задания: ?sunk=1 в адресе и фильтрах.
+  var sunk = document.querySelector('[data-abyss-sunk]');
+  if (!sunk) return;
+  function withSunk(href) {
+    var url = new URL(href, location.href);
+    if (sunk.open) url.searchParams.set('sunk', '1');
+    else url.searchParams.delete('sunk');
+    return url.pathname + url.search + url.hash;
+  }
+  sunk.addEventListener('toggle', function () {
+    history.replaceState(history.state, '', withSunk(location.href));
+    document.querySelectorAll('.abyss-filters a').forEach(function (link) {
+      link.setAttribute('href', withSunk(link.href));
+    });
+  });
 })();
 (function () {
   var analytics = window.interovesAnalytics;
