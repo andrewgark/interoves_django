@@ -4,7 +4,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 
 from games.models import (
     DailyAggregateSnapshot,
@@ -231,3 +233,42 @@ class SoleAuthorRowTests(TestCase):
 
     def test_daily_game_keeps_its_author(self):
         self.assertEqual(self._published_rows('sole_test', 3), ['team', 'user'])
+
+
+class SnapshotBuildReadsOnceTests(TestCase):
+    """Every page of the ranking recounts the month, so a build reads it once."""
+
+    def test_rows_of_all_batches_come_from_one_ranking_query(self):
+        game = make_game('one_read_test')
+        group = TaskGroup.objects.create(label='one-read')
+        scores = {}
+        for index in range(7):
+            user = User.objects.create_user('one_read_{}'.format(index))
+            Profile.objects.create(user=user, first_name='T', last_name=str(index))
+            DailyResultProjection.objects.create(
+                game=game, task_group=group, actor_type='user', actor_key=str(user.pk),
+                user=user, score=index + 1, attempts_count=1,
+            )
+            scores[str(user.pk)] = index + 1
+        month = date(2026, 12, 1)
+        snapshot = DailyAggregateSnapshot.objects.create(game=game, month=month)
+        builder = 'games.results.snapshots.aggregate_snapshots.'
+        board = 'games.results.standings.aggregate_leaderboard.'
+        column = SimpleNamespace(link=SimpleNamespace(task_group_id=group.pk))
+        with patch(board + '_monthly_columns', return_value=([column], month)), \
+                patch(builder + 'BUILD_BATCH_SIZE', 3), \
+                patch(builder + '_states', return_value={}), \
+                patch(builder + '_source_versions', return_value={str(group.pk): 1}), \
+                patch(builder + '_serialize_columns',
+                      return_value=[{'group_id': group.pk, 'max_score': 10}]), \
+                patch(builder + '_queue_release_repairs', return_value=[]), \
+                patch(builder + '_finish_publication'), \
+                CaptureQueriesContext(connection) as queries:
+            self.assertEqual(_publish(snapshot), 'published')
+
+        ranking = [q for q in queries if 'canonical_timing AS' in q['sql']]
+        self.assertEqual(len(ranking), 1)
+        rows = DailyAggregateSnapshotRow.objects.filter(version__snapshot=snapshot)
+        self.assertEqual({row.actor_key: int(row.score) for row in rows}, scores)
+        for row in rows:
+            self.assertEqual(row.cells, {str(group.pk): float(scores[row.actor_key])})

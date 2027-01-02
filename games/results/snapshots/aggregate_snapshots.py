@@ -37,7 +37,10 @@ RETRY_SECONDS = 30
 # rows of the version it started with. Tables republish every minute, so a
 # day of them would be thousands of versions of a thousand rows each.
 VERSION_RETENTION = timedelta(hours=1)
-BUILD_PAGE_SIZE = 250
+# Ranking a month costs the same however many rows it returns, so a build reads
+# every row with one query and only writes in batches.
+BUILD_READ_LIMIT = 1_000_000
+BUILD_BATCH_SIZE = 250
 # The minute tick publishes waiting tables, so a request that has waited this
 # long means the worker is behind, not that the next tick has yet to come.
 DELAYED_AFTER = timedelta(minutes=10)
@@ -453,18 +456,18 @@ def _publish(snapshot):
         return {group_id: maximum_by_group[group_id] for group_id in groups if group_id in maximum_by_group}
 
     try:
-        page = 1
-        while True:
+        ranked, total, _ = _projection_rank_page(
+            game, usable, 1, snapshot_build=True, page_size=BUILD_READ_LIMIT,
+        )
+        if len(ranked) < total:
+            raise RuntimeError('snapshot has more rows than one build reads')
+        for start in range(0, len(ranked), BUILD_BATCH_SIZE):
             renewed = DailyAggregateSnapshot.objects.filter(
                 pk=snapshot.pk, lease_token=snapshot.lease_token,
             ).update(lease_until=timezone.now() + timedelta(seconds=LEASE_SECONDS))
             if not renewed:
                 raise RuntimeError('snapshot refresh lease was replaced')
-            values, total, _ = _projection_rank_page(
-                game, usable, page, snapshot_build=True, page_size=BUILD_PAGE_SIZE,
-            )
-            if not values:
-                break
+            values = ranked[start:start + BUILD_BATCH_SIZE]
             cells = _projection_page_cells(game, usable, values, include_hidden=True)
             snapshot_rows = []
             for row in values:
@@ -487,9 +490,6 @@ def _publish(snapshot):
                     )
                 )
             DailyAggregateSnapshotRow.objects.bulk_create(snapshot_rows, batch_size=50)
-            if page * BUILD_PAGE_SIZE >= total:
-                break
-            page += 1
         # An author who did not play another release still belongs in the month.
         existing_users = set(version.rows.filter(actor_type='user').values_list('user_id', flat=True))
         existing_teams = set(version.rows.filter(actor_type='team').values_list('team_id', flat=True))
