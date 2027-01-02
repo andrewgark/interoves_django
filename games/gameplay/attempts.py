@@ -287,7 +287,14 @@ def check_attempt(
         if not persist_wrong and check_result.status in ('Wrong', 'Pending'):
             return False
 
+        adding = attempt._state.adding
         attempt.save()
+        settle = getattr(puzzle, 'settled_time', None) if adding and puzzle is not None else None
+        settled_at = settle(task, last_attempt_state, attempts) if settle is not None else None
+        if settled_at is not None:
+            # ``time`` is auto_now_add: only an update can set it.
+            Attempt.manager.filter(pk=attempt.pk).update(time=settled_at)
+            attempt.time = settled_at
         if client_event_id is not None:
             ClientEventReceipt.objects.create(client_event_id=client_event_id, attempt=attempt)
 

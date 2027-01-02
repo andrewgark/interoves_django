@@ -247,9 +247,10 @@ class WordSaladChecker(BaseChecker):
             return CheckResult('Wrong', 'Pending', score_for_state(state), dump_state(state), comment='Неверный формат пути')
         if (
             not path or len(path) != len(set(path))
-            or any(i not in active or not 0 <= i < len(self.grid) for i in path)
+            or any(not 0 <= i < len(self.grid) for i in path)
         ):
             return CheckResult('Wrong', 'Pending', score_for_state(state), dump_state(state), comment='Недопустимый путь')
+        # Letters gone from the board still count: the page shows them on request.
         side = grid_side(self.grid)
         if any(b not in set(neighbours(a, side)) for a, b in zip(path, path[1:])):
             return CheckResult('Wrong', 'Pending', score_for_state(state), dump_state(state), comment='Буквы не соседние')

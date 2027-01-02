@@ -423,65 +423,12 @@ def _word_salad_attempts(task, *, team=None, user=None, anon_key=None, game=None
     return list(queryset.order_by('time', 'id'))
 
 
-def _expand_salad_active_for_path(last_state, text, cells=16):
-    from games.puzzles.salad.rules import dump_state, load_state
-
-    try:
-        payload = json.loads(text)
-    except (TypeError, ValueError):
-        return None
-    if not isinstance(payload, dict):
-        return None
-    action = (payload.get('action') or 'solve').strip().lower()
-    if action == 'hint':
-        return None
-    try:
-        path = [int(value) for value in payload.get('path', [])]
-    except (TypeError, ValueError):
-        return None
-    needed = [index for index in path if 0 <= index < cells]
-    if not needed:
-        return None
-    state = load_state(last_state, cells)
-    active = set(state.get('active') or [])
-    if all(index in active for index in needed):
-        return None
-    state['active'] = sorted(active | set(needed))
-    return dump_state(state)
-
-
-def _check_word_salad_attempt(checker_type, checker_data, last_state, attempt, *, expand_active=False):
+def _check_word_salad_attempt(checker_type, checker_data, last_state, attempt):
     from games.puzzles.core.check_runtime import CheckerFactory
-    from games.puzzles.salad.rules import (
-        EXTRA_FOUND_COMMENT,
-        SIDE_FOUND_COMMENTS,
-        dump_state,
-        load_state,
-        score_for_state,
-    )
 
-    checker = CheckerFactory().create_checker(checker_type, checker_data, last_state)
-    result = checker.check(attempt.text, attempt)
-    if not expand_active or result.status != 'Wrong':
-        return result
-    expanded = _expand_salad_active_for_path(
-        last_state, attempt.text, cells=len(getattr(checker, 'grid', None) or ()) or 16,
-    )
-    if expanded is None:
-        return result
-    retry = CheckerFactory().create_checker(checker_type, checker_data, expanded).check(
+    return CheckerFactory().create_checker(checker_type, checker_data, last_state).check(
         attempt.text, attempt,
     )
-    if retry.status not in ('Ok', 'Partial'):
-        return result
-    if (retry.comment or '') in (*SIDE_FOUND_COMMENTS, EXTRA_FOUND_COMMENT):
-        cells = len(getattr(checker, 'grid', None) or ()) or 16
-        merged = load_state(retry.state, cells)
-        original = load_state(last_state, cells)
-        merged['active'] = original.get('active', merged.get('active'))
-        retry.state = dump_state(merged)
-        retry.points = score_for_state(merged)
-    return retry
 
 
 def _apply_replay_status(attempt, result, mode):
@@ -601,7 +548,6 @@ def _replay_word_salad_attempts(
     locked_rows,
     attempts,
     *,
-    expand_active=False,
     persist=True,
     pending_resolution=None,
 ):
@@ -633,7 +579,6 @@ def _replay_word_salad_attempts(
                 checker_data,
                 last_state,
                 attempt,
-                expand_active=expand_active,
             )
             _apply_word_salad_check_result(attempt, result, mode)
             if accepted_pending and attempt.status == 'Pending' and attempt.possible_status:
@@ -685,7 +630,6 @@ def _credit_new_word_salad_answers(
             game,
             {},
             preview,
-            expand_active=True,
             persist=False,
             pending_resolution=pending_resolution,
         )
@@ -817,7 +761,6 @@ def recheck_word_salad_actor(
             game,
             locked_rows,
             attempts,
-            expand_active=True,
             persist=True,
             pending_resolution=replay_pending_resolution,
         )
@@ -1021,7 +964,6 @@ def sync_word_salad_finds(
                 attempt.task_revision = task.attempt_revision
                 result = _check_word_salad_attempt(
                     checker_type, checker_data, last_state, attempt,
-                    expand_active=True,
                 )
                 if result.status not in ('Ok', 'Partial'):
                     continue

@@ -990,6 +990,7 @@ def build_ui_context(
         'hints': sorted(index for index, count in hint_counts.items() if count > 0),
         'hint_counts': hint_counts,
         'active': sorted(active),
+        'has_spent_cells': len(active) < len(grid),
         'is_complete': len(solved) == len(words),
         'words_total': len(words),
         'result_squares': result_squares_for_state(words, state, keep_order=keep_order),

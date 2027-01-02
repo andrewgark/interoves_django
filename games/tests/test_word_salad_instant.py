@@ -3,6 +3,7 @@ import json
 import os
 import random
 import uuid
+from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -10,11 +11,14 @@ from unittest.mock import patch
 from django.conf import settings
 from django.core.cache import caches
 from django.test import SimpleTestCase, override_settings
+from django.utils import timezone
 
-from games.models import CheckerType, OfflinePlayRule, Task
+from games.models import Attempt, ChainTaskState, CheckerType, OfflinePlayRule, Task
+from games.ops.workers.jobs.recheck import recheck_word_salad_actor
 from games.puzzles.salad.rules import (
     EXTRA_FOUND_COMMENT,
     RARE_FOUND_COMMENT,
+    build_ui_context,
     find_paths,
     load_state,
     normalize_word,
@@ -22,6 +26,7 @@ from games.puzzles.salad.rules import (
 )
 from games.puzzles.salad.sheet import parse_word_salad_csv
 from games.puzzles.salad.submission import WordSaladChecker, client_verdict_of
+from games.results.share import elapsed_seconds_from_attempts
 from games.tests.test_client_event_receipts import _ClientEventFixture
 from games.tests.test_word_salad_daily import SAMPLE_CSV
 
@@ -83,6 +88,24 @@ class PruneContractTests(SimpleTestCase):
             self.assertEqual(json.load(f), contract)
 
 
+class SpentLettersTests(SimpleTestCase):
+    def test_answer_through_a_spent_letter_counts(self):
+        # ООМ needs both О; afterwards КОТ keeps one of them and the other is spent.
+        data = serialize_task_data(list('КОТББОБББМББББББ'), ['ООМ', 'КОТ'])
+        first = WordSaladChecker(data, None).check(json.dumps({'path': [1, 5, 9]}), None)
+        active = load_state(first.state)['active']
+        self.assertEqual(active, [0, 2, 5])
+        second = WordSaladChecker(data, first.state).check(json.dumps({'path': [0, 1, 2]}), None)
+        self.assertEqual(second.status, 'Ok')
+        self.assertEqual(load_state(second.state)['active'], [])
+
+    def test_cells_off_the_grid_and_repeats_are_still_refused(self):
+        data = serialize_task_data(list('КОТББОБББМББББББ'), ['ООМ', 'КОТ'])
+        for path in ([0, 1, 16], [-1, 0, 1], [0, 1, 0]):
+            result = WordSaladChecker(data, None).check(json.dumps({'path': path}), None)
+            self.assertEqual((result.status, result.comment), ('Wrong', 'Недопустимый путь'))
+
+
 class ClientVerdictOfTests(SimpleTestCase):
     def test_answer_words_are_ok_and_rare_finds_partial(self):
         def attempt(status, comment=''):
@@ -129,6 +152,54 @@ class InstantSaladPageTests(_ClientEventFixture):
     def _card(self, word):
         # The card the server sends back with a credited word.
         return self._post_path(word)['update_task_html_new'][str(self.salad.id)]
+
+    def _solve_all(self):
+        for word in self.words:
+            self.assertTrue(self._post_path(word)['word_salad_correct'], word)
+
+    def _chain_state(self):
+        return load_state(ChainTaskState.objects.get(
+            task=self.salad, anon_key=self.anon_key, game_mode='general',
+        ).state, len(self.grid))
+
+    def test_find_after_the_last_answer_keeps_the_result(self):
+        self._solve_all()
+        solved_at = timezone.now() - timedelta(hours=2)
+        own = Attempt.manager.filter(task=self.salad, anon_key=self.anon_key)
+        for index, attempt in enumerate(own.order_by('pk')):
+            own.filter(pk=attempt.pk).update(time=solved_at - timedelta(minutes=len(self.words) - 1 - index))
+
+        def info():
+            return Attempt.manager.get_attempts_info(
+                team=None, task=self.salad, anon_key=self.anon_key, game=self.game,
+            )
+
+        before = info()
+        response = self._post_path(RARE_WORD, verdict='Partial')
+        self.assertEqual(response['word_salad_rare'], RARE_WORD)
+        after = info()
+        self.assertEqual(after.get_n_attempts(), before.get_n_attempts() + 1)
+        self.assertEqual(after.last_attempt.comment, RARE_FOUND_COMMENT)
+        self.assertEqual(after.get_result_attempt().time, solved_at)
+        self.assertEqual(after.get_result_points(), before.get_result_points())
+        self.assertEqual(after.best_attempt.status, 'Ok')
+        self.assertEqual(
+            elapsed_seconds_from_attempts(after.attempts), elapsed_seconds_from_attempts(before.attempts),
+        )
+        state = self._chain_state()
+        self.assertEqual(state['found_rare_words'], [RARE_WORD])
+        self.assertEqual(state['active'], [])
+
+        recheck_word_salad_actor(self.salad, game=self.game, anon_key=self.anon_key, notify=False)
+        self.assertEqual(self._chain_state(), state)
+        self.assertEqual(info().get_result_attempt().time, solved_at)
+
+    def test_spent_toggle_is_rendered_hidden_until_a_letter_is_gone(self):
+        card = self._card(self.words[0])
+        button = card[card.index('data-word-salad-spent-toggle'):].split('>', 1)[0]
+        self.assertEqual(' hidden' in button, len(self._chain_state()['active']) == len(self.grid))
+        full = build_ui_context(self.grid, self.words)
+        self.assertFalse(full['has_spent_cells'])
 
     def test_card_marks_instant_verdict_only_with_a_rule(self):
         self.assertNotIn('data-instant-verdict', self._card(self.words[0]))

@@ -13206,6 +13206,60 @@ tr.new-proportions-matrix__meta-row.is-solved-hidden {
   color: transparent;
 }
 
+/* «Показать ненужные буквы»: gone letters come back pale and hatched, and can be traced. */
+.new-word-salad__cell.is-spent:not(.is-active) {
+  z-index: 2;
+  pointer-events: auto;
+  cursor: pointer;
+  color: color-mix(in srgb, var(--muted) 75%, var(--surface));
+}
+
+.new-word-salad__cell.is-spent:not(.is-active):not(.is-selected) {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--surface) 0 5px,
+    color-mix(in srgb, var(--muted) 20%, var(--surface)) 5px 6.5px
+  );
+}
+
+.new-word-salad__cell.is-spent.is-selected:not(.is-active) {
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+  color: var(--accent-hover);
+}
+
+.new-word-salad__spent-toggle {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0.5rem auto 0;
+  padding: 0.35rem 0.7rem;
+  border: 0;
+  border-radius: var(--btn-radius);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.new-word-salad__spent-toggle[hidden] {
+  display: none;
+}
+
+.new-word-salad__spent-toggle:hover,
+.new-word-salad__spent-toggle:focus-visible {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent-hover);
+  outline: none;
+}
+
+.new-word-salad__spent-toggle:focus-visible {
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
 .new-word-salad__links {
   position: absolute;
   z-index: 1;
@@ -13286,6 +13340,17 @@ html.new-ui-dark .new-word-salad__links line {
   letter-spacing: 0.02em;
   white-space: nowrap;
   backdrop-filter: blur(5px);
+}
+
+/* With the letters back on the board, «Решено!» moves under them. */
+.new-word-salad.shows-spent .new-word-salad__solved {
+  position: static;
+  justify-self: center;
+  margin-top: 0.3rem;
+  padding: 0.25rem 0.8rem;
+  transform: none;
+  box-shadow: none;
+  font-size: 1rem;
 }
 
 .new-word-salad__orientation {
@@ -14038,6 +14103,10 @@ button.new-word-salad__hint-btn:disabled {
     width: 2.75rem;
     min-width: 2.75rem;
     height: 2.75rem;
+  }
+
+  .new-word-salad__spent-toggle {
+    min-height: 2.75rem;
   }
 
   .new-alphabetty__hint-toast__close,

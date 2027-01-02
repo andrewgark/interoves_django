@@ -987,6 +987,25 @@
     if (root && root.isConnected) setSaladSyncing(root, false);
   }
 
+  // «Показать ненужные буквы»: one choice for every salad on this device.
+  var SPENT_KEY = 'interoves_word_salad_show_spent_v1';
+  var showSpent = null;
+
+  function spentShown() {
+    if (showSpent === null) {
+      try { showSpent = localStorage.getItem(SPENT_KEY) === '1'; } catch (error) { showSpent = false; }
+    }
+    return showSpent;
+  }
+
+  function setSpentShown(shown) {
+    showSpent = !!shown;
+    try { localStorage.setItem(SPENT_KEY, showSpent ? '1' : '0'); } catch (error) {}
+    document.querySelectorAll('[data-word-salad-root]').forEach(function (root) {
+      if (typeof root.__syncWordSaladSpent === 'function') root.__syncWordSaladSpent();
+    });
+  }
+
   function initWordSalad(scope) {
     var container = scope && scope.querySelectorAll ? scope : document;
     var roots = [];
@@ -1045,6 +1064,7 @@
       var pathSvg = root.querySelector('[data-word-salad-path-svg]');
       var pathLine = root.querySelector('[data-word-salad-path-line]');
       var linksSvg = root.querySelector('[data-word-salad-links-svg]');
+      var spentToggle = root.querySelector('[data-word-salad-spent-toggle]');
       var solvedEl = root.querySelector('[data-word-salad-solved]');
       var orientationEl = root.querySelector('[data-word-salad-orientation]');
       var orientationButtons = Array.prototype.slice.call(root.querySelectorAll('[data-word-salad-transform]'));
@@ -1140,15 +1160,19 @@
         return parseInt(wordRow && wordRow.getAttribute('data-word-length'), 10) || 0;
       }
 
-      function isActiveIndex(index) {
-        var cell = cellByIndex[index];
-        return !!(cell && cell.classList.contains('is-active'));
+      // A letter the board no longer needs can still be traced while it is shown.
+      function isSelectable(cell) {
+        return !!cell && (cell.classList.contains('is-active') || cell.classList.contains('is-spent'));
+      }
+
+      function isSelectableIndex(index) {
+        return isSelectable(cellByIndex[index]);
       }
 
       function selectedWord(path) {
         return (path || currentPath).map(function (index) {
           var cell = cellByIndex[index];
-          if (!cell || !cell.classList.contains('is-active')) return '';
+          if (!cell) return '';
           return (cell.getAttribute('data-letter') || '').trim();
         }).join('');
       }
@@ -1192,7 +1216,7 @@
         if (!gridRect.width || !gridRect.height) return;
         var points = currentPath.map(function (index) {
           var cell = cellByIndex[index];
-          if (!cell || !cell.classList.contains('is-active')) return null;
+          if (!isSelectable(cell)) return null;
           return cellCenter(cell, gridRect);
         }).filter(Boolean);
         pathSvg.setAttribute('viewBox', '0 0 ' + gridRect.width + ' ' + gridRect.height);
@@ -1218,7 +1242,7 @@
         var complete = root.getAttribute('data-word-salad-complete') === '1' ||
           (wordRows().length > 0 && wordRows('.new-word-salad__word:not(.is-solved)').length === 0);
         if (solvedEl) solvedEl.hidden = !complete;
-        if (orientationEl) orientationEl.hidden = complete;
+        if (orientationEl) orientationEl.hidden = complete && !spentShown();
         syncAnswerSuggestTips(complete);
       }
 
@@ -1243,21 +1267,48 @@
       function setCellActive(cell, active) {
         if (!cell) return;
         cell.classList.toggle('is-active', active);
-        if (!active && pathContainsInactiveCell(currentPath, isActiveIndex)) {
-          clearSelection();
-        }
-        cell.disabled = !active;
+        renderCell(cell);
+        if (pathContainsInactiveCell(currentPath, isSelectableIndex)) clearSelection();
+        syncSpentToggle();
         cell.classList.remove('is-selected');
         cell.setAttribute('aria-pressed', 'false');
-        var letter = cell.getAttribute('data-letter') || '';
-        var letterEl = cell.querySelector('[data-word-salad-letter]');
-        if (letterEl) letterEl.textContent = active ? letter : '';
-        cell.setAttribute(
-          'aria-label',
-          active ? 'Клетка ' + (cellIndex(cell) + 1) + ': ' + letter : 'Пустая клетка ' + (cellIndex(cell) + 1)
-        );
         window.requestAnimationFrame(renderNeighborLinks);
       }
+
+      // Letter, label and press state of a cell: needed, spent but shown, or empty.
+      function renderCell(cell) {
+        var active = cell.classList.contains('is-active');
+        var spent = !active && spentShown();
+        var letter = cell.getAttribute('data-letter') || '';
+        var number = cellIndex(cell) + 1;
+        cell.classList.toggle('is-spent', spent);
+        cell.disabled = !active && !spent;
+        var letterEl = cell.querySelector('[data-word-salad-letter]');
+        if (letterEl) letterEl.textContent = active || spent ? letter : '';
+        cell.setAttribute('aria-label', active
+          ? 'Клетка ' + number + ': ' + letter
+          : spent ? 'Ненужная буква, клетка ' + number + ': ' + letter : 'Пустая клетка ' + number);
+      }
+
+      function syncSpentToggle() {
+        var shown = spentShown();
+        root.classList.toggle('shows-spent', shown);
+        if (!spentToggle) return;
+        spentToggle.hidden = cells.every(function (cell) { return cell.classList.contains('is-active'); });
+        spentToggle.setAttribute('aria-pressed', shown ? 'true' : 'false');
+        var icon = spentToggle.querySelector('.ph');
+        if (icon) icon.className = 'ph ' + (shown ? 'ph-eye-slash' : 'ph-eye');
+        var label = spentToggle.querySelector('span');
+        if (label) label.textContent = shown ? 'Скрыть ненужные буквы' : 'Показать ненужные буквы';
+      }
+
+      root.__syncWordSaladSpent = function () {
+        cells.forEach(renderCell);
+        syncSpentToggle();
+        syncSolvedState();
+        if (pathContainsInactiveCell(currentPath, isSelectableIndex)) clearSelection();
+        window.requestAnimationFrame(renderGridOverlays);
+      };
 
       function renderSelection() {
         cells.forEach(function (cell) {
@@ -1266,7 +1317,7 @@
         });
         currentPath.forEach(function (index) {
           var cell = cellByIndex[index];
-          if (!cell || !cell.classList.contains('is-active')) return;
+          if (!isSelectable(cell)) return;
           cell.classList.add('is-selected');
           cell.setAttribute('aria-pressed', 'true');
         });
@@ -1331,12 +1382,12 @@
       }
 
       function appendCell(cell) {
-        if (!cell.classList.contains('is-active')) return;
+        if (!isSelectable(cell)) return;
         var moved = moveWordSaladPress(
           currentPath,
           cellIndex(cell),
           clearSingleOnRelease,
-          isActiveIndex,
+          isSelectableIndex,
           gridSide
         );
         applyPath(moved.path, moved.clearOnRelease);
@@ -1403,7 +1454,7 @@
         var path = pendingSelection.path;
         var expectedWord = normalizeWord(pendingSelection.word);
         pendingSelection = null;
-        if (!Array.isArray(path) || !expectedWord || pathContainsInactiveCell(path, isActiveIndex)) return;
+        if (!Array.isArray(path) || !expectedWord || pathContainsInactiveCell(path, isSelectableIndex)) return;
         var restoredWord = normalizeWord(selectedWord(path));
         if (restoredWord !== expectedWord) return;
         currentPath = path.slice();
@@ -1929,7 +1980,7 @@
             if (pair[0] !== 'path') return;
             try { path = JSON.parse(pair[1]); } catch (error) { path = null; }
           });
-          if (!Array.isArray(path) || !path.length || !path.every(isActiveIndex)) return;
+          if (!Array.isArray(path) || !path.length || !path.every(function (index) { return !!cellByIndex[index]; })) return;
           var word = normalizeWord(selectedWord(path));
           if (!word) return;
           if (entry.kind === 'rare') {
@@ -2215,7 +2266,7 @@
         if (index >= 0) cellByIndex[index] = cell;
         cell.addEventListener('pointerdown', function (event) {
           if (event.isPrimary === false || event.button > 0 || foundHold) return;
-          if (!cell.classList.contains('is-active')) return;
+          if (!isSelectable(cell)) return;
           event.preventDefault();
           lastSaladRoot = root;
           activeDragRoot = root;
@@ -2225,7 +2276,7 @@
           if (root.setPointerCapture) {
             try { root.setPointerCapture(event.pointerId); } catch (error) {}
           }
-          var started = startWordSaladPress(currentPath, cellIndex(cell), isActiveIndex, gridSide);
+          var started = startWordSaladPress(currentPath, cellIndex(cell), isSelectableIndex, gridSide);
           applyPath(started.path, started.clearOnRelease);
         }, { passive: false });
       });
@@ -2245,7 +2296,7 @@
         var point = { x: event.clientX, y: event.clientY };
         var hits = [];
         cells.forEach(function (cell) {
-          if (!cell.classList.contains('is-active')) return;
+          if (!isSelectable(cell)) return;
           var entry = dragCoreEntry(dragPoint, point, cell.getBoundingClientRect());
           if (entry !== null) hits.push({ cell: cell, entry: entry });
         });
@@ -2315,6 +2366,7 @@
       };
 
       if (resetBtn) resetBtn.addEventListener('click', clearSelection);
+      if (spentToggle) spentToggle.addEventListener('click', function () { setSpentShown(!spentShown()); });
       orientationButtons.forEach(function (button) {
         button.addEventListener('click', function () {
           applyOrientation(button.getAttribute('data-word-salad-transform'));
@@ -2324,6 +2376,8 @@
         rareWords = readRarePills();
         extraWords = readExtraPills();
       }
+      cells.forEach(renderCell);
+      syncSpentToggle();
       if (isPreview) restorePreviewState();
       if (instantVerdict && saladQueue().size(root.getAttribute('data-task-id') || '')) setSaladSyncing(root, true);
       restoreOrientation();

@@ -318,6 +318,17 @@ def attempt_advanced(attempt, last_state):
     )
 
 
+def settled_time(task, last_state, attempts):
+    """When this salad was already solved: the time a later find is stored with.
+
+    Finds do not stop at the last answer, but the result time (and the place on
+    equal points) is the last attempt's, so a later find must not move it.
+    """
+    if not attempts or not is_complete(task, last_state):
+        return None
+    return attempts[-1].time
+
+
 def read_post(post, task):
     """Read a salad POST. Sync of side finds is still answered by the view.
 
@@ -484,4 +495,5 @@ class WordSaladPuzzle(Puzzle):
     capture_before_save = staticmethod(capture_before_save)
     after_save = staticmethod(after_save)
     attempt_advanced = staticmethod(attempt_advanced)
+    settled_time = staticmethod(settled_time)
     results_max_points = staticmethod(results_max_points)

@@ -56,6 +56,7 @@
         </div>
         {% if ws.find_suggest and not support_preview %}<button type="button" class="new-word-salad__suggest-btn" data-salad-find-suggest hidden aria-label="Предложить как находку" data-tooltip="Предложить как находку"><i class="ph ph-plus" aria-hidden="true"></i></button>{% endif %}
       </div>
+      <button type="button" class="new-word-salad__spent-toggle" data-word-salad-spent-toggle aria-pressed="false"{% if not ws.has_spent_cells %} hidden{% endif %}><i class="ph ph-eye" aria-hidden="true"></i><span>Показать ненужные буквы</span></button>
     </section>
 
     <div class="new-word-salad__words">
