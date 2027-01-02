@@ -15841,43 +15841,67 @@ html.new-ui-dark .new-pay-hub__inline-icon {
 /* Порошки: три строки стиха, четвёртая — поле ответа в духе строки, после
    решения — ответ акцентом. Подпись © автора справа; ссылка на источник
    появляется после решения (games.daily.catalog.poroshki). */
+:root {
+  --poroshok-font: 1.25rem;
+  --poroshok-row: 2rem;
+}
+/* На телефоне строка в 9 слогов помещается без переноса. */
+@media (max-width: 30rem) {
+  :root {
+    --poroshok-font: 1rem;
+    --poroshok-row: 1.75rem;
+  }
+}
 .poroshok {
   margin: 0.15rem 0 0.85rem;
 }
 .poroshok__line {
   margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.6;
+  font-size: var(--poroshok-font);
+  line-height: var(--poroshok-row);
   overflow-wrap: break-word;
 }
 .poroshok__line--answer {
   color: var(--accent);
   font-weight: 700;
 }
+/* Форма продолжает стих: поле — строка той же высоты с линией под буквами,
+   кнопки — отдельным рядом ниже. */
+.poroshok:has(+ .new-attempt-form--poem) {
+  margin-bottom: 0;
+}
+.new-attempt-form--poem .new-attempt-row {
+  column-gap: 0.5rem;
+  row-gap: 0;
+}
+/* Перенос после поля: за ним кнопки (order: 2). */
+.new-attempt-form--poem .new-attempt-row:not(.poroshok__gap-line)::after {
+  content: "";
+  order: 1;
+  flex: 0 0 100%;
+  height: 0.75rem;
+}
+.new-attempt-form--poem .new-attempt-row > button {
+  order: 2;
+}
 /* Ответ начинается в третьей строке: видимая часть и первое поле в одном ряду,
-   не поместилось — поле целиком под текстом. Настоящее поле text спрятано,
-   его заполняет poroshok.js. */
+   не поместилось — поле под текстом с отступом (--wrapped ставит poroshok.js).
+   Настоящее поле text спрятано, его заполняет poroshok.js. */
 .new-attempt-form--split input[name="text"] {
   display: none;
 }
-.poroshok__gap-line {
-  column-gap: 0.4rem;
-  row-gap: 0;
-  align-items: baseline;
-  margin-bottom: 0.35rem;
+.new-attempt-form--poem .poroshok__gap-line {
+  column-gap: 0.3em;
+  align-items: flex-start;
 }
-.poroshok__gap-line--glued {
+.new-attempt-form--poem .poroshok__gap-line--glued {
   column-gap: 0;
 }
-/* Клетки под текстом — по числу букв, а не на всю строку. */
-.poroshok__gap-line.new-attempt-row--mask-stacked .new-raddle-line.answer-mask-line {
-  flex: 0 1 auto;
+.new-attempt-form--poem .new-attempt-row.poroshok__gap-line--wrapped > :not(.poroshok__gap-text) {
+  margin-left: 2rem;
 }
 .poroshok__gap-text {
   max-width: 100%;
-}
-.poroshok:has(+ .new-attempt-form--split) {
-  margin-bottom: 0;
 }
 .poroshok__author {
   margin: 0.55rem 0 0;
@@ -15966,19 +15990,41 @@ html.new-ui-dark .new-pay-hub__inline-icon {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
-.new-attempt-form--poem .new-attempt-row:not(.new-attempt-row--masked) input[type="text"] {
-  flex: 1 1 7rem;
-  max-width: 12rem;
-  padding: 0.25rem 0.1rem;
+/* Ширина по слогам (--poroshok-syllables ставит poroshok.js) и место в ряду не
+   зависят от набранного: поле растёт за текстом, но не переезжает. */
+.new-attempt-form--poem .new-attempt-row input[type="text"] {
+  --field-width: max(5.2em, calc(var(--poroshok-syllables, 2) * 2.5em));
+  --field-line: color-mix(in srgb, var(--muted) 70%, transparent);
+  flex: 1 1 var(--field-width);
+  min-width: min(100%, var(--field-width));
+  max-width: 10em;
+  height: var(--poroshok-row);
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 0;
   border: 0;
-  border-bottom: 2px dashed var(--border);
   border-radius: 0;
-  background: transparent;
-  font-size: 1.25rem;
+  background: repeating-linear-gradient(to right, var(--field-line) 0 5px, transparent 5px 9px)
+    0 calc(100% - 0.22rem) / 100% 1px no-repeat;
+  font-size: var(--poroshok-font);
+  line-height: var(--poroshok-row);
 }
-.new-attempt-form--poem .new-attempt-row:not(.new-attempt-row--masked) input[type="text"]:focus {
-  border-bottom-style: solid;
-  border-bottom-color: var(--accent);
+@supports (field-sizing: content) {
+  .new-attempt-form--poem .new-attempt-row:not(.new-attempt-row--masked) input[type="text"] {
+    field-sizing: content;
+    max-width: max-content;
+  }
+}
+.new-attempt-form--poem .new-attempt-row input[type="text"]::placeholder {
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+/* «би» + «два слога»: подпись не читается как продолжение слова. */
+.new-attempt-form--poem .poroshok__gap-line--glued input[type="text"]::placeholder {
+  text-indent: 0.4em;
+}
+.new-attempt-form--poem .new-attempt-row input[type="text"]:focus {
+  background: linear-gradient(var(--accent), var(--accent)) 0 calc(100% - 0.16rem) / 100% 2px no-repeat;
   box-shadow: none;
 }
 
@@ -16072,6 +16118,29 @@ html.new-ui-dark .new-pay-hub__inline-icon {
 .new-raddle-line--opened .new-raddle-input + .new-raddle-mask,
 .new-raddle-line--opened .answer-mask-input + .new-raddle-mask {
   display: flex;
+}
+
+/* Порошок: клетки стоят в той же строке стиха, что и поле до подсказки. */
+.new-attempt-form--poem .new-attempt-row--masked .answer-mask-line {
+  flex: 0 1 auto;
+  /* Первая клетка — под первой буквой стиха: минус поле самого ввода. */
+  margin-left: -0.35rem;
+  font-size: min(var(--poroshok-font), calc((100cqi - 1rem) / var(--raddle-format-len, 5)));
+}
+.new-attempt-form--poem .poroshok__gap-line--glued .answer-mask-line {
+  margin-left: -0.15rem;
+}
+.new-attempt-form--poem .new-attempt-row .answer-mask-line input.answer-mask-input {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0 0.35rem;
+  background: transparent;
+  font-size: inherit;
+}
+.new-attempt-form--poem .new-attempt-row .answer-mask-line input.answer-mask-input:focus {
+  background: linear-gradient(var(--accent), var(--accent)) 50% calc(100% - 0.1rem) / calc(100% - 0.7rem) 2px no-repeat;
 }
 
 /* Символ не принят маской (raddle_masked_input.js): Лесенка и поля по маске. */

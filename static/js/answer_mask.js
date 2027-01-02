@@ -118,6 +118,8 @@
   // 💡 and the gaps. The CSS sizes the cells from what is left
   // (--answer-mask-aside, .answer-mask-line in new.css).
   function measureAside(row, line) {
+    // Порошок: кнопки стоят под полем и места у него не отнимают.
+    if (row.closest('.new-attempt-form--poem')) return;
     var width = 0;
     var gap = parseFloat(global.getComputedStyle(row).columnGap) || 0;
     Array.prototype.forEach.call(row.children, function (el) {

@@ -100,6 +100,27 @@
     else input.value = text;
   }
 
+  // The field did not fit into the third line: indent it, or it looks like the fourth.
+  function watchWrap(head) {
+    var row = head.closest('.poroshok__gap-line');
+    var text = row && row.querySelector('.poroshok__gap-text');
+    if (!text || !global.ResizeObserver) return;
+    var measure = function () {
+      row.classList.remove('poroshok__gap-line--wrapped');
+      // The field, or the cells around it (answer_mask.js).
+      var field = text.nextElementSibling;
+      var under = field.getBoundingClientRect().top >= text.getBoundingClientRect().bottom - 2;
+      row.classList.toggle('poroshok__gap-line--wrapped', under);
+    };
+    measure();
+    var resize = new global.ResizeObserver(measure);
+    resize.observe(row);
+    if (global.document.fonts && global.document.fonts.ready) global.document.fonts.ready.then(measure);
+    if (typeof global.MutationObserver === 'function') {
+      new global.MutationObserver(measure).observe(row, { childList: true });
+    }
+  }
+
   function mountSplit(form) {
     var head = part(form, 'head');
     var tail = part(form, 'tail');
@@ -133,7 +154,9 @@
       head.setAttribute('placeholder', size ? syllablesText(size) : '…');
       tail.setAttribute('placeholder', 'два слога');
     }
+    watchWrap(head);
     if (size) {
+      head.style.setProperty('--poroshok-syllables', String(size));
       head.setAttribute('aria-label', head.getAttribute('aria-label') + ', ' + syllablesText(size));
     }
     // On the form, not on the fields: the letter mask (IMask) has already
