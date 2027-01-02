@@ -16,6 +16,10 @@ var
 # card updates after a recheck) failed with TemplateDoesNotExist.
 static/*
 !static/templates
+# Embedded into the monthly «best players» cards (images/month_top.py).
+!static/fonts
+static/fonts/*
+!static/fonts/noto-sans-mono
 nutrimatic_bundle
 reports
 __pycache__

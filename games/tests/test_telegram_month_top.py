@@ -146,6 +146,16 @@ class MonthTopTickTests(TestCase):
         process_month_top_tick(self.msk(2026, 11, 30, 18, 1))
         self.assertEqual(preview.call_count, 2)
 
+    @patch('games.ops.telegram.bot.notify.send_admin_message', return_value=True)
+    @patch.object(month_top, 'send_admin_preview', side_effect=FileNotFoundError('no <font>'))
+    def test_lasting_notice_failure_is_reported_once(self, _preview, admin):
+        process_month_top_tick(self.msk(2026, 11, 30, 18, 0))
+        admin.assert_not_called()
+        process_month_top_tick(self.msk(2026, 11, 30, 18, 5))
+        process_month_top_tick(self.msk(2026, 11, 30, 18, 6))
+        self.assertEqual(admin.call_count, 1)
+        self.assertIn('no &lt;font&gt;', admin.call_args.args[0])
+
     @patch('games.ops.telegram.channels.daily_post.channel_ready', return_value=True)
     @patch.object(month_top, 'schedule_month_top')
     @patch.object(month_top, 'build_month_top', side_effect=lambda month: sample_top())

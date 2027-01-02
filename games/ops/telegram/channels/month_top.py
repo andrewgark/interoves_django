@@ -37,8 +37,12 @@ TOP_SIZE = 15
 # then tells the admin the tables were not ready.
 SCHEDULE_GIVE_UP_MINUTE = 55
 
+# The evening notice is retried too; from this minute a failure is reported.
+NOTICE_ALERT_MINUTE = 5
+
 # Claims in TelegramGameAnnouncement (on the ladder game), one per month.
 KIND_NOTICE = 'month_top_notice:{}'
+KIND_NOTICE_FAILED = 'month_top_notice_failed:{}'
 KIND_POSTED = 'month_top_posted:{}'
 KIND_CANCELLED = 'month_top_cancel:{}'
 KIND_SKIP_REPORTED = 'month_top_skip:{}'
@@ -554,6 +558,17 @@ def process_month_top_tick(now: datetime | None = None) -> dict[str, int]:
             else:
                 logger.warning('Month top notice for %s not sent: %s', month_key(month), message)
                 _unmark(kind)
+                # Retried every minute, so a passing failure stays quiet; one that
+                # lasts would otherwise surface only when the post itself fails.
+                if (msk.minute >= NOTICE_ALERT_MINUTE
+                        and _try_mark(KIND_NOTICE_FAILED.format(month_key(month)))):
+                    send_admin_message(
+                        '❌ Превью поста с лучшими игроками {} не отправляется: {}. '
+                        'Завтра в {:02d}:00 пост может не собраться по той же причине.'.format(
+                            MONTHS_GENITIVE[month.month - 1],
+                            html.escape(str(message)[:300]), SCHEDULE_HOUR),
+                        force=True,
+                    )
 
     if today.day == 1 and msk.hour == SCHEDULE_HOUR:
         month = previous_month(today)
