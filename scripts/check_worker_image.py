@@ -5,9 +5,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import django  # noqa: E402
+from django.conf import settings  # noqa: E402
 
-django.setup()
+# The project settings need secrets, which the image must not contain.
+settings.configure(BASE_DIR=Path(__file__).resolve().parent.parent)
 
 from games.ops.telegram.images.ladder import _find_emoji_font  # noqa: E402
 from games.ops.telegram.images.month_top import (  # noqa: E402

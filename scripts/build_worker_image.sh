@@ -26,8 +26,7 @@ docker build --pull --provenance=false --file "$ROOT/Dockerfile.worker" --tag "$
 # Files missing from the image (.dockerignore) only show up inside it: draw a
 # monthly card there before anything can be deployed. No secrets, no network.
 echo "Checking that the image can draw Telegram cards"
-docker run --rm --network none --env DJANGO_SETTINGS_MODULE=interoves_django.test_settings \
-    --entrypoint python "$IMAGE_TAG" scripts/check_worker_image.py
+docker run --rm --network none --entrypoint python "$IMAGE_TAG" scripts/check_worker_image.py
 docker push "$IMAGE_TAG" >/dev/null
 
 DIGEST="$(aws_cmd ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag="$COMMIT" --query 'imageDetails[0].imageDigest' --output text)"
