@@ -2367,3 +2367,40 @@ html.new-ui-dark .support-ladder-item__mixed {
 .support-day-hint__player { margin: 0.5rem 0 0; }
 .support-day-hint__player .new-hint__text img { max-width: 100%; height: auto; }
 .support-day-hint__player [hidden] { display: none; }
+
+/* Оценки ответов салатика игроками. */
+.ws-word-votes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0.4rem 0 0.8rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-word-votes[hidden] {
+  display: none;
+}
+
+.ws-word-votes__title {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+
+.ws-word-votes__up {
+  color: var(--accent);
+}
+
+.ws-word-votes__down {
+  color: var(--muted);
+}
+
+.ws-word-votes__item.is-bad .ws-word-votes__down {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.ws-word-votes__item.is-removed {
+  opacity: 0.6;
+  text-decoration: line-through;
+}

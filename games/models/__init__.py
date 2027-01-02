@@ -148,6 +148,7 @@ from games.puzzles.salad.models import (  # noqa: F401
     SaladDictWord,
     SaladFindSuggestion,
     SaladFindVote,
+    SaladWordLike,
     WordSaladOffer,
 )
 
@@ -277,6 +278,7 @@ __all__ = [
     'WordSaladOffer',
     'SaladFindSuggestion',
     'SaladFindVote',
+    'SaladWordLike',
     'AnswerSuggestion',
     'AnswerSuggestionVote',
     'SaladDictWord',

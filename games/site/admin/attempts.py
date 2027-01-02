@@ -12,6 +12,7 @@ from games.models import (
     Like,
     PendingAttempt,
     RaddleClueLike,
+    SaladWordLike,
     Task,
 )
 from games.ops.workers.jobs.actions import (
@@ -79,6 +80,17 @@ class RaddleClueLikeAdmin(admin.ModelAdmin):
     list_display = ['id', 'value', 'task', 'hint_index', 'clue_text', 'team', 'user', 'anon_key', 'created_at']
     list_filter = ['value']
     search_fields = ['id', 'anon_key', 'clue_text', 'team__name', 'user__username']
+    raw_id_fields = ['team', 'user', 'task']
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related('team', 'user', 'task', 'task__task_group')
+
+
+@admin.register(SaladWordLike)
+class SaladWordLikeAdmin(admin.ModelAdmin):
+    list_display = ['id', 'value', 'task', 'word', 'team', 'user', 'anon_key', 'created_at']
+    list_filter = ['value']
+    search_fields = ['id', 'anon_key', 'word', 'team__name', 'user__username']
     raw_id_fields = ['team', 'user', 'task']
 
     def get_queryset(self, request):

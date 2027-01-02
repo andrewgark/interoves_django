@@ -16858,3 +16858,182 @@ a.abyss-hub__author:hover, a.abyss-hub__author:focus-visible { color: var(--acce
   border-color: color-mix(in srgb, var(--muted) 28%, var(--border));
   color: var(--muted);
 }
+
+/* Оценка ответа — правая часть плашки слова. Пока салатик не решён, оценки скрыты
+   (new-show-salad-votes включает показ); у неотгаданного слова без голосов их нет. */
+.new-word-salad__word.has-vote {
+  align-items: stretch;
+}
+
+.new-word-vote {
+  --vote-icon: 0.66rem;
+  --vote-fs: 0.7rem;
+  --vote-gap: 0.12rem;
+  display: none;
+  box-sizing: border-box;
+  padding: 0 0.5rem 0 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--border));
+  border-left-style: dashed;
+  border-radius: 0 999px 999px 0;
+  background: var(--surface);
+}
+
+.new-word-salad__word.is-solved .new-word-vote {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+.new-word-vote .new-vote__side {
+  padding: 0.06rem 0.16rem;
+}
+
+/* Рамка «моего голоса» не вылезает за плашку. */
+.new-word-vote .new-vote__side.is-active {
+  outline-offset: 0;
+}
+
+/* Половины делят высоту плашки; соседнюю не перекрывают. */
+.new-word-vote button.new-vote__side::before {
+  inset: -0.2rem -0.3rem -0.06rem;
+}
+
+.new-word-vote button.new-vote__side--down::before {
+  inset: -0.06rem -0.3rem -0.2rem;
+}
+
+.new-word-vote--locked {
+  cursor: default;
+}
+
+.new-word-vote--locked .new-vote__side {
+  opacity: 0.6;
+}
+
+.new-word-salad.is-complete .new-word-vote,
+.new-show-salad-votes .new-word-salad__word.is-solved .new-word-vote,
+.new-show-salad-votes .new-word-vote--locked:not(.is-empty) {
+  display: inline-flex;
+}
+
+.new-word-salad.is-complete .new-word-salad__word.has-vote .new-word-salad__pill,
+.new-show-salad-votes .new-word-salad__word.has-vote.is-solved .new-word-salad__pill,
+.new-show-salad-votes .new-word-salad__word.has-votes .new-word-salad__pill {
+  border-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  padding-right: 0.5rem;
+}
+
+.new-word-salad__band-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.new-word-salad__band-head .new-word-salad__band-title {
+  margin: 0;
+}
+
+@container word-salad (max-width: var(--ws-layout-stack)) {
+  .new-word-salad__band-head {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 919px) {
+  .new-word-salad__band-head {
+    justify-content: center;
+  }
+}
+
+/* Отрицательные поля: появление кнопки не сдвигает список. */
+.new-word-salad .new-word-salad__votes-toggle {
+  position: relative;
+  margin-block: -0.35rem;
+  width: 1.65rem;
+  height: 1.65rem;
+  min-width: 0;
+  min-height: 0;
+  font-size: 0.85rem;
+}
+
+.new-word-salad.is-complete .new-word-salad__votes-toggle {
+  display: none;
+}
+
+.new-word-salad__votes-toggle::before {
+  content: '';
+  position: absolute;
+  inset: -0.55rem;
+}
+
+html:not(.new-show-salad-votes) .new-word-salad__votes-toggle::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: 50%;
+  height: 1.5px;
+  background: currentColor;
+  transform: rotate(-35deg);
+  pointer-events: none;
+}
+
+.new-word-vote-pop {
+  position: absolute;
+  z-index: 60;
+  padding: 0.5rem 0.65rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  text-align: center;
+}
+
+.new-word-vote-pop__word {
+  font-family: var(--new-font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.new-vote.new-word-vote-pop__sides {
+  --vote-icon: 1.2rem;
+  --vote-fs: 1.05rem;
+  display: flex;
+  flex-direction: row;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.new-word-vote-pop__sides .new-vote__side {
+  min-width: 4.5rem;
+  min-height: 3rem;
+  justify-content: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--vote-color) 9%, transparent);
+}
+
+@media (pointer: coarse) {
+  .new-word-vote {
+    min-width: 2.75rem;
+    cursor: pointer;
+  }
+
+  .new-vote.new-word-vote {
+    --vote-icon: 0.66rem;
+    --vote-fs: 0.7rem;
+    --vote-gap: 0.12rem;
+  }
+
+  .new-word-vote .new-vote__side {
+    min-width: 0;
+    min-height: 0;
+    justify-content: flex-start;
+    padding: 0.06rem 0.16rem;
+  }
+
+  .new-word-salad__word.has-vote .new-word-salad__pill {
+    min-height: 2.75rem;
+  }
+}

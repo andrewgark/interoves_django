@@ -151,6 +151,8 @@ def prepare_word_salad_board_data(
     # «Предложить как находку»: не автору — он правит свой салатик сам.
     from games.puzzles.salad.find_suggestions import is_author
     ui['find_suggest'] = not is_author(task, user)
+    from games.puzzles.salad.word_likes import attach_word_reactions
+    attach_word_reactions(ui, task, team=team, user=user, anon_key=anon_key)
     return ui
 
 

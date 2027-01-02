@@ -1,0 +1,29 @@
+<button type="button" class="new-eye-toggle new-word-salad__votes-toggle" data-hide-word-votes-toggle aria-pressed="true" aria-label="Скрыть оценки, пока всё не решено" data-tooltip="Скрыть оценки, пока всё не решено"><i class="ph ph-thumbs-up" aria-hidden="true"></i></button>
+{% comment %}
+The votes stay hidden until the salad is solved, unless the player asks for them. The class sits on
+<html>: it survives the live HTML swaps of the card, and this script runs before the list
+below it renders. Cards swapped in later carry it inert; task_group_page.js calls sync().
+{% endcomment %}<script>
+(function () {
+  if (window.interovesWordVotes) { window.interovesWordVotes.sync(document); return; }
+  var KEY = 'new_show_salad_votes';
+  function shown() {
+    try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; }
+  }
+  function sync(root, value) {
+    var show = value === undefined ? shown() : value;
+    document.documentElement.classList.toggle('new-show-salad-votes', show);
+    (root || document).querySelectorAll('[data-hide-word-votes-toggle]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', show ? 'false' : 'true');
+    });
+  }
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-hide-word-votes-toggle]')) return;
+    var show = !document.documentElement.classList.contains('new-show-salad-votes');
+    try { (window.interovesSharedPrefs || localStorage).setItem(KEY, show ? '1' : '0'); } catch (err) {}
+    sync(document, show);
+  });
+  window.interovesWordVotes = { sync: sync };
+  sync(document);
+})();
+</script>

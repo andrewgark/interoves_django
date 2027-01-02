@@ -15,6 +15,7 @@ if command -v node >/dev/null 2>&1; then
   node --check static/js/replacements_board.js
   # Salad: «Предложить как находку» on the board and the author's decisions.
   node --check static/js/salad_find_suggest.js
+  node --check static/js/salad_word_votes.js
   node --check static/js/salad_find_review.js
   node static/js/replacements_board.test.js
   # Masked answer fields (Ladder, Cryptics) and the page's own answer check.

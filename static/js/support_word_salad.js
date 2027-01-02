@@ -63,7 +63,22 @@
     });
   }
 
+  /* Players' votes on the answers, as they stood when the editor was opened. */
+  function renderWordVotes(prefix, votes) {
+    var box = $(prefix + '-word-votes');
+    if (!box) return;
+    box.hidden = !votes || !votes.length;
+    box.innerHTML = box.hidden ? '' : '<span class="ws-word-votes__title">Оценки игроков</span>' + votes.map(function (item) {
+      var bad = item.dislikes >= 5 && item.dislikes > item.likes;
+      return '<span class="ws-word-votes__item' + (bad ? ' is-bad' : '') + (item.removed ? ' is-removed' : '') + '"' +
+        (item.removed ? ' data-tooltip="Сейчас не ответ"' : '') + '>' + esc(item.word) +
+        ' <span class="ws-word-votes__up">▲' + Number(item.likes) + '</span>' +
+        ' <span class="ws-word-votes__down">▼' + Number(item.dislikes) + '</span></span>';
+    }).join('');
+  }
+
   function fillPuzzle(prefix, data) {
+    renderWordVotes(prefix, data.word_votes);
     ['words', 'rare-words', 'near-words'].forEach(function (name) {
       var field = $(prefix + '-' + name);
       field.value = data[name.replace('-', '_') + '_text'] || '';

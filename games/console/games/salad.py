@@ -41,6 +41,7 @@ from games.puzzles.salad.rules import (
     validate_puzzle,
     words_keep_order,
 )
+from games.puzzles.salad.word_likes import word_vote_totals
 
 WORD_SALAD_SECTION_TITLE = 'Салатик'
 TITLES = SlotTitles(name=WORD_SALAD_SECTION_TITLE + ' #{n}', label='salad:{n}')
@@ -357,6 +358,7 @@ def get_word_salad_detail(link_id: int) -> dict[str, Any]:
         'rare_words_text': format_words_text(rare_words),
         'near_words_text': format_words_text(near_words),
         'words_count': len(words),
+        'word_votes': word_vote_totals(task, words),
         'words_unordered': words_keep_order(task),
         'author': str((task.tags or {}).get(AUTHOR_TAG) or ''),
         'preview_url': preview_task_group_url(

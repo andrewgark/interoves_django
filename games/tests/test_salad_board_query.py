@@ -125,7 +125,9 @@ class SaladBoardQueryTests(TestCase):
                 replay_slot=None,
                 resolve_chain_state=None,
             )
-        self.assertEqual(len(captured), 1)
+        # The chain state and the players' votes on the answers.
+        self.assertEqual(len(captured), 2)
+        self.assertIn('games_saladwordlike', captured[1]['sql'])
         self.assertEqual(data['solved_indices'], [0])
         for query in captured:
             self.assertNotIn(self.other, query['sql'])

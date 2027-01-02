@@ -40,7 +40,12 @@ from games.site.pages.play.answers import (
     get_raddle_word_answer,
     get_replacements_line_answer,
 )
-from games.site.pages.play.reactions import bug_report, like_dislike, raddle_clue_like
+from games.site.pages.play.reactions import (
+    bug_report,
+    like_dislike,
+    raddle_clue_like,
+    salad_word_like,
+)
 from games.site.pages.profile.anon import (
     anon_merge_job_status,
     anon_migrate_count,

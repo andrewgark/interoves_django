@@ -20,6 +20,7 @@ from games.models import (
     RaddleClueLike,
     RaddleUiState,
     ReplaySlot,
+    SaladWordLike,
     StatisticsEvent,
 )
 from games.ops.analytics.persistence import (
@@ -100,7 +101,12 @@ def claim_and_migrate_anon_history(user, anon_key):
     moved_analytics_state = migrate_anon_analytics_state(user, anon_key)
     moved_personal_dict = migrate_anon_personal_dict_words(user, anon_key)
     from games.puzzles.raddle.clue_likes import migrate_anon_clue_likes
-    moved_likes = migrate_anon_likes(user, anon_key) + migrate_anon_clue_likes(user, anon_key)
+    from games.puzzles.salad.word_likes import migrate_anon_word_likes
+    moved_likes = (
+        migrate_anon_likes(user, anon_key)
+        + migrate_anon_clue_likes(user, anon_key)
+        + migrate_anon_word_likes(user, anon_key)
+    )
     moved_attributions = migrate_anon_attributions(user, anon_key)
     moved_bug_reports = moved_attributions['bug_reports']
     moved_dict_suggestions = moved_attributions['dict_suggestions']
@@ -231,12 +237,14 @@ def migrate_anon_history_step(
         return {'status': 'ok', 'moved_personal_dict': moved, 'complete': moved < batch_size}
     if step == 'likes':
         from games.puzzles.raddle.clue_likes import migrate_anon_clue_likes
+        from games.puzzles.salad.word_likes import migrate_anon_word_likes
         moved = migrate_anon_likes(user, anon_key, batch_size=batch_size)
         moved_clues = migrate_anon_clue_likes(user, anon_key, batch_size=batch_size)
+        moved_words = migrate_anon_word_likes(user, anon_key, batch_size=batch_size)
         return {
             'status': 'ok',
-            'moved_likes': moved + moved_clues,
-            'complete': moved < batch_size and moved_clues < batch_size,
+            'moved_likes': moved + moved_clues + moved_words,
+            'complete': max(moved, moved_clues, moved_words) < batch_size,
         }
     if step == 'attributions':
         moved = migrate_anon_attributions(user, anon_key, batch_size=batch_size)
@@ -404,6 +412,9 @@ def anon_migration_counts(anon_key):
             anon_key=anon_key, user__isnull=True, team__isnull=True,
         ).count(),
         'raddle_clue_likes': RaddleClueLike.objects.filter(
+            anon_key=anon_key, user__isnull=True, team__isnull=True,
+        ).count(),
+        'salad_word_likes': SaladWordLike.objects.filter(
             anon_key=anon_key, user__isnull=True, team__isnull=True,
         ).count(),
         'personal_dict': AlphabettyPersonalDictWord.objects.filter(

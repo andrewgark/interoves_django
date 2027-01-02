@@ -269,3 +269,41 @@ class SaladDictWord(models.Model):
 
     def __str__(self):
         return self.word
+
+
+class SaladWordLike(models.Model):
+    """Like or dislike of one answer of a salad.
+
+    Keyed by the normalized word, not by its number: the vote stays with its
+    word when the answers are removed or reordered.
+    """
+
+    team = models.ForeignKey(
+        'games.Team', related_name='salad_word_likes',
+        blank=True, null=True, on_delete=models.SET_NULL,
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, related_name='salad_word_likes',
+        blank=True, null=True, on_delete=models.SET_NULL,
+    )
+    anon_key = models.CharField(max_length=64, blank=True, null=True, db_index=True)
+    task = models.ForeignKey('games.Task', related_name='salad_word_likes', on_delete=models.CASCADE)
+    word = models.CharField(max_length=64)
+    value = models.SmallIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        app_label = 'games'
+        verbose_name = 'лайк слова салатика'
+        verbose_name_plural = 'лайки слов салатиков'
+        constraints = [
+            models.UniqueConstraint(fields=('task', 'word', 'team'), name='uniq_salad_word_like_team'),
+            models.UniqueConstraint(fields=('task', 'word', 'user'), name='uniq_salad_word_like_user'),
+            models.UniqueConstraint(fields=('task', 'word', 'anon_key'), name='uniq_salad_word_like_anon'),
+        ]
+
+    def __str__(self):
+        actor = self.team or self.user or self.anon_key
+        return '{} to {} of task {} by {}'.format(
+            'Like' if self.value == 1 else 'Dislike', self.word, self.task_id, actor,
+        )

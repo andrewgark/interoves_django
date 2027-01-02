@@ -4551,6 +4551,7 @@
     bindRaddleMaskedInputs(scope);
     // The toggle's own script does not run in swapped-in HTML.
     if (window.interovesClueVotes) window.interovesClueVotes.sync(scope);
+    if (window.interovesWordVotes) window.interovesWordVotes.sync(scope);
     scope.querySelectorAll('.new-raddle-task').forEach(function (taskRoot) {
       restoreRaddleDrafts(taskRoot);
       restoreRaddleClueMarks(taskRoot);
@@ -4853,8 +4854,8 @@
     var el = document.querySelector('#interoves-page-csrf input[name=csrfmiddlewaretoken]');
     return el ? el.value : '';
   }
-  function postReaction(url, likesDelta, dislikesDelta) {
-    var body = new URLSearchParams();
+  function postReaction(url, likesDelta, dislikesDelta, extra) {
+    var body = new URLSearchParams(extra || {});
     body.set('likes', String(likesDelta));
     body.set('dislikes', String(dislikesDelta));
     body.set('game_id', PAGE.gameId);
@@ -4876,6 +4877,7 @@
       return r.json();
     });
   }
+  window.interovesPostReaction = postReaction;  // salad_word_votes.js
   // Лайки подсказок лесенки: та же семантика, что у лайков задания, но на одну подсказку.
   var clueLikesInFlight = Object.create(null);
   function clueReactionButtons(taskId, hintIndex) {

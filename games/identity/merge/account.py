@@ -797,6 +797,8 @@ def _merge_accounts_atomic(*, target_user, source_user, provider, provider_uid):
     summary['likes'] = _merge_likes(target, source)
     from games.puzzles.raddle.clue_likes import merge_user_clue_likes
     summary['raddle_clue_likes'] = merge_user_clue_likes(target, source)
+    from games.puzzles.salad.word_likes import merge_user_word_likes
+    summary['salad_word_likes'] = merge_user_word_likes(target, source)
     summary['personal_dict_words'] = _merge_personal_words(target, source)
     # Claim and account-merge paths both lock claim rows before analytics rows.
     # This avoids the claim->analytics / analytics->claim deadlock cycle.

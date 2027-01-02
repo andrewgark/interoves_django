@@ -165,6 +165,41 @@ def raddle_clue_like(request, task_id, hint_index):
 
 
 @require_http_methods(['POST'])
+def salad_word_like(request, task_id):
+    from games.puzzles.salad.rules import normalize_word, parse_task_puzzle
+    from games.puzzles.salad.word_likes import (
+        EMPTY_REACTION,
+        actor_has_solved_word,
+        set_word_reaction,
+        word_reactions_meta,
+    )
+
+    task, team, user, anon_key = _reaction_task_and_actor(request, task_id)
+    if task.task_type != 'word_salad':
+        raise Http404()
+    try:
+        grid, words, _rare, _near = parse_task_puzzle(task.checker_data, task.answer)
+    except (TypeError, ValueError):
+        raise Http404() from None
+    word = normalize_word(request.POST.get('word') or '')
+    answers = [normalize_word(answer) for answer in words]
+    if word not in answers:
+        raise Http404()
+    reaction = _posted_reaction(request)
+    if isinstance(reaction, JsonResponse):
+        return reaction
+    # An answer is judged once it is found; taking a reaction back is always allowed.
+    if reaction and not actor_has_solved_word(
+        task, answers.index(word), len(grid), team=team, user=user, anon_key=anon_key,
+    ):
+        return JsonResponse({'error': 'Оценить слово можно, когда оно отгадано.'}, status=409)
+    if reaction is not None:
+        set_word_reaction(task, word, reaction, team=team, user=user, anon_key=anon_key)
+    meta = word_reactions_meta(task, team=team, user=user, anon_key=anon_key)
+    return JsonResponse(meta.get(word, EMPTY_REACTION))
+
+
+@require_http_methods(['POST'])
 def bug_report(request, task_id):
     task = get_public_task_or_404(task_id)
     game = game_from_request_for_task(request, task)
@@ -241,6 +276,7 @@ def _game_from_next_path(path):
 __all__ = [
     'like_dislike',
     'raddle_clue_like',
+    'salad_word_like',
     'bug_report',
     '_game_from_next_path',
 ]

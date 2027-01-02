@@ -289,7 +289,8 @@
 
   // A found pill, or an answer of a solved salad: open the popup; true if opened.
   function openFromPill(target) {
-    if (!target || !target.closest) return false;
+    // The votes sit in the row of their answer (salad_word_votes.js).
+    if (!target || !target.closest || target.closest('[data-word-vote]')) return false;
     var answerRow = target.closest('.new-word-salad__word.is-solved');
     if (answerRow) {
       var answerRoot = enabledRoot(answerRow);

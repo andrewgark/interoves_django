@@ -71,6 +71,7 @@ urlpatterns = [
     path('answer/<int:task_id>/word/<int:word_index>/', ui.get_raddle_word_answer, name='ui_get_raddle_word_answer'),
     path('like-dislike/<int:task_id>/', ui.like_dislike, name='ui_like_dislike'),
     path('like-dislike/<int:task_id>/clue/<int:hint_index>/', ui.raddle_clue_like, name='ui_raddle_clue_like'),
+    path('like-dislike/<int:task_id>/word/', ui.salad_word_like, name='ui_salad_word_like'),
     path('bug-report/<int:task_id>/', ui.bug_report, name='ui_bug_report'),
     # Root-level section games: /ladder/, /alphabetty/ (short canonical URLs).
     re_path(r'^(?P<game_id>ladder|salad|alphabetty|censorly|cryptic|poroshki)/first/$', ui.newcomer_redirect, name='ui_daily_first'),
