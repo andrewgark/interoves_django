@@ -2225,6 +2225,48 @@ class SemanticsTests(SimpleTestCase):
             with self.subTest(guess=guess, target=target):
                 self.assertTrue(opens(guess, target))
 
+    def test_audits_viruses_pluto_and_complaints_563_571(self):
+        # Root pairs whose modern meanings differ.
+        self.assertFalse(opens('падаль', 'падение'))
+        self.assertTrue(opens('падаль', 'падали'))
+        self.assertTrue(opens('упасть', 'падение'))
+        # A second reading of one form opened every token of the lemma.
+        for text, guess in (
+            ('Белки уложены по спирали вокруг оси.', 'запереть'),
+            ('Это говорит о сравнительно давнем обособлении группы.', 'давить'),
+            ('Оболочку, образованную из мембраны клетки.', 'образовательный'),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(matching_lemmas(tokenize_text(text), guess), set())
+        self.assertTrue(matching_lemmas(tokenize_text('Уложены по спирали.'), 'спираль'))
+        # Complaint #571: «г» after a weight is grams, not the year.
+        mandarin = tokenize_text('Плоды небольшие (4—8 см), массой до 140-150 г. Цвет оранжевый.')
+        self.assertEqual(matching_lemmas(mandarin, 'год'), set())
+        self.assertTrue(matching_lemmas(mandarin, 'грамм'))
+        for text in ('В 1968 г. фильм вышел.', 'Масса тела в 1990 г. выросла.', 'Весит 20 г. В 1812 г. была война.'):
+            with self.subTest(text=text):
+                self.assertTrue(matching_lemmas(tokenize_text(text), 'год'))
+        self.assertTrue(matching_lemmas(tokenize_text('Масса 0,5 г.'), 'грамм'))
+        # Complaints #566–570 and rootless words of the articles.
+        for guess, target in (
+            ('Нарушение', 'правонарушителя'), ('нарушитель', 'правонарушение'),
+            ('Мандарин', 'мандаринового'), ('итог', 'Итого'),
+            ('вироид', 'вироидами'), ('археи', 'архей'), ('реплицировать', 'реплицироваться'),
+            ('микроб', 'микробной'), ('углевод', 'углеводные'), ('шип', 'шиповидные'),
+            ('палочка', 'палочковидных'), ('самопроизвольность', 'самопроизвольно'),
+            ('либрационный', 'либрации'), ('силикат', 'силикатных'),
+            ('картировать', 'закартировать'), ('наложить', 'наложилось'),
+            ('классификация', 'переклассификации'), ('оксид', 'монооксид'),
+        ):
+            with self.subTest(guess=guess, target=target):
+                self.assertTrue(opens(guess, target))
+        self.assertFalse(opens('правонарушитель', 'нарушение'))
+        # Complaints #563–565 stay closed: fossils, creatures and «более» are
+        # their own senses (reviewed splits).
+        for guess, target in (('ископаемое', 'раскопок'), ('существо', 'Существуют'), ('большой', 'более')):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+
     def test_audit_diamond_arm(self):
         # Root pairs whose modern meanings differ.
         for guess, target in (

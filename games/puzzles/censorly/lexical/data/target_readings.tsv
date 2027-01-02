@@ -132,3 +132,6 @@ surface	article_lemma	allowed	mode	note
 кроя	крой	крой кроить	filter	the noun крой (сложного кроя), or the gerund of кроить; not the gerund of крыть, which joins укрытие; complaint #562
 семена	семен	семен	filter	«Семёна» is Семён, not the seeds: семя, семечки opened every «Семён» (audit 2026-12-30 (Бриллиантовая рука))
 отдали	отдать	отдать	filter	«отдали предпочтение» is отдать, not отдалить: дальний, далеко opened «отдали» (audit 2026-12-30 (Бриллиантовая рука))
+спирали	спираль	спираль	filter	the spiral («по спирали»), not the past of спереть: запереть, запор opened «спирали» (audit 2026-12-31 (Вирусы))
+давнем	давний	давний	filter	«о сравнительно давнем обособлении» is давний, not давнуть: давить, давление opened «давнем» (audit 2026-12-31 (Вирусы))
+образованную	образовать	образовать	filter	«оболочку, образованную из мембраны» is formed, not educated: образовательный opened every «образовать» (audit 2026-12-31 (Вирусы))

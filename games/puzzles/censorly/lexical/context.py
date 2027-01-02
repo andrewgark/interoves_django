@@ -85,6 +85,8 @@ PO_SOFTWARE = _ctx('po_software', 'по', lemmas='self')
 LI_NAME = _ctx('li_name', 'ли', lemmas='self')
 YEAR_ABBR = _ctx('year_abbr', 'г', lemmas=('год',))
 CITY_ABBR = _ctx('city_abbr', 'г', lemmas=('город',))
+# «массой до 150 г.», «0,5 г», «150 г сахара»: grams, not «год» (complaint #571).
+GRAM_UNIT = _ctx('gram_unit', 'г', lemmas=('грамм',))
 PAGE_ABBR = _ctx('page_abbr', 'стр', lemmas=('страница',))
 STREET_ABBR = _ctx('street_abbr', 'ул', lemmas=('улица',))
 CENTURY_ABBR = _ctx('century_abbr', 'в', lemmas=('век',), exact_opens=False)
@@ -148,7 +150,7 @@ _REGISTRY: dict[str, TokenContext] = {
     item.marker: item
     for item in (
         NEM_PRONOUN, NEM_NONPRONOUN, NEM_GERMAN, DR_ANCIENT, TOM_VOLUME, N_ERA, E_ERA,
-        PO_SOFTWARE, LI_NAME, YEAR_ABBR, CITY_ABBR, PAGE_ABBR, STREET_ABBR,
+        PO_SOFTWARE, LI_NAME, YEAR_ABBR, CITY_ABBR, GRAM_UNIT, PAGE_ABBR, STREET_ABBR,
         CENTURY_ABBR, TELE_PREFIX, CM_UNIT, SEE_REF, ETA_LETTER, OBRAZ_MANNER, MERA_DEGREE,
         *TIME_UNITS.values(), *LETTER_UNITS.values(),
         *LANGUAGE_LABELS.values(),

@@ -16,6 +16,7 @@ from games.puzzles.censorly.lexical.context import (
     DR_ANCIENT,
     E_ERA,
     ETA_LETTER,
+    GRAM_UNIT,
     LANGUAGE_LABELS,
     LETTER_UNITS,
     LI_NAME,
@@ -1179,6 +1180,49 @@ def _is_century_number(tok: dict[str, Any]) -> bool:
 _UNIT_OPERATORS = frozenset({'/', '×', '·', '⋅', '∙'})
 
 
+# масса, массой, вес, весом, весит, весила; not весна or весьма.
+_WEIGHT_WORD = re.compile(r'(?:масс[аеуы]?|массой|вес(?:а|е|у|ом)?|вес(?:ит|ят|ил|ила|ило|или|ить|ящ\w*)|грамм\w*)')
+
+
+def _is_gram_position(tokens: list[dict[str, Any]], previous: int, has_period: bool) -> bool:
+    """«г» after a number that weighs something, not the year abbreviation.
+
+    A decimal number («0,5 г») or a weight word a few words before the number
+    in the same sentence («массой до 140-150 г.», «весит 20 г») means grams.
+    Without a period any number but a plausible year does. «1968 г.» and
+    «в 988 г.» stay the year.
+    """
+    if previous < 0:
+        return False
+    number = tokens[previous].get('surface') or ''
+    if not number[-1:].isdigit():
+        return False
+    cursor = _previous_nonspace(tokens, previous)
+    if has_period and number.isdigit() and 1000 <= int(number) <= 2100:
+        return False
+    if cursor >= 0 and normalize_surface(tokens[cursor].get('surface') or '') == 'в':
+        return False
+    if cursor >= 0 and (tokens[cursor].get('surface') or '') in {',', '.'}:
+        before = _previous_nonspace(tokens, cursor)
+        if before >= 0 and (tokens[before].get('surface') or '')[-1:].isdigit():
+            return True
+    words = 0
+    while cursor >= 0 and words < 6:
+        tok = tokens[cursor]
+        if tok.get('kind') == 'block' or (
+            tok.get('kind') == 'punct' and (tok.get('surface') or '')[:1] in '.!?;'
+        ):
+            break
+        if tok.get('kind') in {'content', 'stop'}:
+            words += 1
+            if _WEIGHT_WORD.fullmatch(normalize_surface(tok.get('surface') or '')):
+                return True
+        cursor = _previous_nonspace(tokens, cursor)
+    if has_period:
+        return False
+    return not (number.isdigit() and 100 <= int(number) <= 2100)
+
+
 def _is_unit_position(tokens: list[dict[str, Any]], previous: int, following: int) -> bool:
     """After a unit operator, or after a number with no word after it."""
     if previous < 0:
@@ -1278,6 +1322,11 @@ def _annotate_contextual_readings(tokens: list[dict[str, Any]]) -> list[dict[str
             _set_context(tok, CENTURY_ABBR)
             tok['length'] = 1
             tok['stem_length'] = 1
+            continue
+
+        # «массой до 150 г.», «0,5 г», «150 г сахара»: grams; «1968 г.» stays the year.
+        if word == 'г' and surface == 'г' and _is_gram_position(tokens, previous, has_period):
+            _set_context(tok, GRAM_UNIT)
             continue
 
         unit = TIME_UNITS.get(word)

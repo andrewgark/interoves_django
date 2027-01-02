@@ -4308,3 +4308,29 @@ lemma	root_structure	note
 хрущев	root:proper_khrushchev	Никита Хрущёв; joins хрущёвский, хрущёвка (audit 2026-12-30 (Бриллиантовая рука)).
 хрущевский	root:proper_khrushchev	Like хрущёв (audit 2026-12-30 (Бриллиантовая рука)).
 хрущевка	root:proper_khrushchev	A Khrushchev-era block of flats, named after him (audit 2026-12-30 (Бриллиантовая рука)).
+итого	tikh:итог	«Итого» (in total), like итог (complaint #570).
+мандарин	root:mandarin	Mandarin (the fruit or the official); joins мандариновый, мандаринка (complaints #567–569).
+мандариновый	root:mandarin	Like мандарин (complaints #567–569).
+мандаринка	root:mandarin	Like мандарин (complaints #567–569).
+вироид	root:viroid	A viroid; joins вироидный (audit 2026-12-31 (Вирусы)).
+вироиды	root:viroid	pymorphy's plural lemma of вироид (audit 2026-12-31 (Вирусы)).
+вироидный	root:viroid	Like вироид (audit 2026-12-31 (Вирусы)).
+архей	root:archaea	Archaea (and the Archean eon); «бактерий и архей» (audit 2026-12-31 (Вирусы)).
+археи	root:archaea	Like архей (audit 2026-12-31 (Вирусы)).
+архея	root:archaea	Like архей (audit 2026-12-31 (Вирусы)).
+микроб	root:microbe	A microbe; joins микробный (audit 2026-12-31 (Вирусы)).
+микробный	root:microbe	Like микроб (audit 2026-12-31 (Вирусы)).
+реплицировать	root:replicate	To replicate; joins реплицироваться, репликация (audit 2026-12-31 (Вирусы)).
+реплицироваться	root:replicate	Like реплицировать (audit 2026-12-31 (Вирусы)).
+репликация	root:replicate	Like реплицировать (audit 2026-12-31 (Вирусы)).
+репликатор	root:replicate	Like реплицировать (audit 2026-12-31 (Вирусы)).
+самопроизвольный	root:spontaneous	Spontaneous; joins самопроизвольно (audit 2026-12-31 (Вирусы)).
+самопроизвольно	root:spontaneous	Like самопроизвольный (audit 2026-12-31 (Вирусы)).
+самопроизвольность	root:spontaneous	Like самопроизвольный (audit 2026-12-31 (Вирусы)).
+либрация	root:libration	Libration; joins либрационный (audit 2027-01-01 (Плутон)).
+либрационный	root:libration	Like либрация (audit 2027-01-01 (Плутон)).
+силикат	root:silicate	A silicate; joins силикатный (audit 2027-01-01 (Плутон)).
+силикатный	root:silicate	Like силикат (audit 2027-01-01 (Плутон)).
+картировать	root:cartography	To map, like картография (audit 2027-01-01 (Плутон)).
+закартировать	root:cartography	Like картировать (audit 2027-01-01 (Плутон)).
+картирование	root:cartography	Like картировать (audit 2027-01-01 (Плутон)).
