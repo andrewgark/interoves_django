@@ -307,7 +307,11 @@ def _poroshok_to_task(fields: dict[str, str]) -> TaskContent:
     if not answer:
         raise SimpleDailyError('Нужна последняя строка')
     syllable_check = _flag(fields, 'syllable_check')
-    if syllable_check and P.syllable_rule_applies(answer) and P.syllable_count(answer) != P.SYLLABLES:
+    split = P.answer_parts(answer).split
+    error = P.split_answer_error(answer, syllable_check=syllable_check)
+    if error:
+        raise SimpleDailyError(error)
+    if not split and syllable_check and P.syllable_rule_applies(answer) and P.syllable_count(answer) != P.SYLLABLES:
         raise SimpleDailyError(
             'В «{}» гласных {}, а не две: поправьте ответ или выключите проверку двух слогов'.format(
                 answer, P.syllable_count(answer),
@@ -325,7 +329,7 @@ def _poroshok_to_task(fields: dict[str, str]) -> TaskContent:
     keep_going = [line.lstrip('?').strip() for line in _lines(fields.get('keep_going'))]
     checker_data = '\n'.join([answer, *[a for a in alternates if a], *['? ' + k for k in keep_going if k]])
     return TaskContent(
-        text=P.poem_html(lines),
+        text=P.poem_html(lines, answer),
         checker_data=checker_data,
         answer=answer,
         answer_comment=str(fields.get('answer_comment') or '').strip(),
@@ -480,7 +484,11 @@ POROSHKI_SECTION = SimpleDailySection(
         DayField('lines', 'Первые три строки', kind='textarea', rows=3, required=True,
                  hint='Как в оригинале: без заглавных букв и знаков препинания.'),
         DayField('answer', 'Последняя строка (ответ)', required=True,
-                 hint='Регистр, пробелы, знаки и ё/е при проверке не важны.'),
+                 hint=(
+                     'Регистр, пробелы, знаки и ё/е при проверке не важны. Если ответ начинается в третьей строке, '
+                     'оставьте в ней только видимую часть, а здесь напишите обе части через косую черту: '
+                     '«орфоэ / пия», с середины слова — «-фоэ / пия».'
+                 )),
         DayField('answers', 'Другие правильные ответы, каждый с новой строки', kind='textarea', rows=2),
         DayField(
             'keep_going', 'Почти-ответы, каждый с новой строки', kind='textarea', rows=2,

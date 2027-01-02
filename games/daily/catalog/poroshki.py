@@ -5,6 +5,12 @@
 четвёртую. Проверка — чекер ``puzzlehunt``: ответ задания, другие правильные
 ответы и «почти»-ответы с «Продолжайте!».
 
+Ответ может начинаться и в третьей строке («мы узнаем что есть» + «орфоэ / пия»):
+тогда третья строка в ``LINES_TAG`` — только видимая часть, а в ответе «/» стоит
+на месте перехода на четвёртую. Дефис в начале («ор» + «-фоэ / пия») — пропуск
+с середины слова. Проверка ответа пробелы, дефисы и «/» не учитывает, поэтому
+это одна попытка и один ответ; слоги страница считает по строкам.
+
 Порошки часто чужие, поэтому у каждого дня есть автор: свой (автор раздела
 по умолчанию, отметка «Мой порошок») или внешний — имя и ссылка на
 источник. Ссылку игрок видит только после решения: на странице источника
@@ -18,6 +24,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from urllib.parse import urlparse
 
 from django.utils.html import escape
@@ -36,6 +43,8 @@ PLAYER_TAG = 'poroshok_player'
 
 POEM_LINES = 3
 SYLLABLES = 2
+# В ответе на две строки — место перехода с третьей на четвёртую.
+ROW_BREAK = '/'
 VOWELS = 'аеёиоуыэюя'
 # Размер порошка: слоги в каждой из четырёх строк.
 LINE_SYLLABLES = (9, 8, 9, SYLLABLES)
@@ -80,6 +89,79 @@ def has_latin(text) -> bool:
     return bool(_LATIN_RE.search(str(text or '')))
 
 
+@dataclass(frozen=True)
+class AnswerParts:
+    """Ответ по строкам стиха; у обычного порошка ``split`` — False и ``head`` пуст."""
+    head: str       # скрытый конец третьей строки
+    tail: str       # последняя строка
+    split: bool     # ответ начинается в третьей строке
+    glued: bool     # …с середины слова: без пробела после видимой части
+
+
+def answer_parts(answer) -> AnswerParts:
+    """«орфоэ / пия» → head «орфоэ», tail «пия»; «врачи» → tail «врачи»."""
+    text = clean_line(answer)
+    if ROW_BREAK not in text:
+        return AnswerParts('', text, False, False)
+    head, _, tail = text.partition(ROW_BREAK)
+    head = head.strip()
+    glued = head.startswith('-')
+    return AnswerParts(head[1:].strip() if glued else head, tail.strip(), True, glued)
+
+
+def _vowels_word(n: int) -> str:
+    return 'гласная' if n % 10 == 1 and n % 100 != 11 else (
+        'гласные' if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else 'гласных')
+
+
+def split_answer_error(answer, *, syllable_check: bool, like: str = '') -> str | None:
+    """Что не так с ответом на две строки; ``like`` — главный ответ для «других правильных».
+
+    Страница ждёт в каждой строке столько слогов, сколько у главного ответа,
+    поэтому другой ответ с другим числом слогов нельзя было бы ввести.
+    """
+    parts = answer_parts(answer)
+    main = answer_parts(like) if like else parts
+    if parts.split != main.split:
+        if main.split:
+            return 'Ответ начинается в третьей строке: напишите «{}» с косой чертой, как «{}»'.format(answer, like)
+        return 'В «{}» не нужна косая черта: ответ только в последней строке'.format(answer)
+    if not parts.split:
+        return None
+    if ROW_BREAK in parts.tail:
+        return 'В «{}» должна быть одна косая черта: между третьей и последней строкой'.format(answer)
+    if not letter_groups(parts.head):
+        return 'Напишите скрытый конец третьей строки'
+    if not letter_groups(parts.tail):
+        return 'Напишите последнюю строку'
+    if not syllable_check or not syllable_rule_applies(answer):
+        return None
+    count = syllable_count(parts.tail)
+    if count != SYLLABLES:
+        return 'В последней строке «{}» гласных {}, а не две: поправьте её или выключите проверку слогов'.format(
+            parts.tail, count)
+    count, wanted = syllable_count(parts.head), syllable_count(main.head)
+    if not count:
+        return 'В скрытом конце третьей строки «{}» нет ни одной гласной'.format(parts.head)
+    if syllable_rule_applies(like) and count != wanted:
+        return 'В «{}» до косой черты {} {}, а в главном ответе {}'.format(
+            answer, count, _vowels_word(count), wanted)
+    return None
+
+
+def shown_lines(lines, answer) -> list[str]:
+    """Строки, которые видно до решения: у пропуска в третьей стоит «…»."""
+    lines, parts = list(lines), answer_parts(answer)
+    if parts.split and len(lines) == POEM_LINES:
+        lines[-1] = '{}{}…'.format(lines[-1], '' if parts.glued else ' ')
+    return lines
+
+
+def gap_syllables(answer) -> int:
+    """Сколько слогов скрыто в третьей строке; 0 — не показывать (латиница)."""
+    return syllable_count(answer_parts(answer).head) if syllable_rule_applies(answer) else 0
+
+
 def syllable_rule_applies(answer) -> bool:
     """Два слога считаем по русским гласным; концовку с латиницей не проверяем.
 
@@ -107,6 +189,9 @@ def mask_format(answer) -> str:
 
     Между словами пробел, внутри слова дефис: как маска Криптика.
     """
+    parts = answer_parts(answer)
+    if parts.split:
+        return '{} {} {}'.format(mask_format(parts.head), ROW_BREAK, mask_format(parts.tail))
     text = str(answer or '')
     out, end = '', 0
     for match in _WORD_RE.finditer(text):
@@ -124,6 +209,10 @@ def mask_cells(answer) -> str:
 
 def _fits_mask(answer, mask_answer) -> bool:
     """Можно ли набрать ``answer`` в клетках для ``mask_answer``."""
+    own, cells_of = answer_parts(answer), answer_parts(mask_answer)
+    if own.split or cells_of.split:
+        return own.split and cells_of.split and _fits_mask(own.head, cells_of.head) and _fits_mask(
+            own.tail, cells_of.tail)
     groups, cells = letter_groups(answer), letter_groups(mask_answer)
     if not groups or len(groups) > len(cells):
         return False
@@ -150,24 +239,35 @@ def source_url_error(url) -> str | None:
     return None
 
 
-def poem_html(lines) -> str:
+def poem_html(lines, answer='') -> str:
     """Три строки дня в ``Task.text``: их же видят пост в канале, архив и /support."""
     return '<div class="poroshok-poem">{}</div>'.format(''.join(
-        '<p class="poroshok-poem__line">{}</p>'.format(escape(line)) for line in lines
+        '<p class="poroshok-poem__line">{}</p>'.format(escape(line)) for line in shown_lines(lines, answer)
     ))
 
 
 def solved_poem_html(lines, answer) -> str:
     """Стих с последней строкой, как после решения: предпросмотр автору и редактору."""
+    parts = answer_parts(answer)
+    rows = [str(escape(line)) for line in lines]
+    if parts.head and len(rows) == POEM_LINES:
+        rows[-1] += '{}<span class="poroshok__line--answer">{}</span>'.format(
+            '' if parts.glued else ' ', escape(parts.head))
     return '<div class="poroshok">{}{}</div>'.format(
-        ''.join('<p class="poroshok__line">{}</p>'.format(escape(line)) for line in lines),
-        '<p class="poroshok__line poroshok__line--answer">{}</p>'.format(escape(answer)) if answer else '',
+        ''.join('<p class="poroshok__line">{}</p>'.format(row) for row in rows),
+        '<p class="poroshok__line poroshok__line--answer">{}</p>'.format(escape(parts.tail)) if parts.tail else '',
     )
 
 
 def form_notes(lines, answer) -> list[str]:
     """Чем стих отличается от порошка: размер, заглавные, знаки. Советы, а не запреты."""
     notes = []
+    parts = answer_parts(answer)
+    lines = list(lines)
+    if parts.split and len(lines) == POEM_LINES:
+        # Размер третьей строки — вместе со скрытым концом.
+        lines[-1] += ('' if parts.glued else ' ') + parts.head
+        answer = parts.tail
     for number, (line, wanted) in enumerate(zip(lines, LINE_SYLLABLES[:POEM_LINES]), start=1):
         count = syllable_count(line)
         if count != wanted:
@@ -178,6 +278,18 @@ def form_notes(lines, answer) -> list[str]:
     if re.search(r'[.,!?;:…«»"()]|(?:^|\s)[—–-](?:\s|$)', text):
         notes.append('В порошках обычно нет знаков препинания')
     return notes
+
+
+def gap_note(lines, answer) -> str:
+    """«Третья строка: 6 + 3 = 9 слогов»: автору, у которого ответ начинается в третьей."""
+    hidden = gap_syllables(answer)
+    if not hidden or len(lines) != POEM_LINES:
+        return ''
+    seen = syllable_count(lines[-1])
+    total = seen + hidden
+    word = 'слог' if total % 10 == 1 and total % 100 != 11 else (
+        'слога' if total % 10 in (2, 3, 4) and total % 100 not in (12, 13, 14) else 'слогов')
+    return 'Третья строка: {} + {} = {} {}'.format(seen, hidden, total, word)
 
 
 def task_lines(task) -> list[str]:
@@ -233,6 +345,10 @@ def letters_hint_text(answer) -> str:
 
     Слова — через пробел: «кое-как» одно слово из 6 букв, дефис видно в маске.
     """
+    parts = answer_parts(answer)
+    if parts.split:
+        head, tail = letters_hint_text(parts.head), letters_hint_text(parts.tail)
+        return 'в третьей строке {}, в последней {}'.format(head, tail) if head and tail else ''
     words = [sum(map(len, _WORD_RE.findall(word))) for word in str(answer or '').split()]
     words = [n for n in words if n]
     if not words:
@@ -250,6 +366,13 @@ def first_letter(answer) -> str:
     return match.group(0).upper() if match else ''
 
 
+def hint_buttons(task) -> tuple[str, ...]:
+    """Названия подсказок: у ответа на две строки первая — не только про последнюю."""
+    if answer_parts(getattr(task, 'answer', '')).split:
+        return ('Сколько букв в обеих строках', *HINT_BUTTONS[1:])
+    return HINT_BUTTONS
+
+
 def hint_htmls(task) -> list[str] | None:
     """Тексты 💡 и 💡💡: сколько букв и где пробелы и дефисы (и клетки в поле), затем первая буква."""
     answer = getattr(task, 'answer', '') or ''
@@ -258,9 +381,10 @@ def hint_htmls(task) -> list[str] | None:
     if not letters or not first:
         return None
     script = {'latin': ', латиницей', 'mixed': ', латиницей и кириллицей'}.get(answer_script(answer), '')
+    where = 'В' + letters[1:] if answer_parts(answer).split else 'В последней строке ' + letters
     return [
-        '<p class="poroshok-hint">В последней строке {}{}: <span class="poroshok-hint__mask">{}</span></p>'.format(
-            escape(letters), script, escape(mask_cells(answer)),
+        '<p class="poroshok-hint">{}{}: <span class="poroshok-hint__mask">{}</span></p>'.format(
+            escape(where), script, escape(mask_cells(answer)),
         ),
         '<p class="poroshok-hint">Первая буква — <b>{}</b>.</p>'.format(escape(first)),
     ]
@@ -380,12 +504,23 @@ def prepare_board(*, task, attempts_info=None, user=None, **_kwargs) -> dict:
     tags = getattr(task, 'tags', None) or {}
     solved = attempts_info is not None and attempts_info.is_solved()
     source_url = str(tags.get(SOURCE_TAG) or '').strip()
+    answer = getattr(task, 'answer', '') or ''
+    parts = answer_parts(answer)
+    lines = task_lines(task)
+    gap = None
+    if parts.split and len(lines) == POEM_LINES:
+        # Третья строка стоит отдельно: до решения в ней первое поле ответа.
+        gap = {
+            'line': lines.pop(), 'glued': parts.glued, 'head': parts.head if solved else '',
+            'syllables': gap_syllables(answer),
+        }
     return {
         'poem': True,
-        'lines': task_lines(task),
+        'lines': lines,
+        'gap': gap,
         'syllable_check': syllable_check_on(task),
         'solved': solved,
-        'answer': (getattr(task, 'answer', '') or '') if solved else '',
+        'answer': (parts.tail if gap else answer) if solved else '',
         # Other endings accepted later, players' ones too: shown once solved.
         'also_accepted': other_accepted_answers(task) if solved else [],
         'source_url': source_url if solved else '',

@@ -18,6 +18,9 @@
  * Неполный ответ не уходит: под полем видно, сколько букв не хватает, и
  * попытка не тратится. У Порошка проверки нет: там могут принять концовку короче.
  *
+ * У Порошка с ответом на две строки маска «##### / ###» ложится на два поля
+ * (data-poroshok-part, static/js/poroshok.js), открытые буквы идут подряд.
+ *
  * Карточка перерисовывается после каждого ответа, поэтому разметка
  * применяется заново при изменениях DOM.
  * Локальная проверка: node static/js/answer_mask.test.js
@@ -199,21 +202,44 @@
     input.maxLength = format.length + 2;
   }
 
+  /** Маска и открытые буквы каждого поля: «## / ###» + «АБВ» → «##»/«АБ», «###»/«В». */
+  function splitMask(format, letters) {
+    return String(format || '').split('/').map(function (raw) {
+      var own = raw.trim();
+      var count = (own.match(/#/g) || []).length;
+      var opened = letters.slice(0, count);
+      letters = letters.slice(count);
+      return { format: own, letters: opened };
+    });
+  }
+
+  function applyField(input, format, script, letters, label) {
+    if (!input || input.getAttribute('data-answer-masked') === '1') return;
+    if (!format || format.indexOf('#') === -1) return;
+    input.setAttribute('data-answer-masked', '1');
+    input.classList.add('answer-mask-input');
+    input.setAttribute('autocapitalize', 'characters');
+    input.setAttribute('spellcheck', 'false');
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('aria-label', label + ', букв: ' + (format.match(/#/g) || []).length);
+    if (typeof global.IMask === 'function' && M()) applyMask(input, format, script, letters);
+    else applyPlain(input, format);
+  }
+
   function apply(root) {
     (root || document).querySelectorAll('form.new-attempt-form[data-answer-format]').forEach(function (form) {
-      var input = form.querySelector(FIELD);
-      if (!input || input.getAttribute('data-answer-masked') === '1') return;
-      var format = form.getAttribute('data-answer-format');
-      if (!format || format.indexOf('#') === -1) return;
-      input.setAttribute('data-answer-masked', '1');
-      input.classList.add('answer-mask-input');
-      input.setAttribute('autocapitalize', 'characters');
-      input.setAttribute('spellcheck', 'false');
-      input.setAttribute('autocomplete', 'off');
-      var count = (format.match(/#/g) || []).length;
-      input.setAttribute('aria-label', 'Ответ, букв: ' + count);
-      if (typeof global.IMask === 'function' && M()) applyMask(input, format, scriptOf(form), form.getAttribute('data-answer-letters') || '');
-      else applyPlain(input, format);
+      var format = form.getAttribute('data-answer-format') || '';
+      var letters = form.getAttribute('data-answer-letters') || '';
+      var head = form.querySelector('input[data-poroshok-part="head"]');
+      if (head) {
+        var masks = splitMask(format, letters);
+        if (masks.length !== 2) return;
+        applyField(head, masks[0].format, scriptOf(form), masks[0].letters, 'Конец третьей строки');
+        applyField(form.querySelector('input[data-poroshok-part="tail"]'), masks[1].format, scriptOf(form),
+          masks[1].letters, 'Последняя строка');
+        return;
+      }
+      applyField(form.querySelector(FIELD), format, scriptOf(form), letters, 'Ответ');
     });
   }
 
@@ -233,6 +259,7 @@
   global.AnswerMask = {
     apply: apply,
     stacked: stacked,
+    splitMask: splitMask,
     incompleteProblem: incompleteProblem,
   };
 

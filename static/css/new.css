@@ -15854,6 +15854,31 @@ html.new-ui-dark .new-pay-hub__inline-icon {
   color: var(--accent);
   font-weight: 700;
 }
+/* Ответ начинается в третьей строке: видимая часть и первое поле в одном ряду,
+   не поместилось — поле целиком под текстом. Настоящее поле text спрятано,
+   его заполняет poroshok.js. */
+.new-attempt-form--split input[name="text"] {
+  display: none;
+}
+.poroshok__gap-line {
+  column-gap: 0.4rem;
+  row-gap: 0;
+  align-items: baseline;
+  margin-bottom: 0.35rem;
+}
+.poroshok__gap-line--glued {
+  column-gap: 0;
+}
+/* Клетки под текстом — по числу букв, а не на всю строку. */
+.poroshok__gap-line.new-attempt-row--mask-stacked .new-raddle-line.answer-mask-line {
+  flex: 0 1 auto;
+}
+.poroshok__gap-text {
+  max-width: 100%;
+}
+.poroshok:has(+ .new-attempt-form--split) {
+  margin-bottom: 0;
+}
 .poroshok__author {
   margin: 0.55rem 0 0;
   color: var(--muted);

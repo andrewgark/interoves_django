@@ -29,6 +29,8 @@ class BulbHintSet:
     shown_html: Optional[Callable[[list[str], set[int]], str]] = None
     # Буквы (games.gameplay.letter_hints) продолжают уровни, а не выбираются вместе с ними.
     letters_after_levels: bool = False
+    # Names of the hints for this task, when they depend on it; else ``buttons``.
+    task_buttons: Callable | None = None
     # Task, взятые номера → HTML открытых букв под текстами уровней.
     letters_html: Optional[Callable[[object, set[str]], str]] = None
 
@@ -58,11 +60,18 @@ def _cryptic_set() -> BulbHintSet:
 
 
 def _poroshki_set() -> BulbHintSet:
-    from games.daily.catalog.poroshki import HINT_BUTTONS, HINT_DESCS, HINT_TITLES, hint_htmls, letters_html
+    from games.daily.catalog.poroshki import (
+        HINT_BUTTONS,
+        HINT_DESCS,
+        HINT_TITLES,
+        hint_buttons,
+        hint_htmls,
+        letters_html,
+    )
 
     return BulbHintSet(
         HINT_DESCS, HINT_BUTTONS, HINT_TITLES, hint_htmls,
-        letters_after_levels=True, letters_html=letters_html,
+        letters_after_levels=True, letters_html=letters_html, task_buttons=hint_buttons,
     )
 
 
@@ -127,7 +136,7 @@ def bulb_hints_state(game, task, ai) -> dict | None:
         'title': hint_set.titles[level - 1] if level else '',
         'html': mark_safe(html),
         'next': nxt,
-        'button': hint_set.buttons[next_index - 1] if nxt else '',
+        'button': (hint_set.task_buttons(task) if hint_set.task_buttons else hint_set.buttons)[next_index - 1] if nxt else '',
         'letter': letter,
         # What the task is still worth, for the hint dialog.
         'points_left': max(0, task.get_points() - (ai.get_sum_hint_penalty() if ai is not None else 0)),

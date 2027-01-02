@@ -45,6 +45,9 @@
       if (node) node.hidden = true;
     });
     document.getElementById('cryptic-draft-answer').textContent = data.answer;
+    // Порошок, где ответ начинается в третьей строке.
+    var answerHead = document.getElementById('cryptic-draft-answer-head');
+    if (answerHead) answerHead.textContent = data.answer_head || '';
     document.getElementById('cryptic-draft-solved').hidden = false;
     if (data.explanation_html) {
       document.getElementById('cryptic-draft-explanation-body').innerHTML = data.explanation_html;

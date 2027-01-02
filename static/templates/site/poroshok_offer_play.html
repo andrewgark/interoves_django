@@ -15,13 +15,15 @@
 <article class="new-taskcard pal-card cryptic-draft" id="cryptic-draft">
   {% if ready %}
     <div class="poroshok">
-      {% for line in offer.poem_lines %}<p class="poroshok__line">{{ line }}</p>{% endfor %}
-      <div id="cryptic-draft-solved" hidden><p class="poroshok__line poroshok__line--answer" id="cryptic-draft-answer"></p></div>
-      {% if author_name %}<p class="poroshok__author">©&nbsp;{{ author_name }}</p>{% endif %}
+      {% for line in poem_lines %}<p class="poroshok__line">{{ line }}</p>{% endfor %}
+      <div id="cryptic-draft-solved" hidden>{% if gap %}{% include "site/task-content/_poroshok_solved_gap.html" with head_id="cryptic-draft-answer-head" %}{% endif %}<p class="poroshok__line poroshok__line--answer" id="cryptic-draft-answer"></p></div>
+      {% if not gap %}{% if author_name %}<p class="poroshok__author">©&nbsp;{{ author_name }}</p>{% endif %}{% endif %}
     </div>
-    <form class="new-attempt-form new-attempt-form--poem" id="cryptic-draft-form" action="{{ check_url }}" method="post" data-give-up-question="Сдаться и посмотреть последнюю строку?" data-offline-solved="Верно! Последнюю строку покажем, когда появится связь."{% if offer.syllable_check %} data-poroshok-syllables="2"{% endif %}>
+    <form class="new-attempt-form new-attempt-form--poem{% if gap %} new-attempt-form--split{% endif %}" id="cryptic-draft-form" action="{{ check_url }}" method="post" data-give-up-question="Сдаться и посмотреть последнюю строку?" data-offline-solved="Верно! Последнюю строку покажем, когда появится связь."{% if offer.syllable_check %} data-poroshok-syllables="2"{% endif %}>
+      {% if gap %}{% include "site/task-content/_poroshok_gap_line.html" with check=syllable_check %}{% endif %}
       <div class="new-attempt-row">
         <input type="text" name="text" autocomplete="off">
+        {% if gap %}<input type="text" data-poroshok-part="tail" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="{% ui "Последняя строка, два слога" %}">{% endif %}
         <button type="submit" class="new-btn new-btn--mini">Проверить</button>
         {% if hints %}<button type="button" class="new-raddle-assist-btn cryptic-hint-btn" data-draft-hint-open data-tooltip="{{ hints.0.button }}" aria-label="{{ hints.0.button }}"><i class="ph ph-lightbulb" aria-hidden="true"></i></button>{% endif %}
         {# Как в дне: после всех подсказок (без подсказок — сразу); здесь без штрафа. #}
@@ -29,6 +31,8 @@
       </div>
       <div class="new-attempt-msg" aria-live="polite"></div>
     </form>
+    {# Форма начинается с третьей строки стиха: подпись стоит под ней. #}
+    {% if gap %}{% if author_name %}<p class="poroshok__author">©&nbsp;{{ author_name }}</p>{% endif %}{% endif %}
     {% if hints %}
     {# Подсказки дня: сколько букв, затем первая буква. Id общие с черновиком Криптика (static/js/cryptic_draft.js). #}
     <section class="cx-box cryptic-hint-box" id="cryptic-draft-hint" aria-label="Подсказка" hidden>

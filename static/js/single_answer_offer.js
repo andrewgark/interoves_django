@@ -10,6 +10,7 @@
  *   opts.endpoints    — create, preview, detailTpl, sendTpl (с {id});
  *   opts.texts        — empty, play, sendQuestion;
  *   opts.row(o)       — { title, preview }: строка списка, обычный текст;
+ *   opts.onFields()   — необязательно: поля формы заполнены или заблокированы;
  *   opts.renderPreview(data, box, check) — ответ предпросмотра.
  *
  * Криптик и порошок, которые уже решали в Бездне, не меняют ответ
@@ -151,6 +152,7 @@ window.InterovesSingleAnswerOffer = function (opts) {
   }
   function restoreEditorPayload(payload) {
     FIELDS.forEach(function (key) { writeField(key, payload[key]); });
+    if (opts.onFields) opts.onFields();
     refreshPreview(true);
   }
 
@@ -227,6 +229,7 @@ window.InterovesSingleAnswerOffer = function (opts) {
     FIELDS.forEach(function (key) { fieldEl(key).disabled = !canEdit; });
     // Ответ задания, которое уже решали, не меняется.
     fieldEl('answer').disabled = !canEdit || mode.published;
+    if (opts.onFields) opts.onFields();
     el('offer-edit-answer-locked').hidden = !(canEdit && mode.published);
     el('offer-edit-save').disabled = !canEdit;
     el('offer-edit-send').disabled = !canEdit;

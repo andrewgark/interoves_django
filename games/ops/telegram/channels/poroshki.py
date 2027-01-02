@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from games.daily.catalog.poroshki import POROSHKI_GAME_ID, author_byline, task_lines
+from games.daily.catalog.poroshki import POROSHKI_GAME_ID, author_byline, shown_lines, task_lines
 from games.ops.social.models import SocialQueuePost
 from games.ops.telegram.channels.single_answer import (
     SingleAnswerEdition,
@@ -40,6 +40,7 @@ _TEASER_CSS = '''
   .new-taskcard__body { padding: 56px 40px 56px !important; }
   .new-taskcard__body .poroshok__line { font-size: 28px !important; line-height: 1.55 !important; }
   .new-taskcard__body .new-attempt-row input[type="text"] { font-size: 28px !important; flex: 0 0 8em !important; max-width: none !important; }
+  .new-taskcard__body .poroshok__gap-line input[type="text"] { flex: 0 1 6em !important; }
   .new-taskcard__body .poroshok__author { font-size: 18px !important; margin-top: 28px !important; }
 '''
 
@@ -63,7 +64,7 @@ def build_caption(edition: SingleAnswerEdition) -> str:
     return '\n'.join([
         '{} <b>Порошок №{}</b>'.format(section_icon(POROSHKI_GAME_ID), edition.number),
         '',
-        '<i>{}\n…</i>'.format('\n'.join(escape(line) for line in lines)),
+        '<i>{}\n…</i>'.format('\n'.join(escape(line) for line in shown_lines(lines, edition.task.answer))),
         '© {}'.format(escape(author)),
         '',
         edition.play_url,

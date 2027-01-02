@@ -29,7 +29,7 @@ from games.club.offers.poroshki import (
     update_offer_content,
 )
 from games.club.offers.profiles import profile_ready_for_offers, update_offer_profile_names
-from games.daily.catalog.poroshki import POROSHKI_GAME_ID, split_lines
+from games.daily.catalog.poroshki import POEM_LINES, POROSHKI_GAME_ID, answer_parts, gap_syllables, split_lines
 from games.identity import has_profile
 from games.models import PoroshokOffer
 from games.sections.paths import section_hub_path
@@ -164,7 +164,15 @@ def draft_offer_page(request, offer):
     """Черновик: стих и проверка без попыток. В HTML только солёный хеш ответа."""
     is_author = request.user.is_authenticated and request.user.pk == offer.user_id
     ready = content_ready(offer)
+    lines, parts = offer.poem_lines, answer_parts(offer.answer)
+    gap = None
+    if ready and parts.split and len(lines) == POEM_LINES:
+        # The hidden end itself stays on the server, as the answer does.
+        gap = {'line': lines.pop(), 'glued': parts.glued, 'syllables': gap_syllables(offer.answer)}
     return render(request, 'site/poroshok_offer_play.html', {
+        'poem_lines': lines,
+        'gap': gap,
+        'syllable_check': offer.syllable_check,
         'page_title': 'Порошок',
         'offer': offer,
         'is_author': is_author,

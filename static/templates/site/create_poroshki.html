@@ -55,15 +55,33 @@
       <span>Первые три строки: 9, 8 и 9 слогов</span>
       <textarea id="offer-edit-lines" rows="3" maxlength="600" placeholder="без заглавных букв&#10;и знаков препинания&#10;каждая с новой строки"></textarea>
     </label>
+    {# Ответ сохраняется одной строкой: «пия» или «орфоэ / пия» (games.daily.catalog.poroshki.answer_parts). #}
+    <input type="hidden" id="offer-edit-answer">
+    <label class="support-ladders-field support-ladders-field--check">
+      <input type="checkbox" id="offer-gap-on">
+      <span>Ответ начинается в третьей строке</span>
+    </label>
+    <div id="offer-gap-fields" hidden>
+      <p class="support-hint">В третьей строке выше оставьте только то, что видно игроку. Например: «мы узнаем что есть», скрыто «орфоэ», последняя строка «пия». Сколько слогов пропущено, страница сосчитает и покажет сама.</p>
+      <label class="support-ladders-field">
+        <span>Скрытый конец третьей строки</span>
+        <input type="text" id="offer-gap-head" maxlength="50" autocomplete="off">
+      </label>
+      <label class="support-ladders-field support-ladders-field--check">
+        <input type="checkbox" id="offer-gap-glued">
+        <span>Пропуск начинается с середины слова</span>
+      </label>
+    </div>
     <label class="support-ladders-field">
       <span>Последняя строка: 2 слога, рифма ко второй. Её угадывают</span>
-      <input type="text" id="offer-edit-answer" maxlength="60" autocomplete="off">
+      <input type="text" id="offer-answer-tail" maxlength="60" autocomplete="off">
     </label>
     <p class="support-hint" id="offer-edit-answer-locked" hidden>Порошок выходил в Бездне, и его уже решали: последнюю строку не поменять. Остальное править можно, а другую концовку — выложить новым порошком.</p>
     <label class="support-ladders-field">
       <span>Другие правильные ответы, каждый с новой строки (необязательно)</span>
       <textarea id="offer-edit-answers" rows="2" maxlength="600"></textarea>
     </label>
+    <p class="support-hint" id="offer-gap-answers-hint" hidden>Обе строки через косую черту: «орфоэ / пия».</p>
     <label class="support-ladders-field support-ladders-field--check">
       <input type="checkbox" id="offer-edit-syllable_check">
       <span>Проверять, что в ответе два слога</span>
@@ -100,6 +118,42 @@
 </div>
 
 <script>
+// Поля «конец третьей строки» и «последняя строка» → одно поле ответа и обратно.
+var poroshokAnswerForm = (function () {
+  'use strict';
+  function el(id) { return document.getElementById(id); }
+  var answer = el('offer-edit-answer');
+  var on = el('offer-gap-on');
+  var head = el('offer-gap-head');
+  var glued = el('offer-gap-glued');
+  var tail = el('offer-answer-tail');
+  var inputs = [on, head, glued, tail];
+  function toggle() {
+    el('offer-gap-fields').hidden = !on.checked;
+    el('offer-gap-answers-hint').hidden = !on.checked;
+  }
+  function collect() {
+    answer.value = on.checked
+      ? (glued.checked ? '-' : '') + head.value.trim() + ' / ' + tail.value.trim()
+      : tail.value;
+    toggle();
+  }
+  // Before the editor's own listener on the dialog: it reads the joined answer.
+  inputs.forEach(function (input) { input.addEventListener('input', collect); });
+  return {
+    fill: function () {
+      var text = answer.value;
+      var at = text.indexOf('/');
+      var first = at === -1 ? '' : text.slice(0, at).trim();
+      on.checked = at !== -1;
+      glued.checked = first.charAt(0) === '-';
+      head.value = glued.checked ? first.slice(1) : first;
+      tail.value = at === -1 ? text : text.slice(at + 1).trim();
+      inputs.forEach(function (input) { input.disabled = answer.disabled; });
+      toggle();
+    }
+  };
+})();
 window.InterovesSingleAnswerOffer({
   bootstrapId: 'poroshok-offers-bootstrap',
   kind: 'poroshki',
@@ -124,6 +178,7 @@ window.InterovesSingleAnswerOffer({
       preview: (o.lines || '').split('\n').filter(function (line) { return line.trim(); }).join(' / ') || 'Строки не написаны'
     };
   },
+  onFields: poroshokAnswerForm.fill,
   renderPreview: function (data, box, check) {
     // The server escapes the poem; the notes are plain text.
     box.innerHTML = data.html || '';
@@ -142,6 +197,11 @@ window.InterovesSingleAnswerOffer({
       link.textContent = 'Открыть';
       check.appendChild(document.createTextNode(' '));
       check.appendChild(link);
+    }
+    if (data.gap) {
+      var gap = document.createElement('div');
+      gap.textContent = data.gap;
+      check.appendChild(gap);
     }
     if (!data.notes.length) return;
     var list = document.createElement('ul');

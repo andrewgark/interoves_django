@@ -428,3 +428,113 @@ class AnswerSuggestionTests(TestCase):
         self.assertIn('Ответ автора: <b>устал</b>', text)
         self.assertIn('Предлагают: <b>ускакал</b>', text)
         self.assertIn('тоже &lt;рифма&gt;', text)
+
+
+SPLIT_LINES = 'когда мы звоним филологам\nедя торты и чай пия\nмы узнаем что есть'
+SPLIT = {**EXTERNAL, 'lines': SPLIT_LINES, 'answer': 'орфоэ / пия'}
+
+
+class SplitAnswerTextTests(SimpleTestCase):
+    """Ответ начинается в третьей строке: «…что есть орфоэ / пия»."""
+
+    def test_parts(self):
+        self.assertEqual(P.answer_parts('орфоэ / пия'), P.AnswerParts('орфоэ', 'пия', True, False))
+        self.assertEqual(P.answer_parts('-фоэ/пия'), P.AnswerParts('фоэ', 'пия', True, True))
+        self.assertEqual(P.answer_parts('кое-как'), P.AnswerParts('', 'кое-как', False, False))
+        self.assertEqual(P.gap_syllables('орфоэ / пия'), 3)
+        self.assertEqual(P.gap_syllables('my / love'), 0)
+
+    def test_what_is_wrong(self):
+        def error(answer, like='', check=True):
+            return P.split_answer_error(answer, syllable_check=check, like=like)
+
+        for good in ('врачи', 'орфоэ / пия', 'my / love'):
+            self.assertIsNone(error(good))
+        self.assertIn('конец третьей', error('/ пия'))
+        self.assertIn('последнюю', error('орфоэ /'))
+        self.assertIn('одна косая', error('а / б / в'))
+        self.assertIn('гласных 1', error('орфоэпи / я'))
+        self.assertIsNone(error('орфоэпи / я', check=False))
+        # Другой ответ должен пройти ту же проверку слогов на странице.
+        self.assertIsNone(error('словоэ / пия', like='орфоэ / пия', check=False))
+        self.assertIn('с косой чертой', error('орфоэпия', like='орфоэ / пия'))
+        self.assertIn('не нужна', error('ор / ал', like='врачи'))
+        self.assertIn('в главном ответе 3', error('орфо / пия', like='орфоэ / пия'))
+
+    def test_shown_lines_hints_and_cells(self):
+        lines = SPLIT_LINES.split('\n')
+        self.assertEqual(P.shown_lines(lines, 'орфоэ / пия')[-1], 'мы узнаем что есть …')
+        self.assertEqual(P.shown_lines([*lines[:2], 'есть ор'], '-фоэ / пия')[-1], 'есть ор…')
+        self.assertEqual(P.shown_lines(lines, 'врачи'), lines)
+        self.assertEqual(P.letters_hint_text('орфоэ / пия'), 'в третьей строке 5 букв, в последней 3 буквы')
+        self.assertEqual(P.mask_format('-фоэ / пия'), '### / ###')
+        self.assertTrue(P._fits_mask('орфоэ / пия', 'орфоэ / пия'))
+        self.assertFalse(P._fits_mask('орфоэпия', 'орфоэ / пия'))
+
+    def test_line_size_counts_the_hidden_end(self):
+        lines = SPLIT_LINES.split('\n')
+        self.assertEqual(P.form_notes(lines, 'орфоэ / пия'), [])
+        self.assertEqual(P.form_notes([*lines[:2], lines[2] + ' ор'], '-фоэ / пия'), [])
+        self.assertEqual(P.gap_note(lines, 'орфоэ / пия'), 'Третья строка: 6 + 3 = 9 слогов')
+        self.assertEqual(P.gap_note(lines, 'пия'), '')
+        html = P.solved_poem_html(lines, 'орфоэ / пия')
+        self.assertIn('есть <span class="poroshok__line--answer">орфоэ</span></p>', html)
+        self.assertIn('poroshok__line--answer">пия</p>', html)
+
+
+class SplitAnswerPlayTests(TestCase):
+    def setUp(self):
+        _poroshki_game()
+        item = console_for(P.POROSHKI_GAME_ID).create(at_number=1, fields=SPLIT)
+        self.task = Task.objects.get(task_group_id=item['task_group_id'])
+        self.link_id = item['link_id']
+        self.client = Client()
+        self.client.force_login(_user('split_player'))
+
+    def _send(self, text):
+        return self.client.post(
+            '/send_attempt/{}/'.format(self.task.pk), {'text': text, 'game_id': 'poroshki'}).json()['attempt_status']
+
+    def test_two_fields_and_no_answer_before_solving(self):
+        page = self.client.get('/poroshki/1/')
+        self.assertContains(page, '<span class="poroshok__gap-text">мы узнаем что есть</span>')
+        self.assertContains(page, 'data-poroshok-part="head" data-poroshok-vowels="3"')
+        self.assertContains(page, 'data-poroshok-part="tail"')
+        self.assertNotContains(page, 'орфоэ')
+        self.assertIn('что есть …', self.task.text)
+        self.assertNotIn('орфоэ', self.task.text)
+        self.assertEqual(console_for(P.POROSHKI_GAME_ID).detail(self.link_id)['fields']['answer'], 'орфоэ / пия')
+
+    def test_any_break_inside_the_word_is_right(self):
+        self.assertNotEqual(self._send('орфоэ / мия'), 'Ok')
+        self.assertEqual(self._send('Орфоэп / ия'), 'Ok')
+        page = self.client.get('/poroshki/1/')
+        self.assertContains(page, 'мы узнаем что есть <span class="poroshok__line--answer">орфоэ</span>')
+        self.assertContains(page, 'poroshok__line poroshok__line--answer">пия<')
+        import html as html_lib
+
+        text = page.content.decode()
+        start = text.index('data-share-card="') + len('data-share-card="')
+        payload = json.loads(html_lib.unescape(text[start:text.index('"', start)]))
+        self.assertEqual(payload['lines'][2], 'мы узнаем что есть …')
+        self.assertNotIn('орфоэ', json.dumps(payload, ensure_ascii=False))
+
+    def test_hints_talk_about_both_lines(self):
+        self.assertContains(self.client.get('/poroshki/1/'), 'Сколько букв в обеих строках')
+        for number in ('1', '2', '902'):
+            self.client.post(
+                '/send_hint_attempt/{}/'.format(self.task.pk), {'hint_number': number, 'game_id': 'poroshki'})
+        page = self.client.get('/poroshki/1/')
+        self.assertContains(page, 'В третьей строке 5 букв, в последней 3 буквы: ')
+        self.assertContains(page, 'data-answer-format="##### / ###" data-answer-script="cyrillic" data-answer-letters="ОР"')
+
+    def test_caption_shows_the_gap(self):
+        from games.ops.telegram.channels import poroshki
+
+        caption = poroshki.build_caption(poroshki.resolve_poroshok_by_number(1))
+        self.assertIn('мы узнаем что есть …\n…</i>', caption)
+        self.assertNotIn('орфоэ', caption)
+
+    def test_console_refuses_a_wrong_last_line(self):
+        with self.assertRaisesMessage(SimpleDailyError, 'В последней строке «я» гласных 1'):
+            console_for(P.POROSHKI_GAME_ID).create(at_number=2, fields={**SPLIT, 'answer': 'орфоэпи / я'})

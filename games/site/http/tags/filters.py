@@ -835,14 +835,14 @@ def _simple_daily_share_card_json(game, task, attempts, tg_number, share_host, *
             'play_path': play_path or '{}/{}'.format(game.id, tg_number),
         }
         if game.id == 'poroshki':
-            from games.daily.catalog.poroshki import author_byline, task_lines
+            from games.daily.catalog.poroshki import author_byline, shown_lines, task_lines
             from games.daily.page.share.card import build_poroshki_share_payload
 
             payload = build_poroshki_share_payload(
                 hints=hints,
                 hint_total=hint_total,
                 gave_up=gave_up,
-                lines=task_lines(task),
+                lines=shown_lines(task_lines(task), task.answer),
                 **{**common, 'author': author_byline(task)['name']},
             )
         elif game.id == 'cryptic':

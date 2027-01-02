@@ -53,6 +53,12 @@ function testStackedWhenCellsWouldShrinkBelow15px() {
   assert.strictEqual(A.stacked(0, 165, 5), null);  // not laid out yet
 }
 
+function testAnAnswerOnTwoLinesHasTwoMasks() {
+  assert.deepStrictEqual(A.splitMask('##### / ###', 'ОРФОЭП'), [
+    { format: '#####', letters: 'ОРФОЭ' }, { format: '###', letters: 'П' },
+  ]);
+}
+
 function testOpenedLettersStayInFront() {
   assert.strictEqual(M.keepOpened('', 'КОТ'), 'КОТ');
   assert.strictEqual(M.keepOpened('КА', 'КАРТОН'), 'КАРТОН');
@@ -73,6 +79,7 @@ function testIncompleteAnswerIsNotSent() {
 }
 
 testIncompleteAnswerIsNotSent();
+testAnAnswerOnTwoLinesHasTwoMasks();
 testOpenedLettersStayInFront();
 testStackedWhenCellsWouldShrinkBelow15px();
 testAFullMaskWaitsForCheck();

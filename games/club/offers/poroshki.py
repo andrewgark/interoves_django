@@ -218,11 +218,15 @@ def content_error(*, lines: str, answer: str, answers: str = '', syllable_check:
     if not answer:
         return 'Напишите последнюю строку'
     for variant in [answer, *P.split_lines(answers)]:
-        if not _ANSWER_RE.fullmatch(variant):
+        error = P.split_answer_error(variant, syllable_check=syllable_check, like=answer)
+        if error:
+            return error
+        parts = P.answer_parts(variant)
+        if not all(_ANSWER_RE.fullmatch(row) for row in ([parts.head, parts.tail] if parts.split else [variant])):
             return 'В «{}» могут быть только буквы (русские или латинские), пробелы и дефисы'.format(variant)
         if len(variant) > ANSWER_MAX:
             return 'Слишком длинный ответ: «{}»'.format(variant)
-        if syllable_check and P.syllable_rule_applies(variant) and P.syllable_count(variant) != P.SYLLABLES:
+        if not parts.split and syllable_check and P.syllable_rule_applies(variant) and P.syllable_count(variant) != P.SYLLABLES:
             return 'В «{}» гласных {}, а не две: поправьте строку или выключите проверку двух слогов'.format(
                 variant, P.syllable_count(variant),
             )
@@ -247,6 +251,7 @@ def preview(*, lines='', answer='', answers='', syllable_check=True) -> dict[str
         'problem': content_error(
             lines=lines, answer=answer, answers=answers, syllable_check=_flag(syllable_check),
         ),
+        'gap': P.gap_note(P.split_lines(lines), answer),
         'notes': P.form_notes(P.split_lines(lines), answer),
     }
 
@@ -405,13 +410,15 @@ def draft_hints(offer: PoroshokOffer) -> list[dict[str, Any]]:
         return []
     return [
         {'number': number, 'button': button, 'title': title, 'html': ''.join(htmls[:number])}
-        for number, (button, title) in enumerate(zip(P.HINT_BUTTONS, P.HINT_TITLES), start=1)
+        for number, (button, title) in enumerate(zip(P.hint_buttons(offer), P.HINT_TITLES), start=1)
     ]
 
 
 def content_ready(offer: PoroshokOffer) -> bool:
     """Черновик можно решать: есть три строки и ответ (слоги и буквы проверит отправка)."""
-    return len(offer.poem_lines) == P.POEM_LINES and bool(_answer_key(offer.answer))
+    parts = P.answer_parts(offer.answer)
+    return (len(offer.poem_lines) == P.POEM_LINES and bool(_answer_key(parts.tail))
+            and (not parts.split or bool(_answer_key(parts.head))))
 
 
 def check_draft_answer(offer: PoroshokOffer, text: str, *, give_up: bool = False) -> dict[str, Any]:
@@ -422,4 +429,7 @@ def check_draft_answer(offer: PoroshokOffer, text: str, *, give_up: bool = False
             return {'ok': False, 'empty': True}
         if key not in _accepted_keys(offer):
             return {'ok': False}
+    parts = P.answer_parts(offer.answer)
+    if parts.split:
+        return {'ok': True, 'answer': parts.tail, 'answer_head': parts.head}
     return {'ok': True, 'answer': offer.answer}

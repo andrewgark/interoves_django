@@ -8,6 +8,7 @@
   {# Порошок (games.daily.catalog.poroshki.prepare_board): три строки, четвёртая — поле ответа или ответ. #}
   <div class="poroshok" data-poroshok>
     {% for line in daily_board.lines %}<p class="poroshok__line">{{ line }}</p>{% endfor %}
+    {% if daily_board.solved and daily_board.gap %}{% include "site/task-content/_poroshok_solved_gap.html" with gap=daily_board.gap %}{% endif %}
     {% if daily_board.solved %}<p class="poroshok__line poroshok__line--answer">{{ daily_board.answer }}</p>
     {% if daily_board.also_accepted %}<p class="poroshok__also">{% ui "Также принимаются:" %} {{ daily_board.also_accepted|join:", " }}</p>{% endif %}
     {% include "site/task-content/_poroshok_author.html" %}
@@ -52,14 +53,16 @@
     </div>
   {% elif daily_share %}{% include "site/partials/daily_result_card.html" with share_template="task-content/simple_daily_result_share.html" share_card_json=daily_share.card_json share_text_only=daily_share.card_json|yesno:",1" %}{% endif %}
 {% else %}
-  <form class="new-attempt-form{% if daily_board.poem %} new-attempt-form--poem{% endif %}" action="/send_attempt/{{ task.id }}/" method="post" data-task-id="{{ task.id }}"{% if daily_board.poem and daily_board.syllable_check %} data-poroshok-syllables="2"{% endif %}{% with spec=client_specs_by_task_id|get_item:task.id %}{% if spec %} data-offline-spec="{{ spec }}"{% if task.id in offline_answer_task_ids %} data-offline-attempts="1"{% endif %}{% endif %}{% endwith %}{% with mask=answer_masks_by_task_id|get_item:task.id %}{% if mask %} data-answer-format="{{ mask.format }}" data-answer-script="{{ mask.script }}"{% if mask.letters %} data-answer-letters="{{ mask.letters }}"{% endif %}{% endif %}{% endwith %}{% if game|has_bulb_hints %} data-skip-attempts-open="1"{% endif %}>
+  <form class="new-attempt-form{% if daily_board.poem %} new-attempt-form--poem{% if daily_board.gap %} new-attempt-form--split{% endif %}{% endif %}" action="/send_attempt/{{ task.id }}/" method="post" data-task-id="{{ task.id }}"{% if daily_board.poem and daily_board.syllable_check %} data-poroshok-syllables="2"{% endif %}{% with spec=client_specs_by_task_id|get_item:task.id %}{% if spec %} data-offline-spec="{{ spec }}"{% if task.id in offline_answer_task_ids %} data-offline-attempts="1"{% endif %}{% endif %}{% endwith %}{% with mask=answer_masks_by_task_id|get_item:task.id %}{% if mask %} data-answer-format="{{ mask.format }}" data-answer-script="{{ mask.script }}"{% if mask.letters %} data-answer-letters="{{ mask.letters }}"{% endif %}{% endif %}{% endwith %}{% if game|has_bulb_hints %} data-skip-attempts-open="1"{% endif %}>
     {% csrf_token %}
     <input type="hidden" name="game_id" value="{{ game.id }}">
     {% if offer_share_hash %}<input type="hidden" name="offer_share" value="{{ offer_share_hash }}">{% endif %}
     <input type="hidden" name="gameplay_context" value="{{ gameplay_context_tokens|get_item:task.id }}">
     <input type="hidden" name="anon_key" class="new-anon-key-field" value="">
+    {% if daily_board.gap %}{% include "site/task-content/_poroshok_gap_line.html" with gap=daily_board.gap check=daily_board.syllable_check %}{% endif %}
     <div class="new-attempt-row">
       {{ task.get_attempt_form.text }}
+      {% if daily_board.gap %}<input type="text" data-poroshok-part="tail" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="{% ui "Последняя строка, два слога" %}">{% endif %}
       <button type="submit" class="new-btn new-btn--mini">{% ui "Проверить" %}</button>
       {% if cryptic_hint.next and cryptic_hint.letter %}<button type="submit" form="cryptic-hint-{{ task.id }}" class="new-raddle-assist-btn cryptic-hint-btn" data-tooltip="{% ui "Подсказка" %}" aria-label="{% ui "Подсказка" %}"><i class="ph ph-lightbulb" aria-hidden="true"></i></button>{% elif cryptic_hint.next %}<button type="submit" form="cryptic-hint-{{ task.id }}" class="new-raddle-assist-btn cryptic-hint-btn" data-tooltip="{{ cryptic_hint.button }}" aria-label="{{ cryptic_hint.button }}"><i class="ph ph-lightbulb" aria-hidden="true"></i></button>{% elif cryptic_hint.letter %}<button type="submit" form="letter-hint-{{ task.id }}" class="new-raddle-assist-btn cryptic-hint-btn" data-tooltip="{{ cryptic_hint.letter_button }}" aria-label="{{ cryptic_hint.letter_button }}"><i class="ph ph-lightbulb" aria-hidden="true"></i></button>{% endif %}
       {% if give_up %}<button type="submit" form="give-up-{{ task.id }}" class="new-btn new-btn--mini new-btn--danger give-up-btn">{% ui "Сдаться" %}</button>{% endif %}

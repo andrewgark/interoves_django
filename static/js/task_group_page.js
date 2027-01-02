@@ -183,7 +183,9 @@
     : null;
   var ORDINARY_TEXT_FIELD = 'input[name="text"]:not([type="hidden"]), textarea[name="text"]';
   function ordinaryTextFieldForm(el) {
-    if (!el || !el.matches || !el.closest || !el.matches(ORDINARY_TEXT_FIELD)) return null;
+    if (!el || !el.matches || !el.closest) return null;
+    // Порошок на две строки: фокус в одном из двух полей, ответ — в «text».
+    if (!el.matches(ORDINARY_TEXT_FIELD) && !el.matches('input[data-poroshok-part]')) return null;
     var form = el.closest('form.new-attempt-form');
     if (!form || isRaddleLineForm(form) || form.classList.contains('new-replacements-line-form')) return null;
     return form;
@@ -5252,9 +5254,11 @@
     var start = null;
     var end = null;
     try { start = active.selectionStart; end = active.selectionEnd; } catch (e) {}
+    var part = active.getAttribute('data-poroshok-part') || '';
     return {
       formKey: ordinaryAttemptFormKey(form),
-      value: String(active.value || ''),
+      part: part,
+      value: part ? ordinaryAttemptTextValue(form) : String(active.value || ''),
       start: start,
       end: end,
     };
@@ -5270,6 +5274,11 @@
     });
     if (!field || field.disabled || field.readOnly) return;
     field.value = saved.value;
+    if (saved.part) {
+      // poroshok.js lays the value out over the two fields of the new card.
+      if (window.Poroshok && window.Poroshok.decorate) window.Poroshok.decorate(card);
+      field = card.querySelector('input[data-poroshok-part="' + saved.part + '"]') || field;
+    }
     focusPreventScroll(field);
     if (saved.start !== null && saved.end !== null) {
       try { field.setSelectionRange(saved.start, saved.end); } catch (e) {}

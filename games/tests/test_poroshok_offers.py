@@ -16,7 +16,7 @@ from games.console.http.constants import POROSHKI_CONSOLE_GROUP
 from games.daily.catalog import poroshki as P
 from games.models import Attempt, Game, GameTaskGroup, PoroshokOffer, Profile, Task
 from games.tests.test_cryptic_offers import _author, _json
-from games.tests.test_poroshki import EXTERNAL, LINES, _poroshki_game
+from games.tests.test_poroshki import EXTERNAL, LINES, SPLIT_LINES, _poroshki_game
 
 FIELDS = {'lines': LINES, 'answer': 'сбежал', 'answers': '', 'syllable_check': '1', 'comment': 'первый'}
 
@@ -100,6 +100,33 @@ class OfferFlowTests(OfferBase):
         self.assertEqual(friend.post(check, {'text': 'Провал'}).json(), {'ok': True, 'answer': 'сбежал'})
         self.assertEqual(friend.post(check, {'give_up': '1'}).json(), {'ok': True, 'answer': 'сбежал'})
         self.assertFalse(Task.objects.filter(answer='сбежал').exists())
+
+    def test_an_answer_that_starts_in_the_third_line(self):
+        from games.puzzles.core.client_spec import verify
+
+        offer = self._draft(lines=SPLIT_LINES + ' ор', answer='-фоэ / пия')
+        page = self.client.get(offer.play_url())
+        self.assertContains(page, 'poroshok__gap-line--glued')
+        self.assertContains(page, 'data-poroshok-vowels="2"')
+        self.assertContains(page, 'В третьей строке 3 буквы, в последней 3 буквы')
+        self.assertNotContains(page, 'фоэ')
+        self.assertEqual(verify(page.context['client_spec'], 'фоэп / ия'), 'Ok')
+        check = reverse('ui_poroshok_offer_check', args=[offer.share_hash])
+        self.assertEqual(
+            self.client.post(check, {'text': 'фоэ / пия'}).json(), {'ok': True, 'answer': 'пия', 'answer_head': 'фоэ'})
+        data = preview(lines=offer.lines, answer=offer.answer)
+        self.assertIsNone(data['problem'])
+        self.assertEqual((data['gap'], data['notes']), ('Третья строка: 7 + 2 = 9 слогов', []))
+        self.assertIn('ор<span', data['html'])
+        _poroshki_game(start='2099-12-04')
+        send_offer(offer)
+        accept_offer(offer)
+        offer.refresh_from_db()
+        task = Task.objects.get(task_group_id=offer.accepted_link.task_group_id)
+        self.assertEqual(task.checker_data, '-фоэ / пия')
+        # Без последней строки решать нечего.
+        half = self._draft(lines=SPLIT_LINES, answer='орфоэ / ')
+        self.assertContains(self.client.get(half.play_url()), 'ещё не дописал')
 
     def test_an_unfinished_draft_opens(self):
         page = self.client.get(self._draft(lines='одна', answer='').play_url())
