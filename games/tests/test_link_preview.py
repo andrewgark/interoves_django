@@ -63,6 +63,12 @@ class PageOgTests(TestCase):
         self.assertEqual(self.og('/censorly/r/abc123/')['title'], 'Цензурка — Inter Oves')
         self.assertEqual(self.og('/salad/0123456789abcdef/')['title'], 'Салатик — Inter Oves')
 
+    def test_abyss_describes_itself(self):
+        for path in ('/abyss/', '/abyss/salad/b-5/'):
+            og = self.og(path)
+            self.assertEqual(og['title'], '')
+            self.assertIn('головоломки от игроков', og['description'])
+
     def test_other_pages_fall_back_to_page_title(self):
         og = self.og('/profile/')
         self.assertEqual(og['title'], '')

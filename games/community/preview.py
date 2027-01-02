@@ -37,6 +37,10 @@ HUB_DESCRIPTION = (
     'Ежедневные головоломки со словами — Салатик, Лесенка, Алфавитка, Цензурка — '
     'и Десяточки: командные игры, где можно пользоваться интернетом.'
 )
+ABYSS_DESCRIPTION = (
+    'Бездна: головоломки от игроков без редактуры — Лесенки, Салатики, Цензурки, Криптики, '
+    'Алфавитки и Порошки. Решайте чужие и выкладывайте свои.'
+)
 _EDITION_RE = re.compile(r'^\d+(?:\.\d+)?$')
 
 
@@ -69,6 +73,8 @@ def _page_title_and_description(path):
         return 'Десяточки — {}'.format(SITE_TITLE), 'Командные сложные игры, в которых можно пользоваться интернетом.'
     parts = [part for part in path.split('/') if part]
     game_id = parts[0] if parts else ''
+    if game_id == 'abyss':
+        return '', ABYSS_DESCRIPTION
     meta = SECTION_HUB_META.get(game_id)
     if meta is None or game_id not in ROOT_SECTION_GAME_IDS:
         return '', ''

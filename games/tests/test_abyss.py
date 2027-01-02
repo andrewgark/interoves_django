@@ -989,8 +989,8 @@ class AlphabettyTests(AbyssTestBase):
         staff = Client()
         staff.force_login(self.staff)
         page = staff.get('/abyss/').content.decode()
-        self.assertIn('<a class="abyss-row__title" href="/abyss/alphabetty/b-1/">Алфавитка</a>', page)
-        self.assertIn('<span>№Б-1</span>', page)
+        self.assertIn('<a class="abyss-row__title" href="/abyss/alphabetty/b-1/">Алфавитка №Б-1</a>', page)
+        self.assertNotIn('<span>№Б-1</span>', page)
         self.assertIn('Анна Автор', page)
         self.assertNotIn('БЛЯМБУРГЕТОНИК', page)
 

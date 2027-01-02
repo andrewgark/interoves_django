@@ -3,9 +3,9 @@
   <div class="abyss-row__link">
     <span class="abyss-row__type abyss-row__type--{{ row.kind }}"><i class="ph ph-{{ row.ph_icon }}" aria-hidden="true"></i>{{ row.kind_label }}</span>
     <span class="abyss-row__main">
-      <a class="abyss-row__title" href="{{ row.play_url }}"{% if row.is_deep %} data-club-paywall-open="abyss"{% endif %}>{{ row.title|default:row.kind_label|masked_blocks }}</a>
+      <a class="abyss-row__title" href="{{ row.play_url }}"{% if row.is_deep %} data-club-paywall-open="abyss"{% endif %}>{% if row.title %}{{ row.title|masked_blocks }}{% else %}{{ row.kind_label }}{% if row.label %} №{{ row.label }}{% endif %}{% endif %}</a>
       <span class="abyss-row__meta">
-        {% if row.label %}<span>№{{ row.label }}</span>{% endif %}
+        {% if row.label and row.title %}<span>№{{ row.label }}</span>{% endif %}
         {% if row.author_url %}<a class="abyss-row__author" href="{{ row.author_url }}#author">{{ row.author }}</a>{% elif row.author %}<span>{{ row.author }}</span>{% endif %}
         {% if row.published_at %}<time datetime="{{ row.published_at|date:'c' }}">{{ row.published_at|date:"j E Y" }}</time>{% endif %}
       </span>

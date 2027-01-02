@@ -9,7 +9,6 @@
 {# Шапка как у разделов: глаз скрывает решённые, «Т» — ответы, «?» открывает «что это такое». #}
 <header class="abyss-head">
   {% include "site/partials/page_heading.html" with heading="Бездна" tagline="Задания от игроков без редактуры. Бывает гениально, бывает странно." archive_answers_toggle=has_answers show_rules=True %}
-  {% if not few %}<p class="abyss-head__actions"><a class="new-link-dotted" href="#abyss-create">Придумать своё</a></p>{% endif %}
 </header>
 <script>
   // «?» шапки открывает рассказ о Бездне (правил раздела здесь нет).
@@ -34,9 +33,20 @@
     <div class="new-segmented" role="group" aria-label="Порядок">
       {% for item in sorts %}<a class="new-segmented__btn{% if item.active %} is-active{% endif %}" href="{{ item.url }}"{% if item.active %} aria-current="true"{% endif %}>{{ item.label }}</a>{% endfor %}
     </div>
+    <a class="new-link-dotted" href="#abyss-create">Придумать своё</a>
   </div>
   {% endif %}
 </nav>
+<script>
+  // Телефон: типы стоят в одну прокручиваемую строку, выбранный должен быть виден сразу.
+  (function () {
+    var chips = document.querySelector('.abyss-chips');
+    var active = chips && chips.querySelector('.abyss-chip.is-active');
+    if (!active || chips.scrollWidth <= chips.clientWidth) return;
+    var box = chips.getBoundingClientRect(), chip = active.getBoundingClientRect();
+    chips.scrollLeft += chip.left - box.left - (box.width - chip.width) / 2;
+  })();
+</script>
 
 {% if rows %}
 <ol class="abyss-list" data-abyss-main>
@@ -51,6 +61,7 @@
   {% include "site/partials/abyss_row.html" %}
   {% endfor %}
 </ol>
+<p class="abyss-more" data-abyss-more hidden><button type="button" class="new-btn new-btn--ghost">Показать ещё <span class="abyss-chip__count" data-abyss-more-count></span></button></p>
 <p class="abyss-empty" data-abyss-all-solved hidden>Здесь вы решили всё. Решённые снова покажет кнопка с глазом вверху.</p>
 {% elif sunk_rows %}
 <p class="abyss-empty">Здесь остались только утонувшие задания.</p>
@@ -91,6 +102,36 @@
 (function () {
   // «Скрывать решённые»: та же настройка, что в архивах разделов.
   var HIDE_KEY = 'new_hide_solved';
+  // Список открывается по PAGE строк; скрытые решённые в счёт не идут. Сколько открыто, помнит
+  // history.state: возврат из задания и перезагрузка не сворачивают список.
+  var PAGE = 30;
+  var mainRows = document.querySelectorAll('[data-abyss-main] .abyss-row');
+  var more = document.querySelector('[data-abyss-more]');
+  var shown = Math.max(PAGE, Number((history.state || {}).abyssShown) || 0);
+  function applyPage() {
+    var visible = 0, deepVisible = false;
+    mainRows.forEach(function (el) {
+      if (el.classList.contains('is-hidden')) return;
+      visible += 1;
+      el.classList.toggle('is-paged', visible > shown);
+      if (visible <= shown && el.classList.contains('is-deep')) deepVisible = true;
+    });
+    var depth = document.querySelector('[data-abyss-main] .abyss-depth');
+    if (depth) depth.hidden = !deepVisible;
+    if (!more) return;
+    more.hidden = visible <= shown;
+    more.querySelector('[data-abyss-more-count]').textContent = Math.max(0, visible - shown);
+  }
+  if (more) more.querySelector('button').addEventListener('click', function () {
+    var next = Array.prototype.find.call(mainRows, function (el) {
+      return el.classList.contains('is-paged') && !el.classList.contains('is-hidden');
+    });
+    shown += PAGE;
+    history.replaceState(Object.assign({}, history.state, {abyssShown: shown}), '');
+    applyPage();
+    // Клавиатура и скринридер продолжают с первой новой строки.
+    if (next) next.querySelector('.abyss-row__title').focus({preventScroll: true});
+  });
   function applyHideSolved() {
     var hide = false;
     try { hide = localStorage.getItem(HIDE_KEY) === '1'; } catch (e) {}
@@ -104,7 +145,8 @@
       });
       return rows.length > 0 && hidden === rows.length;
     }
-    var allHidden = hideIn(document.querySelectorAll('[data-abyss-main] .abyss-row'));
+    var allHidden = hideIn(mainRows);
+    applyPage();
     var empty = document.querySelector('[data-abyss-all-solved]');
     if (empty) empty.hidden = !allHidden;
     var sunk = document.querySelector('[data-abyss-sunk]');
@@ -135,7 +177,7 @@
   }
   sunk.addEventListener('toggle', function () {
     history.replaceState(history.state, '', withSunk(location.href));
-    document.querySelectorAll('.abyss-filters a').forEach(function (link) {
+    document.querySelectorAll('.abyss-filters a:not([href^="#"])').forEach(function (link) {
       link.setAttribute('href', withSunk(link.href));
     });
   });

@@ -16339,7 +16339,6 @@ a.abyss-hub__author:hover, a.abyss-hub__author:focus-visible { color: var(--acce
   font-size: 0.88rem;
 }
 .abyss-head { margin-bottom: 1rem; }
-.abyss-head__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1rem; margin: 0.25rem 0 0; }
 
 .abyss-filters { margin-bottom: 1rem; }
 .abyss-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.7rem; padding: 0; list-style: none; }
@@ -16368,7 +16367,11 @@ a.abyss-hub__author:hover, a.abyss-hub__author:focus-visible { color: var(--acce
 .abyss-chip__count { color: var(--muted); font-weight: 500; }
 .abyss-chip.is-empty:not(.is-active) { opacity: 0.6; }
 .abyss-filters__row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.1rem; }
-.abyss-row.is-hidden { display: none; }
+.abyss-row.is-hidden,
+.abyss-row.is-paged,
+.abyss-depth[hidden] { display: none; }
+.abyss-more { margin: 0 0 1.5rem; text-align: center; }
+.abyss-more[hidden] { display: none; }
 /* Ответы решённого: те же «таблетки», что в архиве по месяцам; кнопка «Т» их прячет. */
 .abyss-row__answers { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
 .new-hide-answers .abyss-row__answers { display: none; }
@@ -16423,6 +16426,10 @@ a.abyss-hub__author:hover, a.abyss-hub__author:focus-visible { color: var(--acce
 .abyss-create__links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
 
 @media (max-width: 559px) {
+  /* Типы игр одной строкой до краёв экрана: обрезанный чип подсказывает, что она прокручивается. */
+  .abyss-chips { flex-wrap: nowrap; margin-inline: -1.25rem; padding-inline: 1.25rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .abyss-chips::-webkit-scrollbar { display: none; }
+  .abyss-chips li { flex: none; }
   /* Телефон: цифры строкой под названием, как в карточках архива. */
   .abyss-row__link { grid-template-columns: minmax(0, 1fr); }
   .abyss-row__stats { flex-wrap: wrap; row-gap: 0.3rem; }
