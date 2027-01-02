@@ -179,7 +179,7 @@ def _choose_window(game, *, limit, anchor):
     # resolve as release IDs.
     if cursor_ids:
         anchor = str(cursor_ids[0])
-    if anchor and str(anchor).isdigit():
+    if anchor and str(anchor).isdecimal() and len(str(anchor)) <= 10:
         anchor_id = int(anchor)
         if anchor_id <= 2147483647:
             anchor_link = qs.filter(pk=anchor_id).first()

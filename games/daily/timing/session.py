@@ -888,6 +888,14 @@ def record_timing_event(
         raise
 
 
+def _int_or(value, default):
+    """A client-sent integer, or ``default`` for anything int() rejects."""
+    try:
+        return int(str(value))
+    except ValueError:
+        return default
+
+
 def _timing_event_ledger_values(
     *, game, task_group, action, session_id, event_id, seq, claimed_ms=None,
     team=None, user=None, anon_key=None, replay_slot=None, client_occurred_at=None,
@@ -911,12 +919,8 @@ def _timing_event_ledger_values(
         'event_id': str(event_id)[:128],
         'actor_key': actor_key,
         'action': action,
-        'seq': int(seq or 0) if str(seq or 0).lstrip('-').isdigit() else 0,
-        'claimed_ms': (
-            int(claimed_ms)
-            if claimed_ms is not None and str(claimed_ms).lstrip('-').isdigit()
-            else None
-        ),
+        'seq': _int_or(seq or 0, 0),
+        'claimed_ms': _int_or(claimed_ms, None),
         'client_occurred_at': client_occurred_at,
         'credit_cap_ms': int(credit_cap_ms) if credit_cap_ms is not None else None,
     }

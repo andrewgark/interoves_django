@@ -78,7 +78,7 @@ def parse_actor_spec(request) -> ActorSpec:
         return ActorSpec(kind='team', team_name=team_name, play_mode='team')
 
     user_raw = (request.GET.get('user') or '').strip()
-    if user_raw.isdigit():
+    if user_raw.isdecimal():
         return ActorSpec(kind='user', user_id=int(user_raw), play_mode='personal')
 
     # Support actor lookup by explicit id. This is not gameplay attribution:
@@ -102,7 +102,7 @@ def _parse_actor_token(token: str, mode: Optional[str]) -> ActorSpec:
             value = token[len(prefix):].strip()
             if kind == 'team':
                 return ActorSpec(kind='team', team_name=value, play_mode='team')
-            if kind == 'user' and value.isdigit():
+            if kind == 'user' and value.isdecimal():
                 return ActorSpec(kind='user', user_id=int(value), play_mode='personal')
             if kind == 'anon':
                 return ActorSpec(kind='anon', anon_key=value, play_mode='personal')

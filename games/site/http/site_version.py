@@ -100,7 +100,7 @@ def alternate_url(request, version: str) -> str:
 def saved_decision(request) -> tuple[str, str] | None:
     """('chosen' | 'stayed', version) from a still valid cookie, else None."""
     parts = (request.COOKIES.get(COOKIE_NAME) or '').split(':')
-    if len(parts) != 3 or parts[1] not in VERSIONS or not parts[2].isdigit():
+    if len(parts) != 3 or parts[1] not in VERSIONS or not parts[2].isdecimal():
         return None
     kind, version, decided_at = parts[0], parts[1], int(parts[2])
     max_age = {'chosen': CHOSEN_MAX_AGE, 'stayed': STAYED_MAX_AGE}.get(kind)

@@ -54,3 +54,9 @@ class ArchiveLockScopeTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(check.call_count, 5)
         self.assertIn('Открыть архив', response.json()['games_html'])
+
+        for junk in ('abc', '²', ''):
+            with self.subTest(page=junk), patch(LOCK_CHECK, return_value=False):
+                response = self.client.get('/games/', {'page': junk}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()['page'], 1)

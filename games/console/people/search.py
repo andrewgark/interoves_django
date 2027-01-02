@@ -53,7 +53,7 @@ def parse_search_query(raw: str):
     for prefix, kind in prefixes:
         if lower.startswith(prefix):
             return kind, text[len(prefix):].strip()
-    if text.isdigit():
+    if text.isdecimal():
         return 'auto', text
     if '@' in text:
         return 'user', text
@@ -95,7 +95,7 @@ def search(query: str, *, limit: int = 25):
             | Q(profile__first_name__icontains=value)
             | Q(profile__last_name__icontains=value)
         ).select_related('profile').order_by('username')[:limit]
-        if kind == 'user' and value.isdigit():
+        if kind == 'user' and value.isdecimal():
             users = User.objects.filter(pk=int(value)).select_related('profile')
         elif kind == 'user' and '@' in value:
             users = User.objects.filter(email__iexact=value).select_related('profile')
@@ -147,7 +147,7 @@ def search(query: str, *, limit: int = 25):
                 url=_game_url(game.id),
             ))
 
-    if kind == 'attempt' and value.isdigit():
+    if kind == 'attempt' and value.isdecimal():
         attempt = Attempt.manager.filter(pk=int(value)).select_related('team', 'user', 'game', 'task').first()
         if attempt:
             add(SearchHit(
@@ -157,7 +157,7 @@ def search(query: str, *, limit: int = 25):
                 url=_attempt_actor_url(attempt),
             ))
 
-    if kind == 'task' and value.isdigit():
+    if kind == 'task' and value.isdecimal():
         task = Task.objects.filter(pk=int(value)).select_related('task_group').first()
         if task:
             add(SearchHit(
@@ -167,7 +167,7 @@ def search(query: str, *, limit: int = 25):
                 url=_game_url_for_task(task),
             ))
 
-    if kind == 'auto' and value.isdigit() and len(hits) < limit:
+    if kind == 'auto' and value.isdecimal() and len(hits) < limit:
         attempt = Attempt.manager.filter(pk=int(value)).select_related('team', 'user', 'game', 'task').first()
         if attempt:
             add(SearchHit(

@@ -40,7 +40,7 @@ def is_letter_number(number) -> bool:
     text = str(number or '')
     if _LADDER_NUMBER_RE.fullmatch(text):
         return True
-    return text.isdigit() and LETTER_NUMBER_BASE < int(text) <= LETTER_NUMBER_BASE + MAX_LETTER_HINTS
+    return text.isdecimal() and LETTER_NUMBER_BASE < int(text) <= LETTER_NUMBER_BASE + MAX_LETTER_HINTS
 
 
 def answer_letters(answer) -> str:

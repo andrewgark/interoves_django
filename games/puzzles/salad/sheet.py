@@ -46,7 +46,7 @@ def parse_word_salad_csv(csv_text: str) -> dict[int, dict]:
         if not row or not any((cell or '').strip() for cell in row):
             continue
         number_raw = (row[0] if row else '').strip()
-        if number_raw.isdigit():
+        if number_raw.isdecimal():
             flush()
             current = int(number_raw)
 

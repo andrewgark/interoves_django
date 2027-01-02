@@ -4,6 +4,7 @@ import json
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import OperationalError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -150,6 +151,30 @@ class DailySaladSuggestionTests(TestCase):
         self.assertEqual(notice.payload['suggestion_id'], suggestion.pk)
         with self.assertRaisesMessage(FindSuggestionError, 'Уже решено'):
             decide(suggestion.pk, S.CATEGORY_RARE, admin=True)
+
+    def test_decision_survives_a_deadlock(self):
+        from games.ops.workers.jobs import salad as jobs
+
+        self._propose(category=S.CATEGORY_NEAR, path=EFG_PATH)
+        suggestion = SaladFindSuggestion.objects.get()
+        enqueue = jobs.enqueue_word_salad_recheck
+        calls = []
+
+        def deadlock_once(**kwargs):
+            calls.append(kwargs)
+            if len(calls) == 1:
+                raise OperationalError(1213, 'Deadlock found when trying to get lock')
+            return enqueue(**kwargs)
+
+        with patch.object(jobs, 'enqueue_word_salad_recheck', side_effect=deadlock_once):
+            with self.captureOnCommitCallbacks(execute=True):
+                decide(suggestion.pk, S.CATEGORY_NEAR, by_user=self.admin, admin=True)
+        self.assertEqual(len(calls), 2)
+        self.task.refresh_from_db()
+        self.assertEqual(parse_task_puzzle(self.task.checker_data, self.task.answer)[3], ['EFG'])
+        suggestion.refresh_from_db()
+        self.assertEqual(suggestion.status, S.STATUS_APPLIED)
+        self.assertEqual(Notification.objects.filter(user=self.player, kind='salad.find_decided').count(), 1)
 
     def test_moving_a_rare_word_off_theme_adds_it_to_the_dictionary(self):
         self._propose(category=S.CATEGORY_EXTRA, word='FGH')

@@ -362,7 +362,7 @@ def _parse_amount_minor(value) -> int:
             raise VotePayloadError('Invalid amount')
         return value
     raw = str(value).strip()
-    if not raw.isdigit():
+    if not raw.isdecimal():
         raise VotePayloadError('Invalid amount')
     return int(raw)
 

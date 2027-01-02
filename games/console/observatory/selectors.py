@@ -30,7 +30,7 @@ def job_list_queryset(*, status=None, task_id=None, game_id=None, actor=None, up
     if game_id is not None:
         queryset = queryset.filter(game_id=game_id)
     if actor:
-        if str(actor).isdigit():
+        if str(actor).isdecimal():
             queryset = queryset.filter(Q(items__team_id=int(actor)) | Q(items__user_id=int(actor)))
         else:
             queryset = queryset.filter(items__anon_key=actor)

@@ -277,9 +277,10 @@ def project_folder_games(request, project_id):
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         from django.core.paginator import Paginator
 
-        page = int(request.GET.get('page', 1))
         paginator = Paginator(all_games, GAMES_PER_PAGE)
-        games_page = paginator.get_page(page)
+        # get_page() turns junk into page 1 instead of raising.
+        games_page = paginator.get_page(request.GET.get('page', 1))
+        page = games_page.number
         mark_archive_locks(request, games_page.object_list)
         games_html = render(request, 'ui/games_list_items.html', {
             'games': games_page,

@@ -53,6 +53,7 @@ from games.puzzles.salad.rules import (
     removable_cells,
     validate_puzzle,
 )
+from games.realtime.db import run_atomic_with_lock_retry
 
 logger = logging.getLogger('application')
 
@@ -408,39 +409,47 @@ def decide(
     """Применить категорию или отклонить. Повторное решение — FindSuggestionError."""
     if decision != REJECT and decision not in PROPOSABLE:
         raise FindSuggestionError('Неизвестное решение')
-    with transaction.atomic():
-        suggestion = (
-            SaladFindSuggestion.objects.select_for_update()
-            .select_related('offer', 'task')
-            .filter(pk=suggestion_id)
-            .first()
+    # MySQL may pick this transaction as a deadlock victim. It rolls back
+    # whole, so it is safe to run again from the start.
+    return run_atomic_with_lock_retry(
+        lambda: _decide_locked(suggestion_id, decision, by_user=by_user, admin=admin),
+        label='salad_find_decide',
+    )
+
+
+def _decide_locked(suggestion_id: int, decision: str, *, by_user, admin: bool) -> SaladFindSuggestion:
+    suggestion = (
+        SaladFindSuggestion.objects.select_for_update()
+        .select_related('offer', 'task')
+        .filter(pk=suggestion_id)
+        .first()
+    )
+    if suggestion is None:
+        raise FindSuggestionError('Предложение не найдено')
+    if not can_decide(suggestion, by_user, admin=admin):
+        raise FindSuggestionError('Решать может только автор салатика')
+    if suggestion.status != S.STATUS_PENDING:
+        raise FindSuggestionError('Уже решено')
+    if decision == REJECT:
+        suggestion.status = S.STATUS_REJECTED
+    else:
+        apply_category(
+            suggestion.task,
+            suggestion.word,
+            decision,
+            by_user=by_user,
+            source=SaladDictWord.SOURCE_ADMIN if admin else SaladDictWord.SOURCE_AUTHOR,
+            suggestion=suggestion,
         )
-        if suggestion is None:
-            raise FindSuggestionError('Предложение не найдено')
-        if not can_decide(suggestion, by_user, admin=admin):
-            raise FindSuggestionError('Решать может только автор салатика')
-        if suggestion.status != S.STATUS_PENDING:
-            raise FindSuggestionError('Уже решено')
-        if decision == REJECT:
-            suggestion.status = S.STATUS_REJECTED
-        else:
-            apply_category(
-                suggestion.task,
-                suggestion.word,
-                decision,
-                by_user=by_user,
-                source=SaladDictWord.SOURCE_ADMIN if admin else SaladDictWord.SOURCE_AUTHOR,
-                suggestion=suggestion,
-            )
-            suggestion.status = S.STATUS_APPLIED
-            suggestion.decided_category = decision
-        suggestion.decided_by = by_user if getattr(by_user, 'pk', None) else None
-        suggestion.decided_at = timezone.now()
-        suggestion.save(update_fields=[
-            'status', 'decided_category', 'decided_by', 'decided_at', 'updated_at',
-        ])
-        decided_id = suggestion.pk
-        transaction.on_commit(lambda: notify_voters(decided_id))
+        suggestion.status = S.STATUS_APPLIED
+        suggestion.decided_category = decision
+    suggestion.decided_by = by_user if getattr(by_user, 'pk', None) else None
+    suggestion.decided_at = timezone.now()
+    suggestion.save(update_fields=[
+        'status', 'decided_category', 'decided_by', 'decided_at', 'updated_at',
+    ])
+    decided_id = suggestion.pk
+    transaction.on_commit(lambda: notify_voters(decided_id))
     return suggestion
 
 

@@ -288,7 +288,7 @@ def dashboard(request, *, game):
         config.update(console.page_extra())
     # ?edit=<link_id> — сразу открыть выпуск (ссылки из Telegram и других страниц).
     edit_raw = (request.GET.get('edit') or '').strip()
-    if edit_raw.isdigit():
+    if edit_raw.isdecimal():
         config['initialEdit'] = int(edit_raw)
     ctx.update({
         'page_title': console.title,
