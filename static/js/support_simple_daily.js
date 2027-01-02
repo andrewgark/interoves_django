@@ -58,6 +58,12 @@
     else input.value = value || '';
   }
 
+  // «Ответ раскидан между 3 и 4 строчками»: the hidden value spreads over its own inputs.
+  document.querySelectorAll('[data-split-answer]').forEach(function (box) { window.SplitAnswerForm.mount(box); });
+  function showSplitAnswer(input) {
+    if (input.splitAnswer) input.splitAnswer.fill();
+  }
+
   function currentFields() {
     var fields = {};
     dayFields.forEach(function (input) { fields[input.getAttribute('data-day-field')] = fieldValue(input); });
@@ -106,7 +112,10 @@
     fill: function (item) {
       var values = item.fields || {};
       $('sd-edit-name').value = item.name || '';
-      dayFields.forEach(function (input) { setFieldValue(input, values[input.getAttribute('data-day-field')]); });
+      dayFields.forEach(function (input) {
+        setFieldValue(input, values[input.getAttribute('data-day-field')]);
+        showSplitAnswer(input);
+      });
       modalEl.querySelectorAll('[data-media-status]').forEach(function (el) { el.textContent = ''; });
       updatePreviews();
       refreshServerPreview(true);
@@ -180,6 +189,7 @@
           var key = input.getAttribute('data-offer-field');
           setFieldValue(input, offer[key]);
           input.disabled = key === 'answer' && offer.answer_locked;
+          showSplitAnswer(input);
         });
         $('sd-offer-locked').hidden = !offer.answer_locked;
         refreshOffer(true);

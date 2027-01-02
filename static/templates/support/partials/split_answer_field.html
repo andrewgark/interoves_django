@@ -1,0 +1,23 @@
+{# Ответ порошка: одна строка или две (js/split_answer_form.js). ``field_attr`` — data-day-field или data-offer-field. #}
+<div data-split-answer>
+  <input type="hidden" {{ field_attr }}="{{ f.key }}" data-split-value>
+  <label class="support-ladders-field--check">
+    <input type="checkbox" data-split-on>
+    <span>Ответ раскидан между 3 и 4 строчками</span>
+  </label>
+  <div data-split-fields hidden>
+    <p class="support-hint">В «Первых трёх строках» оставьте в третьей только то, что видно игроку.</p>
+    <label class="support-ladders-field">
+      <span>Ответ в 3-й строчке: её скрытый конец *</span>
+      <input type="text" data-split-head autocomplete="off">
+    </label>
+    <label class="support-ladders-field--check">
+      <input type="checkbox" data-split-glued>
+      <span>Пропуск начинается с середины слова</span>
+    </label>
+  </div>
+  <label class="support-ladders-field">
+    <span><span data-split-label-one>{{ f.label }}</span><span data-split-label-two hidden>Ответ в 4-й строчке</span> *</span>
+    <input type="text" data-split-tail autocomplete="off">
+  </label>
+</div>

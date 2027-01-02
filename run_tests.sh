@@ -23,6 +23,7 @@ if command -v node >/dev/null 2>&1; then
   node static/js/answer_mask.test.js
   # Порошки: two syllables before the attempt is sent.
   node static/js/poroshok.test.js
+  node static/js/split_answer_form.test.js
   node static/js/offline_normalize.test.js
   node static/js/offline_verify.test.js
   # Gift subscription card picture (subscription page).

@@ -56,7 +56,7 @@ class DayField:
 
     key: str
     label: str
-    kind: str = 'input'  # input | textarea | html | checkbox ('1' — отмечено)
+    kind: str = 'input'  # input | textarea | html | checkbox ('1' — отмечено) | split_answer (ответ порошка)
     rows: int = 3
     hint: str = ''
     placeholder: str = ''

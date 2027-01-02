@@ -54,8 +54,8 @@ function testStackedWhenCellsWouldShrinkBelow15px() {
 }
 
 function testAnAnswerOnTwoLinesHasTwoMasks() {
-  assert.deepStrictEqual(A.splitMask('##### / ###', 'ОРФОЭП'), [
-    { format: '#####', letters: 'ОРФОЭ' }, { format: '###', letters: 'П' },
+  assert.deepStrictEqual(A.splitMask('##### / ###', 'БИОЛОГ'), [
+    { format: '#####', letters: 'БИОЛО' }, { format: '###', letters: 'Г' },
   ]);
 }
 

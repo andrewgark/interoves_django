@@ -104,28 +104,28 @@ class OfferFlowTests(OfferBase):
     def test_an_answer_that_starts_in_the_third_line(self):
         from games.puzzles.core.client_spec import verify
 
-        offer = self._draft(lines=SPLIT_LINES + ' ор', answer='-фоэ / пия')
+        offer = self._draft(lines=SPLIT_LINES + ' би', answer='-оло / гия')
         page = self.client.get(offer.play_url())
         self.assertContains(page, 'poroshok__gap-line--glued')
         self.assertContains(page, 'data-poroshok-vowels="2"')
         self.assertContains(page, 'В третьей строке 3 буквы, в последней 3 буквы')
-        self.assertNotContains(page, 'фоэ')
-        self.assertEqual(verify(page.context['client_spec'], 'фоэп / ия'), 'Ok')
+        self.assertNotContains(page, 'оло')
+        self.assertEqual(verify(page.context['client_spec'], 'олог / ия'), 'Ok')
         check = reverse('ui_poroshok_offer_check', args=[offer.share_hash])
         self.assertEqual(
-            self.client.post(check, {'text': 'фоэ / пия'}).json(), {'ok': True, 'answer': 'пия', 'answer_head': 'фоэ'})
+            self.client.post(check, {'text': 'оло / гия'}).json(), {'ok': True, 'answer': 'гия', 'answer_head': 'оло'})
         data = preview(lines=offer.lines, answer=offer.answer)
         self.assertIsNone(data['problem'])
         self.assertEqual((data['gap'], data['notes']), ('Третья строка: 7 + 2 = 9 слогов', []))
-        self.assertIn('ор<span', data['html'])
+        self.assertIn('би<span', data['html'])
         _poroshki_game(start='2099-12-04')
         send_offer(offer)
         accept_offer(offer)
         offer.refresh_from_db()
         task = Task.objects.get(task_group_id=offer.accepted_link.task_group_id)
-        self.assertEqual(task.checker_data, '-фоэ / пия')
+        self.assertEqual(task.checker_data, '-оло / гия')
         # Без последней строки решать нечего.
-        half = self._draft(lines=SPLIT_LINES, answer='орфоэ / ')
+        half = self._draft(lines=SPLIT_LINES, answer='биоло / ')
         self.assertContains(self.client.get(half.play_url()), 'ещё не дописал')
 
     def test_an_unfinished_draft_opens(self):

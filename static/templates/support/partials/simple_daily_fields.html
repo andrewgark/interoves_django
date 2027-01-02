@@ -8,6 +8,8 @@
     <input type="checkbox" data-day-field="{{ f.key }}">
     <span>{{ f.label }}</span>
   </label>
+  {% elif f.kind == 'split_answer' %}
+  {% include "support/partials/split_answer_field.html" with field_attr="data-day-field" %}
   {% else %}
   <label class="support-ladders-field">
     <span>{{ f.label }}{% if f.required %} *{% endif %}</span>

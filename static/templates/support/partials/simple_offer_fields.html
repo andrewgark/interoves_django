@@ -5,6 +5,8 @@
     <input type="checkbox" data-offer-field="{{ f.key }}">
     <span>{{ f.label }}</span>
   </label>
+  {% elif f.kind == 'split_answer' %}
+  {% include "support/partials/split_answer_field.html" with field_attr="data-offer-field" %}
   {% else %}
   <label class="support-ladders-field">
     <span>{{ f.label }}{% if f.required %} *{% endif %}</span>
