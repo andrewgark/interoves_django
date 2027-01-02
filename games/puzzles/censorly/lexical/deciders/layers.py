@@ -387,6 +387,9 @@ class ReverseLexemeLayer(Layer):
 def compound_head_roots(word) -> frozenset[tuple]:
     """Root structures of the reviewed head of an article compound."""
     spellings = {word.fold} | {fold(lemma) for _para, lemma in word.lexemes if lemma}
+    # The tokenizer's lemma counts too: pymorphy has no paradigm for «нуклеокапсидом».
+    if word.contextual_reading:
+        spellings.add(fold(word.contextual_reading))
     heads = {reviewed.COMPOUND_HEADS.data.get(spelling) for spelling in spellings}
     return frozenset(
         structure for head in heads if head for structure in ROOT_BANK.structures_of(head)

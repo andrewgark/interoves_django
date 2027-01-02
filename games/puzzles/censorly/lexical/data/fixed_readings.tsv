@@ -117,3 +117,4 @@ surface	lemma	capitalized	note
 правила	правило		a typed «правила» is the rules, not править: it opened «исправности», «правительство» (audit 2026-12-29 (Коррупция))
 рази	рази	yes	the scholar ар-Рази (Закария Рази); pymorphy reads it as the imperative of разить; complaint #559
 романов	романов	yes	the surname Романов, not the plural of роман: романтизм opened «Романов» (audit 2026-12-30 (Бриллиантовая рука))
+нуклеокапсид	нуклеокапсид		the capsid with its nucleic acid; pymorphy reads the typed word only as the plural of a feminine нуклеокапсида (audit 2027-01-02 (Вирусы))

@@ -4334,3 +4334,8 @@ lemma	root_structure	note
 картировать	root:cartography	To map, like картография (audit 2027-01-01 (Плутон)).
 закартировать	root:cartography	Like картировать (audit 2027-01-01 (Плутон)).
 картирование	root:cartography	Like картировать (audit 2027-01-01 (Плутон)).
+протист	root:protist	Protists, «протистами» (audit 2027-01-02 (Вирусы)).
+протистый	root:protist	pymorphy reads the guess протист as this adjective (audit 2027-01-02 (Вирусы)).
+протистах	root:protist	pymorphy keeps the plural form as its own lemma (audit 2027-01-02 (Вирусы)).
+капсид	root:capsid	The protein shell of a virus; нуклеокапсид and суперкапсид open from it through compound_heads (audit 2027-01-02 (Вирусы)).
+нуклеокапсид	root:nucleocapsid	Its own root: капсид opens it through compound_heads, it does not open капсид (audit 2027-01-02 (Вирусы)).

@@ -2272,6 +2272,20 @@ class SemanticsTests(SimpleTestCase):
             with self.subTest(guess=guess, target=target):
                 self.assertFalse(opens(guess, target))
 
+    def test_audit_viruses_rerun(self):
+        # Second run of «Вирусы» (2027-01-02): capsid compounds and protists.
+        text = tokenize_text('Вирион с нуклеокапсидом и суперкапсидом. Капсид вируса. У протистами.')
+        self.assertEqual(matching_lemmas(text, 'капсид'), {'капсид', 'нуклеокапсид', 'суперкапсид'})
+        self.assertEqual(matching_lemmas(text, 'нуклеокапсид'), {'нуклеокапсид'})
+        self.assertEqual(matching_lemmas(text, 'суперкапсид'), {'суперкапсид'})
+        for guess in ('протист', 'протистах'):
+            with self.subTest(guess=guess):
+                self.assertEqual(matching_lemmas(text, guess), {'протист'})
+        # Reviewed splits stay closed: complex is not laid, the duck is not the weft.
+        for guess, target in (('сложный', 'уложенных'), ('утка', 'тканей'), ('копь', 'накопления')):
+            with self.subTest(guess=guess, target=target):
+                self.assertFalse(opens(guess, target))
+
     def test_audit_diamond_arm(self):
         # Root pairs whose modern meanings differ.
         for guess, target in (
