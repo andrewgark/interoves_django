@@ -27,8 +27,6 @@ class BulbHintSet:
     htmls: Callable[[object], Optional[list[str]]]
     # Что видно по взятым уровням (1-based); по умолчанию все взятые подряд.
     shown_html: Optional[Callable[[list[str], set[int]], str]] = None
-    # Уровни, которые открывают букву: на кнопке лампочка с «А».
-    letter_levels: frozenset[int] = frozenset()
     # Буквы (games.gameplay.letter_hints) продолжают уровни, а не выбираются вместе с ними.
     letters_after_levels: bool = False
     # Task, взятые номера → HTML открытых букв под текстами уровней.
@@ -63,7 +61,7 @@ def _poroshki_set() -> BulbHintSet:
     from games.daily.catalog.poroshki import HINT_BUTTONS, HINT_DESCS, HINT_TITLES, hint_htmls, letters_html
 
     return BulbHintSet(
-        HINT_DESCS, HINT_BUTTONS, HINT_TITLES, hint_htmls, letter_levels=frozenset({2}),
+        HINT_DESCS, HINT_BUTTONS, HINT_TITLES, hint_htmls,
         letters_after_levels=True, letters_html=letters_html,
     )
 
@@ -93,7 +91,7 @@ def bulb_hints_state(game, task, ai) -> dict | None:
     """Взятые подсказки и следующая: для кнопки у «Проверить» и окна подсказки.
 
     ``html`` — что видно по взятым; ``next`` — Hint для кнопки или None,
-    ``button`` — что она откроет, ``opens_letter`` — это буква.
+    ``button`` — что она откроет.
     ``points_left`` — сколько баллов сейчас можно получить за задание.
     ``letter`` — Hint следующей буквы ответа или None, ``letter_button`` — его название.
     """
@@ -129,7 +127,6 @@ def bulb_hints_state(game, task, ai) -> dict | None:
         'title': hint_set.titles[level - 1] if level else '',
         'html': mark_safe(html),
         'next': nxt,
-        'opens_letter': next_index in hint_set.letter_levels,
         'button': hint_set.buttons[next_index - 1] if nxt else '',
         'letter': letter,
         # What the task is still worth, for the hint dialog.

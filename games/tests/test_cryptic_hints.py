@@ -147,7 +147,7 @@ class CrypticHintPlayTests(TestCase):
         self.assertContains(page, 'cx-explain--hint', count=2)
         self.assertContains(page, 'cx-seg--fod')
         self.assertNotContains(page, 'form="cryptic-hint-')
-        self.assertContains(page, 'letter-hint-icon')
+        self.assertContains(page, 'form="letter-hint-')
         client.post('/send_attempt/{}/'.format(self.task.pk), {'text': 'жемчужина', 'game_id': 'cryptic'})
         game = GameTaskGroup.objects.get(pk=self.item['link_id']).game
         info = Attempt.manager.get_attempts_info(

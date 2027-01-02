@@ -11401,21 +11401,6 @@ body.is-daily-solve-paused .new-raddle-sticky-pin {
   color: var(--warning-hover);
   background: color-mix(in srgb, var(--warning) 24%, var(--surface));
 }
-/* Лампочка с «А»: подсказка откроет букву. Просто лампочка: своя подсказка игры или выбор. */
-.letter-hint-icon {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  line-height: 1;
-  color: var(--warning);
-}
-.letter-hint-icon__letter {
-  margin-left: 0.05em;
-  font-family: var(--new-font-mono);
-  font-size: 0.8em;
-  font-weight: 700;
-}
-.new-raddle-assist-btn .letter-hint-icon { color: inherit; }
 /* Окно «Какую подсказку взять?»: подсказка слева, цена справа. */
 .hint-choices {
   display: grid;
