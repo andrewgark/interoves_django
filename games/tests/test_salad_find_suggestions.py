@@ -33,6 +33,7 @@ from games.puzzles.salad.find_suggestions import (
     needs_confirmation,
     propose,
     resolve_target,
+    salad_title,
 )
 from games.puzzles.salad.rules import extra_found_word, parse_task_puzzle
 from games.site.session.gameplay_context import issue_gameplay_context
@@ -433,6 +434,16 @@ class AuthorSaladSuggestionTests(TestCase):
         self.client.force_login(self.author)
         page = self.client.get(reverse('ui_create_salad'))
         self.assertEqual([row['word'] for row in page.context['find_suggestions']], ['EFG'])
+
+    def test_title_follows_the_theme_edited_in_the_task(self):
+        self._propose(category=S.CATEGORY_NEAR, path=EFG_PATH)
+        Task.objects.filter(pk=self.task.pk).update(theme='Буквы алфавита')
+        suggestion = SaladFindSuggestion.objects.select_related('offer', 'task').get()
+        self.assertEqual(suggestion.offer.theme, 'Буквы')
+        self.assertEqual(salad_title(suggestion), 'Салатик «Буквы алфавита»')
+        # Без темы в задании остаётся тема из предложения.
+        suggestion.task.theme = ''
+        self.assertEqual(salad_title(suggestion), 'Салатик «Буквы»')
 
     def test_author_sees_comments_on_the_page_and_in_the_notification(self):
         self._propose(category=S.CATEGORY_NEAR, path=EFG_PATH)

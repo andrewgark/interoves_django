@@ -579,15 +579,13 @@ def _enqueue_rechecks(task: Task) -> None:
 
 def salad_title(suggestion: SaladFindSuggestion) -> str:
     """«Салатик №12 «Тема»» для ежедневного, «Салатик «Тема»» для авторского."""
-    task = suggestion.task
-    theme = ''
-    offer = suggestion.offer
-    if offer is not None and (offer.theme or '').strip():
-        theme = offer.theme.strip()
-    elif (task.theme or '').strip():
-        from django.utils.html import strip_tags
+    from django.utils.html import strip_tags
 
-        theme = strip_tags(task.theme).strip()
+    task = suggestion.task
+    # Тему правят в задании; в предложении остаётся то, что прислал автор.
+    theme = strip_tags(task.theme or '').strip()
+    if not theme and suggestion.offer is not None:
+        theme = (suggestion.offer.theme or '').strip()
     link = None
     if task.task_group_id:
         link = GameTaskGroup.objects.filter(
